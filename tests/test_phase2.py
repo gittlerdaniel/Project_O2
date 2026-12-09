@@ -250,6 +250,7 @@ def test_last_hits_pay_souls_and_nothing_else_does(gm, nav):
             else:
                 assert not e["last_hit"] and e["souls"] == 0
     total_logged = sum(e["souls"] for e in w.log if e["e"] == "trooper_death")
+    total_logged += sum(sum(e.get("paid", {}).values()) for e in w.log if e["e"] == "hero_death")   # Phase 3: kills pay
     total_heroes = sum(u.souls_earned for u in heroes.values())
     assert abs(total_logged - total_heroes) < 0.1 * len(heroes)       # log rounds to 0.1
     for u in heroes.values():

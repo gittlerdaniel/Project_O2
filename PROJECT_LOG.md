@@ -20,3 +20,19 @@ collision, Hero kill bounty, enemy-base damage rule, two call-for-help details (
 path; ignored while minions hit a turret).
 Placeholders: trooper attack rate 1/s, structure radius 3 m, close trooper reach 2.6 m, aggro memory 2 s,
 attack-move leash 12 m.
+
+Phase 2 signed off by Dan, Dec 8 ("ok cool phase 3").
+
+## Phase 3: jungle and objectives (built Dec 8 2026, awaiting Dan's sign-off)
+Decisions (Dan, Dec 8): camp timers start when a camp is cleared; Copperheads spawn once at 4:00; a den kill
+stacks every killing-team Hero within 20 m (max 3, +4% damage dealt, -3% damage taken until resists exist,
+lost on death, end at 22:00); Data Cache = 3 s on it, no enemy Hero within 10 m, damage interrupts; monster
+numbers (placeholders) Small 300/12, Medium 700/25, Large 1800/45, Copperhead 2500/40, Behemoth 12000/100,
+Anomaly 20000/160 (HP / dps), all reset if pulled past a 12 m leash; Anomaly burn 3%/s for 3 s; Hero kills
+300 + 125 per victim level above 1, bounty 25% of the lead over the 12-Hero average (max 1,500), OVERDRIVE
+assist table. Kept from OVERDRIVE's engine: Data Cache 2,000 + 100/round x1.25 behind, Behemoth 3,000 +
+100/round, buff 6 min, back 6/8/10 min (its engine's 3/4/5 rounds). Stray souls to the last hit: Claude's
+reading, to confirm with Dan. Anomaly revive at 50% health where the Hero fell: Claude's placeholder.
+Built: o2/world.py Phase 3 section, tests/test_phase3.py (13 tests; 52 total), tools/phase3_demo.py.
+Known: monsters are tuned for Heroes with abilities and items; with basic attacks only, the Behemoth costs a
+team 3 deaths and the Anomaly wipes a full team; a no-sustain jungler falls far behind laners.

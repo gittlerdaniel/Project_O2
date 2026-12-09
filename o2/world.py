@@ -13,11 +13,13 @@ Not in Phase 2 (said plainly so nothing is oversold):
 - Attacks land instantly: no wind-up, no projectile travel time.
 - Units have no body size or collision (they can stand on the same spot), except structures,
   which have a 3 m radius for reach.
-- No Hero kill bounty yet (not decided).
+Phase 3: the jungle and objectives. 11 Stray camps per team, five Copperhead dens, the Behemoth,
+the Data Cache and the Anomaly, with their timers, rewards and effects. Hero kills pay souls.
 - The "enemy Heroes take heavy damage in the enemy base" rule is not built yet.
 """
 import json
 import os
+import random
 
 import numpy as np
 
@@ -61,12 +63,43 @@ BASE_HEAL_PCT = 0.05
 HERO_LEASH = 12.0             # attack-move: chase at most this far from the ordered spot (placeholder)
 REPATH = 1.0                  # s between path recomputes while chasing round walls
 
+# ---- Hero kills (Dan, Dec 8) ----
+KILL_BASE, KILL_PER_LEVEL = 300, 125      # 300 + 125 per victim level above 1
+BOUNTY_SHARE, BOUNTY_CAP = 0.25, 1500     # only a victim above the 12-Hero average carries a bounty
+ASSIST_WINDOW = 12.0                      # s (OVERDRIVE's assist window)
+ASSIST = {1: (1.25, 0), 2: (.7906, .3594), 3: (.4447, .2021), 4: (.2962, .1346),
+          5: (.1952, .0887), 6: (.1522, .0692)}     # (killer share, each assister's share), OVERDRIVE's table
+
+# ---- jungle and objectives (Map Spec + Dan, Dec 8; HP/dps are placeholders) ----
+ROUND = 120.0                             # an OVERDRIVE round: round r starts at minute 2(r-1)
+STRAY = {"small":  {"hp": 300,  "dps": 12, "n": 3, "souls": 88,  "grow": 1.06, "first": 120, "every": 120},
+         "medium": {"hp": 700,  "dps": 25, "n": 2, "souls": 154, "grow": 1.85, "first": 240, "every": 240},
+         "large":  {"hp": 1800, "dps": 45, "n": 1, "souls": 440, "grow": 5.28, "first": 600, "every": 360}}
+STRAY_OFFSETS = {3: [(-1.5, 0.0), (1.5, 0.0), (0.0, 1.5)], 2: [(-1.0, 0.0), (1.0, 0.0)], 1: [(0.0, 0.0)]}
+NEUTRAL_REACH = 2.6                       # placeholder
+NEUTRAL_SPEED = 7.0                       # placeholder
+LEASH = 12.0                              # a monster pulled this far from home walks back and heals (Dan)
+SWITCH_MEMORY = 3.0                       # s: a monster whose target dies turns on another recent attacker
+RESET_HEAL = 0.10                         # of max health per second while walking home (placeholder)
+COPPER = {"hp": 2500, "dps": 40, "spawn": 240.0, "end": 1320.0, "radius": 20.0, "max": 3,
+          "dmg": 0.04, "taken": 0.03}
+BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
+            "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
+CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 3.0,
+         "souls": 2000, "grow": 100, "behind": 1.25}
+ANOMALY = {"hp": 20000, "dps": 160, "spawn": 1320.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
+           "revive_hp": 0.5}                 # revive at 50% health where the Hero fell: Claude's placeholder
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def respawn_time(t):
     """Map Spec: 8 s plus 1.5 s per minute of game time, capped at 60 s."""
     return min(60.0, 8.0 + 1.5 * t / 60.0)
+
+
+def round_of(t):
+    return int(t // ROUND) + 1
 
 
 def level_for(souls_earned):
@@ -112,10 +145,23 @@ class Unit:
         # structures
         self.skind = None
         self.idx = None
+        # Phase 3
+        self.home = None              # monsters: where they live
+        self.group = None             # monsters: camp or objective id
+        self.aggro = None             # monsters: the Hero they're fighting
+        self.attackers = {}           # monsters: Hero uid -> last time it hit this monster (or its camp)
+        self.damaged_at = -1e9        # last time this unit took damage
+        self.hero_hits = {}           # Heroes: enemy Hero uid -> last time it damaged this Hero
+        self.stacks = 0               # Copperhead stacks
+        self.behemoth_until = -1.0
+        self.revive_ready = False     # Anomaly: one free revive
+        self.burn_until, self.burn_by = -1.0, None
+        self.kills = 0
+        self.assists = 0
 
 
 class World:
-    def __init__(self, gmap=None, nav=None, waves=True, structures=True):
+    def __init__(self, gmap=None, nav=None, waves=True, structures=True, jungle=True, seed=0):
         self.map = gmap or GameMap()
         self.nav = nav or Nav(self.map)
         self.t = 0.0
@@ -141,6 +187,23 @@ class World:
                 u.attack_speed = STRUCT_ATTACK_SPEED
                 u.range = STRUCT_RANGE
                 self.structs.append(u)
+        # ---- Phase 3 state ----
+        self.rng = random.Random(seed)
+        self.jungle_on = jungle
+        self.camps = []
+        n = {"A": 0, "B": 0}
+        for c in self.map.camps:
+            st = STRAY[c["kind"]]
+            self.camps.append({"id": "%s-%s-%s-%d" % (c["team"], c["area"], c["kind"], n[c["team"]]),
+                               "team": c["team"], "kind": c["kind"], "pos": c["pos"], "members": [],
+                               "next": st["first"], "key": n[c["team"]]})
+            n[c["team"]] += 1
+        dens = list(self.map.objectives["copperhead_dens"]) + [self.map.objectives["centre"]]
+        self.dens = [{"id": "den-%d" % i, "pos": p, "uid": None, "spawned": False} for i, p in enumerate(dens)]
+        self.behemoth = {"next": BEHEMOTH["first"], "uid": None}
+        self.cache = {"up": False, "progress": {}, "spawned": 0}
+        self.anomaly = {"uid": None, "spawned": False, "team": None}
+        self.stacks_ended = False
 
     # ---------------- log ----------------
     def event(self, e, **kw):
@@ -218,6 +281,13 @@ class World:
         u.mode, u.target, u.anchor = "attack", target_uid, None
         self.event("order_attack", uid=uid, name=u.name, target=self.units[target_uid].name)
 
+    def order_clear_camp(self, uid, camp_id):
+        """Attack the camp's Strays one by one until it is cleared (a stand-in for Phase 5 decisions)."""
+        u = self.units[uid]
+        u.mode, u.target, u.anchor, u.path = "camp", None, None, []
+        u.goal = camp_id
+        self.event("order_clear_camp", uid=uid, name=u.name, camp=camp_id)
+
     def order_hold(self, uid):
         u = self.units[uid]
         u.mode, u.target, u.anchor, u.path = "hold", None, None, []
@@ -262,6 +332,9 @@ class World:
                 u.mode, u.target, u.path, u.anchor = "idle", None, [], None
                 u.cd = 0.0
                 self.event("respawn", uid=u.uid, name=u.name, team=u.team)
+        self.snap = {u.uid: (u.souls_earned, u.level) for u in self.units.values() if u.kind == "hero"}
+        if self.jungle_on:
+            self._objectives_tick()
 
         for u in self.units.values():          # troopers waiting their turn to leave the spawn point
             if u.kind == "trooper" and u.progress < 0:
@@ -281,6 +354,8 @@ class World:
                 u.target = self._pick_structure_target(u, live, idx, D)
             elif u.kind == "hero":
                 self._hero_target(u, live, idx, D, hit_ok)
+            elif u.kind == "neutral":
+                u.target = self._pick_neutral_target(u, idx)
 
         # ---- 2. attacks (decided now, land together) ----
         hits = []                                  # (attacker, victim, damage)
@@ -305,18 +380,33 @@ class World:
         # ---- 3. damage lands; deaths; credit ----
         dmg = {}
         for a, v, x in hits:
+            if v.kind == "structure" and not hit_ok.get(v.uid, True):
+                continue                                         # gated: takes no damage
+            x = x * self._dealt_mult(a, v) * self._taken_mult(v)
             dmg.setdefault(v.uid, []).append((a, x))
             if a.kind == "hero" and v.kind == "hero":
                 a.hit_hero_at, a.hit_hero_victim = self.t, v.uid
+                v.hero_hits[a.uid] = self.t
+            if a.kind == "hero" and v.kind == "neutral":
+                for m in self._group(v.group):
+                    m.attackers[a.uid] = self.t
+                    if not self._aggro_ok(m, self.units.get(m.aggro)):
+                        m.aggro = a.uid                          # the whole camp turns on its attacker
         for vid, lst in dmg.items():
             v = self.units[vid]
-            if v.kind == "structure" and not hit_ok.get(vid, True):
-                continue                                         # gated: takes no damage
             v.hp -= sum(x for _, x in lst)
+            v.damaged_at = self.t
+            heroes = [(x, a.sym, a) for a, x in lst if a.kind == "hero"]
+            top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
+            if v.kind == "hero" and v.hp > 1e-9:
+                holder = next((a for a, _ in lst if a.kind == "hero" and self.anomaly["team"] == a.team), None)
+                if holder is not None:
+                    v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
+                    if v.hp < ANOMALY["execute"] * v.max_hp:
+                        self.event("execute", name=v.name, team=v.team, by=holder.name)
+                        v.hp, top = 0.0, holder
             if v.hp <= 1e-9:
-                heroes = [(x, a.sym, a) for a, x in lst if a.kind == "hero"]
-                killer = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
-                self._die(v, killer if killer else lst[0][0])
+                self._die(v, top if top else lst[0][0])
 
         # ---- 4. movement (everyone aims at where things were at the start of the tick) ----
         start = {u.uid: u.pos for u in live}
@@ -326,10 +416,21 @@ class World:
             aim = start.get(tgt.uid, tgt.pos) if tgt is not None else None
             if u.kind == "trooper":
                 self._move_trooper(u, tgt, aim)
+            elif u.kind == "neutral":
+                self._move_neutral(u, tgt, aim)
             else:
                 self._move_hero(u, tgt, aim)
+        for u in live:                                   # monsters with nothing to fight walk home and reset
+            if u.kind == "neutral" and u.alive and u.target is None and u.aggro is None:
+                self._neutral_home(u)                   # (a monster hit this tick already has aggro: no reset)
 
-        # ---- 5. regen and base healing ----
+        # ---- 5. burn, regen and base healing ----
+        for u in list(self.units.values()):
+            if u.kind == "hero" and u.alive and self.t <= u.burn_until + 1e-9:
+                u.hp -= ANOMALY["burn"] * u.max_hp * DT
+                u.damaged_at = self.t
+                if u.hp <= 1e-9:
+                    self._die(u, self.units.get(u.burn_by))
         for u in self.units.values():
             if u.kind == "hero" and u.alive:
                 heal = u.data.get("health_regen", 0.0) * DT
@@ -337,7 +438,7 @@ class World:
                     heal += BASE_HEAL_PCT * u.max_hp * DT
                 u.hp = min(u.max_hp, u.hp + heal)
 
-        for uid in [k for k, u in self.units.items() if u.kind == "trooper" and not u.alive]:
+        for uid in [k for k, u in self.units.items() if u.kind in ("trooper", "neutral") and not u.alive]:
             del self.units[uid]
 
     # ---------------- targeting ----------------
@@ -431,6 +532,16 @@ class World:
                 self.event("target_gone", uid=u.uid, name=u.name)
                 u.mode, u.target = "idle", None
             return
+        if u.mode == "camp":
+            members = [m for m in self.units.values() if m.kind == "neutral" and m.group == u.goal and m.alive]
+            if not members:
+                self.event("camp_done", uid=u.uid, name=u.name, camp=u.goal)
+                u.mode, u.target = "idle", None
+                return
+            cur = self.units.get(u.target)
+            if cur is None or not cur.alive:
+                u.target = min(members, key=lambda m: (round(dist(u.pos, m.pos), 6), m.sym)).uid
+            return
         if u.mode not in ("attack_move", "hold"):
             u.target = None
             return
@@ -445,7 +556,7 @@ class World:
             u.target = None                       # still walking to the spot
             return
         v = self._nearest(u, live, idx, D, reach,
-                          lambda v: hit_ok.get(v.uid, True) and self._los(u.pos, v.pos)
+                          lambda v: v.kind != "neutral" and hit_ok.get(v.uid, True) and self._los(u.pos, v.pos)
                           and (u.anchor is None or dist(v.pos, u.anchor) <= HERO_LEASH + u.range))
         u.target = v.uid if v else None
 
@@ -507,6 +618,12 @@ class World:
 
     # ---------------- deaths and souls ----------------
     def _die(self, v, killer):
+        if v.kind == "hero" and v.revive_ready:
+            v.revive_ready = False                               # Anomaly: one free revive per Hero
+            v.hp = ANOMALY["revive_hp"] * v.max_hp
+            v.burn_until = -1.0
+            self.event("revive", uid=v.uid, name=v.name, team=v.team, pos=_r(v.pos))
+            return
         v.alive, v.hp = False, 0.0
         if v.kind == "trooper":
             value = 0
@@ -520,8 +637,16 @@ class World:
             v.deaths += 1
             v.respawn_at = round(self.t + respawn_time(self.t), 6)
             v.target, v.path, v.mode = None, [], "dead"
+            lost = []
+            if v.stacks:
+                lost.append("%d Copperhead stack%s" % (v.stacks, "s" if v.stacks > 1 else ""))
+            if self.t < v.behemoth_until:
+                lost.append("Behemoth buff")
+            v.stacks, v.behemoth_until, v.burn_until = 0, -1.0, -1.0
+            credit = self._kill_credit(v, killer)
             self.event("hero_death", uid=v.uid, name=v.name, team=v.team, by=killer.name if killer else None,
-                       respawn_at=round(v.respawn_at, 1))
+                       respawn_at=round(v.respawn_at, 1), lost=lost, **credit)
+            v.hero_hits = {}
         elif v.kind == "structure":
             pay = STRUCT_SOULS[v.skind]
             enemy = "B" if v.team == "A" else "A"
@@ -533,6 +658,232 @@ class World:
             if v.skind == "mainframe":
                 self.winner = enemy
                 self.event("game_over", winner=self.winner)
+        elif v.kind == "neutral":
+            self._monster_down(v, killer if killer is not None and killer.kind == "hero" else None)
+
+    def _kill_credit(self, v, killer):
+        """Dan, Dec 8: 300 + 125 per victim level above 1; a victim above the average souls earned of all
+        Heroes carries an extra 25% of that lead (max 1,500); killer and assisters split it by OVERDRIVE's
+        table. If a structure, trooper or monster lands the kill, the enemy Hero who hit the victim most
+        recently (within 12 s) gets the killer's share, as in League."""
+        recent = {uid: t for uid, t in v.hero_hits.items() if self.t - t <= ASSIST_WINDOW + 1e-9}
+        k = killer if killer is not None and killer.kind == "hero" and killer.team != v.team else None
+        if k is None and recent:
+            k = self.units[max(recent, key=lambda uid: (recent[uid], self.units[uid].sym))]
+        if k is None:
+            return {"souls": 0}
+        helpers = sorted((self.units[uid] for uid in recent if uid != k.uid), key=lambda h: h.sym)
+        snap = getattr(self, "snap", {})         # souls and levels as they stood at the start of the tick,
+        heroes = [h for h in self.units.values() if h.kind == "hero"]      # so same-tick kills can't shift prices
+        earned = {h.uid: snap.get(h.uid, (h.souls_earned, h.level))[0] for h in heroes}
+        avg = sum(earned.values()) / len(heroes)
+        level = snap.get(v.uid, (v.souls_earned, v.level))[1]
+        base = KILL_BASE + KILL_PER_LEVEL * (level - 1)
+        bounty = min(BOUNTY_CAP, BOUNTY_SHARE * (earned[v.uid] - avg)) if earned[v.uid] > avg else 0.0
+        total = base + bounty
+        ks, as_ = ASSIST[min(6, 1 + len(helpers))]
+        k.kills += 1
+        paid = {k.uid: total * ks}
+        self._give(k, total * ks)
+        for h in helpers:
+            h.assists += 1
+            paid[h.uid] = total * as_
+            self._give(h, total * as_)
+        return {"killer": k.name, "assists": [h.name for h in helpers], "souls": round(total, 1),
+                "bounty": round(bounty, 1), "paid": paid}
+
+    # ---------------- jungle and objectives ----------------
+    def _group(self, gid):
+        return [m for m in self.units.values() if m.kind == "neutral" and m.group == gid and m.alive]
+
+    def _spawn_monster(self, name, role, pos, hp, dps, group, home_key, sym):
+        u = self._new("neutral", "N", name, pos, NEUTRAL_SPEED, role=role, sym=sym)
+        u.home, u.group = (float(pos[0]), float(pos[1])), group
+        u.hp = u.max_hp = float(hp)
+        u.damage, u.attack_speed, u.range = float(dps), 1.0, NEUTRAL_REACH
+        return u
+
+    def _objectives_tick(self):
+        t = self.t + 1e-9
+        for c in self.camps:                                   # Stray camps: first spawn, then cleared + timer
+            if c["next"] is not None and t >= c["next"]:
+                st = STRAY[c["kind"]]
+                for k, off in enumerate(STRAY_OFFSETS[st["n"]]):
+                    if c["team"] == "B":
+                        off = (-off[0], -off[1])
+                    p = (c["pos"][0] + off[0], c["pos"][1] + off[1])
+                    self._spawn_monster("%s-%d" % (c["id"], k + 1), c["kind"], p, st["hp"], st["dps"], c["id"],
+                                        k, ("n", "camp", c["kind"], c["key"], k))
+                c["next"] = None
+                self.event("camp_spawn", camp=c["id"], kind=c["kind"])
+        for d in self.dens:                                    # Copperheads: once, 4:00 to 22:00
+            if not d["spawned"] and t >= COPPER["spawn"]:
+                d["spawned"] = True
+                i = int(d["id"].split("-")[1])
+                u = self._spawn_monster("Copperhead-%d" % i, "copperhead", d["pos"], COPPER["hp"], COPPER["dps"],
+                                        d["id"], 0, ("n", "den", i))
+                d["uid"] = u.uid
+                self.event("copperhead_spawn", den=d["id"], pos=_r(d["pos"]))
+        if t >= COPPER["end"] and not self.stacks_ended:
+            self.stacks_ended = True
+            for d in self.dens:
+                u = self.units.get(d["uid"]) if d["uid"] else None
+                if u is not None and u.alive:
+                    u.alive = False
+                    self.event("copperhead_gone", den=d["id"])
+            for h in self.units.values():
+                if h.kind == "hero" and h.stacks:
+                    self.event("stacks_end", name=h.name, team=h.team, stacks=h.stacks)
+                    h.stacks = 0
+        b = self.behemoth                                       # Behemoth: 14:00, back 6-10 min after taken
+        if b["uid"] is None and b["next"] is not None and t >= b["next"]:
+            u = self._spawn_monster("Behemoth", "behemoth", self.map.objectives["behemoth"], BEHEMOTH["hp"],
+                                    BEHEMOTH["dps"], "behemoth", 0, ("n", "behemoth"))
+            b["uid"], b["next"] = u.uid, None
+            self.event("behemoth_spawn")
+        for h in self.units.values():
+            if h.kind == "hero" and h.behemoth_until > 0 and t >= h.behemoth_until:
+                h.behemoth_until = -1.0
+                self.event("behemoth_buff_end", name=h.name, team=h.team)
+        if self.cache["spawned"] < len(CACHE["times"]) and t >= CACHE["times"][self.cache["spawned"]]:
+            self.cache["spawned"] += 1
+            self.cache["up"], self.cache["progress"] = True, {}
+            self.event("data_cache_spawn", n=self.cache["spawned"])
+        if self.cache["up"]:
+            self._cache_tick()
+        a = self.anomaly                                        # Anomaly: from 22:00, once
+        if not a["spawned"] and t >= ANOMALY["spawn"]:
+            a["spawned"] = True
+            u = self._spawn_monster("Anomaly", "anomaly", self.map.objectives["centre"], ANOMALY["hp"],
+                                    ANOMALY["dps"], "anomaly", 0, ("n", "anomaly"))
+            a["uid"] = u.uid
+            self.event("anomaly_spawn")
+
+    def _cache_tick(self):
+        """Dan, Dec 8: stand on it for 3 s with no enemy Hero within 10 m; any damage interrupts."""
+        p = self.map.objectives["data_cache"]
+        heroes = [h for h in self.units.values() if h.kind == "hero" and h.alive]
+        prog = self.cache["progress"]
+        for h in heroes:
+            on = dist(h.pos, p) <= CACHE["radius"] + 1e-9
+            contested = any(e.team != h.team and dist(e.pos, p) <= CACHE["contest"] + 1e-9 for e in heroes)
+            hurt = self.t - h.damaged_at <= DT + 1e-9          # hit in the last tick: the channel restarts
+            if on and not contested and not hurt:
+                prog[h.uid] = prog.get(h.uid, 0.0) + DT
+            else:
+                prog.pop(h.uid, None)
+        done = [h for h in heroes if prog.get(h.uid, 0.0) >= CACHE["channel"] - 1e-9]
+        if done:
+            h = min(done, key=lambda x: x.sym)
+            mine = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team == h.team)
+            theirs = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team != h.team)
+            value = CACHE["souls"] + CACHE["grow"] * round_of(self.t)
+            behind = mine < theirs
+            if behind:
+                value *= CACHE["behind"]
+            for x in self.units.values():
+                if x.kind == "hero" and x.team == h.team:
+                    self._give(x, value / TEAM_SIZE)
+            self.cache["up"], self.cache["progress"] = False, {}
+            self.event("data_cache_taken", by=h.name, team=h.team, souls=round(value, 1), behind=behind)
+
+    def _monster_down(self, v, killer):
+        team = killer.team if killer is not None else None
+        if v.role in STRAY:
+            value = 0.0
+            if killer is not None:
+                st = STRAY[v.role]
+                value = st["souls"] + st["grow"] * self.t / 60.0
+                self._give(killer, value)
+            self.event("stray_death", name=v.name, by=killer.name if killer else None, souls=round(value, 1))
+            if not self._group(v.group):
+                c = next(c for c in self.camps if c["id"] == v.group)
+                c["next"] = round(self.t + STRAY[c["kind"]]["every"], 6)
+                self.event("camp_cleared", camp=c["id"], back_at=round(c["next"], 1))
+        elif v.role == "copperhead":
+            got = []
+            if team is not None:
+                for h in self.units.values():
+                    if h.kind == "hero" and h.team == team and h.alive and dist(h.pos, v.home) <= COPPER["radius"] + 1e-9:
+                        if h.stacks < COPPER["max"]:
+                            h.stacks += 1
+                        got.append("%s (%d)" % (h.name, h.stacks))
+            self.event("copperhead_down", name=v.name, by=killer.name if killer else None, team=team, stacks=got)
+        elif v.role == "behemoth":
+            b = self.behemoth
+            b["uid"] = None
+            b["next"] = round(self.t + self.rng.choice(BEHEMOTH["back"]), 6)
+            value = BEHEMOTH["souls"] + BEHEMOTH["grow"] * round_of(self.t)
+            buffed = []
+            if team is not None:
+                for h in self.units.values():
+                    if h.kind == "hero" and h.team == team:
+                        self._give(h, value / TEAM_SIZE)
+                        if h.alive:
+                            h.behemoth_until = round(self.t + BEHEMOTH["buff"], 6)
+                            buffed.append(h.name)
+            self.event("behemoth_down", by=killer.name if killer else None, team=team, souls=value,
+                       buffed=buffed, back_at=round(b["next"], 1))
+        elif v.role == "anomaly":
+            self.anomaly["team"] = team
+            if team is not None:
+                for h in self.units.values():
+                    if h.kind == "hero" and h.team == team:
+                        h.revive_ready = True
+            self.event("anomaly_down", by=killer.name if killer else None, team=team)
+
+    def _aggro_ok(self, m, h):
+        """A monster keeps fighting a Hero it can reach without leaving its 12 m leash (Dan: a monster pulled
+        12 m from home walks back and heals). It may stand anywhere within 12 m of home and still hit a Hero
+        up to its own reach beyond that."""
+        return h is not None and h.alive and h.kind == "hero" and \
+            dist(h.pos, m.home) <= LEASH + m.range + 1e-9
+
+    def _pick_neutral_target(self, u, idx):
+        h = self.units.get(u.aggro)
+        if self._aggro_ok(u, h) and h.uid in idx:
+            return h.uid
+        # target dead or out of reach: turn on the nearest Hero that hit us recently and that we can reach
+        recent = [self.units.get(uid) for uid, t in u.attackers.items() if self.t - t <= SWITCH_MEMORY + 1e-9]
+        ok = [x for x in recent if self._aggro_ok(u, x) and x.uid in idx]
+        if ok:
+            u.aggro = min(ok, key=lambda x: (round(dist(u.pos, x.pos), 6), x.sym)).uid
+            return u.aggro
+        if h is not None and h.alive and u.aggro is not None:
+            self.event("monster_leash", name=u.name)            # pulled out of its leash: walk home and heal
+        u.aggro, u.attackers = None, {}
+        return None
+
+    def _move_neutral(self, u, tgt, aim):
+        if tgt is not None:
+            self._step_toward(u, aim, self._reach(u, tgt))
+            d = dist(u.pos, u.home)
+            if d > LEASH:                                       # never past the leash
+                f = LEASH / d
+                u.pos = (u.home[0] + (u.pos[0] - u.home[0]) * f, u.home[1] + (u.pos[1] - u.home[1]) * f)
+
+    def _neutral_home(self, u):
+        d = dist(u.pos, u.home)
+        if d > 1e-6:
+            self._step_toward(u, u.home, 0.0)
+            u.hp = min(u.max_hp, u.hp + RESET_HEAL * u.max_hp * DT)
+        elif u.hp < u.max_hp:
+            u.hp = u.max_hp
+            self.event("monster_reset", name=u.name)
+
+    def _dealt_mult(self, a, v):
+        m = 1.0
+        if a.kind == "hero":
+            m *= 1 + COPPER["dmg"] * a.stacks
+            if self.t < a.behemoth_until:
+                if v.kind == "structure":
+                    m *= 1 + BEHEMOTH["vs_structure"]
+                elif v.kind == "trooper":
+                    m *= 1 + BEHEMOTH["vs_trooper"]
+        return m
+
+    def _taken_mult(self, v):
+        return 1 - COPPER["taken"] * v.stacks if v.kind == "hero" else 1.0
 
     def _give(self, h, value):
         h.souls += value
