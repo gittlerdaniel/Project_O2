@@ -31,6 +31,7 @@ def dist(a, b):
 from .items import ITEMS, TIER_COST, MAX_ITEMS
 from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
+from .teamplan import TeamPlanMixin, PLAN_EVERY
 
 DECIDE_EVERY = 0.5
 SAFE_MARGIN = 2.0              # m outside an enemy structure's range
@@ -101,15 +102,20 @@ def _length(path):
     return sum(_raw_dist(a, b) for a, b in zip(path, path[1:]))
 
 
-class Brain:
+BASE_HEAL_TO = 0.95           # a Hero in base waits until it has healed this far before leaving (PLACEHOLDER)
+
+
+class Brain(TeamPlanMixin):
     def __init__(self, world, lanes):
         """lanes: Hero uid -> 'left' | 'mid' | 'right' (named as that Hero's team sees them)."""
         self.w = world
         self.lanes = dict(lanes)
         self.next_decide = 0.0
+        self.next_plan = 0.0
+        self.plan, self.calls_seen = {"A": {}, "B": {}}, {}
         self.state = {uid: {"trade_until": -1.0, "missed": set(), "goal": None, "duo": None} for uid in lanes}
         self.stats = {uid: {"lh_tries": 0, "lh_ok": 0, "recalls_low": 0, "recalls_shop": 0, "trades": 0,
-                            "pokes": 0, "allins": 0, "escapes": 0} for uid in lanes}
+                            "pokes": 0, "allins": 0, "escapes": 0, "ganks": 0, "laner_camps": 0} for uid in lanes}
         # lane partner (two Heroes of a team in one lane): stand 1.5 m either side of the lane line
         for uid, lane in lanes.items():
             u = world.units[uid]
@@ -336,6 +342,11 @@ class Brain:
     def tick(self):
         """Call once before every World.step()."""
         w = self.w
+        if w.jungle_on and w.t + 1e-9 >= self.next_plan:
+            self.next_plan = round(w.t + PLAN_EVERY, 6)
+            for team in ("A", "B"):
+                if any(w.units[u].team == team for u in self.lanes):
+                    self.plan_team(team)
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
             for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
@@ -380,10 +391,18 @@ class Brain:
         if not u.alive or u.mode == "recall" or getattr(u, "cast", None):
             st["busy"] = u.alive
             return
-        path = w.map.lane_paths[u.team][lane]
-        # 1. in base: shop
+        # 1. in base: shop, and heal before leaving
         if w.at_shop(u) == "base":
             self.shop(u)
+            if u.hp < BASE_HEAL_TO * u.max_hp:
+                st["busy"] = True
+                if u.mode not in ("idle", "hold"):
+                    w.order_hold(u.uid)
+                return
+        if lane == "jungle":
+            st["busy"] = True
+            return self.decide_jungle(u)
+        path = w.map.lane_paths[u.team][lane]
         hp = u.hp / u.max_hp
         foes = self._visible_enemies(u, "hero", 40.0)
         foe = min(foes, key=lambda v: (round(dist(u.pos, v.pos), 6), v.sym)) if foes else None
@@ -424,6 +443,10 @@ class Brain:
                 self.stats[u.uid]["recalls_shop"] += 1
                 st["busy"] = True
                 return
+        # 3b. the team plan wants it at an objective
+        if st.get("task"):
+            st["busy"] = True
+            return self.do_task(u, st["task"])
         if foe is not None and not self._under_enemy_tower(u.team, foe.pos) and \
                 not self._under_enemy_tower(u.team, u.pos):
             # 4. kill attempt
@@ -466,6 +489,10 @@ class Brain:
             tgt = w.units.get(u.target)
             if tgt is not None and tgt.alive and tgt.kind == "trooper":
                 return                                   # a last hit in flight
+        # 6b. the small camp beside the lane, when the lane is quiet
+        if self.laner_camp(u):
+            st["busy"] = True
+            return
         # 7. stand behind the own wave, outside enemy structure range
         front = self._front(u, lane)
         s = home_s + 3.0 if front is None else front - BEHIND[self._melee(u)]

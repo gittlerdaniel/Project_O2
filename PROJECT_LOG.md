@@ -120,3 +120,17 @@ Skill test is now 8 fixed seeds (one 10-minute game is noisy): 80 ahead on souls
 last hits on average. Over 16 seeds: ahead in 12, +2,175 souls, +12.6 last hits.
 Step 6a signed off by Dan, Dec 9. Farm target for now 70-80% of enemy troopers that die; retune after jungle and
 roaming (6b-6d). Dan: use recent data for benchmarks (2015 data is a last resort); added to the Rules doc.
+
+### Step 6b: jungle and objectives (in progress, Dec 9 2026)
+Dan, Dec 9: dens per the original plan (pairs take their own-half den; mid and the jungler take the centre den;
+Claude had first misread the map and said there was no centre den - there is, at (176, 220)). Between 75% and
+90% strength a team waits and re-checks; mirror need not be exact, side choice must not matter significantly;
+Anomaly spawns at 22:00 but should be hard to take until about 28:00.
+Built: o2/teamplan.py (team plan every 2 s, contest check with hysteresis, objective calls, monster kill check,
+toughest Hero hits first; jungler: Hunter's Knife, nearest camps with abilities, recall under 35%, ganks,
+invades; laners take the small camp by their lane). Every Hero now heals to 95% in base before leaving (a 6a
+oversight: Heroes used to walk out of base at about 40%).
+Findings: jungle is farmable with abilities (Nyra 4.6k-5.2k souls by 10:00). 30-minute games run in about 80 s.
+Anomaly falls 22:19-24:14 in every game (target: hard until about 28:00). Side: Team B ahead on souls in 12 of
+16 games (6/8 seeded, 6/8 all-75; mean gap about 3.8k-13k souls); B takes nearly every Data Cache, A most
+Behemoths (B's strongest pair lanes beside the Cache, A's beside the Behemoth).

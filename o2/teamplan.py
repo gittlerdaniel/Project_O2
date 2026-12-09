@@ -1,0 +1,365 @@
+"""Phase 6b: the team plan (objective calls, the contest check) and the jungler. A mixin used by Brain.
+
+Team plan, every 2 s, for each team, using only what that team sees (enemies it can't see count where they
+were last seen):
+  * Copperhead dens (6:00): each side-lane pair takes the den on its own team's half of the river; mid and
+    the jungler take the centre den (Dan, Dec 9).
+  * Data Cache (12, 18, 24 min): the one or two nearest Heroes.
+  * Behemoth (14:00, then 6-10 min after it falls): the whole team.
+  * Anomaly (22:00): the whole team.
+  Precedence when one Hero is wanted twice: Anomaly, Behemoth, Data Cache, Copperheads.
+
+Contest check (Phase 6 plan, numbers PLACEHOLDERS): each side's strength at the objective is the sum, over its
+living Heroes that can walk there within 15 s, of effective health x damage per second. At 90% or more of the
+enemy's strength the team goes; under 75% it concedes (keeps laning; the jungler takes camps on the far side);
+in between it waits nearby and checks again every 2 s (Dan, Dec 9).
+A monster is also checked for whether the group can kill it: the group's damage per second must kill it within
+60 s, and the damage the monster deals in that time must be at most half the group's effective health
+(PLACEHOLDERS). On a monster the Hero with the most effective health hits first, so the monster turns on it.
+
+Jungler (Phase 6 plan): buys Hunter's Knife first; clears its own camps nearest-first as they come up, using its
+abilities; recalls under 35% health; ganks an enemy laner that is under 50% health or past the river when an
+allied laner is within 15 m of it; invades enemy camps when the enemy jungler was last seen on the far side.
+Laners take the small camp beside their lane when no enemy trooper is near and no enemy Hero is close.
+"""
+from .kits import stat
+from .world import COPPER, CACHE, BEHEMOTH, ANOMALY, DT
+
+PLAN_EVERY = 2.0
+REACH_TIME = 15.0            # s: Heroes that can get there in this time count toward a side's strength
+GO_AT, CONCEDE_UNDER = 0.90, 0.75
+KILL_TIME, KILL_HP_SHARE = 60.0, 0.5
+ARRIVE_EARLY = 5.0           # s: be there this long before an objective appears
+JUNGLE_LOW = 0.35
+GANK_HP = 0.50
+GANK_HELP = 15.0             # m: an allied laner this close to the target makes a gank worth it
+GANK_RANGE = 50.0            # m: how far the jungler will travel for a gank
+INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
+LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
+
+
+def _d(a, b):
+    from .brain import dist
+    return dist(a, b)
+
+
+class TeamPlanMixin:
+    # ---------------- strength ----------------
+    def _ehp(self, h):
+        w = self.w
+        hp = h.hp + sum(b[0] for b in h.barriers if b[1] > w.t)
+        keep = 1 - (w.resist(h, "ad") + w.resist(h, "sd")) / 2
+        return hp / max(0.05, keep)
+
+    def _dps(self, h):
+        w = self.w
+        d = h.damage * w.eff_attack_speed(h)
+        for i in range(len(h.ab or [])):
+            if h.ab[i]["unlocked"] and h.kit[i]["kind"] not in ("self_barrier", "self_buff", "reflect_barrier",
+                                                                   "stance", "rally", "trap"):
+                cd = stat(h.kit[i], "cd", h.ab[i]["tier"]) * (1 - w.cdr(h))
+                d += self._ab_damage(h, i) / max(1.0, cd)
+        return d
+
+    def _where(self, team, h):
+        """Where `team` thinks Hero h is: its real spot if seen (or its own), else where it was last seen."""
+        w = self.w
+        if h.team == team or w.sees(team, h):
+            return h.pos
+        seen = w.last_seen[team].get(h.uid)
+        return seen[0] if seen else h.base
+
+    def strength(self, team, side, pos):
+        """Strength of `side` at pos, as `team` sees it."""
+        w = self.w
+        tot = 0.0
+        for h in w.units.values():
+            if h.kind != "hero" or h.team != side or not h.alive:
+                continue
+            if _d(self._where(team, h), pos) / max(1.0, w.eff_speed(h)) <= REACH_TIME:
+                tot += self._ehp(h) * self._dps(h)
+        return tot
+
+    def can_kill(self, heroes, hp, dps):
+        tdps = sum(self._dps(h) for h in heroes)
+        if tdps <= 0:
+            return False
+        ttk = hp / tdps
+        return ttk <= KILL_TIME and dps * ttk <= KILL_HP_SHARE * sum(self._ehp(h) for h in heroes)
+
+    # ---------------- objectives ----------------
+    def objectives(self):
+        """Every objective with where it is, whether it is up, and when it appears next (None if never)."""
+        w, out = self.w, []
+        for dn in w.dens:
+            u = w.units.get(dn["uid"]) if dn["uid"] is not None else None
+            up = u is not None and u.alive
+            nxt = None if dn["spawned"] or w.t >= COPPER["end"] else COPPER["spawn"]
+            out.append({"key": dn["id"], "kind": "den", "pos": dn["pos"], "up": up, "at": nxt, "unit": u,
+                        "hp": COPPER["hp"], "mdps": COPPER["dps"]})
+        k = w.cache["spawned"]
+        out.append({"key": "cache", "kind": "cache", "pos": w.map.objectives["data_cache"], "up": w.cache["up"],
+                    "at": CACHE["times"][k] if k < len(CACHE["times"]) else None, "unit": None})
+        b = w.behemoth
+        bu = w.units.get(b["uid"]) if b["uid"] is not None else None
+        out.append({"key": "behemoth", "kind": "behemoth", "pos": w.map.objectives["behemoth"],
+                    "up": bu is not None and bu.alive, "at": b["next"], "unit": bu, "hp": BEHEMOTH["hp"],
+                    "mdps": BEHEMOTH["dps"]})
+        a = w.anomaly
+        au = w.units.get(a["uid"]) if a["uid"] is not None else None
+        out.append({"key": "anomaly", "kind": "anomaly", "pos": w.map.objectives["centre"],
+                    "up": au is not None and au.alive, "at": None if a["spawned"] else ANOMALY["spawn"],
+                    "unit": au, "hp": ANOMALY["hp"], "mdps": ANOMALY["dps"]})
+        return out
+
+    def _own_half(self, team, p):
+        return p[1] < self.w.map.river_y if team == "A" else p[1] > self.w.map.river_y
+
+    def _lane_by_x(self, team, x):
+        """Which of `team`'s lanes (named as it sees them) runs nearest to x."""
+        paths = self.w.map.lane_paths[team]
+        return min(paths, key=lambda ln: (abs(paths[ln][0][0] - x), ln))
+
+    def _team(self, team):
+        return [self.w.units[u] for u in self.lanes if self.w.units[u].team == team]
+
+    def _soon(self, ob, heroes):
+        """Is it time to head there? Up now, or appearing before the slowest Hero could arrive (+5 s)."""
+        if ob["up"]:
+            return True
+        if ob["at"] is None:
+            return False
+        w = self.w
+        travel = max([_d(h.pos, ob["pos"]) * 1.3 / max(1.0, w.eff_speed(h)) for h in heroes] or [0.0])
+        return ob["at"] - w.t <= travel + ARRIVE_EARLY
+
+    def plan_team(self, team):
+        """Decide this team's calls. Returns {objective key: {"call", "heroes", "ratio"}} and sets tasks."""
+        w = self.w
+        foe = "B" if team == "A" else "A"
+        mine = [h for h in self._team(team) if h.alive]
+        calls, taken = {}, set()
+        prev = self.calls_seen.get(team, {})
+
+        def decide(ob, group):
+            ours, theirs = self.strength(team, team, ob["pos"]), self.strength(team, foe, ob["pos"])
+            ratio = ours / theirs if theirs > 0 else float("inf")
+            if ob.get("hp") and not self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"]):
+                call = "concede"                        # can't kill it yet
+            elif ratio >= GO_AT or (prev.get(ob["key"]) == "go" and ratio >= CONCEDE_UNDER):
+                call = "go"                             # once committed, a team stays until it drops under 75%
+            elif ratio < CONCEDE_UNDER:
+                call = "concede"
+            else:
+                call = "wait"
+            calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
+                                "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"]}
+            if call in ("go", "wait"):
+                taken.update(h.uid for h in group)
+
+        obs = {o["key"]: o for o in self.objectives()}
+        for key in ("anomaly", "behemoth"):
+            ob = obs[key]
+            group = [h for h in mine if h.uid not in taken]
+            if group and self._soon(ob, group):
+                decide(ob, group)
+        ob = obs["cache"]
+        free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle"]
+        if free and self._soon(ob, free):
+            free.sort(key=lambda h: (_d(h.pos, ob["pos"]), h.sym))
+            decide(ob, free[:2])
+        # Copperheads (Dan, Dec 9: the original plan): each side-lane pair takes the den on its own team's half
+        # of the river; mid and the jungler take the centre den
+        for o in sorted((o for o in obs.values() if o["kind"] == "den"), key=lambda o: o["key"]):
+            if not (o["up"] or o["at"] is not None):
+                continue
+            centre = abs(o["pos"][0] - w.map.W / 2) < 1.0
+            if centre:
+                group = [h for h in mine if h.uid not in taken and self.lanes[h.uid] in ("mid", "jungle")]
+            elif self._own_half(team, o["pos"]):
+                lane = self._lane_by_x(team, o["pos"][0])
+                group = [h for h in mine if h.uid not in taken and self.lanes[h.uid] == lane]
+            else:
+                continue                                 # the enemy team's den
+            if group and self._soon(o, group):
+                decide(o, group)
+        self.plan[team] = calls
+        # tasks for each Hero
+        for h in self._team(team):
+            self.state[h.uid]["task"] = None
+        for key, c in calls.items():
+            if c["call"] in ("go", "wait"):
+                for uid in c["heroes"]:
+                    self.state[uid]["task"] = dict(c, key=key)
+        prev = self.calls_seen.get(team, {})
+        for key, c in calls.items():
+            if prev.get(key) != c["call"]:
+                w.event("team_call", team=team, objective=key, call=c["call"], ratio=c["ratio"],
+                        heroes=[w.units[u].name for u in c["heroes"]], up=c["up"])
+        self.calls_seen[team] = {k: c["call"] for k, c in calls.items()}
+        return calls
+
+    # ---------------- doing a task ----------------
+    def do_task(self, u, task):
+        """Go to the objective; wait nearby on 'wait'; on a monster the toughest Hero hits first."""
+        w, st = self.w, self.state[u.uid]
+        pos = task["pos"]
+        foe_side = (pos[0], pos[1] - 12.0) if u.team == "A" else (pos[0], pos[1] + 12.0)
+        if task["call"] == "wait":
+            self._goto(u, foe_side)
+            return
+        if task["kind"] == "cache":
+            group = [w.units[x] for x in task["heroes"] if w.units[x].alive]
+            taker = min(group, key=lambda h: (_d(h.pos, pos), h.sym)) if group else u
+            self._goto(u, pos if taker is u else foe_side)
+            return
+        ob = next((o for o in self.objectives() if o["key"] == task["key"]), None)
+        m = ob["unit"] if ob else None
+        if m is None or not m.alive:
+            self._goto(u, foe_side)                      # be there when it appears
+            return
+        group = [w.units[x] for x in task["heroes"] if w.units[x].alive]
+        tank = max(group, key=lambda h: (round(self._ehp(h), 3), h.sym)) if group else u
+        aggro = w.units.get(m.aggro) if m.aggro is not None else None
+        if tank is u or (aggro is not None and aggro.team == u.team) or _d(tank.pos, m.pos) > 20.0:
+            if u.mode != "attack" or u.target != m.uid:
+                w.order_attack(u.uid, m.uid)
+            self._cast_at(u, m, ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
+                                 "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier", "self_buff",
+                                 "reflect_barrier", "stance", "rally"))
+        else:
+            self._goto(u, foe_side)
+
+    # ---------------- jungler ----------------
+    def _own_camps(self, team):
+        return [c for c in self.w.camps if c["team"] == team]
+
+    def decide_jungle(self, u):
+        w, st = self.w, self.state[u.uid]
+        if w.at_shop(u) == "base":
+            self.shop(u)
+        foes = self._visible_enemies(u, "hero", 40.0)
+        threats, deadly = self._danger(u, foes)
+        hp = u.hp / u.max_hp
+        if hp < JUNGLE_LOW or deadly:
+            if not threats and w.at_shop(u) != "base":
+                if w.order_recall(u.uid):
+                    self.stats[u.uid]["recalls_low"] += 1
+                    return
+            if hp < JUNGLE_LOW or deadly:
+                self._goto(u, u.base)
+                return
+        if st.get("task"):
+            return self.do_task(u, st["task"])
+        # gank
+        tgt = self._gank_target(u)
+        if tgt is not None:
+            if u.mode != "attack" or u.target != tgt.uid:
+                self.stats[u.uid]["ganks"] += 1
+                w.event("gank", name=u.name, team=u.team, at=tgt.name)
+                w.order_attack(u.uid, tgt.uid)
+            self._cast_at(u, tgt, ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net"))
+            return
+        # keep clearing a camp already started
+        if u.mode == "camp" and w._group(u.goal):
+            self._camp_casts(u)
+            return
+        camp = self._pick_camp(u)
+        if camp is None:
+            return
+        if _d(u.pos, camp["pos"]) > 6.0:
+            self._goto(u, camp["pos"])
+        else:
+            w.order_clear_camp(u.uid, camp["id"])
+            self._camp_casts(u)
+
+    def _camp_casts(self, u):
+        ms = self.w._group(u.goal)
+        if ms and not getattr(u, "cast", None):
+            m = min(ms, key=lambda x: (_d(u.pos, x.pos), x.sym))
+            if _d(u.pos, m.pos) <= 8.0:
+                self._cast_at(u, m, ("cone_strike", "stance", "bolt", "orb", "net", "chill_cone", "drain_cone",
+                                     "spray", "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier",
+                                     "self_buff", "reflect_barrier", "rally"))
+                if u.mode != "camp":
+                    self.w.order_clear_camp(u.uid, u.goal)
+
+    def _pick_camp(self, u):
+        """Own camps that are up, nearest first; else an enemy camp on the far side from the enemy jungler."""
+        w = self.w
+        up = [c for c in self._own_camps(u.team) if w._group(c["id"])]
+        inv = self._invade_camps(u)
+        cands = up + inv
+        if cands:
+            return min(cands, key=lambda c: (round(_d(u.pos, c["pos"]), 4), c["id"]))
+        waiting = [c for c in self._own_camps(u.team) if c["next"] is not None]
+        if waiting:
+            c = min(waiting, key=lambda c: (c["next"], c["id"]))
+            return c
+        return None
+
+    def _enemy_jungler_seen(self, u):
+        w = self.w
+        for uid, ln in self.lanes.items():
+            h = w.units[uid]
+            if ln == "jungle" and h.team != u.team:
+                seen = w.last_seen[u.team].get(uid)
+                if w.sees(u.team, h):
+                    return h.pos
+                if seen and w.t - seen[1] <= INVADE_MEMORY:
+                    return seen[0]
+        return None
+
+    def _invade_camps(self, u):
+        w = self.w
+        ej = self._enemy_jungler_seen(u)
+        if ej is None:
+            return []
+        mid = w.map.W / 2
+        out = []
+        for c in w.camps:
+            if c["team"] == u.team or not w._group(c["id"]):
+                continue
+            if (c["pos"][0] < mid) == (ej[0] < mid):
+                continue                                 # same side as the enemy jungler
+            if any(_d(f.pos, c["pos"]) <= 25.0 for f in self._visible_enemies(u, "hero", 80.0)):
+                continue
+            out.append(c)
+        return out
+
+    def _gank_target(self, u):
+        w = self.w
+        allies = [w.units[x] for x in self.lanes if w.units[x].team == u.team and w.units[x].alive
+                  and self.lanes[x] != "jungle"]
+        best = None
+        for f in self._visible_enemies(u, "hero", GANK_RANGE):
+            if self._under_enemy_tower(u.team, f.pos):
+                continue
+            weak = f.hp < GANK_HP * f.max_hp
+            past = self._own_half(u.team, f.pos)
+            helper = any(_d(a.pos, f.pos) <= GANK_HELP for a in allies)
+            if (weak or past) and helper:
+                key = (round(f.hp / f.max_hp, 4), f.sym)
+                if best is None or key < best[0]:
+                    best = (key, f)
+        return best[1] if best else None
+
+    # ---------------- laners: the small camp by their lane ----------------
+    def laner_camp(self, u):
+        """A laner takes its own small camp nearby when no enemy trooper is near and no enemy Hero is close."""
+        w = self.w
+        if u.mode == "camp" and w._group(u.goal):
+            return True
+        if self._visible_enemies(u, "trooper", 30.0) or self._visible_enemies(u, "hero", 30.0):
+            return False
+        small = [c for c in self._own_camps(u.team) if c["kind"] == "small" and w._group(c["id"])
+                 and _d(u.pos, c["pos"]) <= LANER_CAMP]
+        if not small:
+            return False
+        c = min(small, key=lambda c: (round(_d(u.pos, c["pos"]), 4), c["id"]))
+        if _d(u.pos, c["pos"]) > 6.0:
+            self._goto(u, c["pos"])
+        else:
+            w.order_clear_camp(u.uid, c["id"])
+        self.stats[u.uid]["laner_camps"] += 1
+        return True

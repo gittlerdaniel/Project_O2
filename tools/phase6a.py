@@ -15,12 +15,17 @@ LANES = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "righ
 TEAM = {"A": "Team A", "B": "Team B"}
 
 
-def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False):
+def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None):
+    """jungle=True adds Nyra in the jungle and turns on camps and objectives (step 6b).
+    skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
+    from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
     lanes = {}
+    roster = LANES + ([("Nyra", "jungle")] if jungle else [])
     for team, r in (("A", rating_a), ("B", rating_b)):
-        for slot, (name, lane) in enumerate(LANES):
-            u = w.add_hero(team, name, slot=slot, rating=r)
+        for slot, (name, lane) in enumerate(roster):
+            sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
+            u = w.add_hero(team, name, slot=slot, rating=r, skills=sk)
             lanes[u.uid] = lane
     b = Brain(w, lanes)
     tower_ticks = {uid: 0 for uid in lanes}
@@ -30,6 +35,8 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False):
     while w.t + 1e-9 < end and not w.winner:
         b.tick()
         w.step()
+        if on_tick:
+            on_tick(w, b)
         for uid in lanes:
             u = w.units[uid]
             if not u.alive:
