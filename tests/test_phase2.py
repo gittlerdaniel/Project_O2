@@ -94,24 +94,25 @@ def test_lanes_with_heroes_stay_mirrored(gm, nav):
 # ---------- structures ----------
 
 def test_structure_kills_a_hero_on_schedule(gm, nav):
-    """Map Spec: a Pillar shoots 120 per second. Manzo (797 health, 2/s regen) standing 13 m from an enemy
-    Pillar takes his first shot at 0.1 s and dies to the 7th, at 6.1 s: 7 x 120 = 840 > 797 + 6 s of regen."""
+    """Map Spec: a Pillar shoots 120 per second, heating up on Heroes (Dan, Dec 9: +40% of base per consecutive
+    shot, up to +120%): 120, 168, 216, 264, 264... Manzo (797 health, 2/s regen) standing 13 m from an enemy
+    Pillar takes his first shot at 0.1 s and dies to the 5th, at 4.1 s: 1,032 > 797 + 4 s of regen."""
     w = bare(gm, nav)
     h = w.add_hero("A", "Manzo", pos=(176.0, 262.0))
     w.order_hold(h.uid)
     w.run_until(20.0)
     deaths = [e for e in w.log if e["e"] == "hero_death"]
-    assert deaths[0]["t"] == 6.1 and deaths[0]["by"] == "B-pillar-mid"
+    assert deaths[0]["t"] == 4.1 and deaths[0]["by"] == "B-pillar-mid"
     hp, t, shots = 797.0, 0.0, 0                    # the same rule worked by hand
     while True:
         t = round(t + DT, 6)
         if round(t * 10) % 10 == 1:
-            hp -= 120
+            hp -= 120 * (1 + min(1.2, 0.4 * shots))
             shots += 1
             if hp <= 0:
                 break
         hp = min(797.0, hp + 2.0 * DT)
-    assert (t, shots) == (6.1, 7)
+    assert (t, shots) == (4.1, 5)
 
 
 def test_structure_range_is_league_750_units(gm, nav):
@@ -282,8 +283,9 @@ def test_respawn_timer(gm, nav):
     w.run_until(20.0)
     death = next(e for e in w.log if e["e"] == "hero_death")
     back = next(e for e in w.log if e["e"] == "respawn")
-    assert death["t"] == 6.1 and death["respawn_at"] == round(6.1 + respawn_time(6.1), 1)
-    assert back["t"] == 14.3 and h.pos == w.map.mainframe("A") and h.hp == h.max_hp
+    assert death["t"] == 4.1 and death["respawn_at"] == round(4.1 + respawn_time(4.1), 1)   # tower heat-up
+    assert back["t"] == round(4.1 + respawn_time(4.1) + 0.05, 1) and h.pos == w.map.mainframe("A") \
+        and h.hp == h.max_hp
 
 
 def test_base_heals(gm, nav):

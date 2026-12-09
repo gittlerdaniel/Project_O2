@@ -172,3 +172,7 @@ T2 needs level 4, T3 level 7; the ultimate unlocks at 6 and always takes T1/T2/T
 ultimate maxed at 7, everything at 16. Power spikes: a set profile per character plus a measured one; spikes tied
 to ability tiers. 155 tests pass.
 Test Heroes' skill orders set (Dan, Dec 9): Manzo Aura Farm > Freight Drop > Discipline; Cyrus Pressure Relief > Radiation Throb > Revel; Krixx Broadside Blast > Anchor Bolt > Skarn Inkjet; Zofia Forward March > Detain > Diplomatic Immunity; Okafor Smoke Eater > Splinter Spin > Frost Foam; Nyra Reprimand > Staggering Blow > Rising Palm. Test Heroes only; the O2 characters get their own. 155 tests pass.
+Structures heat up on Heroes (Dan, Dec 9; League's rule, checked on the community wiki): +40% of base per
+consecutive shot on a Hero, up to +120%, reset 3 s after the last shot on a Hero; not reset by switching
+targets. Base structure damage is preliminary, set with the O2 characters. Phase 2 timing tests updated (Manzo
+now dies to the 5th Pillar shot at 4.1 s instead of the 7th at 6.1 s). 6c-1 rules agreed (Build Plan).

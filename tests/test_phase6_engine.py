@@ -150,3 +150,31 @@ def test_rating_default_and_set(arena):
     w = arena
     assert hero(w, "A", "Manzo", (176.0, 150.0)).rating == 75
     assert w.add_hero("B", "Krixx", pos=(176.0, 160.0), slot=99, rating=80).rating == 80
+
+
+def test_structures_heat_up_on_heroes(gm, nav):
+    """Dan, Dec 9 (League's rule): +40% of base per consecutive shot on a Hero, up to +120%; reset 3 s after the
+    last shot on a Hero."""
+    from o2.world import World as W, STRUCT_DAMAGE
+    w = W(gm, nav, waves=False, structures=True, jungle=False)
+    pil = next(s for s in w.units.values() if s.kind == "structure" and s.team == "B" and s.skind == "pillar"
+               and s.lane == "mid")
+    me = hero(w, "A", "Manzo", (pil.pos[0], pil.pos[1] - 10.0), dummy=True)
+    me.max_hp = me.hp = 1e6
+    hits = []
+    for _ in range(int(6.0 / 0.1)):
+        before = me.hp
+        w.step()
+        if me.hp < before - 1:
+            hits.append(round(before - me.hp + 0.0, 1))
+    base = STRUCT_DAMAGE["pillar"]
+    got = [round(h / base, 2) for h in hits[:5]]
+    assert got[:5] == [1.0, 1.4, 1.8, 2.2, 2.2], got
+    me.pos = (pil.pos[0], pil.pos[1] - 40.0)               # step out for over 3 s, then back in
+    for _ in range(35):
+        w.step()
+    me.pos = (pil.pos[0], pil.pos[1] - 10.0)
+    hp = me.hp
+    for _ in range(12):
+        w.step()
+    assert round((hp - me.hp) / base, 2) in (1.0, 2.4)      # first shot back is at base again (1 or 2 shots)

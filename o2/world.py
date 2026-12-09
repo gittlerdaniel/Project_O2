@@ -57,6 +57,8 @@ STRUCT_RANGE = 750 * UNIT     # 15.75 m (League turret 750 units)
 STRUCT_RADIUS = 3.0           # m, added to an attacker's reach (placeholder)
 STRUCT_DAMAGE = {"pillar": 120, "bastion": 160, "battery": 200, "mainframe": 260}
 STRUCT_ATTACK_SPEED = 1.0
+HEAT = {"step": 0.40, "max": 1.20, "reset": 3.0}   # structures heat up on Heroes (Dan, Dec 9; League's rule)
+# Structure base damage is PRELIMINARY: it is set with the Project O2 characters (Dan, Dec 9).
 STRUCT_SOULS = {"pillar": 1500, "bastion": 4000, "battery": 2000, "mainframe": 0}
 TEAM_SIZE = 6
 
@@ -182,6 +184,7 @@ class Unit:
         self.items, self.item_cd, self.attack_count = [], {}, 0
         # Phase 6
         self.rating, self.recall, self.skills = 75, None, None
+        self.heat, self.heat_at = 0, -1e9             # structures: consecutive shots on Heroes
 
 
 class World(AbilityMixin, ItemMixin, VisionMixin):
@@ -430,6 +433,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
                          "heal_frac": 0.0}
                     if u.kind == "hero":
                         self._on_basic_hit(u, tgt, e)
+                    elif u.kind == "structure" and tgt.kind == "hero":
+                        e["amt"] = u.damage * self._heat_up(u)
                     self.dmg_q.append(e)
                     u.cd += 1.0 / self.eff_attack_speed(u)   # leftover time carries over
             else:
@@ -498,6 +503,17 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
 
         for uid in [k for k, u in self.units.items() if u.kind in ("trooper", "neutral", "trap") and not u.alive]:
             del self.units[uid]
+
+    def _heat_up(self, s):
+        """Dan, Dec 9 (League's rule): each consecutive shot a structure lands on a Hero does +40% of its base
+        damage more, up to +120%; the count resets 3 s after its last shot on a Hero (switching targets
+        doesn't reset it). Returns the damage multiplier for this shot."""
+        if self.t - s.heat_at > HEAT["reset"] + 1e-9:
+            s.heat = 0
+        mult = 1.0 + min(HEAT["max"], HEAT["step"] * s.heat)
+        s.heat += 1
+        s.heat_at = self.t
+        return mult
 
     # ---------------- chance ----------------
     def roll(self, *key):
