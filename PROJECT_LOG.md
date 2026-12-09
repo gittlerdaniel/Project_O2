@@ -202,3 +202,5 @@ out/phase6c1_fights.txt. tests/test_phase6c1.py: 8 tests (two bars lowered and n
 and focus vs spread, both narrowed by the faster defenders).
 NOT PASSING at this commit (asked Dan): 6b team jungle share 84.5% vs the 85% bar; 6a skill test 80 ahead on souls
 in 9 of 16 vs the 10 bar (totals still +71 last hits, +14,655 souls; ahead on last hits 11 of 16).
+Dan, Dec 9: lowered bars approved (6b team jungle share 80%; 6a skill 9 of 16). All 164 tests pass.
+Step 6c-1 signed off by Dan, Dec 9.

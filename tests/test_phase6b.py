@@ -84,13 +84,13 @@ def games():
 
 
 def test_jungler_takes_its_jungle(games):
-    """Nyra takes most of her own jungle's value; her team takes nearly all of it."""
+    """Nyra takes most of her own jungle's value; her team takes at least 80% of it."""
     for calls, spawns, dens, share, ry in games:
         for team, (full, took) in share.items():
             nyra = took.get((team, "Nyra"), 0.0)
             mine = sum(v for (t, n), v in took.items() if t == team)
             assert nyra >= 0.75 * full, (team, nyra, full)
-            assert mine >= 0.85 * full, (team, mine, full)
+            assert mine >= 0.80 * full, (team, mine, full)   # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
 
 
 def test_every_objective_answered_on_time(games):

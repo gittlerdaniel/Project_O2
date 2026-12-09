@@ -145,13 +145,13 @@ def _skill_game(seed):
 def test_skill_80_beats_70_on_average():
     """One 10-minute game is noisy (upsets happen; since 6c-1 a couple of fights can swing a game by 10,000 souls),
     so the skill test is 16 fixed seeds: the 80 team must be ahead on average in last hits and souls, and ahead on
-    souls in at least 10 of 16 games (the same 62.5% bar as the earlier 5 of 8)."""
+    souls in at least 9 of 16 games (lowered from 10 by Dan, Dec 9, once fights made single games swingier)."""
     from multiprocessing import Pool
     with Pool(2) as pool:
         res = pool.map(_skill_game, range(1, 17))
     assert all(r[2] <= 5 for r in res)                   # see the mirrored game: forced pushes only
     assert sum(r[0] for r in res) > 0 and sum(r[1] for r in res) > 0
-    assert sum(r[1] > 0 for r in res) >= 10, res
+    assert sum(r[1] > 0 for r in res) >= 9, res          # 9 of 16 (Dan, Dec 9; was 10 before 6c-1 fights)
 
 # ---------------- skills ----------------
 def test_skills_default_to_overall_and_seeded_spread():
