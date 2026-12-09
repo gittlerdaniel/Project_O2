@@ -85,8 +85,9 @@ COPPER = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, 
           "dmg": 0.04, "taken": 0.03}
 BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
             "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
-CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 3.0,
-         "souls": 2000, "grow": 100, "behind": 1.25}
+CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 5.0,
+         "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
+                                                       # (3,200 for a full team, every time); x1.2 if behind
 ANOMALY = {"hp": 20000, "dps": 160, "spawn": 1320.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
 
@@ -760,7 +761,7 @@ class World:
             self.event("anomaly_spawn")
 
     def _cache_tick(self):
-        """Dan, Dec 8: stand on it for 3 s with no enemy Hero within 10 m; any damage interrupts."""
+        """Dan: stand on it for 5 s (Dec 9) with no enemy Hero within 10 m; any damage interrupts."""
         p = self.map.objectives["data_cache"]
         heroes = [h for h in self.units.values() if h.kind == "hero" and h.alive]
         prog = self.cache["progress"]
@@ -777,13 +778,14 @@ class World:
             h = min(done, key=lambda x: x.sym)
             mine = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team == h.team)
             theirs = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team != h.team)
-            value = CACHE["souls"] + CACHE["grow"] * round_of(self.t)
             behind = mine < theirs
-            if behind:
-                value *= CACHE["behind"]
+            mult = CACHE["behind"] if behind else 1.0
+            value = 0.0
             for x in self.units.values():
                 if x.kind == "hero" and x.team == h.team:
-                    self._give(x, value / TEAM_SIZE)
+                    pay = (CACHE["taker"] if x is h else CACHE["each"]) * mult
+                    value += pay
+                    self._give(x, pay)
             self.cache["up"], self.cache["progress"] = False, {}
             self.event("data_cache_taken", by=h.name, team=h.team, souls=round(value, 1), behind=behind)
 

@@ -175,7 +175,7 @@ for e in w.log:
     elif k == "data_cache_spawn":
         lines.append("%s Data Cache %d appears" % (t, e["n"]))
     elif k == "data_cache_taken":
-        lines.append("%s Data Cache taken by %s (Team %s): %.0f souls split six ways%s" % (t, e["by"], e["team"], e["souls"], " (team behind, x1.25)" if e["behind"] else ""))
+        lines.append("%s Data Cache taken by %s (Team %s): %.0f souls (700 to the taker, 500 to each teammate%s)" % (t, e["by"], e["team"], e["souls"], ", x1.2: team behind" if e["behind"] else ""))
     elif k == "behemoth_spawn":
         lines.append("%s Behemoth spawns" % t)
     elif k == "behemoth_down":

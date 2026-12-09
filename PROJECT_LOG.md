@@ -40,3 +40,6 @@ team 3 deaths and the Anomaly wipes a full team; a no-sustain jungler falls far 
 Phase 3 signed off by Dan, Dec 9, with changes: Large camps first spawn at 8:00 (was 10:00); Copperheads spawn
 at 6:00 (was 4:00, still end 22:00); Stray souls to the last hit (confirmed); Anomaly revive at 75% health.
 Monster numbers stay as they are until abilities and items exist. Data Cache payout change pending Dan's answers.
+Dec 9 (Dan): phase order is now 4 Abilities, 5 Items, 6 Decisions, 7 Full games, 8 O2 characters, 9 viewer.
+Items will be new, a mix of Deadlock and League items. Data Cache: 5 s channel; 700 to the taker, 500 to each
+teammate (3,200, flat); x1.2 if behind. Test Heroes use their OVERDRIVE kits for Phase 4.

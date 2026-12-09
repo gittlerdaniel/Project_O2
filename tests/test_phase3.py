@@ -142,17 +142,25 @@ def test_stacks_are_lost_on_death(gm, nav):
 # ---------- Data Cache ----------
 
 def test_data_cache_taken_by_standing_on_it(gm, nav):
-    """Dan: 3 s on it with no enemy Hero within 10 m. OVERDRIVE: 2,000 + 100 per round, x1.25 for the team
-    behind on souls, split six ways. At 12:00 that is round 7: 2,700."""
+    """Dan, Dec 9: 5 s on it with no enemy Hero within 10 m; 700 to the Hero who takes it and 500 to each
+    teammate (3,200 for a full team), the same at 12:00, 18:00 and 24:00."""
     w = World(gm, nav, waves=False, structures=False)
     p = w.map.objectives["data_cache"]
     h = w.add_hero("A", "Zofia", pos=p)
+    mates = [w.add_hero("A", n, slot=i + 1) for i, n in enumerate(("Manzo", "Okafor", "Nyra", "Krixx", "Cyrus"))]
+    for m in mates:
+        m.alive, m.respawn_at = False, 10 ** 9                 # teammates are paid wherever they are, even dead
     jump(w, CACHE["times"][0])
-    w.run_until(CACHE["times"][0] + 4.0)
+    w.run_until(CACHE["times"][0] + 6.0)
     took = events(w, "data_cache_taken")
-    assert len(took) == 1 and took[0]["t"] == 722.9 and round_of(722.9) == 7
-    assert took[0]["souls"] == 2700 and not took[0]["behind"]
-    assert math.isclose(h.souls_earned, 2700 / 6)
+    assert len(took) == 1 and took[0]["t"] == 724.9
+    assert took[0]["souls"] == 3200 and not took[0]["behind"]
+    assert h.souls_earned == 700 and all(m.souls_earned == 500 for m in mates)
+    h.pos = (p[0] + 40.0, p[1])
+    jump(w, CACHE["times"][2])
+    h.pos = p
+    w.run_until(CACHE["times"][2] + 6.0)
+    assert events(w, "data_cache_taken")[-1]["souls"] == 3200   # no growth over time
 
 
 def test_data_cache_contested_interrupted_and_behind_bonus(gm, nav):
@@ -172,9 +180,9 @@ def test_data_cache_contested_interrupted_and_behind_bonus(gm, nav):
     w.step()                                                   # ... and the next check restarts the channel
     assert w.cache["progress"].get(a.uid, 0.0) == 0.0
     b.souls_earned = 5000.0                                    # Team A is now behind on souls
-    w.run_until(w.t + 3.5)
+    w.run_until(w.t + 5.5)
     took = events(w, "data_cache_taken")
-    assert len(took) == 1 and took[0]["behind"] and math.isclose(took[0]["souls"], 2700 * 1.25)
+    assert len(took) == 1 and took[0]["behind"] and math.isclose(a.souls_earned, 700 * 1.2)   # x1.2 (Dan)
 
 
 # ---------- Behemoth ----------
