@@ -2,154 +2,177 @@ Phase 6a laning game: seed 2, Team A rated 80, Team B rated 70, 10 minutes, jung
 
 Team A
   Hero    lane  lvl souls     LH  try   K   D trade   poke  allin  back  items
-  Manzo   left    5  3824     15   21   3   0     9      0     19  0/1   Hearty Charm
-  Cyrus   left    8  7238     47   46   1   0     5      1     16  0/2   Focus Charm, Magic Talisman
-  Krixx   mid     9  8383     41   49   2   1     0     21      0  8/2   Crystal Essence, Focus Charm
-  Zofia   right   7  5301     38   46   0   1     0     11      0  0/2   Hip Dagger, Squire's Sword
-  Okafor  right   3  1463     10   14   0   1     0      6      0  5/0   -
+  Manzo   left    5  3907     15   15   2   0    10      0     15  0/2   Hearty Charm
+  Cyrus   left    9  8578     46   42   4   0     7      1     13  0/3   Focus Charm, Magic Talisman
+  Krixx   mid     8  7430     48   48   1   0     0     17      0 10/1   Crystal Essence, Focus Charm
+  Zofia   right   7  5756     42   44   0   2     0      9      0  5/1   Hip Dagger, Squire's Sword
+  Okafor  right   2  1106      8    9   0   4     0      3      0  5/0   -
 Team B
   Hero    lane  lvl souls     LH  try   K   D trade   poke  allin  back  items
-  Manzo   left    4  2759     13   22   1   0     0      0      8  0/2   Hearty Charm
-  Cyrus   left    8  6865     45   46   1   0     5      3     10  0/2   Focus Charm, Magic Talisman
-  Krixx   mid     6  4746     28   26   1   2     0     14      0 15/2   Crystal Essence, Focus Charm
-  Zofia   right   5  3478     25   33   0   1     0      9      0  8/1   Hip Dagger
-  Okafor  right   2  1051      7    8   0   3     0      3      0  7/0   -
+  Manzo   left    7  5377     21   24   5   0     4      0     16  0/2   Hearty Charm, Chainmail
+  Cyrus   left    8  7116     41   43   1   0     6      3     18  0/3   Focus Charm, Magic Talisman
+  Krixx   mid     6  4571     34   35   0   1     0     17      1 17/1   Crystal Essence, Focus Charm
+  Zofia   right   6  4911     36   41   0   2     0      8      0  7/2   Hip Dagger, Squire's Sword
+  Okafor  right   2  1132      8    9   0   4     0      4      0  6/0   -
 
 Structures down: none
 Time inside an enemy structure's range: 0.0 s
-Dips under 30% health: 29
+Dips under 30% health: 27
 
 LH = last hits, try = last-hit attempts rolled by the brain (rating sets the success chance),
 back = recalls at low health / recalls to shop.
 
 Timeline (kills, all-ins, recalls, buys)
- 1:32.0  Team B Manzo goes all in on Okafor
  1:39.5  Team A Manzo goes all in on Okafor
+ 1:39.5  Team B Manzo goes all in on Okafor
  1:39.5  Team A Cyrus goes all in on Okafor
- 1:43.0  Team A Manzo goes all in on Zofia
- 1:43.0  Team A Cyrus goes all in on Zofia
- 1:44.0  Team B Cyrus goes all in on Okafor
- 1:46.5  Team B Manzo goes all in on Okafor
- 1:46.5  Team B Cyrus goes all in on Okafor
- 1:53.9  Team B Okafor recall cancelled (took damage)
- 1:54.5  Team A Cyrus goes all in on Okafor
- 1:57.5  Team A Manzo goes all in on Zofia
- 1:57.5  Team B Manzo goes all in on Okafor
- 1:57.5  Team A Cyrus goes all in on Zofia
- 1:57.5  Team B Cyrus goes all in on Okafor
- 2:04.0  Team B Okafor recalls to base
- 2:08.5  Team A Okafor recalls to base
- 2:08.5  Team B Zofia recalls to base
- 2:40.5  Team A Manzo goes all in on Zofia
- 2:40.5  Team A Cyrus goes all in on Zofia
- 2:41.5  Team A Manzo goes all in on Okafor
- 2:41.5  Team A Cyrus goes all in on Okafor
- 2:42.5  Team B Cyrus goes all in on Okafor
- 2:44.0  Team B Cyrus goes all in on Okafor
- 2:53.5  Team A Krixx recall cancelled (took damage)
- 2:53.5  Team A Okafor recalls to base
- 2:54.5  Team A Krixx recall cancelled (took damage)
- 2:55.0  Team B Zofia recalls to base
- 2:55.5  Team A Krixx recall cancelled (took damage)
- 2:56.0  Team B Okafor recalls to base
- 2:56.5  Team A Krixx killed by Team B Krixx (assists: none)
- 3:01.0  Team B Krixx recalls to base
- 3:01.0  Team B Krixx buys Crystal Essence
- 3:18.5  Team A Cyrus recalls to base
- 3:18.5  Team A Cyrus buys Focus Charm
- 3:31.5  Team A Zofia recalls to base
- 3:31.5  Team A Zofia buys Hip Dagger
- 3:33.0  Team B Manzo goes all in on Okafor
- 3:33.0  Team B Cyrus goes all in on Okafor
- 3:33.1  Team B Krixx recall cancelled (crowd control)
- 3:37.5  Team B Manzo goes all in on Okafor
- 3:37.5  Team B Cyrus goes all in on Okafor
- 3:43.0  Team B Krixx recalls to base
- 3:49.0  Team A Krixx recalls to base
- 3:49.0  Team A Krixx buys Crystal Essence
- 3:53.0  Team B Cyrus recalls to base
- 3:53.0  Team B Cyrus buys Focus Charm
- 3:53.5  Team A Okafor recalls to base
- 4:04.0  Team A Okafor recalls to base
- 4:16.0  Team B Krixx recall cancelled (took damage)
- 4:16.1  Team B Krixx recall cancelled (crowd control)
- 4:20.3  Team B Krixx recall cancelled (took damage)
- 4:30.5  Team B Krixx recalls to base
- 4:31.0  Team A Manzo goes all in on Okafor
- 4:31.0  Team A Cyrus goes all in on Okafor
- 4:33.5  Team A Cyrus goes all in on Zofia
- 4:40.0  Team B Cyrus goes all in on Okafor
- 4:41.0  Team B Krixx recalls to base
- 4:45.4  Team B Zofia recall cancelled (took damage)
- 4:46.5  Team B Okafor recalls to base
- 4:51.0  Team A Okafor recalls to base
- 4:51.5  Team B Krixx recalls to base
- 4:55.0  Team B Zofia recalls to base
- 5:28.0  Team B Krixx recalls to base
- 5:28.0  Team B Manzo goes all in on Okafor
- 5:28.0  Team B Cyrus goes all in on Okafor
- 5:31.4  Team A Okafor killed by Team B Cyrus (assists: Manzo)
- 5:35.0  Team A Manzo goes all in on Okafor
- 5:35.0  Team A Cyrus goes all in on Okafor
- 5:38.5  Team B Krixx recalls to base
- 5:41.0  Team A Manzo goes all in on Zofia
- 5:41.0  Team A Cyrus goes all in on Zofia
- 5:41.5  Team A Manzo goes all in on Okafor
- 5:41.5  Team A Cyrus goes all in on Okafor
- 5:49.0  Team B Krixx recalls to base
- 5:53.0  Team B Okafor recalls to base
- 5:58.5  Team B Zofia recalls to base
- 5:58.5  Team B Zofia buys Hip Dagger
- 6:13.5  Team B Manzo goes all in on Zofia
- 6:17.9  Team A Zofia killed by Team B Manzo (assists: Cyrus)
- 6:23.9  Team B Manzo recall cancelled (took damage)
- 6:26.0  Team B Cyrus recalls to base
- 6:26.0  Team B Cyrus buys Magic Talisman
- 6:26.5  Team B Krixx recalls to base
- 6:37.0  Team B Krixx recalls to base
- 6:38.5  Team A Manzo goes all in on Okafor
- 6:38.5  Team A Cyrus goes all in on Okafor
- 6:39.6  Team B Okafor killed by Team A Cyrus (assists: Manzo)
- 6:47.5  Team B Krixx recalls to base
- 6:52.0  Team A Cyrus recalls to base
- 6:52.0  Team A Cyrus buys Magic Talisman
- 6:54.5  Team B Manzo recalls to base
- 6:54.5  Team B Manzo buys Hearty Charm
- 7:10.5  Team A Krixx recall cancelled (took damage)
- 7:10.6  Team A Krixx recall cancelled (crowd control)
- 7:20.0  Team A Krixx recalls to base
- 7:30.5  Team A Krixx recalls to base
- 7:35.0  Team A Manzo goes all in on Okafor
- 7:35.0  Team A Cyrus goes all in on Okafor
- 7:36.5  Team A Manzo goes all in on Okafor
- 7:40.9  Team B Okafor killed by Team A Manzo (assists: Cyrus)
- 7:48.5  Team B Krixx recalls to base
- 7:48.5  Team B Krixx buys Focus Charm
- 7:49.0  Team B Zofia recall cancelled (took damage)
- 7:55.0  Team A Manzo recalls to base
- 7:55.0  Team A Manzo buys Hearty Charm
- 7:58.0  Team A Zofia recalls to base
- 7:58.0  Team B Zofia recalls to base
- 7:58.0  Team A Zofia buys Squire's Sword
- 8:03.0  Team A Krixx recalls to base
- 8:03.0  Team A Krixx buys Focus Charm
- 8:38.9  Team B Krixx killed by Team A Krixx (assists: none)
- 8:54.0  Team A Manzo goes all in on Okafor
- 8:54.0  Team A Cyrus goes all in on Okafor
- 9:01.0  Team A Manzo goes all in on Zofia
- 9:02.0  Team A Manzo goes all in on Okafor
- 9:02.0  Team A Cyrus goes all in on Okafor
- 9:03.0  Team A Manzo goes all in on Zofia
- 9:08.7  Team B Zofia recall cancelled (took damage)
- 9:09.7  Team B Okafor recall cancelled (took damage)
- 9:18.5  Team B Zofia recalls to base
- 9:19.0  Team B Okafor recalls to base
- 9:42.5  Team B Cyrus goes all in on Okafor
- 9:43.0  Team B Manzo goes all in on Okafor
- 9:46.3  Team B Krixx killed by Team A Krixx (assists: none)
- 9:54.0  Team A Manzo goes all in on Okafor
- 9:54.5  Team A Manzo goes all in on Zofia
- 9:54.5  Team A Cyrus goes all in on Zofia
- 9:55.3  Team B Zofia killed by Team A Manzo (assists: Cyrus)
- 9:55.5  Team A Manzo goes all in on Okafor
- 9:56.7  Team B Okafor killed by Team A Manzo (assists: none)
+ 1:39.5  Team B Cyrus goes all in on Okafor
+ 1:50.5  Team B Cyrus goes all in on Okafor
+ 1:55.0  Team B Okafor recalls to base
+ 2:00.5  Team B Manzo goes all in on Okafor
+ 2:00.5  Team B Cyrus goes all in on Okafor
+ 2:07.0  Team B Manzo goes all in on Okafor
+ 2:07.0  Team B Cyrus goes all in on Okafor
+ 2:18.0  Team A Okafor recalls to base
+ 2:32.5  Team A Manzo goes all in on Okafor
+ 2:32.5  Team A Cyrus goes all in on Okafor
+ 2:34.5  Team A Cyrus goes all in on Zofia
+ 2:37.5  Team A Manzo goes all in on Okafor
+ 2:40.7  Team B Zofia recall cancelled (took damage)
+ 2:41.5  Team B Cyrus goes all in on Zofia
+ 2:45.3  Team B Okafor recall cancelled (took damage)
+ 2:45.5  Team A Manzo goes all in on Okafor
+ 2:46.0  Team A Manzo goes all in on Zofia
+ 2:46.3  Team B Zofia recall cancelled (took damage)
+ 2:47.4  Team B Zofia recall cancelled (took damage)
+ 2:47.5  Team A Cyrus recalls to base
+ 2:47.5  Team B Krixx recall cancelled (took damage)
+ 2:47.5  Team A Cyrus buys Focus Charm
+ 2:48.3  Team B Zofia recall cancelled (took damage)
+ 2:48.5  Team B Krixx recall cancelled (took damage)
+ 2:49.5  Team B Krixx recall cancelled (took damage)
+ 2:50.5  Team B Krixx recall cancelled (took damage)
+ 2:51.5  Team B Krixx recall cancelled (took damage)
+ 2:52.5  Team B Krixx recall cancelled (took damage)
+ 2:53.5  Team B Krixx recall cancelled (took damage)
+ 2:54.0  Team A Krixx recalls to base
+ 2:54.0  Team B Cyrus goes all in on Zofia
+ 2:54.0  Team A Krixx buys Crystal Essence
+ 2:54.5  Team B Krixx recall cancelled (took damage)
+ 2:58.0  Team B Okafor recalls to base
+ 2:59.0  Team B Zofia recalls to base
+ 2:59.0  Team B Manzo goes all in on Okafor
+ 2:59.0  Team B Cyrus goes all in on Okafor
+ 3:03.0  Team B Krixx recalls to base
+ 3:04.5  Team A Zofia recalls to base
+ 3:04.5  Team A Zofia buys Hip Dagger
+ 3:08.5  Team B Okafor recalls to base
+ 3:09.0  Team B Manzo goes all in on Okafor
+ 3:09.5  Team B Zofia recalls to base
+ 3:13.5  Team B Krixx recalls to base
+ 3:16.0  Team B Cyrus recalls to base
+ 3:16.0  Team B Cyrus buys Focus Charm
+ 3:24.0  Team B Krixx recalls to base
+ 3:48.6  Team B Krixx killed by Team A Krixx (assists: none)
+ 3:51.0  Team B Cyrus goes all in on Okafor
+ 3:52.5  Team B Manzo goes all in on Okafor
+ 3:54.5  Team B Cyrus goes all in on Zofia
+ 3:55.0  Team B Manzo goes all in on Zofia
+ 3:55.3  Team A Okafor recall cancelled (took damage)
+ 3:56.6  Team A Okafor recall cancelled (took damage)
+ 3:57.0  Team A Okafor killed by Team B Manzo (assists: Cyrus)
+ 3:57.5  Team B Zofia recalls to base
+ 3:57.5  Team B Zofia buys Hip Dagger
+ 4:01.0  Team A Manzo goes all in on Okafor
+ 4:01.0  Team A Cyrus goes all in on Okafor
+ 4:06.9  Team A Zofia recall cancelled (took damage)
+ 4:08.5  Team A Zofia killed by Team B Manzo (assists: none)
+ 4:14.5  Team B Okafor recall cancelled (took damage)
+ 4:17.2  Team B Okafor killed by Team A Cyrus (assists: none)
+ 4:26.1  Team A Krixx recall cancelled (crowd control)
+ 4:26.6  Team A Krixx recall cancelled (crowd control)
+ 4:27.5  Team B Krixx goes all in on Krixx
+ 4:28.1  Team A Krixx recall cancelled (took damage)
+ 4:42.0  Team A Krixx recalls to base
+ 4:50.0  Team B Manzo recalls to base
+ 4:50.0  Team B Manzo buys Hearty Charm
+ 4:52.5  Team A Krixx recalls to base
+ 4:57.0  Team B Krixx recalls to base
+ 4:57.0  Team B Krixx buys Crystal Essence
+ 5:08.0  Team A Manzo goes all in on Okafor
+ 5:08.0  Team A Cyrus goes all in on Okafor
+ 5:30.5  Team B Manzo goes all in on Okafor
+ 5:30.5  Team B Cyrus goes all in on Okafor
+ 5:31.0  Team B Manzo goes all in on Zofia
+ 5:41.0  Team A Manzo goes all in on Okafor
+ 5:41.0  Team A Cyrus goes all in on Okafor
+ 5:45.3  Team A Krixx recall cancelled (took damage)
+ 5:47.8  Team A Krixx recall cancelled (took damage)
+ 5:56.5  Team A Krixx recalls to base
+ 5:56.5  Team A Krixx buys Focus Charm
+ 6:00.5  Team B Manzo goes all in on Okafor
+ 6:00.5  Team B Cyrus goes all in on Okafor
+ 6:02.0  Team A Manzo goes all in on Okafor
+ 6:02.0  Team A Cyrus goes all in on Okafor
+ 6:02.3  Team A Okafor killed by Team B Manzo (assists: Cyrus)
+ 6:03.1  Team B Okafor killed by Team A Cyrus (assists: Manzo)
+ 6:06.6  Team A Cyrus recall cancelled (crowd control)
+ 6:07.0  Team A Krixx recalls to base
+ 6:15.0  Team A Cyrus recalls to base
+ 6:15.0  Team A Cyrus buys Magic Talisman
+ 6:40.5  Team B Krixx recalls to base
+ 6:47.5  Team B Cyrus goes all in on Zofia
+ 6:48.0  Team B Manzo goes all in on Zofia
+ 6:48.5  Team A Manzo goes all in on Zofia
+ 6:48.5  Team A Cyrus goes all in on Zofia
+ 6:49.0  Team B Cyrus goes all in on Zofia
+ 6:50.4  Team A Zofia killed by Team B Cyrus (assists: Manzo)
+ 6:52.1  Team B Cyrus recall cancelled (crowd control)
+ 6:52.4  Team B Zofia killed by Team A Cyrus (assists: Manzo)
+ 6:55.8  Team A Manzo recall cancelled (took damage)
+ 7:00.5  Team B Cyrus recalls to base
+ 7:00.5  Team B Cyrus buys Magic Talisman
+ 7:05.0  Team A Cyrus goes all in on Okafor
+ 7:09.5  Team A Manzo recalls to base
+ 7:09.5  Team A Manzo buys Hearty Charm
+ 7:33.0  Team A Krixx recalls to base
+ 7:37.0  Team B Manzo goes all in on Okafor
+ 7:37.0  Team B Cyrus goes all in on Okafor
+ 7:39.8  Team A Okafor killed by Team B Manzo (assists: Cyrus)
+ 7:48.5  Team B Manzo recalls to base
+ 7:48.5  Team B Manzo buys Chainmail
+ 7:51.5  Team A Manzo goes all in on Okafor
+ 7:51.5  Team A Cyrus goes all in on Okafor
+ 7:55.5  Team A Manzo goes all in on Zofia
+ 7:56.5  Team A Manzo goes all in on Zofia
+ 7:56.5  Team A Cyrus goes all in on Zofia
+ 7:57.0  Team A Zofia recalls to base
+ 7:57.0  Team A Zofia buys Squire's Sword
+ 7:59.6  Team B Zofia recall cancelled (took damage)
+ 7:59.9  Team B Zofia killed by Team A Manzo (assists: Cyrus)
+ 8:01.9  Team B Okafor killed by Team A Manzo (assists: Cyrus)
+ 8:20.5  Team B Krixx recalls to base
+ 8:20.5  Team B Krixx buys Focus Charm
+ 8:44.0  Team B Manzo goes all in on Okafor
+ 8:44.0  Team B Cyrus goes all in on Okafor
+ 8:45.0  Team B Manzo goes all in on Okafor
+ 8:45.0  Team B Cyrus goes all in on Okafor
+ 8:47.6  Team B Krixx recall cancelled (took damage)
+ 8:49.4  Team A Okafor recall cancelled (took damage)
+ 8:58.0  Team A Okafor recalls to base
+ 8:59.5  Team B Zofia recalls to base
+ 8:59.5  Team B Zofia buys Squire's Sword
+ 9:00.0  Team B Krixx recalls to base
+ 9:10.5  Team B Krixx recalls to base
+ 9:12.5  Team A Manzo goes all in on Okafor
+ 9:12.5  Team A Cyrus goes all in on Okafor
+ 9:21.0  Team B Krixx recalls to base
+ 9:31.5  Team A Manzo goes all in on Okafor
+ 9:31.5  Team A Cyrus goes all in on Okafor
+ 9:33.6  Team B Okafor killed by Team A Cyrus (assists: Manzo)
+ 9:38.0  Team B Manzo goes all in on Okafor
+ 9:38.0  Team B Cyrus goes all in on Okafor
+ 9:39.5  Team B Manzo goes all in on Zofia
+ 9:39.5  Team B Cyrus goes all in on Zofia
+ 9:40.4  Team A Okafor killed by Team B Manzo (assists: Cyrus)
+ 9:51.5  Team A Zofia recalls to base

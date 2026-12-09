@@ -27,6 +27,7 @@ import numpy as np
 from .abilities import AbilityMixin
 from .itemsys import ItemMixin
 from .vision import VisionMixin
+from .abilities import SKILLS
 from .items import ITEMS
 from .gamemap import GameMap, LANES
 from .geometry import dist, segs_intersect
@@ -179,7 +180,7 @@ class Unit:
         # Phase 5
         self.items, self.item_cd, self.attack_count = [], {}, 0
         # Phase 6
-        self.rating, self.recall = 75, None
+        self.rating, self.recall, self.skills = 75, None, None
 
 
 class World(AbilityMixin, ItemMixin, VisionMixin):
@@ -232,6 +233,7 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
         self.dmg_q, self.cc_q, self.heal_q, self.carry = [], [], [], []
         self._start = {}
         self._init_vision()
+        self.dodging = True               # skillshots can be dodged (Dan, Dec 9); rules tests may turn it off
         self.dmg_stats = {}           # (source uid, ability or "basic attack") -> damage dealt after resists
 
     # ---------------- log ----------------
@@ -247,7 +249,9 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
         self._next_id += 1
         return u
 
-    def add_hero(self, team, name, pos=None, slot=0, rating=75):
+    def add_hero(self, team, name, pos=None, slot=0, rating=75, skills=None):
+        """rating: overall (45-98). skills: Last hitting, Aim, Dodging, Fighting, Positioning; each defaults to
+        the overall rating."""
         d = self.heroes_data[name]
         base = self.map.mainframe(team)
         pos = pos or base
@@ -256,6 +260,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
         u.data = d
         u.souls = float(START_SOULS)
         u.rating = rating
+        u.skills = {k: rating for k in SKILLS}
+        u.skills.update(skills or {})
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
         u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
@@ -1061,3 +1067,13 @@ def _physical_lane(team, lane):
 
 def _r(p):
     return (round(p[0], 2), round(p[1], 2))
+
+
+def seeded_skills(overall, seed, team, slot):
+    """Dan, Dec 9: in demo and full games each skill is the player's overall rating +/- a seeded random 0-5."""
+    import hashlib
+    out = {}
+    for k in SKILLS:
+        h = int(hashlib.md5(repr((seed, team, slot, k)).encode()).hexdigest()[:8], 16)
+        out[k] = max(45, min(98, overall + (h % 11) - 5))
+    return out

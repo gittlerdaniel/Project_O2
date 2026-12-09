@@ -19,6 +19,20 @@ MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink")        # abilities a roo
 ULT_LEVEL = 6
 NOT_TARGETS = ("structure", "trap")                            # abilities don't hit structures or traps
 
+# ---- dodging and skills (Dan, Dec 9) ----
+SKILLS = ("last_hit", "aim", "dodge", "fighting", "positioning")
+BODY = 0.5                    # m: a Hero's half-width, added to how far it must move to leave a hit area
+DODGE_EVEN = 0.6              # PLACEHOLDER: skill factor when Dodging equals the caster's Aim
+DODGE_SLOPE = 0.6             # PLACEHOLDER: skill factor change across the whole 45-98 range
+KICK_DODGE_NEED = 2.0         # PLACEHOLDER: m to step out of Harsh Discipline during its wind-up
+ABILITY_NAME = {"net": "Detain", "bolt": "Anchor Bolt", "orb": "Broadside Blast"}
+
+
+def skill(u, name):
+    """A Hero's skill (45-98 scale); 75 for anything without skills."""
+    sk = getattr(u, "skills", None)
+    return sk.get(name, 75) if sk else 75
+
 
 def _norm(v):
     n = math.hypot(v[0], v[1])
@@ -180,6 +194,32 @@ class AbilityMixin:
         return (1 - keep) - shred
 
     # =============== damage, heals, cc queues ===============
+    # ---------- dodging (Dan, Dec 9) ----------
+    def dodge_chance(self, src, v, window, need):
+        """Chance Hero v dodges a skillshot from src.
+        room: could it get out? It moves eff_speed x window (0 when rooted, stunned, tethered or knocked about);
+        it must move `need` m to leave the hit area. room = moved / (moved + need).
+        skill: its Dodging against the caster's Aim, 0.6 when equal (PLACEHOLDER calibration)."""
+        if not getattr(self, "dodging", True) or v is None or v.kind != "hero" or src is None or src.kind != "hero":
+            return 0.0
+        if not self.can_move(v) or self._has(v, "root") or self._has(v, "tethered") or v.motion is not None \
+                or getattr(v, "cast", None) and v.cast.get("roots"):
+            return 0.0
+        moved = self.eff_speed(v) * max(0.0, window)
+        need = max(0.2, need)
+        room = moved / (moved + need) if moved > 0 else 0.0
+        sk = max(0.05, min(0.95, DODGE_EVEN + (skill(v, "dodge") - skill(src, "aim")) / 53.0 * DODGE_SLOPE))
+        return room * sk
+
+    def dodged(self, src, v, window, need, ability):
+        p = self.dodge_chance(src, v, window, need)
+        if p <= 0:
+            return False
+        if self.roll("dodge", src.name, v.name, ability, round(self.t, 1)) < p:
+            self.event("dodge", name=v.name, team=v.team, ability=ability, by=src.name, chance=round(p, 3))
+            return True
+        return False
+
     def deal(self, src, tgt, amount, dtype, ability=None, heal_frac=0.0):
         if tgt is None or not tgt.alive or amount <= 0:
             return
@@ -466,6 +506,8 @@ class AbilityMixin:
                         continue
                     if p["hits"] == "heroes" and v.kind != "hero":
                         continue
+                    if v.uid in p.get("dodged", ()):
+                        continue
                     q = self._start.get(v.uid, v.pos)
                     ab = (b[0] - a[0], b[1] - a[1])
                     L2 = ab[0] ** 2 + ab[1] ** 2
@@ -477,6 +519,12 @@ class AbilityMixin:
                             best = (key, v, c)
                 if best:
                     hit = best
+                    v = best[1]
+                    if v.kind == "hero" and u is not None and self.dodged(
+                            u, v, self.t - p["t0"], PROJECTILE_HIT_RADIUS + BODY - dist(best[2], self._start.get(v.uid, v.pos)),
+                            ABILITY_NAME.get(p["kind"], p["kind"])):
+                        p.setdefault("dodged", set()).add(v.uid)
+                        hit = None
             if hit:
                 p["on_hit"](p, hit[1], hit[2])
                 self.projectiles.remove(p)
@@ -486,6 +534,12 @@ class AbilityMixin:
                 if p.get("on_end"):
                     p["on_end"](p, b)
                 self.projectiles.remove(p)
+
+    def _area_dodge(self, u, v, centre, radius, window, ability):
+        """An area that lands after `window` s: a Hero may step out of it."""
+        if v.kind != "hero":
+            return False
+        return self.dodged(u, v, window, radius + BODY - dist(self._start.get(v.uid, v.pos), centre), ability)
 
     # ---------- delayed blasts (Dread Tide, Flashover, Freight Drop landing) ----------
     def _zones_tick(self):
@@ -573,6 +627,8 @@ class AbilityMixin:
                 return
             dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
             for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={}):
+                if self._area_dodge(u, v, u.pos, stat(a, "radius", tier), stat(a, "leap_time", tier), a["name"]):
+                    continue
                 self.deal(u, v, dmg, "ad", a["name"])
                 self.cc(v, "stun", 1, stat(a, "stun", tier), u)
             self.event("land", name=u.name, ability=a["name"], pos=(round(u.pos[0], 2), round(u.pos[1], 2)))
@@ -596,6 +652,8 @@ class AbilityMixin:
     def _fire_spin(self, u, a, c):                                       # Splinter Spin
         tier = c["tier"]
         for v in self.enemies_near(u, u.pos, stat(a, "radius", tier)):
+            if self._area_dodge(u, v, u.pos, stat(a, "radius", tier), stat(a, "delay", tier), a["name"]):
+                continue
             self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
             if v.kind == "hero":
                 self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
@@ -610,6 +668,8 @@ class AbilityMixin:
         dur = stat(a, "duration", tier)
         for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), far_width=stat(a, "width", tier),
                                     heroes_only=True):
+            if self.dodged(u, v, stat(a, "delay", tier), stat(a, "width", tier) / 2 + BODY, a["name"]):
+                continue
             self.cc(v, "slow", stat(a, "slow", tier), dur, u)
             self.cc(v, "amp", stat(a, "amp", tier), dur, u)
         if stat(a, "lifesteal", tier):
@@ -635,7 +695,8 @@ class AbilityMixin:
             if not u.alive:
                 return
             dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
-            hit = self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True, pos={})
+            hit = [v for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True, pos={})
+                   if not self._area_dodge(u, v, u.pos, stat(a, "radius", tier), stat(a, "delay", tier), a["name"])]
             for v in hit:
                 self.deal(u, v, dmg, "sd", a["name"], heal_frac=stat(a, "lifesteal", tier))
                 self.cc(v, "stun", 1, stat(a, "stun", tier), u)
@@ -669,7 +730,7 @@ class AbilityMixin:
             self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
             self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
             self.event("projectile_hit", name=u.name, ability=a["name"], target=v.name)
-        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "net", "pos": u.pos, "dir": d,
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "net", "pos": u.pos, "dir": d, "t0": self.t,
                                  "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
                                  "on_hit": on_hit})
         self._start_motion(u, _add(u.pos, d, -stat(a, "recoil", tier)), stat(a, "recoil_time", tier),
@@ -739,6 +800,8 @@ class AbilityMixin:
         tu = self.units.get(c["target"])
         if tu is None or not tu.alive:
             return self.event("kick_missed", name=u.name)
+        if self.dodged(u, tu, stat(a, "windup", tier), KICK_DODGE_NEED, a["name"]):
+            return self.event("kick_missed", name=u.name)
         d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
         dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
         self.deal(u, tu, dmg + stat(a, "max_hp", tier) * tu.max_hp, "ad", a["name"])
@@ -768,11 +831,13 @@ class AbilityMixin:
         def erupt(p, where, u=u, a=a, tier=tier):
             dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
             for v in self.enemies_near(u, where, stat(a, "radius", tier)):
+                if self._area_dodge(u, v, where, stat(a, "radius", tier), self.t - p["t0"], a["name"]):
+                    continue
                 self.deal(u, v, dmg, "sd", a["name"])
                 if v.kind == "hero":
                     self.cc(v, "root", 1, stat(a, "root", tier), u)
             self.event("erupt", name=u.name, ability=a["name"], pos=(round(where[0], 2), round(where[1], 2)))
-        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "bolt", "pos": u.pos, "dir": d,
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "bolt", "pos": u.pos, "dir": d, "t0": self.t,
                                  "speed": stat(a, "speed", tier), "left": length, "hits": None, "on_end": erupt})
 
     def _fire_ink(self, u, a, c):                                        # Skarn Inkjet
@@ -788,16 +853,18 @@ class AbilityMixin:
         tier = c["tier"]
         d = self._aim_dir(u, c)
 
-        def blast(p, where, u=u, a=a, tier=tier):
+        def blast(p, where, direct=None, u=u, a=a, tier=tier):
             dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
-            hit = self.enemies_near(u, where, stat(a, "radius", tier))
+            hit = [v for v in self.enemies_near(u, where, stat(a, "radius", tier))
+                   if v is direct or not self._area_dodge(u, v, where, stat(a, "radius", tier), self.t - p["t0"],
+                                                          a["name"])]
             for v in hit:
                 self.deal(u, v, dmg, "sd", a["name"])
             self.event("blast", name=u.name, ability=a["name"], pos=(round(where[0], 2), round(where[1], 2)),
                        hit=[v.name for v in hit])
-        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "orb", "pos": u.pos, "dir": d,
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "orb", "pos": u.pos, "dir": d, "t0": self.t,
                                  "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "heroes",
-                                 "on_hit": lambda p, v, where: blast(p, where), "on_end": blast})
+                                 "on_hit": lambda p, v, where: blast(p, where, v), "on_end": blast})
 
     def _fire_global_pulse(self, u, a, c):                               # Dread Tide
         tier = c["tier"]
@@ -805,7 +872,8 @@ class AbilityMixin:
 
         def pulse(u, z, a=a, tier=tier, pt=pt):
             dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
-            hit = self.enemies_near(u, pt, stat(a, "radius", tier))
+            hit = [v for v in self.enemies_near(u, pt, stat(a, "radius", tier))
+                   if not self._area_dodge(u, v, pt, stat(a, "radius", tier), stat(a, "delay", tier), a["name"])]
             for v in hit:
                 self.deal(u, v, dmg, "sd", a["name"])
                 if v.kind == "hero":

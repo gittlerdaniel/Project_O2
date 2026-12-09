@@ -92,3 +92,19 @@ exact (every Hero and trooper, every tick). 80-rated team out-farmed 70 in all 4
 Known weak spots: farm is low next to League pros; mid Krixx is a poke war (skillshots can't be dodged); about a
 third of dips under 30% end in a death before the recall.
 Output: out/phase6a_game.txt, out/phase6a_skill_80_vs_70.txt (tools/phase6a.py).
+Dan's 6a review (Dec 9): rest looks good; add dodging, raise last hitting, split ratings into skills, back safer.
+Built Dec 9: five skills (Last hitting, Aim, Dodging, Fighting, Positioning; 45-98; default = overall rating;
+seeded_skills() gives overall +/- 0-5 for demo and full games). Last-hit curve 45 -> 70%, 70 -> 87%, 80 -> 92%,
+98 -> 99%. Dodging (o2/abilities.py dodge_chance): projectiles (Detain, Anchor Bolt, Broadside Blast, direct hit
+and area) and abilities with a wind-up (Splinter Spin, Frost Foam, Freight Drop, Flashover, Harsh Discipline,
+Dread Tide). Chance = room x skill; room = moved / (moved + need), moved = speed x time before it lands (0 when
+rooted, stunned, tethered or moved by force); skill = 0.6 + (Dodging - Aim)/53 x 0.6 (PLACEHOLDER). A dodge is a
+roll; the Hero doesn't actually move. World.dodging switch, off only in the Phase 4/5 rules tests.
+Two 75s: Broadside Blast 36% dodged at 30 m, 17% at 8 m; Anchor Bolt 24% / 9%; Detain 46% / 28%.
+Brain: Fighting skews its read of a fight (45 -> +/-30%, 98 -> +/-5%, PLACEHOLDER); Positioning sets when it backs
+off (enemy burst that can reach it >= 130% of its health at 45, 96% at 75, 70% at 98, PLACEHOLDER); walks toward
+its tower; recalls only with no enemy Hero able to reach it in sight; simple escapes (leap, launch, Krixx's jet,
+Blink) when about to die with an enemy on top of it. Ranged Heroes move toward the trooper about to die.
+149 tests pass; mirror exact; 80 beat 70 on last hits and souls in all 4 seeds.
+Still weak: mid Krixx's test kit out-pokes regen (about 2,700 damage in 10 min vs 1,200 regen), so mid recalls
+about 21 times; 59% of enemy troopers last-hit, the misses mostly from Heroes being away, fighting or dead.

@@ -57,11 +57,29 @@ BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
 }
 
 
+LH_CURVE = [(45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)]     # Dan, Dec 9 (straight lines between points)
+
+
 def lh_chance(rating):
-    """PLACEHOLDER: chance a last-hit attempt is timed right. Scaled over OVERDRIVE's rating range 45-98:
-    45 -> 50%, 98 -> 95% (75 -> 75.5%, 80 -> 79.7%, 70 -> 71.2%)."""
+    """Chance a last-hit attempt is timed right, from the Last hitting skill (Dan, Dec 9)."""
     r = max(45.0, min(98.0, float(rating)))
-    return 0.50 + (r - 45.0) / 53.0 * 0.45
+    for (r0, p0), (r1, p1) in zip(LH_CURVE, LH_CURVE[1:]):
+        if r <= r1:
+            return p0 + (p1 - p0) * (r - r0) / (r1 - r0)
+    return LH_CURVE[-1][1]
+
+
+def judge_spread(fighting):
+    """Fighting skill: how far off a Hero's read of a fight can be (PLACEHOLDER): 45 -> +/-30%, 98 -> +/-5%."""
+    f = max(45.0, min(98.0, float(fighting)))
+    return 0.30 - (f - 45.0) / 53.0 * 0.25
+
+
+def danger_factor(positioning):
+    """Positioning skill: a Hero backs off once the visible enemy burst reaches this share of its health
+    (PLACEHOLDER): 45 -> 130% (notices late), 75 -> 96%, 98 -> 70% (backs off early)."""
+    p = max(45.0, min(98.0, float(positioning)))
+    return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
 def _point_at(path, s):
@@ -88,7 +106,7 @@ class Brain:
         self.next_decide = 0.0
         self.state = {uid: {"trade_until": -1.0, "missed": set(), "goal": None, "duo": None} for uid in lanes}
         self.stats = {uid: {"lh_tries": 0, "lh_ok": 0, "recalls_low": 0, "recalls_shop": 0, "trades": 0,
-                            "pokes": 0, "allins": 0} for uid in lanes}
+                            "pokes": 0, "allins": 0, "escapes": 0} for uid in lanes}
         # lane partner (two Heroes of a team in one lane): stand 1.5 m either side of the lane line
         for uid, lane in lanes.items():
             u = world.units[uid]
@@ -175,13 +193,65 @@ class Brain:
             return False
         return ab["charges"] > 0 if "charges" in a else self.w.t + 1e-9 >= ab["cd_until"]
 
-    def _burst(self, u, v):
-        """Rough 3 s damage: basic attacks plus every ready damage ability (Phase 6 plan)."""
-        d = self._hit(u, v) * self.w.eff_attack_speed(u) * 3.0
+    def _burst(self, u, v, reach_only=False):
+        """Rough 3 s damage: basic attacks plus every ready damage ability (Phase 6 plan).
+        reach_only: only what reaches from where u stands now (basic attacks within its reach + 3 m)."""
+        gap = dist(u.pos, v.pos)
+        d = 0.0
+        if not reach_only or gap <= self.w.eff_range(u) + 3.0:
+            d += self._hit(u, v) * self.w.eff_attack_speed(u) * 3.0
         for i in range(len(u.ab or [])):
-            if self._ready(u, i) and u.kit[i]["kind"] not in SELF_KINDS + ("trap",):
-                d += self._ab_damage(u, i) * (1 - self.w.resist(v, "sd"))
+            a = u.kit[i]
+            if not self._ready(u, i) or a["kind"] in SELF_KINDS + ("trap",):
+                continue
+            if reach_only:
+                t = u.ab[i]["tier"]
+                r = max([stat(a, k, t) for k in ("range", "distance", "radius") if k in a] or [0.0])
+                if gap > r + 1.0:
+                    continue
+            d += self._ab_damage(u, i) * (1 - self.w.resist(v, "sd"))
         return d
+
+    def _threat_range(self, f):
+        """How far enemy Hero f can hurt from right now: its reach, or its longest ready damage ability."""
+        r = self.w.eff_range(f)
+        for i in range(len(f.ab or [])):
+            a = f.kit[i]
+            if not self._ready(f, i) or a["kind"] in SELF_KINDS + ("trap",):
+                continue
+            t = f.ab[i]["tier"]
+            for k in ("range", "distance", "radius"):
+                if k in a:
+                    r = max(r, stat(a, k, t))
+        return r + 3.0
+
+    def _danger(self, u, foes):
+        """Enemy Heroes that can reach it, and whether their burst could kill it (read through Positioning)."""
+        near = [f for f in foes if dist(u.pos, f.pos) <= self._threat_range(f)]
+        burst = sum(self._burst(f, u, reach_only=True) for f in near)
+        return near, burst >= u.hp * danger_factor(u.skills["positioning"])
+
+    def _escape(self, u, foe, away):
+        """Simple escape (6c will do more): a leap, a launch, Krixx's jet (it pushes him backwards) or Blink."""
+        w = self.w
+        d = dist(u.pos, away) or 1.0
+        for i in range(len(u.ab or [])):
+            a = u.kit[i]
+            if not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            if a["kind"] in LEAP_KINDS:
+                L = stat(a, "distance", t)
+                pt = (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)
+                if w.order_cast(u.uid, i, point=pt):
+                    return a["name"]
+            elif a["kind"] == "ink" and foe is not None:
+                if w.order_cast(u.uid, i, point=foe.pos):
+                    return a["name"]
+        if "Blink" in u.items and w.t + 1e-9 >= u.item_cd.get("Blink", 0.0):
+            if w.order_item(u.uid, "Blink", away):
+                return "Blink"
+        return None
 
     def _cast_at(self, u, v, kinds):
         """Cast the ready abilities of `kinds` that can reach v. Returns how many started."""
@@ -284,7 +354,7 @@ class Brain:
             return
         s = self.stats[u.uid]
         s["lh_tries"] += 1
-        if w.roll("lh", u.name, self.lanes[u.uid], best.sym, round(w.t, 1)) < lh_chance(u.rating):
+        if w.roll("lh", u.name, self.lanes[u.uid], best.sym, round(w.t, 1)) < lh_chance(u.skills["last_hit"]):
             s["lh_ok"] += 1
             w.order_attack(u.uid, best.uid)
         else:
@@ -313,10 +383,20 @@ class Brain:
             self._goto(u, _point_at(path, max(0.0, self._lane_s(u, path) - 8.0)))
             st["busy"] = True
             return
-        # 2. low health: back off, then recall
-        if hp < LOW_HP:
-            near = [v for v in foes if dist(u.pos, v.pos) <= 20.0]
-            if not near and not aggro and w.at_shop(u) != "base":
+        # 2. low health, or the enemy burst in reach could kill it: back off toward its own tower; escape if
+        #    an enemy Hero is on top of it; recall only once no enemy Hero who could reach it is in sight
+        threats, deadly = self._danger(u, foes)
+        if hp < LOW_HP or deadly:
+            away = _point_at(path, max(0.0, home_s - 10.0))
+            close = [f for f in threats if dist(u.pos, f.pos) <= 10.0]
+            if deadly and close and w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0:
+                used = self._escape(u, close[0], away)
+                if used:
+                    self.stats[u.uid]["escapes"] += 1
+                    w.event("escape", name=u.name, team=u.team, using=used)
+                    st["busy"] = True
+                    return
+            if hp < LOW_HP and not threats and not aggro and w.at_shop(u) != "base":
                 if w.order_recall(u.uid):
                     self.stats[u.uid]["recalls_low"] += 1
                     st["busy"] = True
@@ -327,7 +407,7 @@ class Brain:
         # 3. shop trip
         cost = self._next_cost(u)
         if cost is not None and u.souls >= cost and w.at_shop(u) != "base" and \
-                not self._visible_enemies(u, "trooper", 15.0) and not [v for v in foes if dist(u.pos, v.pos) <= 20]:
+                not self._visible_enemies(u, "trooper", 15.0) and not threats:
             if w.order_recall(u.uid):
                 self.stats[u.uid]["recalls_shop"] += 1
                 st["busy"] = True
@@ -339,6 +419,9 @@ class Brain:
             burst = self._burst(u, foe)
             if partner is not None and partner.alive and dist(partner.pos, foe.pos) <= 15.0:
                 burst += self._burst(partner, foe)
+            # Fighting skill: the read of the fight is off by up to judge_spread, fixed for 5 s at a time
+            r = w.roll("judge", u.name, foe.name, int(w.t // 5))
+            burst *= 1 + judge_spread(u.skills["fighting"]) * (2 * r - 1)
             if dist(u.pos, foe.pos) <= 15.0 and burst >= foe.hp:
                 if u.mode != "attack" or u.target != foe.uid:
                     self.stats[u.uid]["allins"] += 1
@@ -383,8 +466,9 @@ class Brain:
         spot = (p[0] + nx * side, p[1] + ny * side)
         # within last-hit reach of the nearest enemy trooper, if that spot is safe
         ets = self._visible_enemies(u, "trooper", 30.0)
-        if ets and self._melee(u) == "melee":
-            # melee: step in only for a trooper that will be last-hittable by the time it gets there
+        if ets:
+            # step toward a trooper that will be last-hittable by the time it gets there; with none, a ranged
+            # Hero stays just inside reach of the nearest enemy trooper and a melee Hero stays behind its wave
             soon = []
             for v in ets:
                 dps = sum(t.damage * t.attack_speed for t in w.units.values() if t.alive and t.team == u.team
@@ -392,7 +476,8 @@ class Brain:
                 walk = max(0.0, dist(u.pos, v.pos) - w.eff_range(u)) / max(1.0, w.eff_speed(u))
                 if v.hp - self._hit(u, v) <= dps * (walk + 0.5) and v.uid not in st["missed"]:
                     soon.append(v)
-            ets = soon
+            if soon or self._melee(u) == "melee":
+                ets = soon
         if ets:
             e = min(ets, key=lambda v: (round(dist(spot, v.pos), 6), v.sym))
             d = dist(e.pos, spot)

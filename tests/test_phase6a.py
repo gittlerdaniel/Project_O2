@@ -22,7 +22,8 @@ def arena(gm, nav):
 
 
 def test_last_hit_chance_curve():
-    assert lh_chance(45) == pytest.approx(0.50) and lh_chance(98) == pytest.approx(0.95)
+    for r, p in ((45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)):         # Dan, Dec 9
+        assert lh_chance(r) == pytest.approx(p)
     assert lh_chance(70) < lh_chance(75) < lh_chance(80)
     w = World(waves=False, structures=False, jungle=False, seed=3)
     for r in (70, 80):
@@ -138,3 +139,87 @@ def test_skill_80_beats_70():
         tot[h.team][1] += h.souls_earned
     assert tot["A"][0] > tot["B"][0] and tot["A"][1] > tot["B"][1]
     assert sum(extra["tower_ticks"].values()) == 0
+
+
+# ---------------- skills ----------------
+def test_skills_default_to_overall_and_seeded_spread():
+    from o2.world import seeded_skills
+    from o2.abilities import SKILLS
+    w = World(waves=False, structures=False, jungle=False)
+    u = w.add_hero("A", "Krixx", rating=80)
+    assert u.skills == {k: 80 for k in SKILLS}
+    sk = seeded_skills(75, seed=4, team="A", slot=2)
+    assert set(sk) == set(SKILLS) and all(70 <= v <= 80 for v in sk.values())
+    assert sk == seeded_skills(75, seed=4, team="A", slot=2)                      # seeded: same every time
+    assert any(seeded_skills(75, s, "A", 2) != sk for s in range(5, 10))
+
+
+# ---------------- dodging ----------------
+def _duel(gm, nav, dodge=75, aim=75):
+    w = World(gm, nav, waves=False, structures=False, jungle=False)
+    src = w.add_hero("A", "Krixx", pos=(176.0, 150.0), skills={"aim": aim})
+    v = w.add_hero("B", "Zofia", pos=(176.0, 180.0), skills={"dodge": dodge})
+    return w, src, v
+
+
+def test_dodge_chance_shape(gm, nav):
+    w, src, v = _duel(gm, nav)
+    far, near = w.dodge_chance(src, v, 0.30, 1.5), w.dodge_chance(src, v, 0.08, 1.5)
+    assert 0.30 < far < 0.42 and 0.10 < near < 0.22 and far > near         # Broadside Blast at 30 m vs 8 m
+    assert w.dodge_chance(src, v, 0.30, 6.0) < far                          # a bigger area is harder to leave
+    w.add_status(v, "root", 1, 2.0)
+    assert w.dodge_chance(src, v, 0.30, 1.5) == 0.0                         # rooted: can't dodge
+    w2, s2, v2 = _duel(gm, nav, dodge=80, aim=70)
+    w3, s3, v3 = _duel(gm, nav, dodge=70, aim=80)
+    assert w3.dodge_chance(s3, v3, 0.3, 1.5) < far < w2.dodge_chance(s2, v2, 0.3, 1.5)
+    w.dodging = False
+    assert w.dodge_chance(src, v, 0.3, 1.5) == 0.0
+
+
+def test_broadside_blast_dodged_at_the_expected_rate(gm, nav):
+    """Fire Broadside Blast at a standing Zofia 30 m away many times: the share dodged matches the formula."""
+    from o2.kits import stat
+    n, dodged = 300, 0
+    w, src, v = _duel(gm, nav)
+    src.level = 6
+    w.set_kit(src, [0, 0, 1, 0])
+    expect = w.dodge_chance(src, v, 30.0 / stat(src.kit[2], "speed", 1), 1.5)
+    for k in range(n):
+        src.ab[2]["cd_until"] = 0.0
+        v.hp, v.alive, v.st = v.max_hp, True, {}
+        src.pos, v.pos = (176.0, 150.0), (176.0, 180.0)
+        before = sum(1 for e in w.log if e["e"] == "dodge")
+        assert w.order_cast(src.uid, 2, point=v.pos)
+        for _ in range(6):
+            w.step()
+        dodged += sum(1 for e in w.log if e["e"] == "dodge") - before
+    assert abs(dodged / n - expect) < 0.08, (dodged / n, expect)
+
+
+def test_dodged_shot_deals_nothing_and_flies_on(gm, nav):
+    w, src, v = _duel(gm, nav)
+    src.level = 6
+    w.set_kit(src, [0, 0, 1, 0])
+    w.rng = Forced(0.0)                       # every dodge roll succeeds
+    hp = v.hp
+    w.order_cast(src.uid, 2, point=v.pos)
+    for _ in range(6):
+        w.step()
+    assert v.hp == hp and any(e["e"] == "dodge" for e in w.log)
+
+
+def test_escape_leaps_away_when_in_danger(gm, nav):
+    w = World(gm, nav, waves=False, structures=False, jungle=False)
+    me = w.add_hero("A", "Manzo", pos=(45.5, 160.0))
+    w.set_kit(me, [0, 0, 0, None])                # Freight Drop ready
+    foe = w.add_hero("B", "Zofia", pos=(45.5, 166.0))
+    b = Brain(w, {me.uid: "left"})
+    me.hp = 0.2 * me.max_hp
+    me.hero_hits[foe.uid] = w.t
+    w.update_vision(force=True)
+    y0 = me.pos[1]
+    b._decide(me)
+    assert any(e["e"] == "escape" and e["using"] == "Freight Drop" for e in w.log)
+    for _ in range(8):
+        w.step()
+    assert me.pos[1] < y0 - 5.0                    # leapt back toward its own side

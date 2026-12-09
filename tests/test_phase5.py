@@ -25,7 +25,9 @@ _slot = [50]
 
 
 def arena(gm, nav):
-    return World(gm, nav, waves=False, structures=False, jungle=False)
+    w = World(gm, nav, waves=False, structures=False, jungle=False)
+    w.dodging = False                     # Phase 4/5 rules tests check what abilities do when they land
+    return w
 
 
 def hero(w, team, name, pos, tiers=(0, 0, 0, 0), items=(), dummy=False, souls=None):

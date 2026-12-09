@@ -22,7 +22,9 @@ def nav(gm):
 
 
 def arena(gm, nav):
-    return World(gm, nav, waves=False, structures=False, jungle=False)
+    w = World(gm, nav, waves=False, structures=False, jungle=False)
+    w.dodging = False                     # Phase 4/5 rules tests check what abilities do when they land
+    return w
 
 
 _slot = [10]
@@ -158,6 +160,7 @@ def test_root_disarm_and_slows(gm, nav):
 
 def test_abilities_never_hit_structures(gm, nav):
     w = World(gm, nav, waves=False, jungle=False)
+    w.dodging = False
     k = hero(w, "A", "Krixx", (176.0, 262.0), tiers=(0, 0, 0, 0))
     w.order_cast(k.uid, 3, point=(176.0, 275.0))                 # Dread Tide on the B mid Pillar
     run(w, 1.5)
@@ -589,6 +592,7 @@ def test_mirrored_teamfight_stays_mirrored(gm, nav):
     """All six Heroes per team at level 6, mirrored, each casting its whole kit at the nearest enemy Hero, then
     fighting: after 20 s both teams are exactly mirrored (simultaneous ticks; chance rolls fixed by events)."""
     w = World(gm, nav, waves=False, structures=False, jungle=False)
+    w.dodging = False
     spots = [(150.0, 212.0), (160.0, 210.0), (170.0, 213.0), (182.0, 211.0), (192.0, 214.0), (202.0, 210.0)]
     names = ["Manzo", "Okafor", "Zofia", "Nyra", "Krixx", "Cyrus"]
     hs = {}
