@@ -191,3 +191,14 @@ focusing mirror); retreating saves Heroes (12 vs 20 deaths). Open: whoever opens
 picks succeed 25-48% in full games (mostly the target's help arriving).
 6a tests adjusted: allowed dives counted apart; 0.5 s per game allowed for being pushed in; skill test 16 games
 (80 ahead on souls in 11 of 16 before the last fixes). tests/test_phase6c1.py (5 tests); 161 pass.
+6c-1 expanded (Dan, Dec 9, option b): the opening and the brawl. Reactions on the tick something happens (hit,
+locked down, enemy engage starts); a menu of moments: peel (teammate locked down or low with a diver on it),
+punish (enemy over-extended after a missed engage or with its engage spent), follow up (enemy locked down); an
+attacker caught out gets out; abilities fire on whoever is in reach. Fighting skill sets the chance to read a
+moment (60% at 45, 95% at 98; PLACEHOLDER). Fight lab after: mirrored 3v3 attacker wins 13 of 20 (was 17), kills
+44-14 (was 49-10); defenders now use Freight Drop 8/20 (was 5), Solar Flare 8/20 (was 2), Tether 10/20 (was 4).
+Fight-lab level bug fixed (kills re-levelled Heroes down). Readable fight logs: tools/fightlog.py ->
+out/phase6c1_fights.txt. tests/test_phase6c1.py: 8 tests (two bars lowered and noted in the tests: 2v1 health gap
+and focus vs spread, both narrowed by the faster defenders).
+NOT PASSING at this commit (asked Dan): 6b team jungle share 84.5% vs the 85% bar; 6a skill test 80 ahead on souls
+in 9 of 16 vs the 10 bar (totals still +71 last hits, +14,655 souls; ahead on last hits 11 of 16).

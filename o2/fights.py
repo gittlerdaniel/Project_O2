@@ -35,6 +35,13 @@ SWITCH_BETTER = 0.70
 TOWER_MARGIN = 4.0          # m: a chase stops this far outside enemy structure range (a 0.5 s decision lag)
 CHASE_BLOCK = 4.0           # s: after a chase ends, the group won't restart it on the same target (placeholder)
 SPIKE_SHIFT = {}            # character name -> {"early": d, "mid": d, "late": d} added to ENGAGE_AT (none yet)
+ENGAGE_KINDS = ("leap_slam", "launch", "kick", "tether")
+DT_HIT = 0.1001             # "hit this tick"
+MISS_WINDOW = 3.0           # s: an engage that locked nobody down within this time counts as missed
+EXPOSED_NEAR = 10.0         # m: an enemy this close to two or more of ours ...
+EXPOSED_ALONE = 12.0        # m: ... with no ally of its own this close is over-extended
+PEEL_NEAR = 6.0             # m: an enemy this close to a locked-down or low teammate is diving it
+READ_LOW, READ_HIGH = 0.60, 0.95   # chance to read a punish/peel moment at Fighting 45 / 98 (PLACEHOLDER)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                "pulse", "slam", "global_pulse", "tether", "leap_slam", "launch", "bolt", "orb", "net",
                "chill_cone", "drain_cone", "spray", "cone_strike", "ink", "kick")
@@ -79,6 +86,90 @@ class FightMixin:
     def _free(self, h):
         st = self.state[h.uid]
         return h.alive and h.mode != "recall" and not st.get("task") and self.w.at_shop(h) != "base"
+
+    # ---------------- the opening: reading moments (Dan, Dec 9) ----------------
+    @property
+    def engages(self):
+        if not hasattr(self, "_engages"):
+            self._engages, self._log_i = [], 0
+        return self._engages
+
+    def track(self):
+        """Read this tick's new log lines: engage casts, and who got locked down by whom. Returns the teams
+        that have something to react to right now (hit, locked down, or an enemy engage just started)."""
+        w = self.w
+        eng = self.engages
+        hot = set()
+        for e in w.log[self._log_i:]:
+            k = e["e"]
+            if k == "cast" and e.get("team") in ("A", "B"):
+                h = next((x for x in w.units.values() if x.kind == "hero" and x.name == e["name"]
+                          and x.team == e["team"]), None)
+                if h is not None and h.kit and any(a["name"] == e["ability"] and a["kind"] in ENGAGE_KINDS
+                                                   for a in h.kit):
+                    eng.append({"uid": h.uid, "team": h.team, "t": e["t"], "hit": False})
+                    hot.add("B" if h.team == "A" else "A")
+            elif k in ("stun", "root", "knockup") and e.get("by"):
+                hot.add(e["team"])
+                for g in eng:
+                    gu = w.units.get(g["uid"])
+                    if gu is not None and gu.name == e["by"] and gu.team != e["team"] and w.t - g["t"] <= MISS_WINDOW:
+                        g["hit"] = True
+        self._log_i = len(w.log)
+        self._engages = [g for g in eng if w.t - g["t"] <= MISS_WINDOW + 2.0]
+        for h in w.units.values():
+            if h.kind == "hero" and h.alive and any(w.t - t <= DT_HIT for t in h.hero_hits.values()):
+                hot.add(h.team)
+        return hot
+
+    def missed_engage(self, h):
+        w = self.w
+        return any(g["uid"] == h.uid and not g["hit"] and 0.8 <= w.t - g["t"] <= MISS_WINDOW for g in self.engages)
+
+    def exposed(self, f, ours, foes):
+        """Over-extended: within 10 m of two or more of ours, no ally of its own within 12 m."""
+        near = sum(1 for x in ours if _d(x.pos, f.pos) <= EXPOSED_NEAR)
+        alone = not any(o is not f and _d(o.pos, f.pos) <= EXPOSED_ALONE for o in foes)
+        return near >= 2 and alone
+
+    def reads(self, g, kind, f):
+        """Fighting skill: does the group spot this moment now? Re-rolled every 0.5 s (mirror-safe key)."""
+        best = max(x.skills["fighting"] for x in g)
+        p = READ_LOW + (READ_HIGH - READ_LOW) * (max(45, min(98, best)) - 45) / 53.0
+        return self.w.roll("read", kind, f.name, int(self.w.t * 2)) < p
+
+    def moment(self, g, foes):
+        """The opening/reaction menu. Returns (kind, target) or (None, None)."""
+        w = self.w
+        allies = [x for x in w.units.values() if x.kind == "hero" and x.team == g[0].team and x.alive]
+        # peel: a teammate locked down or low, with an enemy diving it
+        for mate in sorted(allies, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym)):
+            if not any(_d(mate.pos, x.pos) <= FIGHT_RADIUS for x in g):
+                continue
+            if not (w._has(mate, "stun") or w._has(mate, "root") or w._has(mate, "knockup") or
+                    w._has(mate, "tethered") or mate.hp < 0.4 * mate.max_hp):
+                continue
+            divers = [f for f in foes if _d(f.pos, mate.pos) <= PEEL_NEAR]
+            if divers:
+                f = min(divers, key=lambda f: (round(_d(f.pos, mate.pos), 4), f.sym))
+                if self.reads(g, "peel", f):
+                    return "peel", f
+        # punish: an enemy that missed its engage (or is over-extended with its engage spent)
+        for f in sorted(foes, key=lambda f: f.sym):
+            if self.exposed(f, g, foes) and (self.missed_engage(f) or self._engage_down(f)):
+                if self.reads(g, "punish", f):
+                    return "punish", f
+        # follow up: an enemy already locked down
+        locked = [f for f in foes if w._has(f, "stun") or w._has(f, "root") or w._has(f, "knockup")]
+        if locked:
+            return "follow", min(locked, key=lambda f: (round(self._ehp(f), 3), f.sym))
+        return None, None
+
+    def _engage_down(self, f):
+        for i in range(len(f.ab or [])):
+            if f.kit[i]["kind"] in ENGAGE_KINDS and self._ready(f, i):
+                return False
+        return True
 
     # ---------------- the team pass ----------------
     def fight_pass(self, team):
@@ -163,7 +254,8 @@ class FightMixin:
                     self.state[x.uid]["fight"] = None
                     continue
                 self.state[x.uid]["fight"] = {"call": call, "kind": kind, "target": target.uid if target else None,
-                                              "ratio": round(min(ratio, 99), 2), "start": start}
+                                              "ratio": round(min(ratio, 99), 2), "start": start,
+                                              "moment": getattr(self, "_moment", None) if target else None}
                 if old is None or old["call"] != call or (target and old.get("target") != target.uid):
                     w.event("fight_call", name=x.name, team=team, call=call, kind=kind, ratio=round(min(ratio, 99), 2),
                             target=target.name if target else None, group=[h.name for h in g],
@@ -185,8 +277,17 @@ class FightMixin:
         return out
 
     def _choose_target(self, g, enemies, pick):
-        """Fastest kill for the group; keep the current target unless another dies 30% sooner."""
+        """A moment (peel, punish, follow up) first; otherwise the fastest kill among enemies the group can
+        reach, else among all; keep the current target unless another dies 30% sooner."""
         w = self.w
+        kind, m = self.moment(g, enemies)
+        if m is not None and not (self._protected(g[0].team, m.pos) and not self.dive_ok(g, m)):
+            prev = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
+            if not prev or prev.get("target") != m.uid or prev.get("moment") != kind:
+                w.event("react", team=g[0].team, kind=kind, target=m.name, group=[x.name for x in g])
+            self._moment = kind
+            return m
+        self._moment = None
         gdps = max(1.0, sum(self._dps(h) for h in g))
         ok = []
         blocked = self.chase_block.setdefault(g[0].team, {})
@@ -200,7 +301,8 @@ class FightMixin:
             return pick["target"]
         if not ok:
             return None
-        best = min(ok, key=lambda o: (o[0], o[1]))
+        reach = [o for o in ok if any(_d(o[2].pos, x.pos) <= self.w.eff_range(x) + 6.0 for x in g)]
+        best = min(reach or ok, key=lambda o: (o[0], o[1]))
         cur_uid = next((self.state[x.uid]["fight"]["target"] for x in g
                         if self.state[x.uid].get("fight") and self.state[x.uid]["fight"].get("target")), None)
         cur = next((o for o in ok if o[2].uid == cur_uid), None)
@@ -243,9 +345,25 @@ class FightMixin:
             st["fight"] = None
             self._goto(u, self._retreat_point(u))
             return True
+        # an attacker caught out (its engage missed, or it is alone among enemies and hurt) gets out on its own
+        foes = [x for x in w.units.values() if x.kind == "hero" and x.team != u.team and x.alive and w.sees(u.team, x)]
+        mates = [x for x in w.units.values() if x.kind == "hero" and x.team == u.team and x.alive]
+        if self.exposed(u, foes, mates) and (self.missed_engage(u) or u.hp < 0.5 * u.max_hp) and f["ratio"] < 1.5:
+            back = self._retreat_point(u)
+            used = self._escape(u, min(foes, key=lambda x: (_d(x.pos, u.pos), x.sym)), back)
+            w.event("get_out", name=u.name, team=u.team, using=used or "walk")
+            if not used:
+                self._goto(u, back)
+            return True
         if u.mode != "attack" or u.target != tgt.uid:
             w.order_attack(u.uid, tgt.uid)
         self._cast_at(u, tgt, FIGHT_KINDS)
+        # crowd control and damage on whoever is in reach, not only the focus target
+        for e in sorted((x for x in foes if x is not tgt and _d(x.pos, u.pos) <= 9.0),
+                        key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym)):
+            if getattr(u, "cast", None):
+                break
+            self._cast_at(u, e, FIGHT_KINDS)
         return True
 
     def _retreat_point(self, u):

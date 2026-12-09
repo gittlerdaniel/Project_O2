@@ -1,0 +1,139 @@
+Phase 6c-1 fight logs: set-up fights, level 9, empty arena (no troopers or structures).
+
+== Mirrored 3v3, Team A attacks first (seed 6) ==
+Result: Team A 3 kills, Team B 0 kills
+  0.0 s  Team A calls FIGHT (a fight), strength 1.06 of the enemy's, focus Manzo
+  0.0 s  Team A Manzo uses Discipline
+  0.0 s  Team A Cyrus uses Revel
+  0.0 s  Team A Krixx uses Anchor Bolt
+  0.0 s  Team B Krixx uses Anchor Bolt
+  0.3 s  Team B Manzo is rooted by Team A Krixx (1.5 s)
+  0.3 s  Team B Cyrus is rooted by Team A Krixx (1.5 s)
+  0.3 s  Team A Krixx is rooted by Team B Krixx (1.5 s)
+  0.3 s  Team A Cyrus is rooted by Team B Krixx (1.5 s)
+  0.3 s  Team A follows up on the locked-down Manzo
+  0.3 s  Team A Manzo uses Freight Drop
+  0.3 s  Team A Krixx uses Broadside Blast
+  0.3 s  Team B follows up on the locked-down Krixx
+  0.3 s  Team B calls FIGHT (fighting back), strength 0.92 of the enemy's, focus Krixx
+  0.3 s  Team B Manzo uses Discipline
+  0.3 s  Team B Cyrus uses Revel
+  0.3 s  Team B Krixx uses Broadside Blast
+  0.4 s  Team A follows up on the locked-down Cyrus
+  0.4 s  Team A calls FIGHT (a fight), strength 1.04 of the enemy's, focus Cyrus
+  0.4 s  Team A Krixx uses Dread Tide
+  0.4 s  Team B Krixx uses Dread Tide
+  0.5 s  Team B Krixx dodges Team A Krixx's Broadside Blast
+  1.0 s  Team B peels for a teammate: goes after Manzo
+  1.0 s  Team B calls FIGHT (a fight), strength 1.32 of the enemy's, focus Manzo
+  1.0 s  Team A Manzo uses Aura Farm
+  1.0 s  Team B Manzo uses Aura Farm
+  1.0 s  Team B Cyrus uses Pressure Relief
+  1.0 s  Team B Krixx uses Skarn Inkjet
+  1.1 s  Team B Manzo is stunned by Team A Manzo (1.5 s)
+  1.1 s  Team B Cyrus is stunned by Team A Manzo (1.5 s)
+  1.1 s  Team A Manzo uses Tether Shackles
+  1.9 s  Team A Cyrus uses Pressure Relief
+  2.0 s  Team A Manzo is caught out and gets out (walk)
+  2.1 s  Team A Cyrus uses Solar Flare
+  2.1 s  Team A Krixx uses Skarn Inkjet
+  2.2 s  Team B calls RETREAT, strength 0.78 of the enemy's
+  2.5 s  *** Team B Cyrus dies
+  2.5 s  Team A follows up on the locked-down Manzo
+  2.5 s  Team A calls FIGHT (a fight), strength 1.52 of the enemy's, focus Manzo
+  3.6 s  Team A peels for a teammate: goes after Manzo
+  3.7 s  *** Team B Manzo dies
+  3.7 s  Team A calls FIGHT (a fight), strength 2.87 of the enemy's, focus Krixx
+  3.8 s  Team A punishes the over-extended Krixx
+  4.0 s  Team A peels for a teammate: goes after Krixx
+  4.0 s  Team B Krixx uses Skarn Inkjet
+  4.0 s  Team B Krixx escapes with Skarn Inkjet
+  5.0 s  *** Team B Krixx dies
+
+== Mirrored 3v3, Team A attacks first, defenders win (seed 11) ==
+Result: Team A 1 kills, Team B 2 kills
+  0.0 s  Team A calls FIGHT (a fight), strength 1.03 of the enemy's, focus Manzo
+  0.0 s  Team A Manzo uses Discipline
+  0.0 s  Team A Cyrus uses Revel
+  0.0 s  Team A Krixx uses Anchor Bolt
+  0.0 s  Team B Krixx uses Anchor Bolt
+  0.3 s  Team B Manzo dodges Team A Krixx's Anchor Bolt
+  0.3 s  Team B Cyrus is rooted by Team A Krixx (1.5 s)
+  0.3 s  Team A Krixx is rooted by Team B Krixx (1.5 s)
+  0.3 s  Team A Cyrus is rooted by Team B Krixx (1.5 s)
+  0.3 s  Team A follows up on the locked-down Cyrus
+  0.3 s  Team A calls FIGHT (a fight), strength 1.15 of the enemy's, focus Cyrus
+  0.3 s  Team A Manzo uses Freight Drop
+  0.3 s  Team A Krixx uses Broadside Blast
+  0.3 s  Team B follows up on the locked-down Krixx
+  0.3 s  Team B calls FIGHT (fighting back), strength 0.92 of the enemy's, focus Krixx
+  0.3 s  Team B Manzo uses Discipline
+  0.3 s  Team B Cyrus uses Revel
+  0.3 s  Team B Krixx uses Broadside Blast
+  0.4 s  Team A Krixx uses Dread Tide
+  0.4 s  Team B Manzo uses Freight Drop
+  0.4 s  Team B Krixx uses Dread Tide
+  0.6 s  Team B Krixx uses Skarn Inkjet
+  0.8 s  Team A Cyrus uses Pressure Relief
+  0.9 s  Team B peels for a teammate: goes after Manzo
+  0.9 s  Team B calls FIGHT (a fight), strength 1.09 of the enemy's, focus Manzo
+  0.9 s  Team B Cyrus uses Pressure Relief
+  1.0 s  Team A peels for a teammate: goes after Manzo
+  1.0 s  Team A calls FIGHT (a fight), strength 0.96 of the enemy's, focus Manzo
+  1.0 s  Team A Manzo uses Aura Farm
+  1.0 s  Team A Cyrus uses Radiation Throb
+  1.0 s  Team B Cyrus uses Radiation Throb
+  1.0 s  Team B Krixx uses Skarn Inkjet
+  1.1 s  Team B Cyrus is stunned by Team A Manzo (1.5 s)
+  1.1 s  Team A Manzo uses Tether Shackles
+  1.1 s  Team A Cyrus uses Solar Flare
+  1.1 s  Team B Manzo uses Aura Farm
+  1.2 s  Team A Krixx is stunned by Team B Manzo (1.5 s)
+  1.2 s  Team A Cyrus is stunned by Team B Manzo (1.5 s)
+  1.2 s  Team B Manzo uses Tether Shackles
+  1.9 s  Team A calls RETREAT, strength 0.79 of the enemy's
+  3.0 s  Team B calls FIGHT (a fight), strength 1.45 of the enemy's, focus Krixx
+  3.5 s  Team A calls FIGHT (fighting back), strength 0.87 of the enemy's, focus Krixx
+  3.7 s  *** Team B Cyrus dies
+  3.8 s  *** Team A Krixx dies
+  3.8 s  *** Team A Cyrus dies
+  3.8 s  Team B calls FIGHT (a fight), strength 2.11 of the enemy's, focus Manzo
+  4.0 s  Team A calls RETREAT, strength 0.53 of the enemy's
+  4.2 s  Team B peels for a teammate: goes after Manzo
+
+== 2v1: Zofia and Cyrus jump a lone Krixx (seed 1) ==
+Result: Team A 0 kills, Team B 0 kills
+  0.0 s  Team B Krixx uses Anchor Bolt
+  0.0 s  Team A Zofia uses Forward March
+  0.0 s  Team A Cyrus uses Revel
+  0.1 s  Team B calls RETREAT, strength 0.40 of the enemy's
+  0.3 s  Team A Cyrus dodges Team B Krixx's Anchor Bolt
+  0.3 s  Team A Zofia is rooted by Team B Krixx (1.5 s)
+  0.3 s  Team A Zofia uses Diplomatic Immunity
+  0.4 s  Team A Zofia uses Detain
+  1.0 s  Team A Cyrus uses Pressure Relief
+  4.5 s  Team A Zofia stops chasing Krixx (too far)
+  4.5 s  Team A Cyrus stops chasing Krixx (too far)
+  5.0 s  Team B Krixx uses Broadside Blast
+
+== 3v2: the two-Hero side attacks first (seed 0) ==
+Result: Team A 2 kills, Team B 0 kills
+  0.0 s  Team A calls FIGHT (a fight), strength 1.16 of the enemy's, focus Okafor
+  0.0 s  Team B calls RETREAT, strength 0.73 of the enemy's
+  0.0 s  Team A Manzo uses Discipline
+  0.0 s  Team A Cyrus uses Revel
+  0.0 s  Team A Zofia uses Forward March
+  0.5 s  Team A Manzo uses Freight Drop
+  0.5 s  Team A Zofia uses Diplomatic Immunity
+  1.0 s  Team A Cyrus uses Pressure Relief
+  1.0 s  Team A Zofia uses Detain
+  1.3 s  Team B Okafor is stunned by Team A Manzo (1.5 s)
+  1.3 s  Team B Krixx is stunned by Team A Manzo (1.5 s)
+  1.5 s  Team A follows up on the locked-down Okafor
+  1.5 s  Team A Manzo uses Aura Farm
+  1.5 s  Team A Cyrus uses Solar Flare
+  2.0 s  Team A Manzo uses Tether Shackles
+  2.1 s  *** Team B Okafor dies
+  2.5 s  Team A follows up on the locked-down Krixx
+  2.5 s  Team A calls FIGHT (a fight), strength 3.69 of the enemy's, focus Krixx
+  4.7 s  *** Team B Krixx dies

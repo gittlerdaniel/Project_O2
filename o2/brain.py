@@ -355,6 +355,16 @@ class Brain(TeamPlanMixin, FightMixin):
             for team in ("A", "B"):
                 if any(w.units[u].team == team for u in self.lanes):
                     self.plan_team(team)
+        hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
+        if w.t + 1e-9 < self.next_decide:
+            for team in sorted(hot):
+                if any(w.units[u].team == team for u in self.lanes):
+                    self.fight_pass(team)
+                    for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+                        h = w.units[uid]
+                        if h.team == team and h.alive and self.state[uid].get("fight") and \
+                                (self.state[uid]["fight"]["call"] == "retreat" or h.hp >= LOW_HP * h.max_hp):
+                            self.fight_act(h)
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
             for team in ("A", "B"):

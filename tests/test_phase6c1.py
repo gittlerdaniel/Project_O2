@@ -22,9 +22,10 @@ def test_stronger_side_wins():
         res = _many(["Manzo", "Cyrus", "Zofia"], ["Krixx", "Okafor"], opener=opener)
         assert sum(r["A"]["kills"] for r in res) > 3 * sum(r["B"]["kills"] for r in res)
         assert _wins(res, "B") <= 1                       # the smaller side almost never wins on kills
-    # 2v1: the lone Hero gets out, but only after losing much more health than the pair
+    # 2v1: the lone Hero gets out, but loses more health than the pair (since Dec 9 reactions he runs on the
+    # first hit, so the gap is smaller than before: about 80% vs 62% left on average)
     res = _many(["Zofia", "Cyrus"], ["Krixx"])
-    assert sum(r["A"]["hp"] for r in res) > sum(r["B"]["hp"] for r in res) + 2.0
+    assert sum(r["A"]["hp"] for r in res) > sum(r["B"]["hp"] for r in res) + 1.0
 
 
 def test_even_mirror_when_nobody_is_forced():
@@ -38,8 +39,9 @@ def test_focus_beats_spread():
     against a mirror that focuses too."""
     spread = _many(THREE, THREE, n=20, opener="B", spread="B")
     mirror = _many(THREE, THREE, n=20, opener="B")
-    assert sum(r["A"]["kills"] for r in spread) > 2 * sum(r["A"]["kills"] for r in mirror)
-    assert _wins(spread, "A") > _wins(mirror, "A")
+    # (since Dec 9 reactions defenders fight back better, so the gap narrowed from over 2x to about 1.7x)
+    assert sum(r["A"]["kills"] for r in spread) > 1.5 * sum(r["A"]["kills"] for r in mirror)
+    assert _wins(spread, "A") >= _wins(mirror, "A")             # (5 vs 5 fights won since the Dec 9 reactions)
 
 
 def test_retreating_saves_heroes():
@@ -74,3 +76,68 @@ def test_chase_stops_at_a_tower():
         inside += sum(1 for a in att if a.alive and dist(a.pos, pil.pos) < STRUCT_RANGE - 1.0)
     assert inside == 0
     assert any(e["e"] == "chase_stop" and e["why"] == "tower" for e in w.log) or vic.alive
+
+
+# ---------------- the opening: reactions (Dan, Dec 9) ----------------
+def _lab(team_a, team_b, pos_a, pos_b, level=9):
+    from o2.brain import Brain
+    from o2.world import World, LEVEL_SOULS
+    w = World(waves=False, structures=False, jungle=False)
+    lanes = {}
+    for team, names, ps in (("A", team_a, pos_a), ("B", team_b, pos_b)):
+        for i, (n, p) in enumerate(zip(names, ps)):
+            u = w.add_hero(team, n, pos=p, slot=i)
+            u.souls_earned = float(LEVEL_SOULS[level - 1])
+            w._apply_level(u, level, fresh=True)
+            w._spend_points(u)
+            u.skills["fighting"] = 98                       # always reads the moment, so the test is exact
+            u.base = (p[0], 20.0) if team == "A" else (p[0], 420.0)
+            lanes[u.uid] = "mid"
+    b = Brain(w, lanes)
+    w.update_vision(force=True)
+    return w, b
+
+
+def test_defenders_react_on_the_tick_they_are_hit():
+    w, b = _lab(["Zofia"], ["Krixx"], [(176.0, 200.0)], [(176.0, 209.0)])
+    z = next(u for u in w.units.values() if u.name == "Zofia")
+    k = next(u for u in w.units.values() if u.name == "Krixx")
+    b.next_decide = 99.0                                     # no regular half-second decision in this window
+    w.order_attack(z.uid, k.uid)
+    for _ in range(3):
+        b.tick()
+        w.step()
+    calls = [e for e in w.log if e["e"] == "fight_call" and e["team"] == "B"]
+    assert calls and calls[0]["t"] <= 0.25, calls[:1]
+
+
+def test_a_missed_engage_is_punished():
+    """Team A's Manzo leaps in alone and stuns nobody; Team B turns on him (punish)."""
+    from o2.kits import stat
+    w, b = _lab(["Manzo", "Cyrus"], ["Manzo", "Cyrus", "Krixx"],
+                [(176.0, 170.0), (176.0, 150.0)], [(170.0, 200.0), (176.0, 203.0), (182.0, 200.0)])
+    am = next(u for u in w.units.values() if u.name == "Manzo" and u.team == "A")
+    slot = next(i for i, a in enumerate(am.kit) if a["name"] == "Freight Drop")
+    assert w.order_cast(am.uid, slot, point=(176.0, 193.0))   # lands 7-10 m from them: misses (6 m radius)
+    for _ in range(30):
+        b.tick()
+        w.step()
+    # Team B turns on him within 1.5 s (as a pick, punish or follow-up) and locks him down; nobody of B is stunned
+    calls = [e for e in w.log if e["e"] in ("fight_call", "react") and e["team"] == "B" and e.get("target") == "Manzo"]
+    assert calls and calls[0]["t"] <= 1.5
+    assert any(e["e"] in ("stun", "root") and e["team"] == "A" and e["name"] == "Manzo" for e in w.log)
+    assert not any(e["e"] == "stun" and e["team"] == "B" for e in w.log)
+
+
+def test_peel_for_a_locked_down_teammate():
+    """Team A's Krixx is rooted with Team B's Manzo on top of him; Team A's Manzo peels: it targets the diver."""
+    w, b = _lab(["Krixx", "Manzo"], ["Manzo"], [(176.0, 200.0), (176.0, 192.0)], [(176.0, 203.0)])
+    ak = next(u for u in w.units.values() if u.name == "Krixx" and u.team == "A")
+    bm = next(u for u in w.units.values() if u.name == "Manzo" and u.team == "B")
+    w.add_status(ak, "root", 1, 2.0)
+    w.order_attack(bm.uid, ak.uid)
+    for _ in range(5):
+        b.tick()
+        w.step()
+    assert any(e["e"] == "react" and e["team"] == "A" and e["kind"] == "peel" and e["target"] == "Manzo"
+               for e in w.log)

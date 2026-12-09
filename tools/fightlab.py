@@ -23,6 +23,8 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
         for i, n in enumerate(names):
             x = 176.0 + (i - (len(names) - 1) / 2) * 3.0
             u = w.add_hero(team, n, pos=(x, y), slot=i)
+            from o2.world import LEVEL_SOULS
+            u.souls_earned = float(LEVEL_SOULS[level - 1])  # so a kill doesn't recalculate it to a lower level
             w._apply_level(u, level, fresh=True)
             w._spend_points(u)
             u.base = (x, 20.0) if team == "A" else (x, 420.0)
