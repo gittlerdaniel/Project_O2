@@ -138,3 +138,14 @@ Lane-swap test (Dan, Dec 9): with the same pairs in the same physical lanes (swa
 16 games of 30 minutes split 8-8 on souls (all-75: 4-4; seeded: 4-4); the mean gap is about 2.5k souls. The
 earlier Team B lean came from lane assignment, not the map. Games are very one-sided: the leading team usually
 takes nearly every objective (gaps often 30k-60k souls, kills as lopsided as 16-0).
+Anomaly (Dan, Dec 9): 54,000 health, 100 damage a second, resist by living attackers within 20 m (6 -> 0%,
+5 -> 20%, 4 -> 40%, 3 or fewer -> 60%; shreds still subtract). A rule for enemies standing near it is left for
+6c. Measured team damage: about 870-1,030/s at 22:00, 1,010-1,170/s at 28:00 (only ~15% growth 22 -> 28).
+Bugs found and fixed while testing takes: (1) the nearest Hero pulled monsters instead of the toughest; now the
+group gathers at a staging spot, the toughest Hero pulls, the rest join once it holds aggro; (2) Heroes left a
+"go" objective to shop; (3) the personal "enemy burst could kill me" retreat fought the team task every 0.5 s
+(Heroes walked back and forth); team tasks now come first, only health under 30% overrides them; (4) a 6a bug:
+after a knockback or pull cleared a Hero's path, _goto thought it was still walking and never re-ordered it,
+so it could stand still for minutes.
+Status: in 8 games (32 min) no Anomaly fell yet. Takes now start (e.g. 28:08 in one game, down to 25,653) but
+the other team calls "go" at the same time and both pile on; real fights there are 6c's job.

@@ -95,7 +95,8 @@ BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.
 CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 5.0,
          "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
                                                        # (3,200 for a full team, every time); x1.2 if behind
-ANOMALY = {"hp": 20000, "dps": 160, "spawn": 1320.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
+ANOMALY = {"hp": 54000, "dps": 100, "spawn": 1320.0,   # 54,000 / 100 (Dan, Dec 9; was 20,000 / 160)
+           "resist": {6: 0.0, 5: 0.20, 4: 0.40}, "resist_else": 0.60, "headcount_radius": 20.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -524,7 +525,7 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
                 x *= self._dealt_mult(a, v)
                 if e["ability"]:
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
-            x *= 1 - self.resist(v, e["type"])
+            x *= 1 - self.resist(v, e["type"], src_team=a.team if a is not None else None)
             e["final"] = x
             by_v.setdefault(v.uid, []).append(e)
         self.dmg_q = []

@@ -235,7 +235,7 @@ def test_anomaly(gm, nav):
     assert an.home == w.map.objectives["centre"]
     a = w.add_hero("A", "Zofia", pos=(176.0, 230.0))
     w.order_attack(a.uid, an.uid)
-    an.hp = 50.0
+    an.hp = 1.0                                                # alone she has 60% resist against her (Dec 9)
     w.run_until(w.t + 2.0)
     assert events(w, "anomaly_down")[0]["team"] == "A" and a.revive_ready
     v = w.add_hero("B", "Manzo", pos=(176.0, 238.0), slot=1)
@@ -330,3 +330,26 @@ def test_monster_switches_target_when_its_target_dies(gm, nav):
     assert not a.alive and beh.aggro == b.uid
     assert beh.hp < beh.max_hp - 250                           # the damage done so far stays (~290 dealt)
     assert not events(w, "monster_leash")
+
+
+def test_anomaly_resist_by_headcount(gm, nav):
+    """Dan, Dec 9: 54,000 health, 100 damage a second; its resist depends on how many living Heroes of the
+    attacking team are within 20 m: 6 -> 0%, 5 -> 20%, 4 -> 40%, 3 or fewer -> 60%; shreds still subtract."""
+    w = World(gm, nav, waves=False, structures=False)
+    jump(w, ANOMALY["spawn"])
+    w.step()
+    an = monster(w, "Anomaly")
+    assert an.max_hp == 54000 and an.damage == 100
+    team = [w.add_hero("A", n, pos=(176.0 + i, 232.0), slot=i)
+            for i, n in enumerate(["Manzo", "Cyrus", "Krixx", "Zofia", "Okafor", "Nyra"])]
+    far = w.add_hero("B", "Krixx", pos=(176.0, 300.0), slot=9)
+    assert w.resist(an, "ad", src_team="A") == pytest.approx(0.0)
+    team[5].pos = (176.0, 260.0)                               # out of 20 m
+    assert w.resist(an, "sd", src_team="A") == pytest.approx(0.20)
+    team[4].alive = False                                      # dead Heroes don't count
+    assert w.resist(an, "ad", src_team="A") == pytest.approx(0.40)
+    team[3].pos = (176.0, 260.0)
+    assert w.resist(an, "ad", src_team="A") == pytest.approx(0.60)
+    assert w.resist(an, "ad", src_team="B") == pytest.approx(0.60)     # each team counts its own
+    w.add_status(an, "shred", 0.1, 5.0, None, {"type": "ad"})
+    assert w.resist(an, "ad", src_team="A") == pytest.approx(0.50)

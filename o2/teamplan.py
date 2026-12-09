@@ -36,6 +36,7 @@ GANK_HELP = 15.0             # m: an allied laner this close to the target makes
 GANK_RANGE = 50.0            # m: how far the jungler will travel for a gank
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
+STAGE_RADIUS = 8.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
 
 def _d(a, b):
@@ -80,8 +81,10 @@ class TeamPlanMixin:
                 tot += self._ehp(h) * self._dps(h)
         return tot
 
-    def can_kill(self, heroes, hp, dps):
+    def can_kill(self, heroes, hp, dps, kind=None):
         tdps = sum(self._dps(h) for h in heroes)
+        if kind == "anomaly":                            # the Anomaly's resist depends on the headcount
+            tdps *= 1 - ANOMALY["resist"].get(len(heroes), ANOMALY["resist_else"])
         if tdps <= 0:
             return False
         ttk = hp / tdps
@@ -144,7 +147,8 @@ class TeamPlanMixin:
         def decide(ob, group):
             ours, theirs = self.strength(team, team, ob["pos"]), self.strength(team, foe, ob["pos"])
             ratio = ours / theirs if theirs > 0 else float("inf")
-            if ob.get("hp") and not self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"]):
+            if ob.get("hp") and not self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"],
+                                                  ob["kind"]):
                 call = "concede"                        # can't kill it yet
             elif ratio >= GO_AT or (prev.get(ob["key"]) == "go" and ratio >= CONCEDE_UNDER):
                 call = "go"                             # once committed, a team stays until it drops under 75%
@@ -221,7 +225,11 @@ class TeamPlanMixin:
         group = [w.units[x] for x in task["heroes"] if w.units[x].alive]
         tank = max(group, key=lambda h: (round(self._ehp(h), 3), h.sym)) if group else u
         aggro = w.units.get(m.aggro) if m.aggro is not None else None
-        if tank is u or (aggro is not None and aggro.team == u.team) or _d(tank.pos, m.pos) > 20.0:
+        engaged = aggro is not None and aggro.team == u.team
+        if not engaged and any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
+            self._goto(u, foe_side)                      # gather: the whole group reaches the staging spot first
+            return
+        if tank is u or (aggro is not None and aggro is tank) or (engaged and not tank.alive):
             if u.mode != "attack" or u.target != m.uid:
                 w.order_attack(u.uid, m.uid)
             self._cast_at(u, m, ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
@@ -240,6 +248,8 @@ class TeamPlanMixin:
             self.shop(u)
         foes = self._visible_enemies(u, "hero", 40.0)
         threats, deadly = self._danger(u, foes)
+        if st.get("task"):
+            deadly = False          # on a team task the team's contest check has already weighed the enemy
         hp = u.hp / u.max_hp
         if hp < JUNGLE_LOW or deadly:
             if not threats and w.at_shop(u) != "base":

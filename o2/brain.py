@@ -297,7 +297,9 @@ class Brain(TeamPlanMixin):
 
     def _goto(self, u, p):
         st = self.state[u.uid]
-        if u.mode == "move" and st["goal"] is not None and dist(st["goal"], p) < 1.5:
+        walking = u.path and u.wp < len(u.path)        # a knockback or pull clears the path but not the mode
+        if u.mode == "move" and st["goal"] is not None and dist(st["goal"], p) < 1.5 and \
+                (walking or dist(u.pos, p) < 1.5):
             return
         if dist(u.pos, p) < 0.5:
             st["goal"] = p
@@ -408,6 +410,10 @@ class Brain(TeamPlanMixin):
         foe = min(foes, key=lambda v: (round(dist(u.pos, v.pos), 6), v.sym)) if foes else None
         safe = self._safe_s(u, lane)
         home_s = min(self._own_tower_s(u, lane), safe)
+        # 1a. the team plan wants it at an objective: only low health overrides that
+        if st.get("task") and hp >= LOW_HP:
+            st["busy"] = True
+            return self.do_task(u, st["task"])
         # 1b. enemy troopers have turned on it: step back out of their reach
         aggro = [t for t in self._visible_enemies(u, "trooper", 20.0) if t.target == u.uid]
         if aggro and hp < 0.9:
@@ -417,6 +423,8 @@ class Brain(TeamPlanMixin):
         # 2. low health, or the enemy burst in reach could kill it: back off toward its own tower; escape if
         #    an enemy Hero is on top of it; recall only once no enemy Hero who could reach it is in sight
         threats, deadly = self._danger(u, foes)
+        if st.get("task"):
+            deadly = False          # on a team task the team's contest check has already weighed the enemy
         if hp < LOW_HP or deadly:
             away = _point_at(path, max(0.0, home_s - 10.0))
             close = [f for f in threats if dist(u.pos, f.pos) <= 10.0]
@@ -437,7 +445,8 @@ class Brain(TeamPlanMixin):
             return
         # 3. shop trip
         cost = self._next_cost(u)
-        if cost is not None and u.souls >= cost and w.at_shop(u) != "base" and \
+        on_job = st.get("task") and st["task"]["call"] == "go"
+        if cost is not None and not on_job and u.souls >= cost and w.at_shop(u) != "base" and \
                 not self._visible_enemies(u, "trooper", 15.0) and not threats:
             if w.order_recall(u.uid):
                 self.stats[u.uid]["recalls_shop"] += 1
