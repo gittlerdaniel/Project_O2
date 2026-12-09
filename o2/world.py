@@ -17,12 +17,14 @@ Phase 3: the jungle and objectives. 11 Stray camps per team, five Copperhead den
 the Data Cache and the Anomaly, with their timers, rewards and effects. Hero kills pay souls.
 - The "enemy Heroes take heavy damage in the enemy base" rule is not built yet.
 """
+import hashlib
 import json
 import os
 import random
 
 import numpy as np
 
+from .abilities import AbilityMixin
 from .gamemap import GameMap, LANES
 from .geometry import dist, segs_intersect
 from .nav import Nav
@@ -160,9 +162,20 @@ class Unit:
         self.burn_until, self.burn_by = -1.0, None
         self.kills = 0
         self.assists = 0
+        # Phase 4
+        self.st = {}                  # statuses: kind -> [(value, until, source uid, extra)]
+        self.barriers = []            # [amount left, until, reflect chance]
+        self.bleeds = []
+        self.motion = None            # dash, leap, knockback or pull in progress
+        self.cast = None              # an ability being cast (cast time / wind-up)
+        self.channel = None           # an ability being channelled
+        self.facing = (0.0, 1.0)
+        self.kit, self.ab = None, []
+        self.points_spent, self.manual_points = 0, False
+        self.owner_uid, self.tier, self.expires, self.revealed = None, 0, 0.0, False
 
 
-class World:
+class World(AbilityMixin):
     def __init__(self, gmap=None, nav=None, waves=True, structures=True, jungle=True, seed=0):
         self.map = gmap or GameMap()
         self.nav = nav or Nav(self.map)
@@ -191,6 +204,7 @@ class World:
                 self.structs.append(u)
         # ---- Phase 3 state ----
         self.rng = random.Random(seed)
+        self.seed = seed
         self.jungle_on = jungle
         self.camps = []
         n = {"A": 0, "B": 0}
@@ -206,6 +220,11 @@ class World:
         self.cache = {"up": False, "progress": {}, "spawned": 0}
         self.anomaly = {"uid": None, "spawned": False, "team": None}
         self.stacks_ended = False
+        # ---- Phase 4 state ----
+        self.projectiles, self.zones, self.auras, self.tethers, self.later = [], [], [], [], []
+        self.dmg_q, self.cc_q, self.heal_q, self.carry = [], [], [], []
+        self._start = {}
+        self.dmg_stats = {}           # (source uid, ability or "basic attack") -> damage dealt after resists
 
     # ---------------- log ----------------
     def event(self, e, **kw):
@@ -230,7 +249,9 @@ class World:
         u.souls = float(START_SOULS)
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
+        u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
         self._apply_level(u, 1, fresh=True)
+        self._init_kit(u)
         self.event("hero_spawn", uid=u.uid, team=team, name=name, pos=_r(u.pos))
         return u
 
@@ -311,7 +332,7 @@ class World:
         return not any(x.alive for x in mine if x.skind == "battery")
 
     def _reach(self, a, b):
-        return a.range + (STRUCT_RADIUS if b.kind == "structure" else 0.0)
+        return self.eff_range(a) + (STRUCT_RADIUS if b.kind == "structure" else 0.0)
 
     def _los(self, a, b):
         for w0, w1 in self.map.walls:
@@ -346,6 +367,11 @@ class World:
         P = np.array([u.pos for u in live]) if live else np.zeros((0, 2))
         D = np.sqrt(((P[:, None, :] - P[None, :, :]) ** 2).sum(-1))
         hit_ok = {u.uid: self.hittable(u) for u in live if u.kind == "structure"}
+        self._start = {u.uid: u.pos for u in live}
+        self.dmg_q, self.carry = self.carry, []
+        for u in live:
+            if u.st:
+                self.cleanup_status(u)
 
         # ---- 1. decide targets (state at tick start) ----
         prev = {u.uid: u.target for u in live}
@@ -359,71 +385,64 @@ class World:
             elif u.kind == "neutral":
                 u.target = self._pick_neutral_target(u, idx)
 
-        # ---- 2. attacks (decided now, land together) ----
-        hits = []                                  # (attacker, victim, damage)
+        # ---- 2. abilities: casts, channels, auras, projectiles, blasts, traps, tethers ----
+        self._ability_tick()
+
+        # ---- 3. basic attacks (decided now, land together) ----
         moving = []
         for u in live:
+            if not u.alive:
+                continue
             u.cd = u.cd - DT if u.cd > 0 else 0.0    # only time that ran out mid-tick carries over
             tgt = self.units.get(u.target) if u.target is not None else None
-            if tgt is not None and (not tgt.alive or tgt.uid not in idx):
+            if tgt is not None and (not tgt.alive or tgt.uid not in idx or (tgt.kind == "trap" and not tgt.revealed)):
                 tgt, u.target = None, None
-            if tgt is not None and D[idx[u.uid], idx[tgt.uid]] <= self._reach(u, tgt) + 1e-9:
+            in_range = tgt is not None and D[idx[u.uid], idx[tgt.uid]] <= self._reach(u, tgt) + 1e-9
+            if in_range and self.can_attack(u):
                 if u.kind == "trooper" and not u.engaged:
                     u.engaged = True
                     self.event("trooper_engage", uid=u.uid, name=u.name, pos=_r(u.pos), target=tgt.name)
                 if u.cd <= 1e-9:
-                    hits.append((u, tgt, u.damage))
-                    u.cd += 1.0 / u.attack_speed      # leftover time carries over: exact attack speed over time
+                    e = {"src": u, "tgt": tgt, "amt": u.damage, "type": "ad", "basic": True, "ability": None,
+                         "heal_frac": 0.0}
+                    if u.kind == "hero":
+                        self._on_basic_hit(u, tgt, e)
+                    self.dmg_q.append(e)
+                    u.cd += 1.0 / self.eff_attack_speed(u)   # leftover time carries over
             else:
                 u.cd = max(0.0, u.cd)                 # not attacking: ready, but no stored-up attacks
-                if u.kind != "structure":
+                if not in_range and u.kind != "structure":
                     moving.append((u, tgt))
 
-        # ---- 3. damage lands; deaths; credit ----
-        dmg = {}
-        for a, v, x in hits:
-            if v.kind == "structure" and not hit_ok.get(v.uid, True):
-                continue                                         # gated: takes no damage
-            x = x * self._dealt_mult(a, v) * self._taken_mult(v)
-            dmg.setdefault(v.uid, []).append((a, x))
-            if a.kind == "hero" and v.kind == "hero":
-                a.hit_hero_at, a.hit_hero_victim = self.t, v.uid
-                v.hero_hits[a.uid] = self.t
-            if a.kind == "hero" and v.kind == "neutral":
-                for m in self._group(v.group):
-                    m.attackers[a.uid] = self.t
-                    if not self._aggro_ok(m, self.units.get(m.aggro)):
-                        m.aggro = a.uid                          # the whole camp turns on its attacker
-        for vid, lst in dmg.items():
-            v = self.units[vid]
-            v.hp -= sum(x for _, x in lst)
-            v.damaged_at = self.t
-            heroes = [(x, a.sym, a) for a, x in lst if a.kind == "hero"]
-            top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
-            if v.kind == "hero" and v.hp > 1e-9:
-                holder = next((a for a, _ in lst if a.kind == "hero" and self.anomaly["team"] == a.team), None)
-                if holder is not None:
-                    v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
-                    if v.hp < ANOMALY["execute"] * v.max_hp:
-                        self.event("execute", name=v.name, team=v.team, by=holder.name)
-                        v.hp, top = 0.0, holder
-            if v.hp <= 1e-9:
-                self._die(v, top if top else lst[0][0])
+        # ---- 4. all damage lands together; then crowd control and heals ----
+        self._resolve(hit_ok)
+        self._apply_cc()
+        for v, amt in self.heal_q:
+            if v.alive:
+                v.hp = min(v.max_hp, v.hp + amt)
+        self.heal_q = []
 
-        # ---- 4. movement (everyone aims at where things were at the start of the tick) ----
-        start = {u.uid: u.pos for u in live}
+        # ---- 5. movement (everyone aims at where things were at the start of the tick) ----
+        start = self._start
+        for u in list(self.units.values()):
+            if u.alive and u.motion is not None:
+                self._advance_motion(u)
         for u, tgt in moving:
-            if not u.alive:
+            if not u.alive or not self.can_move(u):
                 continue
             aim = start.get(tgt.uid, tgt.pos) if tgt is not None else None
+            before = u.pos
             if u.kind == "trooper":
                 self._move_trooper(u, tgt, aim)
             elif u.kind == "neutral":
                 self._move_neutral(u, tgt, aim)
             else:
                 self._move_hero(u, tgt, aim)
+            if u.pos != before:
+                u.facing = (lambda d: (d[0] / d[2], d[1] / d[2]))((u.pos[0] - before[0], u.pos[1] - before[1],
+                                                                  dist(u.pos, before)))
         for u in live:                                   # monsters with nothing to fight walk home and reset
-            if u.kind == "neutral" and u.alive and u.target is None and u.aggro is None:
+            if u.kind == "neutral" and u.alive and u.target is None and u.aggro is None and self.can_move(u):
                 self._neutral_home(u)                   # (a monster hit this tick already has aggro: no reset)
 
         # ---- 5. burn, regen and base healing ----
@@ -433,15 +452,103 @@ class World:
                 u.damaged_at = self.t
                 if u.hp <= 1e-9:
                     self._die(u, self.units.get(u.burn_by))
+        for u in list(self.units.values()):          # bleeds (Fig Leaf Trap)
+            if u.alive and u.bleeds:
+                for bl in list(u.bleeds):
+                    if self.t + 1e-9 >= bl["next"] and self.t <= bl["until"] + 1e-9:
+                        bl["next"] = round(bl["next"] + bl["every"], 6)
+                        u.hp -= bl["pct"] * u.max_hp * (1 - self.resist(u, bl["type"]))
+                        u.damaged_at = self.t
+                        if u.hp <= 1e-9:
+                            self._die(u, self.units.get(bl["src"]))
+                            break
+                u.bleeds = [bl for bl in u.bleeds if bl["until"] > self.t + 1e-9]
         for u in self.units.values():
             if u.kind == "hero" and u.alive:
                 heal = u.data.get("health_regen", 0.0) * DT
+                heal += sum(s_[0] for s_ in self._st(u, "regen")) * DT
                 if dist(u.pos, u.base) <= BASE_HEAL_RADIUS:
                     heal += BASE_HEAL_PCT * u.max_hp * DT
                 u.hp = min(u.max_hp, u.hp + heal)
 
-        for uid in [k for k, u in self.units.items() if u.kind in ("trooper", "neutral") and not u.alive]:
+        for uid in [k for k, u in self.units.items() if u.kind in ("trooper", "neutral", "trap") and not u.alive]:
             del self.units[uid]
+
+    # ---------------- chance ----------------
+    def roll(self, *key):
+        """A chance roll in [0, 1) fixed by what happened (who, to whom, when) and the game's seed, not by the
+        order units are processed in, so mirrored situations roll the same."""
+        if hasattr(self.rng, "random") and not isinstance(self.rng, random.Random):
+            return self.rng.random()                     # a test's forced roll
+        h = hashlib.md5(repr((self.seed,) + key).encode()).hexdigest()
+        return int(h[:12], 16) / float(16 ** 12)
+
+    # ---------------- damage ----------------
+    def _resolve(self, hit_ok):
+        """Every hit queued this tick lands together: multipliers, resists, barriers, then health."""
+        by_v = {}
+        for e in self.dmg_q:
+            v, a = e["tgt"], e["src"]
+            if not v.alive:
+                continue
+            if v.kind == "structure" and (not hit_ok.get(v.uid, True) or not e["basic"]):
+                continue                    # gated structures take nothing; abilities never hit structures
+            x = e["amt"]
+            if a is not None:
+                x *= self._dealt_mult(a, v)
+                if e["ability"]:
+                    x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
+            x *= 1 - self.resist(v, e["type"])
+            e["final"] = x
+            by_v.setdefault(v.uid, []).append(e)
+        self.dmg_q = []
+        for vid, lst in by_v.items():
+            v = self.units[vid]
+            total = sum(e["final"] for e in lst)
+            live_b = sorted((b for b in v.barriers if b[1] > self.t + 1e-9 and b[0] > 1e-9), key=lambda b: b[1])
+            for e in lst:                   # Diplomatic Immunity: a basic attack may be sent back
+                if e["basic"] and e["src"] is not None and any(b[2] > 0 for b in live_b) and \
+                        self.roll("reflect", v.sym, e["src"].sym, round(self.t, 1)) < max(b[2] for b in live_b):
+                    self.carry.append({"src": v, "tgt": e["src"], "amt": e["amt"], "type": "ad", "basic": False,
+                                       "ability": "Diplomatic Immunity", "heal_frac": 0.0})
+                    self.event("reflect", name=v.name, at=e["src"].name, amt=round(e["amt"], 1))
+            left = total
+            for b in live_b:
+                take = min(b[0], left)
+                b[0] -= take
+                left -= take
+            v.barriers = [b for b in v.barriers if b[0] > 1e-9 and b[1] > self.t + 1e-9]
+            v.hp -= left
+            v.damaged_at = self.t
+            for e in lst:
+                a = e["src"]
+                if a is None or a.kind != "hero":
+                    continue
+                key = (a.uid, e["ability"] or "basic attack", v.kind)
+                self.dmg_stats[key] = self.dmg_stats.get(key, 0.0) + e["final"]
+                if v.kind == "hero":
+                    a.hit_hero_at, a.hit_hero_victim = self.t, v.uid
+                    v.hero_hits[a.uid] = self.t
+                if v.kind == "neutral":
+                    for m in self._group(v.group):
+                        m.attackers[a.uid] = self.t
+                        if not self._aggro_ok(m, self.units.get(m.aggro)):
+                            m.aggro = a.uid                      # the whole camp turns on its attacker
+                ls = e["heal_frac"] + (sum(s_[0] for s_ in self._st(a, "sd_lifesteal")) if e["type"] == "sd" else 0.0)
+                if ls > 0:
+                    self.heal(a, ls * e["final"], a)
+            heroes = [(e["final"], e["src"].sym, e["src"]) for e in lst if e["src"] is not None and e["src"].kind == "hero"]
+            top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
+            if v.kind == "hero" and v.hp > 1e-9:
+                holder = next((e["src"] for e in lst if e["src"] is not None and e["src"].kind == "hero"
+                               and self.anomaly["team"] == e["src"].team), None)
+                if holder is not None:
+                    v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
+                    if v.hp < ANOMALY["execute"] * v.max_hp:
+                        self.event("execute", name=v.name, team=v.team, by=holder.name)
+                        v.hp, top = 0.0, holder
+            if v.hp <= 1e-9:
+                self._die(v, top if top else lst[0]["src"])
 
     # ---------------- targeting ----------------
     def _nearest(self, u, live, idx, D, radius, ok):
@@ -558,7 +665,7 @@ class World:
             u.target = None                       # still walking to the spot
             return
         v = self._nearest(u, live, idx, D, reach,
-                          lambda v: v.kind != "neutral" and hit_ok.get(v.uid, True) and self._los(u.pos, v.pos)
+                          lambda v: v.kind not in ("neutral", "trap") and hit_ok.get(v.uid, True) and self._los(u.pos, v.pos)
                           and (u.anchor is None or dist(v.pos, u.anchor) <= HERO_LEASH + u.range))
         u.target = v.uid if v else None
 
@@ -579,7 +686,7 @@ class World:
 
     def _step_toward(self, u, p, stop_at):
         d = dist(u.pos, p)
-        go = min(u.speed * DT, max(0.0, d - stop_at))
+        go = min(self.eff_speed(u) * DT, max(0.0, d - stop_at))
         if go > 0:
             f = go / d
             u.pos = (u.pos[0] + (p[0] - u.pos[0]) * f, u.pos[1] + (p[1] - u.pos[1]) * f)
@@ -596,7 +703,7 @@ class World:
         u.halted = False
         u.engaged = False
         before = u.pos
-        self._walk(u, u.speed * DT)
+        self._walk(u, self.eff_speed(u) * DT)
         u.progress += dist(before, u.pos)
 
     def _move_hero(self, u, tgt, aim):
@@ -608,13 +715,13 @@ class World:
                 if self.t >= u.next_repath or not u.path:
                     u.path, u.wp = self.nav.find_path(u.pos, aim), 1
                     u.next_repath = self.t + REPATH
-                self._walk(u, u.speed * DT)
+                self._walk(u, self.eff_speed(u) * DT)
             return
         if u.mode == "attack_move" and u.anchor is not None and (not u.path or u.wp >= len(u.path)) \
                 and dist(u.pos, u.anchor) > 0.5:
             u.path, u.wp = self.nav.find_path(u.pos, u.anchor), 1      # walk back to the spot after a chase
         if u.path and u.wp < len(u.path):
-            self._walk(u, u.speed * DT)
+            self._walk(u, self.eff_speed(u) * DT)
             if u.wp >= len(u.path):
                 self.event("arrive", uid=u.uid, name=u.name, pos=_r(u.pos))
 
@@ -645,6 +752,7 @@ class World:
             if self.t < v.behemoth_until:
                 lost.append("Behemoth buff")
             v.stacks, v.behemoth_until, v.burn_until = 0, -1.0, -1.0
+            v.st, v.barriers, v.bleeds, v.motion, v.cast, v.channel = {}, [], [], None, None, None
             credit = self._kill_credit(v, killer)
             self.event("hero_death", uid=v.uid, name=v.name, team=v.team, by=killer.name if killer else None,
                        respawn_at=round(v.respawn_at, 1), lost=lost, **credit)
@@ -662,6 +770,8 @@ class World:
                 self.event("game_over", winner=self.winner)
         elif v.kind == "neutral":
             self._monster_down(v, killer if killer is not None and killer.kind == "hero" else None)
+        elif v.kind == "trap":
+            self.event("trap_destroyed", name=v.name, by=killer.name if killer else None)
 
     def _kill_credit(self, v, killer):
         """Dan, Dec 8: 300 + 125 per victim level above 1; a victim above the average souls earned of all
@@ -895,6 +1005,7 @@ class World:
         if lv != h.level:
             self._apply_level(h, lv)
             self.event("level_up", uid=h.uid, name=h.name, level=lv)
+            self._spend_points(h)
 
     # ---------------- running ----------------
     def run_until(self, t_end):

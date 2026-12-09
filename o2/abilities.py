@@ -1,0 +1,851 @@
+"""Phase 4: abilities. A mixin used by World.
+
+Shared machinery: damage types (AD / SD / pure), percentage resists that multiply together and shreds that
+subtract (Dan, Dec 9), crowd control (stun, root, disarm, slow, knock-up, knockback, pull, unstoppable),
+barriers, buffs, bleeds, lifesteal, cones, projectiles, delayed blasts, dashes and leaps, tethers, traps,
+auras, channels, charges, and League-style ability points (one per level; basic abilities at levels 1-3,
+the ultimate at 6, every other point buys the next tier).
+
+Each of the 24 test-Hero abilities is one handler below, built only from that machinery.
+"""
+import math
+
+from .geometry import dist
+from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL
+
+DT = 0.1
+CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed")
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink")        # abilities a root or tether blocks
+ULT_LEVEL = 6
+NOT_TARGETS = ("structure", "trap")                            # abilities don't hit structures or traps
+
+
+def _norm(v):
+    n = math.hypot(v[0], v[1])
+    return (v[0] / n, v[1] / n) if n > 1e-9 else (0.0, 1.0)
+
+
+def _add(p, v, s=1.0):
+    return (p[0] + v[0] * s, p[1] + v[1] * s)
+
+
+def in_cone(o, d, p, length, half_angle=None, far_width=None):
+    """Is p inside a cone from o pointing along unit vector d? Either an angle cone or a cone that is
+    `far_width` wide at its far end."""
+    v = (p[0] - o[0], p[1] - o[1])
+    along = v[0] * d[0] + v[1] * d[1]
+    if along < -1e-9 or along > length + 1e-9:
+        return False
+    lat = abs(v[0] * d[1] - v[1] * d[0])
+    if half_angle is not None:
+        return lat <= max(0.0, along) * math.tan(math.radians(half_angle)) + 1e-9 or math.hypot(*v) < 0.5
+    return lat <= (far_width / 2.0) * (along / length) + 1e-9 or math.hypot(*v) < 0.5
+
+
+class AbilityMixin:
+    # =============== set-up ===============
+    def _init_kit(self, u):
+        kit = KITS.get(u.name)
+        u.kit = kit
+        u.ab = []
+        if not kit:
+            return
+        for i, a in enumerate(kit):
+            maxc = stat(a, "charges", 0) if "charges" in a else 1
+            u.ab.append({"unlocked": False, "tier": 0, "cd_until": 0.0, "charges": maxc, "recharge_at": None})
+        u.points_spent = 0
+        u.manual_points = False
+        self._spend_points(u)
+
+    def spirit(self, u):
+        return SPIRIT_PER_LEVEL * (u.level - 1) if u.kind == "hero" else 0.0
+
+    def set_kit(self, u, tiers):
+        """Tests and scripts: set every ability directly. tiers: list of 4 values, None = locked, 0-3 = tier."""
+        u.manual_points = True
+        for i, t in enumerate(tiers):
+            ab = u.ab[i]
+            ab["unlocked"] = t is not None
+            ab["tier"] = t or 0
+            a = u.kit[i]
+            if "charges" in a:
+                ab["charges"] = stat(a, "charges", ab["tier"])
+
+    def _spend_points(self, u):
+        """League style (Dan, Dec 9): one point per level; levels 1-3 unlock the three basic abilities in
+        order, level 6 the ultimate; every other point buys the next tier, lowest tier first."""
+        if not u.ab or u.manual_points:
+            return
+        while u.points_spent < u.level:
+            u.points_spent += 1
+            lv = u.points_spent
+            locked = [i for i in range(3) if not u.ab[i]["unlocked"]]
+            if locked:
+                self._unlock(u, locked[0])
+                continue
+            if lv >= ULT_LEVEL and not u.ab[3]["unlocked"]:
+                self._unlock(u, 3)
+                continue
+            up = [i for i in range(4) if u.ab[i]["unlocked"] and u.ab[i]["tier"] < 3]
+            if not up:
+                continue
+            i = min(up, key=lambda j: (u.ab[j]["tier"], j))
+            u.ab[i]["tier"] += 1
+            a = u.kit[i]
+            if "charges" in a:
+                new = stat(a, "charges", u.ab[i]["tier"])
+                u.ab[i]["charges"] += new - stat(a, "charges", u.ab[i]["tier"] - 1)
+            self.event("ability_tier", name=u.name, team=u.team, ability=u.kit[i]["name"], tier=u.ab[i]["tier"])
+
+    def _unlock(self, u, i):
+        u.ab[i]["unlocked"] = True
+        self.event("ability_unlock", name=u.name, team=u.team, ability=u.kit[i]["name"])
+
+    # =============== statuses ===============
+    def _st(self, u, kind):
+        return [s for s in u.st.get(kind, ()) if s[1] > self.t + 1e-9]
+
+    def _has(self, u, kind):
+        return bool(self._st(u, kind))
+
+    def add_status(self, u, kind, value, dur, src=None, extra=None):
+        u.st.setdefault(kind, []).append((value, round(self.t + dur, 6), src.uid if src else None, extra or {}))
+
+    def cleanup_status(self, u):
+        for k in list(u.st):
+            u.st[k] = [s for s in u.st[k] if s[1] > self.t + 1e-9]
+
+    def unstoppable(self, u):
+        return self._has(u, "unstoppable")
+
+    def stunned(self, u):
+        return self._has(u, "stun") or self._has(u, "knockup") or (u.motion and u.motion.get("forced"))
+
+    def can_move(self, u):
+        if self.stunned(u) or self._has(u, "root") or u.motion is not None:
+            return False
+        c = getattr(u, "cast", None)
+        return not (c and c.get("roots"))
+
+    def can_attack(self, u):
+        if self.stunned(u) or self._has(u, "disarm"):
+            return False
+        if u.motion is not None and not u.motion.get("can_act"):
+            return False
+        c = getattr(u, "cast", None)
+        if c and c.get("roots"):
+            return False
+        ch = getattr(u, "channel", None)
+        return not (ch and ch.get("no_attack"))
+
+    def eff_speed(self, u):
+        base = u.speed
+        flat = sum(s[0] for s in self._st(u, "move_flat"))
+        pct = 0.0
+        for v, until, _, ex in self._st(u, "move_pct"):
+            if ex.get("decay"):
+                t0, t1 = ex["decay"]
+                v = v * max(0.0, (t1 - self.t) / (t1 - t0))
+            pct += v
+        slow = max([s[0] for s in self._st(u, "slow")] or [0.0])        # strongest slow only (League)
+        return max(0.0, (base + flat) * (1 + pct) * (1 - slow))
+
+    def eff_attack_speed(self, u):
+        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")))
+
+    def eff_range(self, u):
+        return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")))
+
+    def resist(self, u, dtype):
+        """Dan, Dec 9: percentage resists; different sources multiply together; shreds subtract after that
+        and can take a target below 0%."""
+        if dtype == "pure":
+            return 0.0
+        keep = 1.0
+        for _ in range(u.stacks if u.kind == "hero" else 0):          # Copperhead stack: +3% AD and SD each
+            keep *= 1 - 0.03
+        for v, _, _, ex in self._st(u, "resist"):
+            if ex.get("type") in (dtype, "both"):
+                keep *= 1 - v
+        shred = sum(v for v, _, _, ex in self._st(u, "shred") if ex.get("type") in (dtype, "both"))
+        return (1 - keep) - shred
+
+    # =============== damage, heals, cc queues ===============
+    def deal(self, src, tgt, amount, dtype, ability=None, heal_frac=0.0):
+        if tgt is None or not tgt.alive or amount <= 0:
+            return
+        self.dmg_q.append({"src": src, "tgt": tgt, "amt": float(amount), "type": dtype, "basic": False,
+                           "ability": ability, "heal_frac": heal_frac})
+
+    def heal(self, tgt, amount, src=None):
+        if tgt is not None and tgt.alive and amount > 0:
+            self.heal_q.append((tgt, float(amount)))
+
+    def cc(self, tgt, kind, value, dur, src=None, extra=None):
+        if tgt is not None and tgt.alive:
+            self.cc_q.append((tgt, kind, value, dur, src, extra or {}))
+
+    def _apply_cc(self):
+        for tgt, kind, value, dur, src, extra in self.cc_q:
+            if not tgt.alive:
+                continue
+            if self.unstoppable(tgt) and kind in CC:
+                self.event("cc_blocked", name=tgt.name, kind=kind)
+                continue
+            if kind == "displace":
+                self._start_motion(tgt, extra["to"], extra["time"], forced=True, src=src,
+                                   wall_stun=extra.get("wall_stun", 0.0), kind=extra.get("kind", "knockback"))
+                continue
+            if kind == "bleed":
+                tgt.bleeds.append({"src": src.uid if src else None, "pct": value, "every": extra["every"],
+                                   "next": self.t + extra["every"], "until": self.t + dur, "type": extra.get("type", "ad")})
+                continue
+            self.add_status(tgt, kind, value, dur, src, extra)
+            if kind in ("stun", "root", "disarm", "knockup"):
+                self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
+            if kind in ("stun", "knockup") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
+                self.event("cast_interrupted", name=tgt.name, ability=tgt.cast["name"])
+                tgt.cast = None
+            if kind in ("stun", "knockup") and getattr(tgt, "channel", None):
+                self._end_channel(tgt, interrupted=True)
+        self.cc_q = []
+
+    # =============== targets ===============
+    def enemies_near(self, u, center, radius, heroes_only=False, pos=None):
+        """pos=None: start-of-tick positions; pos={}: current positions."""
+        if pos is None:
+            pos = self._start
+        out = []
+        for v in self.units.values():
+            if not v.alive or v.team == u.team or v.kind in NOT_TARGETS:
+                continue
+            if v.kind == "trooper" and v.progress < 0:
+                continue
+            if heroes_only and v.kind != "hero":
+                continue
+            if dist(pos.get(v.uid, v.pos), center) <= radius + 1e-9:
+                out.append(v)
+        return sorted(out, key=lambda v: (round(dist(pos.get(v.uid, v.pos), center), 6), v.sym))
+
+    def allies_near(self, u, center, radius):
+        return [v for v in self.units.values() if v.alive and v.kind == "hero" and v.team == u.team
+                and dist(self._start.get(v.uid, v.pos), center) <= radius + 1e-9]
+
+    def in_cone_units(self, u, o, d, length, half_angle=None, far_width=None, heroes_only=False, los=False):
+        out = []
+        for v in self.enemies_near(u, o, length, heroes_only):
+            p = self._start.get(v.uid, v.pos)
+            if in_cone(o, d, p, length, half_angle, far_width) and (not los or self._los(o, p)):
+                out.append(v)
+        return out
+
+    def _dir(self, u, v, fallback=None):
+        """Unit vector along v; if v has no length, the unit's facing (mirrored between teams), so a
+        zero-length aim can't break the mirror."""
+        if math.hypot(v[0], v[1]) > 1e-9:
+            return _norm(v)
+        return fallback or u.facing
+
+    def _aim_dir(self, u, c):
+        if c.get("target") is not None and c["target"] in self.units:
+            tp = self._start.get(c["target"], self.units[c["target"]].pos)
+            return self._dir(u, (tp[0] - u.pos[0], tp[1] - u.pos[1]))
+        if c.get("point") is not None:
+            return self._dir(u, (c["point"][0] - u.pos[0], c["point"][1] - u.pos[1]))
+        return u.facing
+
+    # =============== motion ===============
+    def _clip(self, a, b):
+        """Furthest point along a->b that doesn't cross or touch a wall. Returns (point, hit_wall)."""
+        d = dist(a, b)
+        if d < 1e-9 or self.nav.walkable_line(a, b):
+            return b, False
+        steps = max(1, int(d / 0.25))
+        last = a
+        for k in range(1, steps + 1):
+            p = (a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps)
+            if not self.nav.walkable_line(a, p):
+                return last, True
+            last = p
+        return b, False
+
+    def _start_motion(self, u, to, time, forced=False, src=None, can_act=False, airborne=False, on_end=None,
+                      wall_stun=0.0, kind="dash"):
+        end, hit_wall = self._clip(u.pos, to)
+        full = dist(u.pos, to)
+        part = dist(u.pos, end)
+        dur = max(DT, time * (part / full if full > 1e-9 else 1.0))
+        u.motion = {"from": u.pos, "to": end, "t0": self.t, "t1": round(self.t + dur, 6), "forced": forced,
+                    "can_act": can_act, "airborne": airborne, "on_end": on_end, "src": src,
+                    "wall_stun": wall_stun if hit_wall else 0.0, "kind": kind}
+        u.path, u.wp = [], 0
+        if getattr(u, "cast", None) and forced and not u.cast.get("unint"):
+            u.cast = None
+
+    def _advance_motion(self, u):
+        m = u.motion
+        f = min(1.0, (self.t - m["t0"]) / max(1e-9, m["t1"] - m["t0"]))
+        u.pos = (m["from"][0] + (m["to"][0] - m["from"][0]) * f, m["from"][1] + (m["to"][1] - m["from"][1]) * f)
+        if f >= 1.0 - 1e-9:
+            u.motion = None
+            if m["wall_stun"]:
+                self.cc(u, "stun", 1, m["wall_stun"], m["src"])
+                self.event("wall_slam", name=u.name, team=u.team)
+            if m["on_end"]:
+                self.later.append(m["on_end"])
+
+    # =============== orders ===============
+    def order_cast(self, uid, slot, point=None, target=None, recast=False):
+        """Cast ability `slot` (0-3) at a point, a unit, or with no aim. Returns True if the cast started."""
+        u = self.units[uid]
+        if not u.alive or not u.ab:
+            return self._fail(u, slot, "dead or no kit")
+        ab, a = u.ab[slot], u.kit[slot]
+        if recast:
+            return self._recast(u, slot)
+        if not ab["unlocked"]:
+            return self._fail(u, slot, "locked")
+        if self.stunned(u) or (u.motion is not None and not u.motion.get("can_act")):
+            return self._fail(u, slot, "stunned or moving")
+        if getattr(u, "cast", None):
+            return self._fail(u, slot, "already casting")
+        if a["kind"] in MOVEMENT_KINDS and (self._has(u, "root") or self._has(u, "tethered")):
+            return self._fail(u, slot, "rooted")
+        if ("charges" in a and ab["charges"] <= 0) or ("charges" not in a and self.t + 1e-9 < ab["cd_until"]):
+            return self._fail(u, slot, "on cooldown")
+        tier = ab["tier"]
+        if a["kind"] == "kick":
+            tu = self.units.get(target)
+            if tu is None or not tu.alive or tu.kind != "hero" or tu.team == u.team or \
+                    dist(u.pos, tu.pos) > stat(a, "range", tier) + 1e-9:
+                return self._fail(u, slot, "no enemy Hero in range")
+        # pay: a charge or the cooldown (cooldowns start on cast)
+        cd = stat(a, "cd", tier)
+        if "charges" in a:
+            ab["charges"] -= 1
+            if ab["recharge_at"] is None:
+                ab["recharge_at"] = round(self.t + cd, 6)
+        else:
+            ab["cd_until"] = round(self.t + cd, 6)
+        delay = stat(a, "delay", tier) if a["kind"] in ("spin", "chill_cone") else \
+            stat(a, "windup", tier) if a["kind"] == "kick" else 0.0
+        u.cast = {"slot": slot, "name": a["name"], "fire_at": round(self.t + delay, 6), "point": point,
+                  "target": target, "tier": tier, "roots": delay > 0, "unint": a["kind"] == "kick"}
+        if point is not None:
+            u.facing = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1]))
+        elif target is not None and target in self.units:
+            tp = self.units[target].pos
+            u.facing = self._dir(u, (tp[0] - u.pos[0], tp[1] - u.pos[1]))
+        self.event("cast", name=u.name, team=u.team, ability=a["name"], tier=tier,
+                   point=None if point is None else (round(point[0], 2), round(point[1], 2)),
+                   target=self.units[target].name if target in self.units else None)
+        if a["kind"] == "kick":                                   # Nyra closes on the target during the wind-up
+            tu = self.units[target]
+            d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
+            self._start_motion(u, _add(tu.pos, d, -1.5), delay, kind="kick_dash")
+        return True
+
+    def _fail(self, u, slot, why):
+        self.event("cast_fail", name=u.name, team=u.team, slot=slot, why=why)
+        return False
+
+    def _recast(self, u, slot):
+        a = u.kit[slot]
+        if a["kind"] == "aura":
+            for z in self.auras:
+                if z["owner"] == u.uid and z["slot"] == slot:
+                    z["until"] = self.t
+                    self.event("recast", name=u.name, ability=a["name"])
+                    return True
+        if a["kind"] == "orb":
+            for p in self.projectiles:
+                if p["owner"] == u.uid and p["kind"] == "orb" and not p.get("done"):
+                    p["detonate"] = True
+                    self.event("recast", name=u.name, ability=a["name"])
+                    return True
+        return self._fail(u, slot, "nothing to recast")
+
+    # =============== per-tick ===============
+    def _ability_tick(self):
+        """Runs once per tick before basic attacks, on start-of-tick positions."""
+        for fn in self.later:                    # effects queued last tick (landings, pulls)
+            fn()
+        self.later = []
+        for u in [x for x in self.units.values() if x.kind == "hero"]:
+            for i, ab in enumerate(u.ab):         # charges come back one at a time
+                if ab["recharge_at"] is not None and self.t + 1e-9 >= ab["recharge_at"]:
+                    a = u.kit[i]
+                    maxc = stat(a, "charges", ab["tier"]) if "charges" in a else 1
+                    ab["charges"] = min(maxc, ab["charges"] + 1)
+                    ab["recharge_at"] = round(self.t + stat(a, "cd", ab["tier"]), 6) if ab["charges"] < maxc else None
+            if not u.alive:
+                continue
+            c = getattr(u, "cast", None)
+            if c and self.t + 1e-9 >= c["fire_at"]:
+                u.cast = None
+                handler = getattr(self, "_fire_" + u.kit[c["slot"]]["kind"])
+                handler(u, u.kit[c["slot"]], c)
+            if getattr(u, "channel", None):
+                self._channel_tick(u)
+        self._auras_tick()
+        self._projectiles_tick()
+        self._zones_tick()
+        self._traps_tick()
+        self._tethers_tick()
+
+    # ---------- channels (Smoke Eater, Pressure Relief) ----------
+    def _channel_tick(self, u):
+        ch = u.channel
+        if self.t + 1e-9 >= ch["until"]:          # a 4 s channel ticking every 0.25 s ticks 16 times
+            self._end_channel(u)
+            return
+        if self.t + 1e-9 >= ch["next"]:
+            ch["next"] = round(ch["next"] + ch["tick"], 6)
+            d = self._aim_dir(u, ch) if ch.get("target") else ch["dir"]
+            ch["dir"] = d
+            ch["fn"](u, d)
+
+    def _end_channel(self, u, interrupted=False):
+        ch = u.channel
+        u.channel = None
+        if interrupted:
+            self.event("channel_interrupted", name=u.name, ability=ch["name"])
+        elif ch.get("end"):
+            ch["end"](u)
+
+    # ---------- auras (Aura Farm) ----------
+    def _auras_tick(self):
+        for z in list(self.auras):
+            u = self.units.get(z["owner"])
+            if u is None or not u.alive or self.t > z["until"] + 1e-9:
+                self.auras.remove(z)
+                continue
+            a, tier = u.kit[z["slot"]], z["tier"]
+            f = min(1.0, (self.t - z["t0"]) / stat(a, "ramp", tier))
+            dps = stat(a, "min_dps", tier) + (stat(a, "max_dps", tier) - stat(a, "min_dps", tier)) * f
+            sd = stat(a, "sd_min", tier) + (stat(a, "sd_max", tier) - stat(a, "sd_min", tier)) * f
+            for v in self.enemies_near(u, self._start[u.uid], stat(a, "radius", tier)):
+                self.deal(u, v, (dps + sd * self.spirit(u)) * DT, "sd", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier), 0.2, u)
+
+    # ---------- projectiles (Detain, Anchor Bolt, Broadside Blast) ----------
+    def _projectiles_tick(self):
+        for p in list(self.projectiles):
+            u = self.units.get(p["owner"])
+            if p.get("detonate"):
+                p["on_end"](p, p["pos"])
+                self.projectiles.remove(p)
+                continue
+            step = min(p["speed"] * DT, p["left"])
+            a, b = p["pos"], _add(p["pos"], p["dir"], step)
+            hit = None
+            if p.get("hits"):
+                best = None
+                for v in self.units.values():
+                    if not v.alive or v.team == p["team"] or v.kind in NOT_TARGETS:
+                        continue
+                    if v.kind == "trooper" and v.progress < 0:
+                        continue
+                    if p["hits"] == "heroes" and v.kind != "hero":
+                        continue
+                    q = self._start.get(v.uid, v.pos)
+                    ab = (b[0] - a[0], b[1] - a[1])
+                    L2 = ab[0] ** 2 + ab[1] ** 2
+                    s = max(0.0, min(1.0, ((q[0] - a[0]) * ab[0] + (q[1] - a[1]) * ab[1]) / L2)) if L2 > 0 else 0.0
+                    c = (a[0] + ab[0] * s, a[1] + ab[1] * s)
+                    if dist(c, q) <= PROJECTILE_HIT_RADIUS + 1e-9:
+                        key = (round(s, 6), v.sym)
+                        if best is None or key < best[0]:
+                            best = (key, v, c)
+                if best:
+                    hit = best
+            if hit:
+                p["on_hit"](p, hit[1], hit[2])
+                self.projectiles.remove(p)
+                continue
+            p["pos"], p["left"] = b, p["left"] - step
+            if p["left"] <= 1e-9:
+                if p.get("on_end"):
+                    p["on_end"](p, b)
+                self.projectiles.remove(p)
+
+    # ---------- delayed blasts (Dread Tide, Flashover, Freight Drop landing) ----------
+    def _zones_tick(self):
+        for z in list(self.zones):
+            if self.t + 1e-9 >= z["fire_at"]:
+                self.zones.remove(z)
+                u = self.units.get(z["owner"])
+                if u is not None:
+                    z["fn"](u, z)
+
+    # ---------- traps (Fig Leaf Trap) ----------
+    def _traps_tick(self):
+        for tr in [x for x in self.units.values() if x.kind == "trap" and x.alive]:
+            u = self.units.get(tr.owner_uid)
+            if self.t > tr.expires + 1e-9 or u is None:
+                tr.alive = False
+                self.event("trap_expired", owner=tr.name)
+                continue
+            a, tier = u.kit[3], tr.tier
+            near = [v for v in self.units.values() if v.alive and v.kind == "hero" and v.team != tr.team]
+            tr.revealed = any(dist(self._start.get(v.uid, v.pos), tr.pos) <= stat(a, "trigger", tier) +
+                              stat(a, "reveal", tier) + 1e-9 for v in near)
+            if any(dist(self._start.get(v.uid, v.pos), tr.pos) <= stat(a, "trigger", tier) + 1e-9 for v in near):
+                tr.alive = False
+                self.event("trap_sprung", owner=u.name, team=u.team, pos=(round(tr.pos[0], 2), round(tr.pos[1], 2)))
+                dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+                for v in self.enemies_near(u, tr.pos, stat(a, "radius", tier)):
+                    self.deal(u, v, dmg, "ad", a["name"])
+                    self.cc(v, "bleed", stat(a, "bleed_pct", tier), stat(a, "bleed_time", tier), u,
+                            {"every": stat(a, "bleed_every", tier), "type": "ad"})
+                    self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
+                    if stat(a, "root", tier) and v.kind == "hero":
+                        self.cc(v, "root", 1, stat(a, "root", tier), u)
+                cdr = stat(a, "cdr_trigger", tier)
+                ab = u.ab[3]
+                if cdr and ab["recharge_at"] is not None:
+                    ab["recharge_at"] = round(ab["recharge_at"] - cdr, 6)
+
+    # ---------- tethers (Tether Shackles) ----------
+    def _tethers_tick(self):
+        for th in list(self.tethers):
+            u = self.units.get(th["owner"])
+            if u is None or not u.alive:
+                self.tethers.remove(th)
+                self.event("tether_broken", owner=th["name"])
+                continue
+            if self.t + 1e-9 >= th["until"]:
+                self.tethers.remove(th)
+                a, tier = u.kit[3], th["tier"]
+                for vid in th["targets"]:
+                    v = self.units.get(vid)
+                    if v is None or not v.alive:
+                        continue
+                    d = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]), fallback=(-v.facing[0], -v.facing[1]))
+                    self.cc(v, "displace", 1, 0, u, {"to": _add(u.pos, d, stat(a, "pull_to", tier)),
+                                                    "time": stat(a, "pull_time", tier), "kind": "pull"})
+                    self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+                self.event("tether_pull", name=u.name, team=u.team, targets=len(th["targets"]))
+
+    # =================================================================
+    #                         the 24 abilities
+    # =================================================================
+    # ---- Manzo ----
+    def _fire_self_barrier(self, u, a, c):                               # Discipline
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        u.barriers.append([stat(a, "barrier", tier) + stat(a, "sd", tier) * self.spirit(u), self.t + dur, 0.0])
+        self.add_status(u, "move_pct", stat(a, "move_pct", tier), dur, u)
+        if stat(a, "attack_speed", tier):
+            self.add_status(u, "attack_speed", stat(a, "attack_speed", tier), dur, u)
+
+    def _fire_aura(self, u, a, c):                                       # Aura Farm
+        self.auras.append({"owner": u.uid, "slot": c["slot"], "tier": c["tier"], "t0": self.t,
+                           "until": self.t + stat(a, "duration", c["tier"])})
+
+    def _fire_leap_slam(self, u, a, c):                                  # Freight Drop
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        dist_ = stat(a, "distance", tier)
+        if c.get("point") is not None:
+            dist_ = min(dist_, dist(u.pos, c["point"]))
+
+        def land(u=u, a=a, tier=tier):
+            if not u.alive:
+                return
+            dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+            for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={}):
+                self.deal(u, v, dmg, "ad", a["name"])
+                self.cc(v, "stun", 1, stat(a, "stun", tier), u)
+            self.event("land", name=u.name, ability=a["name"], pos=(round(u.pos[0], 2), round(u.pos[1], 2)))
+        self._start_motion(u, _add(u.pos, d, dist_), stat(a, "leap_time", tier), airborne=True, on_end=land,
+                           kind="leap")
+
+    def _fire_tether(self, u, a, c):                                     # Tether Shackles
+        tier = c["tier"]
+        targets = self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True)
+        dur = stat(a, "tether", tier)
+        for v in targets:
+            self.cc(v, "slow", stat(a, "slow", tier), dur, u)
+            self.cc(v, "tethered", 1, dur, u)
+        if stat(a, "unstoppable", tier):
+            self.add_status(u, "unstoppable", 1, dur, u)
+        self.tethers.append({"owner": u.uid, "name": u.name, "targets": [v.uid for v in targets],
+                             "until": self.t + dur, "tier": tier})
+        self.event("tether", name=u.name, team=u.team, targets=[v.name for v in targets])
+
+    # ---- Okafor ----
+    def _fire_spin(self, u, a, c):                                       # Splinter Spin
+        tier = c["tier"]
+        for v in self.enemies_near(u, u.pos, stat(a, "radius", tier)):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            if v.kind == "hero":
+                self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
+        if stat(a, "move_decay", tier):
+            t1 = self.t + stat(a, "decay_time", tier)
+            self.add_status(u, "move_pct", stat(a, "move_decay", tier), stat(a, "decay_time", tier), u,
+                            {"decay": (self.t, t1)})
+
+    def _fire_chill_cone(self, u, a, c):                                 # Frost Foam
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        dur = stat(a, "duration", tier)
+        for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), far_width=stat(a, "width", tier),
+                                    heroes_only=True):
+            self.cc(v, "slow", stat(a, "slow", tier), dur, u)
+            self.cc(v, "amp", stat(a, "amp", tier), dur, u)
+        if stat(a, "lifesteal", tier):
+            self.add_status(u, "sd_lifesteal", stat(a, "lifesteal", tier), dur, u)
+
+    def _fire_drain_cone(self, u, a, c):                                 # Smoke Eater
+        tier = c["tier"]
+
+        def tick(u, d, a=a, tier=tier):
+            per = (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * stat(a, "tick", tier)
+            for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), far_width=stat(a, "width", tier)):
+                self.deal(u, v, per, "sd", a["name"],
+                          heal_frac=stat(a, "heal_hero", tier) if v.kind == "hero" else stat(a, "heal_npc", tier))
+        u.channel = {"name": a["name"], "until": self.t + stat(a, "duration", tier), "next": self.t,
+                     "tick": stat(a, "tick", tier), "dir": self._aim_dir(u, c), "target": c.get("target"),
+                     "fn": tick, "no_attack": True}
+        self._channel_tick(u)
+
+    def _fire_self_bomb(self, u, a, c):                                  # Flashover
+        tier = c["tier"]
+
+        def boom(u, z, a=a, tier=tier):
+            if not u.alive:
+                return
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True, pos={})
+            for v in hit:
+                self.deal(u, v, dmg, "sd", a["name"], heal_frac=stat(a, "lifesteal", tier))
+                self.cc(v, "stun", 1, stat(a, "stun", tier), u)
+            self.event("explode", name=u.name, ability=a["name"], hit=[v.name for v in hit])
+        self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": boom})
+        self.add_status(u, "unstoppable", 1, stat(a, "delay", tier), u)    # "the cast cannot be interrupted"
+
+    # ---- Zofia ----
+    def _fire_self_buff(self, u, a, c):                                  # Forward March
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.add_status(u, "range_pct", stat(a, "range_pct", tier), dur, u)
+        self.add_status(u, "attack_speed", stat(a, "attack_speed", tier), dur, u)
+        self.add_status(u, "move_flat", stat(a, "move_flat", tier), dur, u)
+        if stat(a, "bonus_hit", tier):
+            self.add_status(u, "bonus_hit", stat(a, "bonus_hit", tier), dur, u, {"ad": stat(a, "bonus_ad", tier)})
+
+    def _fire_reflect_barrier(self, u, a, c):                            # Diplomatic Immunity
+        tier = c["tier"]
+        u.barriers.append([stat(a, "barrier_pct", tier) * u.max_hp, self.t + stat(a, "duration", tier),
+                           stat(a, "return", tier)])
+        if stat(a, "move_decay", tier):
+            self.add_status(u, "move_pct", stat(a, "move_decay", tier), stat(a, "decay_time", tier), u,
+                            {"decay": (self.t, self.t + stat(a, "decay_time", tier))})
+
+    def _fire_net(self, u, a, c):                                        # Detain
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def on_hit(p, v, where, u=u, a=a, tier=tier):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            self.event("projectile_hit", name=u.name, ability=a["name"], target=v.name)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "net", "pos": u.pos, "dir": d,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": on_hit})
+        self._start_motion(u, _add(u.pos, d, -stat(a, "recoil", tier)), stat(a, "recoil_time", tier),
+                           kind="recoil", can_act=True)
+
+    def _fire_trap(self, u, a, c):                                       # Fig Leaf Trap
+        tier = c["tier"]
+        tr = self._new("trap", u.team, "%s's Fig Leaf Trap" % u.name, u.pos, 0.0, sym=("trap", u.sym, self.t))
+        tr.hp = tr.max_hp = float(stat(a, "hp", tier))
+        tr.owner_uid, tr.tier, tr.expires, tr.revealed = u.uid, tier, self.t + stat(a, "life", tier), False
+        self.event("trap_laid", name=u.name, team=u.team, pos=(round(u.pos[0], 2), round(u.pos[1], 2)))
+
+    # ---- Nyra ----
+    def _fire_cone_strike(self, u, a, c):                                # Reprimand
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        hit = self.in_cone_units(u, u.pos, d, stat(a, "range", tier), half_angle=stat(a, "angle", tier) / 2, los=True)
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        bonus = stat(a, "close_bonus", tier) + stat(a, "sd_bonus", tier) * self.spirit(u)
+        for v in hit:
+            self.deal(u, v, dmg, "ad", a["name"])
+            if dist(self._start.get(v.uid, v.pos), u.pos) <= stat(a, "close", tier) + 1e-9:
+                self.deal(u, v, bonus, "sd", a["name"])
+        if hit and stat(a, "attack_speed_after", tier) and not any(
+                s[3].get("from") == a["name"] for s in self._st(u, "attack_speed")):
+            self.add_status(u, "attack_speed", stat(a, "attack_speed_after", tier), stat(a, "after_time", tier), u,
+                            {"from": a["name"]})
+        self.event("strike", name=u.name, ability=a["name"], hit=[v.name for v in hit])
+
+    def _fire_launch(self, u, a, c):                                     # Rising Palm
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        if stat(a, "blast", tier):
+            dmg = stat(a, "blast", tier) + stat(a, "ad", tier) * u.damage
+            for v in self.enemies_near(u, u.pos, stat(a, "blast_radius", tier)):
+                self.deal(u, v, dmg, "ad", a["name"])
+        self._start_motion(u, _add(u.pos, d, stat(a, "distance", tier)), stat(a, "travel", tier), can_act=True,
+                           airborne=True, kind="launch")
+
+    def _fire_stance(self, u, a, c):                                     # Staggering Blow
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.add_status(u, "range_pct", stat(a, "range_pct", tier), dur, u, {"from": "stance"})
+        self.add_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, {"from": "stance"})
+        self.add_status(u, "stance", 1, dur, u, {"stun": stat(a, "stun", tier), "max_hp": stat(a, "max_hp", tier),
+                                                 "shred": stat(a, "shred", tier), "shred_time": stat(a, "shred_time", tier)})
+
+    def _on_basic_hit(self, a, v, entry):
+        """Hooks on a Hero's basic attack: Forward March's bonus damage, Staggering Blow's stun."""
+        for val, until, src, ex in self._st(a, "bonus_hit"):
+            entry["amt"] += val + ex.get("ad", 0.0) * a.damage
+        if v.kind == "hero":
+            st = self._st(a, "stance")
+            if st:
+                ex = st[0][3]
+                a.st["stance"] = []
+                a.st["range_pct"] = [s for s in a.st.get("range_pct", []) if s[3].get("from") != "stance"]
+                a.st["move_pct"] = [s for s in a.st.get("move_pct", []) if s[3].get("from") != "stance"]
+                self.cc(v, "stun", 1, ex["stun"], a)
+                self.deal(a, v, ex["max_hp"] * v.max_hp, "ad", "Staggering Blow")
+                if ex["shred"]:
+                    self.cc(v, "shred", ex["shred"], ex["shred_time"], a, {"type": "ad"})
+
+    def _fire_kick(self, u, a, c):                                       # Harsh Discipline
+        tier = c["tier"]
+        tu = self.units.get(c["target"])
+        if tu is None or not tu.alive:
+            return self.event("kick_missed", name=u.name)
+        d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        self.deal(u, tu, dmg + stat(a, "max_hp", tier) * tu.max_hp, "ad", a["name"])
+        kb = stat(a, "knockback", tier)
+        self.cc(tu, "displace", 1, 0, u, {"to": _add(tu.pos, d, kb), "time": stat(a, "kb_time", tier),
+                                         "wall_stun": stat(a, "wall_stun", tier)})
+        line = []
+        for v in self.enemies_near(u, tu.pos, kb):
+            if v is tu:
+                continue
+            p = self._start.get(v.uid, v.pos)
+            w = (p[0] - tu.pos[0], p[1] - tu.pos[1])
+            along = w[0] * d[0] + w[1] * d[1]
+            if 0 <= along <= kb and abs(w[0] * d[1] - w[1] * d[0]) <= stat(a, "line_width", tier) / 2:
+                line.append(v)
+                self.deal(u, v, stat(a, "line", tier) * dmg, "ad", a["name"])
+                self.cc(v, "knockup", 1, stat(a, "kb_time", tier), u)
+        self.event("kick", name=u.name, target=tu.name, line=[v.name for v in line])
+
+    # ---- Krixx ----
+    def _fire_bolt(self, u, a, c):                                       # Anchor Bolt
+        tier = c["tier"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        length = min(stat(a, "range", tier), dist(u.pos, pt))
+
+        def erupt(p, where, u=u, a=a, tier=tier):
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            for v in self.enemies_near(u, where, stat(a, "radius", tier)):
+                self.deal(u, v, dmg, "sd", a["name"])
+                if v.kind == "hero":
+                    self.cc(v, "root", 1, stat(a, "root", tier), u)
+            self.event("erupt", name=u.name, ability=a["name"], pos=(round(where[0], 2), round(where[1], 2)))
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "bolt", "pos": u.pos, "dir": d,
+                                 "speed": stat(a, "speed", tier), "left": length, "hits": None, "on_end": erupt})
+
+    def _fire_ink(self, u, a, c):                                        # Skarn Inkjet
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), half_angle=stat(a, "angle", tier) / 2):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+        self.add_status(u, "regen", stat(a, "regen", tier), stat(a, "regen_time", tier), u)
+        self._start_motion(u, _add(u.pos, d, -stat(a, "jet", tier)), stat(a, "jet_time", tier), kind="jet")
+
+    def _fire_orb(self, u, a, c):                                        # Broadside Blast
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def blast(p, where, u=u, a=a, tier=tier):
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = self.enemies_near(u, where, stat(a, "radius", tier))
+            for v in hit:
+                self.deal(u, v, dmg, "sd", a["name"])
+            self.event("blast", name=u.name, ability=a["name"], pos=(round(where[0], 2), round(where[1], 2)),
+                       hit=[v.name for v in hit])
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "orb", "pos": u.pos, "dir": d,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "heroes",
+                                 "on_hit": lambda p, v, where: blast(p, where), "on_end": blast})
+
+    def _fire_global_pulse(self, u, a, c):                               # Dread Tide
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+
+        def pulse(u, z, a=a, tier=tier, pt=pt):
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = self.enemies_near(u, pt, stat(a, "radius", tier))
+            for v in hit:
+                self.deal(u, v, dmg, "sd", a["name"])
+                if v.kind == "hero":
+                    self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
+            self.event("pulse", name=u.name, ability=a["name"], pos=(round(pt[0], 2), round(pt[1], 2)),
+                       hit=[v.name for v in hit])
+        self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": pulse})
+
+    # ---- Cyrus ----
+    def _fire_spray(self, u, a, c):                                      # Pressure Relief
+        tier = c["tier"]
+
+        def tick(u, d, a=a, tier=tier):
+            per = (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * stat(a, "tick", tier)
+            for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), far_width=stat(a, "width", tier)):
+                self.deal(u, v, per, "sd", a["name"])
+                if stat(a, "shred", tier):
+                    self.cc(v, "shred", stat(a, "shred", tier), stat(a, "tick", tier) + DT, u, {"type": "ad"})
+
+        def backblast(u, a=a, tier=tier):
+            dmg = stat(a, "backblast", tier) + stat(a, "bb_sd", tier) * self.spirit(u)
+            for v in self.enemies_near(u, u.pos, stat(a, "bb_radius", tier)):
+                self.deal(u, v, dmg, "sd", a["name"])
+            self._start_motion(u, _add(u.pos, u.facing, -stat(a, "shove", tier)), 0.25, kind="shove")
+            self.event("backblast", name=u.name)
+        u.channel = {"name": a["name"], "until": self.t + stat(a, "duration", tier), "next": self.t,
+                     "tick": stat(a, "tick", tier), "dir": self._aim_dir(u, c), "target": c.get("target"),
+                     "fn": tick, "end": backblast, "no_attack": True}
+        self._channel_tick(u)
+
+    def _fire_pulse(self, u, a, c):                                      # Radiation Throb
+        tier = c["tier"]
+        r = stat(a, "radius", tier)
+        for v in self.enemies_near(u, u.pos, r):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            if stat(a, "slow", tier):
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+        h = stat(a, "heal", tier) + stat(a, "heal_sd", tier) * self.spirit(u)
+        for v in self.allies_near(u, u.pos, r):
+            self.heal(v, h * (stat(a, "self_heal", tier) if v is u else 1.0), u)
+
+    def _fire_rally(self, u, a, c):                                      # Revel
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        amt = stat(a, "temp_hp", tier) + stat(a, "sd", tier) * self.spirit(u)
+        for v in self.allies_near(u, u.pos, stat(a, "radius", tier)):
+            v.barriers.append([amt, self.t + dur, 0.0])
+            self.add_status(v, "move_pct", stat(a, "move_pct", tier), dur, u)
+
+    def _fire_slam(self, u, a, c):                                       # Solar Flare
+        tier = c["tier"]
+        hit = self.enemies_near(u, u.pos, stat(a, "radius", tier))
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        for v in hit:
+            self.deal(u, v, dmg, "sd", a["name"])
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            if stat(a, "disarm", tier):
+                self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
+        heroes = sum(1 for v in hit if v.kind == "hero")
+        ab = u.ab[c["slot"]]
+        ab["cd_until"] = round(ab["cd_until"] - stat(a, "cdr_per_hero", tier) * heroes, 6)
+        self.event("slam", name=u.name, ability=a["name"], hit=[v.name for v in hit], heroes=heroes)

@@ -1,0 +1,123 @@
+Phase 4 demo fight (scripted, no decisions yet): Team A level 9 vs Team B level 6. Simulated 25.0 s in 0.09 s.
+
+Ability tiers (Base = 0, T1-T3) bought League style:
+  Team A Cyrus  Pressure Relief T2, Radiation Throb T1, Revel T1, Solar Flare T1
+  Team A Krixx  Anchor Bolt T2, Skarn Inkjet T1, Broadside Blast T1, Dread Tide T1
+  Team A Manzo  Discipline T2, Aura Farm T1, Freight Drop T1, Tether Shackles T1
+  Team A Nyra   Reprimand T2, Rising Palm T1, Staggering Blow T1, Harsh Discipline T1
+  Team A Okafor Splinter Spin T2, Frost Foam T1, Smoke Eater T1, Flashover T1
+  Team A Zofia  Forward March T2, Diplomatic Immunity T1, Detain T1, Fig Leaf Trap T1
+  Team B Cyrus  Pressure Relief T1, Radiation Throb T1, Revel Base, Solar Flare Base
+  Team B Krixx  Anchor Bolt T1, Skarn Inkjet T1, Broadside Blast Base, Dread Tide Base
+  Team B Manzo  Discipline T1, Aura Farm T1, Freight Drop Base, Tether Shackles Base
+  Team B Nyra   Reprimand T1, Rising Palm T1, Staggering Blow Base, Harsh Discipline Base
+  Team B Okafor Splinter Spin T1, Frost Foam T1, Smoke Eater Base, Flashover Base
+  Team B Zofia  Forward March T1, Diplomatic Immunity T1, Detain Base, Fig Leaf Trap Base
+
+  1.0s Krixx (A) casts Dread Tide
+  1.0s Krixx (B) casts Dread Tide
+  2.0s Zofia (A) casts Detain
+  2.0s Zofia (B) casts Detain
+  2.0s Nyra (A) casts Reprimand
+  2.0s Nyra (B) casts Reprimand
+  2.0s Krixx (A) casts Anchor Bolt
+  2.0s Krixx (B) casts Anchor Bolt
+  2.1s   Nyra's Reprimand hits: Nyra
+  2.1s   Nyra's Reprimand hits: Nyra
+  2.1s   Krixx's Dread Tide hits: Okafor, Zofia, Nyra, Krixx, Manzo
+  2.1s   Krixx's Dread Tide hits: Okafor, Zofia, Nyra, Krixx, Manzo
+  2.1s   Okafor (B) disarmed 2.25 s by Krixx
+  2.1s   Zofia (B) disarmed 2.25 s by Krixx
+  2.1s   Nyra (B) disarmed 2.25 s by Krixx
+  2.1s   Krixx (B) disarmed 2.25 s by Krixx
+  2.1s   Manzo (B) disarmed 2.25 s by Krixx
+  2.1s   Okafor (A) disarmed 2.25 s by Krixx
+  2.1s   Zofia (A) disarmed 2.25 s by Krixx
+  2.1s   Nyra (A) disarmed 2.25 s by Krixx
+  2.1s   Krixx (A) disarmed 2.25 s by Krixx
+  2.1s   Manzo (A) disarmed 2.25 s by Krixx
+  2.5s   Zofia's Detain hits Nyra
+  2.5s   Zofia's Detain hits Nyra
+  2.5s   Krixx: erupt
+  2.5s   Krixx: erupt
+  2.5s DEATH Nyra (B) by Krixx
+  2.5s   Nyra (A) rooted 1.50 s by Krixx
+  2.5s Okafor (B) casts Frost Foam
+  2.5s Krixx (A) casts Broadside Blast
+  2.5s Krixx (B) casts Broadside Blast
+  2.7s   Krixx's Broadside Blast hits: Okafor
+  2.8s   Krixx's Broadside Blast hits: Nyra
+  2.8s DEATH Nyra (A) by Krixx
+  3.0s Okafor (A) casts Frost Foam
+  4.0s Okafor (A) casts Smoke Eater at Okafor
+  4.0s Okafor (B) casts Smoke Eater at Krixx
+  4.0s Zofia (A) casts Forward March
+  4.0s Zofia (B) casts Forward March
+  4.0s Krixx (A) casts Skarn Inkjet
+  4.5s Okafor (A) casts Splinter Spin
+  4.5s Okafor (B) casts Flashover
+  4.5s Zofia (A) casts Diplomatic Immunity
+  4.5s Zofia (B) casts Diplomatic Immunity
+  4.5s Krixx (B) casts Skarn Inkjet
+  4.6s DEATH Okafor (B) by Krixx
+  4.7s   Krixx (B) disarmed 1.25 s by Okafor
+  4.7s   Zofia (B) disarmed 1.25 s by Okafor
+  5.0s Okafor (A) casts Flashover
+  5.5s Krixx (B) casts Skarn Inkjet
+  5.6s   Okafor is unstoppable: slow blocked
+  6.5s Zofia (B) casts Fig Leaf Trap
+  6.6s   Zofia: trap laid
+  7.5s DEATH Okafor (A) by Krixx
+  9.0s Cyrus (B) casts Pressure Relief
+  9.2s DEATH Zofia (B) by Krixx
+  9.5s Manzo (B) casts Freight Drop
+  9.5s Cyrus (A) casts Pressure Relief
+ 10.0s Manzo (A) casts Freight Drop
+ 10.0s Krixx (A) casts Skarn Inkjet
+ 10.0s Cyrus (A) casts Radiation Throb
+ 10.3s   Manzo: land
+ 10.3s   Cyrus (A) stunned 1.50 s by Manzo
+ 10.3s   Cyrus's Pressure Relief is interrupted
+ 10.3s   Zofia (A) stunned 1.50 s by Manzo
+ 10.3s   Krixx (A) stunned 1.50 s by Manzo
+ 10.5s Manzo (B) casts Discipline
+ 10.5s Cyrus (B) casts Solar Flare
+ 10.6s   Cyrus's Solar Flare hits: Manzo, Zofia, Cyrus
+ 10.8s   Manzo: land
+ 10.8s   Manzo (B) stunned 1.50 s by Manzo
+ 11.0s Manzo (A) casts Discipline
+ 11.0s Cyrus (B) casts Revel
+ 11.5s Manzo (A) casts Aura Farm
+ 11.9s DEATH Zofia (A) by Cyrus
+ 12.0s Manzo (A) casts Tether Shackles
+ 12.0s Krixx (A) casts Anchor Bolt
+ 12.0s Krixx (B) casts Anchor Bolt
+ 12.0s Cyrus (A) casts Revel
+ 12.1s   Manzo tethers: Manzo, Krixx, Cyrus
+ 12.1s   Krixx: erupt
+ 12.1s DEATH Manzo (B) by Krixx
+ 12.2s   Krixx: erupt
+ 12.2s   Manzo (A) rooted 1.50 s by Krixx
+ 12.2s   Cyrus (A) rooted 1.50 s by Krixx
+ 13.6s   Cyrus: backblast
+ 14.4s DEATH Krixx (B) by Manzo
+ 14.5s Cyrus (B) casts Radiation Throb
+ 14.6s   Manzo: tether pull
+ 15.0s Cyrus (A) casts Solar Flare
+ 15.1s   Cyrus's Solar Flare hits: Cyrus
+ 15.1s   Cyrus (B) disarmed 1.50 s by Cyrus
+ 16.4s DEATH Cyrus (B) by Krixx
+
+Damage to enemy Heroes by source (after resists):
+  Team A Cyrus     990  (basic attack 496, Solar Flare 304, Pressure Relief 111, Radiation Throb 78)  deaths 0, at the end alive, 303/1194
+  Team A Krixx    3671  (Dread Tide 1546, basic attack 1053, Anchor Bolt 527, Broadside Blast 337, Skarn Inkjet 208)  deaths 0, at the end alive, 682/1221
+  Team A Manzo    1074  (basic attack 300, Freight Drop 290, Aura Farm 261, Tether Shackles 223)  deaths 0, at the end alive, 388/1181
+  Team A Nyra      471  (Reprimand 471)  deaths 1, at the end alive, 1168/1168
+  Team A Okafor    370  (Splinter Spin 343, Smoke Eater 27)  deaths 1, at the end alive, 1174/1174
+  Team A Zofia    1098  (basic attack 970, Detain 128)  deaths 1, at the end alive, 1084/1084
+  Team B Cyrus    1770  (Solar Flare 891, Pressure Relief 689, basic attack 115, Radiation Throb 75)  deaths 1, at the end back at base after respawning, 1038/1038
+  Team B Krixx    3187  (Dread Tide 1510, basic attack 853, Anchor Bolt 404, Broadside Blast 219, Skarn Inkjet 201)  deaths 1, at the end back at base after respawning, 1089/1089
+  Team B Manzo     939  (Freight Drop 845, basic attack 94)  deaths 1, at the end alive, 1037/1037
+  Team B Nyra      457  (Reprimand 457)  deaths 1, at the end alive, 1039/1039
+  Team B Okafor      8  (Smoke Eater 8)  deaths 1, at the end alive, 1033/1033
+  Team B Zofia     675  (basic attack 591, Detain 83)  deaths 1, at the end alive, 1006/1006

@@ -47,3 +47,14 @@ Dec 9 (Dan): level cap 16; soul table squeezed (level 6 still 4,000, level 16 = 
 0, 500, 1,150, 1,950, 2,900, 4,000, 5,250, 6,700, 8,300, 10,050, 11,950, 14,000, 16,200, 18,600, 21,100, 23,800.
 AD scaling reads the basic attack hit (League style). Stamina drain -> +10% slow (Manzo Aura Farm T1 20->30%,
 Cyrus Solar Flare T1 30->40%). Phase 4 kit rules in the Build Plan.
+
+## Phase 4: abilities (built Dec 9 2026, awaiting Dan's sign-off)
+Built: o2/kits.py (all 24 test-Hero abilities, Roster numbers per tier, conversions and PLACEHOLDERS marked),
+o2/abilities.py (damage types, % resists that multiply + shreds, stun/root/disarm/slow/knock-up/knockback/pull/
+unstoppable, barriers, buffs, bleeds, lifesteal, cones, projectiles, delayed blasts, dashes/leaps, tethers,
+traps, auras, channels, charges, League-style ability points), world.py tick: targets -> abilities -> basic
+attacks -> all damage -> crowd control and heals -> movement. Chance rolls are fixed by events (mirror-safe).
+Zero-length aims use the unit's facing. tests/test_phase4.py (32 tests; 84 total). tools/phase4_demo.py.
+Placeholders: leap 0.6 s, pull 0.3 s, recoil 0.25 s, kick line 2 m wide, trap trigger 1 m, Pressure Relief cone
+6 m wide and 4 m shove, projectile hit radius 1 m. Simplifications: dashes stop at walls; abilities never hit
+structures; only enemy Heroes spring traps; casters can move (not attack) while channelling.

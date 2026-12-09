@@ -120,7 +120,9 @@ def test_copperheads_spawn_once_and_give_stacks(gm, nav):
     assert [h.stacks for h in near] == [1, 1] and far.stacks == 0
     k = near[0]
     k.stacks = 3
-    assert math.isclose(w._dealt_mult(k, far), 1.12) and math.isclose(w._taken_mult(k), 0.91)
+    assert math.isclose(w._dealt_mult(k, far), 1.12)
+    assert math.isclose(w.resist(k, "ad"), 1 - 0.97 ** 3) and math.isclose(w.resist(k, "sd"), 1 - 0.97 ** 3)
+    # (Dan, Dec 9: each stack is +3% AD and SD Resist; resists from separate sources multiply together)
     w.run_until(w.t + 300.0)
     assert len(events(w, "copperhead_spawn")) == 5                      # never respawns
     jump(w, COPPER["end"])
