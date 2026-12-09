@@ -149,3 +149,8 @@ after a knockback or pull cleared a Hero's path, _goto thought it was still walk
 so it could stand still for minutes.
 Status: in 8 games (32 min) no Anomaly fell yet. Takes now start (e.g. 28:08 in one game, down to 25,653) but
 the other team calls "go" at the same time and both pile on; real fights there are 6c's job.
+Clean Anomaly test (Team B removed at the mark, Team A sent with all six; seeds 41-43). One more bug fixed first:
+the "toughest Hero" was judged on current health, so once the tank was hurt the others stopped hitting; now
+everyone hits once the monster is on any of them. Results: at 25:00 takes of 62-81 s, 2-3 deaths; at 28:00
+50-107 s, 1-3 deaths; at 30:00 about 48-52 s, 1-3 deaths (one 30:00 run had the take already under way).
+Planned was about 49 s at 28:00 with no deaths, so 54,000 / 100 is somewhat over target.

@@ -229,7 +229,7 @@ class TeamPlanMixin:
         if not engaged and any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
             self._goto(u, foe_side)                      # gather: the whole group reaches the staging spot first
             return
-        if tank is u or (aggro is not None and aggro is tank) or (engaged and not tank.alive):
+        if engaged or tank is u:                 # the toughest Hero pulls; once it's on any of us, everyone hits
             if u.mode != "attack" or u.target != m.uid:
                 w.order_attack(u.uid, m.uid)
             self._cast_at(u, m, ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
