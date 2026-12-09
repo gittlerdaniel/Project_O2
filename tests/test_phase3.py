@@ -36,13 +36,13 @@ def monster(w, name):
 # ---------- camps ----------
 
 def test_camps_first_spawn_on_time(gm, nav):
-    """Map Spec: Small camps at 2:00, Medium at 4:00, Large at 10:00; 4 / 4 / 3 per team."""
+    """Small camps at 2:00, Medium at 4:00, Large at 8:00 (Dan, Dec 9); 4 / 4 / 3 per team."""
     w = World(gm, nav, waves=False)
-    w.run_until(600.0)
+    w.run_until(480.0)
     sp = events(w, "camp_spawn")
     assert [e["t"] for e in sp if e["kind"] == "small"] == [120.0] * 8
     assert [e["t"] for e in sp if e["kind"] == "medium"] == [240.0] * 8
-    assert [e["t"] for e in sp if e["kind"] == "large"] == [600.0] * 6
+    assert [e["t"] for e in sp if e["kind"] == "large"] == [480.0] * 6
     strays = [u for u in w.units.values() if u.kind == "neutral" and u.role in STRAY]
     assert len(strays) == 2 * (4 * 3 + 4 * 2 + 3 * 1)
 
@@ -101,12 +101,12 @@ def test_monster_resets_when_pulled_away(gm, nav):
 # ---------- Copperheads ----------
 
 def test_copperheads_spawn_once_and_give_stacks(gm, nav):
-    """Dan: five dens at 4:00, once; each kill gives a stack to every killing-team Hero within 20 m
+    """Dan: five dens at 6:00 (moved from 4:00 on Dec 9), once; each kill gives a stack to every killing-team Hero within 20 m
     (max 3); +4% damage dealt and 3% less damage taken per stack; lost on death; all end at 22:00."""
     w = World(gm, nav, waves=False, structures=False)
     jump(w, COPPER["spawn"])
     w.step()
-    assert len(events(w, "copperhead_spawn")) == 5
+    assert len(events(w, "copperhead_spawn")) == 5 and events(w, "copperhead_spawn")[0]["t"] == 360.0
     den = w.map.objectives["copperhead_dens"][0]
     cop = next(u for u in w.units.values() if u.role == "copperhead" and u.home == den)
     near = [w.add_hero("A", n, pos=(den[0], den[1] - 8.0), slot=i) for i, n in enumerate(("Krixx", "Cyrus"))]
@@ -246,7 +246,7 @@ def test_anomaly(gm, nav):
     assert any(e["e"] == "execute" for e in w.log) and not v.alive
     a.hp = 1.0
     w._die(a, v)                                               # Zofia's free revive
-    assert a.alive and math.isclose(a.hp, 0.5 * a.max_hp) and not a.revive_ready
+    assert a.alive and math.isclose(a.hp, 0.75 * a.max_hp) and not a.revive_ready      # 75% (Dan, Dec 9)
     w._die(a, v)
     assert not a.alive                                         # only one
 

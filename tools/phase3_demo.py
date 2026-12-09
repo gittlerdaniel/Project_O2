@@ -2,8 +2,8 @@
 The Heroes make no decisions (that's Phase 5): this script tells them what to do.
   Laners hold their lane spots (as in Phase 2). Each team's Nyra clears its own camps, nearest first, and
   goes home to heal under 35% health.
-  4:05  each team's left and right pairs attack the Copperhead on their own side of the river.
-  4:50  Team A's Krixx and Nyra meet, then at 5:00 attack the centre Copperhead.
+  6:05  each team's left and right pairs attack the Copperhead on their own side of the river.
+  6:50  Team A's Krixx and Nyra meet, then at 7:00 attack the centre Copperhead.
   12:00 Team A's Zofia walks to the Data Cache.
   13:40 all of Team A gathers, then at 14:00 attacks the Behemoth.
   21:40 all of Team B gathers, then at 22:00 attacks the Anomaly.  Everyone else keeps laning."""
@@ -97,15 +97,15 @@ team = lambda tm: [hero[(tm, n)] for n, *_ in PLAN]
 while w.t + 1e-9 < 1800 and not w.winner:
     w.step()
     t = round(w.t, 1)
-    if t == 245.0:                       # side Copperheads: each team's lane pairs, own side of the river
+    if t == 365.0:                       # side Copperheads: each team's lane pairs, own side of the river
         for tm in "AB":
             for pair in (("Manzo", "Cyrus"), ("Okafor", "Zofia")):
                 us = [hero[(tm, n)] for n in pair]
                 den = min(w.map.objectives["copperhead_dens"], key=lambda p: dist(p, home[us[0].uid]))
                 attack_obj(us, monster_at("copperhead", den))
-    if t == 290.0:
+    if t == 410.0:
         rally([hero[("A", "Krixx")], hero[("A", "Nyra")]], (176.0, 208.0))
-    if t == 300.0:
+    if t == 420.0:
         attack_obj([hero[("A", "Krixx")], hero[("A", "Nyra")]], monster_at("copperhead", w.map.objectives["centre"]))
     if t == 720.0:
         u = hero[("A", "Zofia")]
@@ -144,7 +144,7 @@ while w.t + 1e-9 < 1800 and not w.winner:
         for u in w.units.values():
             if u.kind == "hero":
                 souls_curve[(u.team, u.name)].append((t / 60, u.souls_earned))
-    if t in (300.0, 860.0, 1340.0, 1800.0):
+    if t in (420.0, 860.0, 1340.0, 1800.0):
         snaps[t] = w.snapshot()
 secs = time.time() - t0
 
@@ -239,7 +239,7 @@ for (team, name), pts in sorted(souls_curve.items()):
     xs, ys = zip(*pts)
     ax.plot(xs, ys, color="#2e86c1" if team == "A" else "#c0392b", lw=1.2, ls="-" if name != "Nyra" else "--")
     ax.annotate("%s %s" % (team, name), (xs[-1], ys[-1]), fontsize=6, xytext=(3, 0), textcoords="offset points")
-for m, lab in ((4, "Copperheads"), (12, "Data Cache"), (14, "Behemoth"), (22, "Anomaly")):
+for m, lab in ((6, "Copperheads"), (12, "Data Cache"), (14, "Behemoth"), (22, "Anomaly")):
     ax.axvline(m, color="#999", lw=.8, ls=":"); ax.text(m + .1, ax.get_ylim()[1] * .97, lab, fontsize=7, color="#666")
 ax.set_xlabel("minute"); ax.set_ylabel("souls earned"); ax.set_title("Souls earned per Hero (blue Team A, red Team B; dashed = jungler)")
 plt.tight_layout(); plt.savefig(os.path.join(OUT, "phase3_souls.png"), dpi=110); plt.close()

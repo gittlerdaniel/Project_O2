@@ -1,4 +1,4 @@
-Phase 3 demo game (scripted Heroes, no decisions yet). Simulated 30:00 in 34.7 s.
+Phase 3 demo game (scripted Heroes, no decisions yet). Simulated 30:00 in 40.6 s.
 
 0:42 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (300 souls)
 0:42 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (300 souls)
@@ -28,232 +28,237 @@ Phase 3 demo game (scripted Heroes, no decisions yet). Simulated 30:00 in 34.7 s
 3:53 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (636 souls, bounty 86)
 3:53 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (636 souls, bounty 86)
 4:00 Medium camps spawn (both teams)
-4:00 five Copperheads spawn
 4:02 A-West-small-0-3 can't reach its attacker inside its 12 m leash: walks home and heals
 4:02 B-West-small-0-3 can't reach its attacker inside its 12 m leash: walks home and heals
-4:14 DEATH Zofia (Team B) by A-left-w7-2
-4:14 DEATH Zofia (Team A) by B-left-w7-2
-4:24 DEATH Cyrus (Team A) by Copperhead-0
-4:24 DEATH Cyrus (Team B) by Copperhead-3
-4:32 Copperhead-0 killed by Manzo (Team A); stacks: Manzo (1)
-4:32 Copperhead-3 killed by Manzo (Team B); stacks: Manzo (1)
-4:51 A-East-small-7-2 can't reach its attacker inside its 12 m leash: walks home and heals
+4:31 DEATH Zofia (Team B) by A-left-w8-3
+4:31 DEATH Zofia (Team A) by B-left-w8-3
+4:54 camp A-East-small-7 cleared; back at 6:54
 4:54 camp B-East-small-7 cleared; back at 6:54
-4:58 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (586 souls, bounty 36)
-4:58 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (586 souls, bounty 36)
+5:05 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (591 souls, bounty 41)
+5:05 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (591 souls, bounty 41)
+5:11 A-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
 5:11 B-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
-5:16 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (425 souls) [lost 1 Copperhead stack]
-5:16 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (425 souls) [lost 1 Copperhead stack]
-5:22 Copperhead-4 killed by Nyra (Team A); stacks: Krixx (1), Nyra (1)
-5:40 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-5:40 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-5:47 DEATH Krixx (Team A) by B-mid-w10-4 [lost 1 Copperhead stack]
-6:01 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (550 souls)
-6:01 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (550 souls)
+5:42 DEATH Zofia (Team B) by A-left-w10-4 -> Manzo gets the kill (1080 souls, bounty 280)
+5:42 DEATH Zofia (Team A) by B-left-w10-4 -> Manzo gets the kill (1080 souls, bounty 280)
+6:00 five Copperheads spawn
+6:01 DEATH Manzo (Team B) by A-right-w11-2
+6:01 DEATH Manzo (Team A) by B-right-w11-2
+6:09 DEATH Okafor (Team B) by Copperhead-1 -> Cyrus gets the kill (675 souls)
+6:09 DEATH Okafor (Team A) by Copperhead-2 -> Cyrus gets the kill (675 souls)
+6:11 camp A-East-small-6 cleared; back at 8:11
 6:11 camp B-East-small-6 cleared; back at 8:11
-6:21 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (550 souls)
-6:21 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (550 souls)
+6:25 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+6:25 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
 6:26 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
 6:26 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-6:39 camp A-East-small-6 cleared; back at 8:39
-6:53 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-6:53 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-7:05 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (550 souls)
-7:05 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (550 souls)
-7:18 DEATH Zofia (Team B) by A-left-w13-4 -> Manzo gets the kill (1100 souls, bounty 300)
-7:18 DEATH Zofia (Team A) by B-left-w13-4 -> Manzo gets the kill (1100 souls, bounty 300)
+6:28 DEATH Cyrus (Team A) by Copperhead-0
+6:28 DEATH Cyrus (Team B) by Copperhead-3
+6:52 DEATH Zofia (Team B) by Copperhead-1
+6:52 DEATH Zofia (Team A) by Copperhead-2
+7:21 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (675 souls)
+7:21 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (675 souls)
+7:21 DEATH Krixx (Team A) by B-mid-w13-2
 7:26 camp B-West-small-1 cleared; back at 9:26
+7:27 Copperhead-4 killed by Nyra (Team A); stacks: Nyra (1)
+7:39 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+7:39 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
 7:39 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
 7:39 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-7:52 camp A-West-small-1 cleared; back at 9:52
-8:06 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-8:06 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-8:15 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (550 souls)
-8:15 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (550 souls)
-8:17 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (859 souls, bounty 59)
-8:17 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (859 souls, bounty 59)
+7:58 DEATH Manzo (Team B) by A-right-w15-2 -> Zofia gets the kill (870 souls, bounty 70)
+7:58 DEATH Manzo (Team A) by B-right-w15-2 -> Zofia gets the kill (870 souls, bounty 70)
+8:00 Large camps spawn (both teams)
+8:31 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (675 souls)
+8:31 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (675 souls)
+8:38 camp A-West-small-1 cleared; back at 10:38
 8:40 camp B-East-small-7 cleared; back at 10:40
+8:44 DEATH Cyrus (Team B) by A-right-w16-3
+8:44 DEATH Cyrus (Team A) by B-right-w16-3
+8:53 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+8:53 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
 8:56 camp B-East-medium-9 cleared; back at 12:56
-8:57 camp A-East-small-7 cleared; back at 10:57
-9:07 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-9:08 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-9:18 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (675 souls)
-9:18 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (675 souls)
-9:20 A-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
-9:27 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (925 souls)
-9:27 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (925 souls)
-10:00 Large camps spawn (both teams)
-10:07 camp B-East-small-6 cleared; back at 12:07
-10:20 camp A-East-small-6 cleared; back at 12:20
-10:21 DEATH Cyrus (Team B) by A-right-w19-4 -> Okafor gets the kill (1852 souls, bounty 677)
-10:21 DEATH Cyrus (Team A) by B-right-w19-4 -> Okafor gets the kill (1852 souls, bounty 677)
-10:21 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-10:21 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-10:29 DEATH Manzo (Team B) by A-right-w20-1 -> Okafor gets the kill (925 souls)
-10:29 DEATH Manzo (Team A) by B-right-w20-1 -> Okafor gets the kill (925 souls)
-10:34 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-10:34 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-11:21 camp B-West-small-1 cleared; back at 13:21
-11:26 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1230 souls, bounty 180)
-11:26 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1230 souls, bounty 180)
-11:34 camp A-West-small-1 cleared; back at 13:34
-11:35 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-11:35 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-11:40 DEATH Zofia (Team B) by Manzo -> Manzo gets the kill (1779 souls, bounty 479)
-11:40 DEATH Zofia (Team A) by Manzo -> Manzo gets the kill (1779 souls, bounty 479)
-11:49 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-11:49 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+9:01 DEATH Manzo (Team B) by A-right-w17-3 -> Zofia gets the kill (800 souls)
+9:01 DEATH Manzo (Team A) by B-right-w17-3 -> Zofia gets the kill (800 souls)
+9:07 B-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
+9:53 camp A-East-small-6 cleared; back at 11:53
+9:57 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (675 souls)
+9:57 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (675 souls)
+10:07 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+10:07 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+10:12 camp B-East-small-6 cleared; back at 12:12
+10:13 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (800 souls)
+10:13 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (800 souls)
+10:26 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+10:26 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+11:07 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (675 souls)
+11:07 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (675 souls)
+11:09 camp A-East-small-7 cleared; back at 13:09
+11:20 DEATH Zofia (Team B) by Manzo -> Manzo gets the kill (1990 souls, bounty 690)
+11:20 DEATH Zofia (Team A) by Manzo -> Manzo gets the kill (1990 souls, bounty 690)
+11:24 camp A-East-medium-9 cleared; back at 15:24
+11:26 camp B-West-small-1 cleared; back at 13:26
+11:35 A-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
+11:40 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+11:40 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
 12:00 Data Cache 1 appears
-12:37 camp B-East-small-7 cleared; back at 14:37
-12:39 Data Cache taken by Zofia (Team A): 3375 souls split six ways (team behind, x1.25)
-12:45 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (1537 souls, bounty 237)
-12:49 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1226 souls, bounty 51)
-12:49 camp A-East-small-7 cleared; back at 14:49
-12:51 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1459 souls, bounty 159)
-12:55 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1276 souls, bounty 101)
-12:58 camp B-East-small-6 cleared; back at 14:58
-13:05 camp A-East-medium-9 cleared; back at 17:05
-13:07 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-13:07 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-13:17 A-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
+12:19 Data Cache taken by Zofia (Team A): 3375 souls split six ways (team behind, x1.25)
+12:20 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (800 souls)
+12:20 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (800 souls)
+12:24 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (1758 souls, bounty 458)
+12:27 DEATH Manzo (Team B) by A-right-w24-4 -> Zofia gets the kill (1487 souls, bounty 312)
+12:40 camp A-East-small-6 cleared; back at 14:40
+12:42 camp B-East-small-7 cleared; back at 14:42
+12:55 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+12:55 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+13:03 camp B-East-small-6 cleared; back at 15:03
+13:12 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+13:12 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+13:29 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (800 souls)
+13:34 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (800 souls)
+13:35 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (1688 souls, bounty 388)
 14:00 Behemoth spawns
-14:07 camp B-West-small-1 cleared; back at 16:07
 14:10 DEATH Cyrus (Team A) by Behemoth
-14:22 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-14:22 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-14:23 DEATH Manzo (Team A) by Behemoth
-14:35 DEATH Krixx (Team A) by Behemoth
-14:37 BEHEMOTH taken by Team A (last hit Nyra): 3800 souls split six ways; buffed: Okafor, Zofia, Nyra; back at 20:37
-14:47 A-West-large-4-1 can't reach its attacker inside its 12 m leash: walks home and heals
-15:13 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1332 souls, bounty 32)
-15:22 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1479 souls, bounty 179) [lost Behemoth buff]
-15:24 camp B-East-small-7 cleared; back at 17:24
-15:27 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1300 souls)
-15:39 B-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
-15:40 B-East-medium-9-1 can't reach its attacker inside its 12 m leash: walks home and heals
-15:43 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (1382 souls, bounty 82)
-15:45 DEATH Zofia (Team B) by A-left-w30-2 -> Manzo gets the kill (2137 souls, bounty 587)
-15:53 camp A-East-small-6 cleared; back at 17:53
-16:09 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-16:09 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-16:32 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1300 souls)
-16:40 camp B-East-small-6 cleared; back at 18:40
-16:51 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1425 souls)
-16:55 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-16:55 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-16:57 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (2136 souls, bounty 586)
-16:58 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1547 souls, bounty 122)
-17:09 camp A-West-small-1 cleared; back at 19:09
-17:25 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-17:25 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-17:54 DEATH Zofia (Team A) by Manzo -> Manzo gets the kill (2969 souls, bounty 1169) [lost Behemoth buff]
-17:55 camp B-West-small-1 cleared; back at 19:55
+14:12 camp B-West-small-1 cleared; back at 16:12
+14:21 DEATH Nyra (Team A) by Behemoth [lost 1 Copperhead stack]
+14:27 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+14:27 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+14:33 DEATH Krixx (Team A) by Behemoth
+14:33 Behemoth can't reach its attacker inside its 12 m leash: walks home and heals
+14:45 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (800 souls)
+14:45 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (1575 souls, bounty 275)
+14:47 DEATH Zofia (Team A) by Behemoth
+15:20 camp A-East-small-6 cleared; back at 17:20
+15:22 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (925 souls)
+15:29 camp B-East-small-7 cleared; back at 17:29
+15:36 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+15:36 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+15:44 B-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
+15:44 B-East-medium-9-1 can't reach its attacker inside its 12 m leash: walks home and heals
+15:58 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (800 souls)
+15:59 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1815 souls, bounty 390)
+16:03 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (1460 souls, bounty 160)
+16:36 camp A-West-small-1 cleared; back at 18:36
+16:42 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1050 souls)
+16:45 camp B-East-small-6 cleared; back at 18:45
+16:51 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+16:51 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+17:00 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+17:00 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+17:12 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (925 souls)
+17:16 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1710 souls, bounty 285)
+17:22 DEATH Zofia (Team B) by Manzo -> Manzo gets the kill (3425 souls, bounty 1500)
+17:51 camp A-East-small-6 cleared; back at 19:51
+17:56 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (2634 souls, bounty 959)
+17:58 DEATH Okafor (Team B) by A-left-w35-3 -> Cyrus gets the kill (1300 souls)
+17:59 camp B-West-small-1 cleared; back at 19:59
 18:00 Data Cache 2 appears
-18:01 DEATH Manzo (Team B) by Okafor -> Okafor gets the kill (2272 souls, bounty 597)
-18:10 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
-18:10 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-18:16 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2109 souls, bounty 434)
-18:22 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1550 souls)
-18:24 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1628 souls, bounty 78)
-18:26 camp A-East-small-6 cleared; back at 20:26
-18:42 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-18:42 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-19:11 camp B-East-small-7 cleared; back at 21:11
-19:27 B-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
-19:27 B-East-medium-9-1 can't reach its attacker inside its 12 m leash: walks home and heals
-19:27 DEATH Manzo (Team B) by A-right-w38-3 -> Zofia gets the kill (2007 souls, bounty 332)
-19:40 DEATH Cyrus (Team B) by Okafor -> Okafor gets the kill (3550 souls, bounty 1500)
-19:41 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (1929 souls, bounty 254)
-19:42 camp A-West-small-1 cleared; back at 21:42
-19:57 DEATH Okafor (Team B) by A-left-w39-2 -> Cyrus gets the kill (1675 souls)
-20:00 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-20:27 camp B-East-small-6 cleared; back at 22:27
-20:37 Behemoth spawns
-20:37 Nyra (Team A) Behemoth buff ends
-20:43 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-20:43 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-20:55 DEATH Manzo (Team B) by Okafor -> Okafor gets the kill (1700 souls, bounty 25)
-20:56 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (3122 souls, bounty 1072)
-20:59 camp A-East-small-6 cleared; back at 22:59
-21:05 DEATH Zofia (Team B) by Manzo -> Manzo gets the kill (3095 souls, bounty 1045)
-21:17 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-21:29 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1675 souls)
+18:07 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+18:07 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+18:15 B-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+18:15 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+18:28 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (925 souls)
+18:34 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1736 souls, bounty 186)
+19:06 camp A-West-small-1 cleared; back at 21:06
+19:16 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2642 souls, bounty 842)
+19:16 camp B-East-small-7 cleared; back at 21:16
+19:20 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1425 souls)
+19:22 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+19:22 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+19:32 B-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
+19:32 B-East-medium-9-1 can't reach its attacker inside its 12 m leash: walks home and heals
+19:48 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1050 souls)
+19:59 DEATH Manzo (Team B) by A-right-w39-4 -> Zofia gets the kill (1550 souls)
+20:22 camp A-East-small-6 cleared; back at 22:22
+20:32 camp B-East-small-6 cleared; back at 22:32
+20:37 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+20:37 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+20:40 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (1425 souls)
+20:41 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2879 souls, bounty 954)
+20:48 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+20:48 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+21:09 DEATH Cyrus (Team B) by Okafor -> Okafor gets the kill (2891 souls, bounty 966)
+21:24 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (1425 souls)
+21:27 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1704 souls, bounty 29)
+21:37 camp A-West-small-1 cleared; back at 23:37
+21:42 B-West-small-1-1 can't reach its attacker inside its 12 m leash: walks home and heals
 21:42 B-West-small-1-3 can't reach its attacker inside its 12 m leash: walks home and heals
+21:53 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+21:53 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+22:00 untaken Copperhead at den-0 leaves
 22:00 untaken Copperhead at den-1 leaves
 22:00 untaken Copperhead at den-2 leaves
-22:00 Nyra (Team A) loses 1 stacks: Copperheads end at 22:00
+22:00 untaken Copperhead at den-3 leaves
 22:00 Anomaly spawns at the centre
 22:08 DEATH Krixx (Team B) by Anomaly
-22:14 DEATH Nyra (Team B) by Anomaly
-22:16 camp A-West-small-1 cleared; back at 24:16
-22:22 DEATH Manzo (Team B) by Anomaly
-22:30 DEATH Cyrus (Team B) by Anomaly
-22:32 camp A-West-medium-3 cleared; back at 26:32
-22:41 DEATH Zofia (Team B) by Anomaly
-22:44 A-West-large-5-1 can't reach its attacker inside its 12 m leash: walks home and heals
-22:50 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (3124 souls, bounty 1074)
-22:56 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (2312 souls, bounty 387)
-23:25 camp B-East-small-6 cleared; back at 25:25
-23:42 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-23:42 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
-23:47 camp A-East-small-6 cleared; back at 25:47
-23:49 DEATH Manzo (Team B) by Okafor -> Okafor gets the kill (1800 souls)
-23:53 DEATH Okafor (Team A) by B-left-w46-2 -> Cyrus gets the kill (2946 souls, bounty 896)
+22:17 DEATH Okafor (Team B) by Anomaly
+22:22 DEATH Nyra (Team B) by Anomaly
+22:29 DEATH Zofia (Team B) by Anomaly
+22:41 DEATH Cyrus (Team B) by Anomaly
+22:52 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1706 souls, bounty 31)
+22:53 camp A-East-small-6 cleared; back at 24:53
+23:10 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+23:10 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+23:33 camp B-East-small-6 cleared; back at 25:33
+23:50 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+23:50 B-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+23:51 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (2545 souls, bounty 620)
+23:54 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (1675 souls)
 24:00 Data Cache 3 appears
-24:02 camp A-East-medium-8 cleared; back at 28:02
-24:16 A-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
-24:19 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (3145 souls, bounty 970)
-24:31 camp B-West-small-1 cleared; back at 26:31
-24:31 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (2347 souls, bounty 297)
-24:57 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-25:17 DEATH Manzo (Team B) by Okafor -> Okafor gets the kill (1925 souls)
-25:20 camp A-West-small-1 cleared; back at 27:20
-25:29 DEATH Okafor (Team A) by B-left-w50-4 -> Cyrus gets the kill (3083 souls, bounty 908)
-25:32 camp A-West-small-0 cleared; back at 27:32
-25:43 DEATH Zofia (Team A) by B-left-w50-3
-25:47 A-West-medium-2-1 can't reach its attacker inside its 12 m leash: walks home and heals
-25:48 A-West-medium-2-2 can't reach its attacker inside its 12 m leash: walks home and heals
-25:53 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2797 souls, bounty 622)
-25:57 camp B-East-small-6 cleared; back at 27:57
-26:01 DEATH Okafor (Team B) by A-left-w51-1 -> Cyrus gets the kill (2204 souls, bounty 154)
-26:01 DEATH Cyrus (Team A) by B-right-w51-1 -> Okafor gets the kill (3925 souls, bounty 1500)
-26:14 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
-26:48 camp A-East-small-6 cleared; back at 28:48
-27:01 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (2684 souls, bounty 509)
-27:10 camp A-East-small-7 cleared; back at 29:10
-27:14 camp B-West-small-1 cleared; back at 29:14
-27:18 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1925 souls)
-27:21 A-East-medium-9-2 can't reach its attacker inside its 12 m leash: walks home and heals
-27:21 A-East-medium-9-1 can't reach its attacker inside its 12 m leash: walks home and heals
-27:30 camp B-West-medium-3 cleared; back at 31:30
-27:30 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2484 souls, bounty 309)
-27:34 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (3636 souls, bounty 1211)
-27:42 B-West-large-5-1 can't reach its attacker inside its 12 m leash: walks home and heals
-28:21 camp A-West-small-1 cleared; back at 30:21
-28:40 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (2272 souls, bounty 97)
-28:40 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
-28:45 camp B-East-small-6 cleared; back at 30:45
-28:58 DEATH Manzo (Team B) by A-right-w57-4 -> Zofia gets the kill (1925 souls)
-28:59 camp B-East-medium-8 cleared; back at 32:59
-29:01 DEATH Zofia (Team B) by A-left-w57-3
-29:14 B-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
-29:21 DEATH Okafor (Team B) by Manzo -> Manzo gets the kill (3376 souls, bounty 951)
-29:39 camp A-East-small-6 cleared; back at 31:39
+24:10 camp A-West-small-1 cleared; back at 26:10
+24:11 DEATH Okafor (Team A) by Manzo -> Manzo gets the kill (1550 souls)
+24:23 DEATH Zofia (Team A) by B-left-w47-2
+24:26 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+24:26 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+24:44 camp B-West-small-1 cleared; back at 26:44
+25:07 B-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+25:19 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2515 souls, bounty 590)
+25:23 DEATH Cyrus (Team A) by Okafor -> Okafor gets the kill (3800 souls, bounty 1500)
+25:26 camp A-East-small-6 cleared; back at 27:26
+25:43 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+25:43 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+25:43 DEATH Manzo (Team B) by Okafor -> Okafor gets the kill (1800 souls)
+25:50 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (1675 souls)
+26:06 camp B-East-small-6 cleared; back at 28:06
+26:24 B-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+26:42 camp A-West-small-1 cleared; back at 28:42
+26:50 DEATH Manzo (Team A) by Okafor -> Okafor gets the kill (2222 souls, bounty 297)
+26:51 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (3216 souls, bounty 1041)
+26:59 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+26:59 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
+27:17 DEATH Manzo (Team B) by Zofia -> Zofia gets the kill (1925 souls)
+27:24 camp B-West-small-1 cleared; back at 29:24
+27:24 DEATH Cyrus (Team B) by Okafor -> Okafor gets the kill (2767 souls, bounty 592)
+27:40 camp B-West-medium-3 cleared; back at 31:40
+27:52 B-West-large-5-1 can't reach its attacker inside its 12 m leash: walks home and heals
+27:58 camp A-East-small-6 cleared; back at 29:58
+28:15 A-East-medium-8-1 can't reach its attacker inside its 12 m leash: walks home and heals
+28:15 A-East-medium-8-2 can't reach its attacker inside its 12 m leash: walks home and heals
+28:22 DEATH Manzo (Team A) by Zofia -> Zofia gets the kill (2319 souls, bounty 269)
+28:23 DEATH Zofia (Team B) by A-left-w55-4 -> Manzo gets the kill (3925 souls, bounty 1500)
+28:32 DEATH Okafor (Team B) by Cyrus -> Cyrus gets the kill (3123 souls, bounty 823)
+28:51 DEATH Okafor (Team A) by Cyrus -> Cyrus gets the kill (2050 souls)
+28:55 camp B-East-small-6 cleared; back at 30:55
+28:56 DEATH Manzo (Team B) by A-right-w57-4 -> Zofia gets the kill (1925 souls)
+29:08 camp B-East-medium-8 cleared; back at 33:08
+29:15 camp A-West-small-1 cleared; back at 31:15
+29:19 DEATH Zofia (Team A) by B-left-w57-4
+29:24 B-East-large-10-1 can't reach its attacker inside its 12 m leash: walks home and heals
+29:31 A-West-medium-3-1 can't reach its attacker inside its 12 m leash: walks home and heals
+29:31 A-West-medium-3-2 can't reach its attacker inside its 12 m leash: walks home and heals
 
 At 30:00:
-  Team A Cyrus  level 18  souls earned  34012  last hits  55  kills 17  assists  2  deaths  5  stacks 0
-  Team A Krixx  level 11  souls earned  11694  last hits  70  kills  0  assists  0  deaths  2  stacks 0
-  Team A Manzo  level 18  souls earned  26490  last hits  28  kills  8  assists  7  deaths 19  stacks 0
-  Team A Nyra   level 10  souls earned   9384  last hits   0  kills  0  assists  0  deaths  0  stacks 0
-  Team A Okafor level 16  souls earned  21017  last hits  20  kills  9  assists  5  deaths 19  stacks 0
-  Team A Zofia  level 18  souls earned  33963  last hits  91  kills 13  assists  6  deaths  5  stacks 0
-  Team B Cyrus  level 18  souls earned  36081  last hits  70  kills 16  assists  2  deaths  5  stacks 0
-  Team B Krixx  level 11  souls earned  10757  last hits  71  kills  0  assists  0  deaths  1  stacks 0
-  Team B Manzo  level 14  souls earned  17028  last hits  24  kills  6  assists  6  deaths 20  stacks 0
-  Team B Nyra   level  9  souls earned   7862  last hits   0  kills  0  assists  0  deaths  1  stacks 0
-  Team B Okafor level 18  souls earned  25200  last hits  24  kills  8  assists  8  deaths 21  stacks 0
-  Team B Zofia  level 18  souls earned  29132  last hits  74  kills 13  assists  4  deaths  7  stacks 0
-  A-pillar-left    5725/6000
-  A-pillar-mid     5975/6000
-  A-pillar-right   5640/6000
-  B-pillar-right   5095/6000
+  Team A Cyrus  level 18  souls earned  29784  last hits  68  kills 15  assists  4  deaths  5  stacks 0
+  Team A Krixx  level 11  souls earned  10522  last hits  67  kills  0  assists  0  deaths  2  stacks 0
+  Team A Manzo  level 18  souls earned  23914  last hits  21  kills  9  assists  6  deaths 19  stacks 0
+  Team A Nyra   level  8  souls earned   7398  last hits   0  kills  0  assists  0  deaths  1  stacks 0
+  Team A Okafor level 15  souls earned  18212  last hits  20  kills  5  assists  8  deaths 21  stacks 0
+  Team A Zofia  level 18  souls earned  30770  last hits  74  kills 15  assists  2  deaths  7  stacks 0
+  Team B Cyrus  level 17  souls earned  21795  last hits  59  kills 13  assists  6  deaths  6  stacks 0
+  Team B Krixx  level 10  souls earned  10284  last hits  69  kills  0  assists  0  deaths  1  stacks 0
+  Team B Manzo  level 14  souls earned  16361  last hits  20  kills 10  assists  6  deaths 18  stacks 0
+  Team B Nyra   level  9  souls earned   7872  last hits   0  kills  0  assists  0  deaths  1  stacks 0
+  Team B Okafor level 17  souls earned  21631  last hits  18  kills  7  assists  6  deaths 21  stacks 0
+  Team B Zofia  level 18  souls earned  34505  last hits  90  kills 13  assists  4  deaths  7  stacks 0
+  A-pillar-left    5555/6000
+  A-pillar-right   5740/6000
+  B-pillar-left    5415/6000
+  B-pillar-right   5165/6000

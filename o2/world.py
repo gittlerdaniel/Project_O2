@@ -74,21 +74,21 @@ ASSIST = {1: (1.25, 0), 2: (.7906, .3594), 3: (.4447, .2021), 4: (.2962, .1346),
 ROUND = 120.0                             # an OVERDRIVE round: round r starts at minute 2(r-1)
 STRAY = {"small":  {"hp": 300,  "dps": 12, "n": 3, "souls": 88,  "grow": 1.06, "first": 120, "every": 120},
          "medium": {"hp": 700,  "dps": 25, "n": 2, "souls": 154, "grow": 1.85, "first": 240, "every": 240},
-         "large":  {"hp": 1800, "dps": 45, "n": 1, "souls": 440, "grow": 5.28, "first": 600, "every": 360}}
+         "large":  {"hp": 1800, "dps": 45, "n": 1, "souls": 440, "grow": 5.28, "first": 480, "every": 360}}   # Large first at 8:00 (Dan, Dec 9)
 STRAY_OFFSETS = {3: [(-1.5, 0.0), (1.5, 0.0), (0.0, 1.5)], 2: [(-1.0, 0.0), (1.0, 0.0)], 1: [(0.0, 0.0)]}
 NEUTRAL_REACH = 2.6                       # placeholder
 NEUTRAL_SPEED = 7.0                       # placeholder
 LEASH = 12.0                              # a monster pulled this far from home walks back and heals (Dan)
 SWITCH_MEMORY = 3.0                       # s: a monster whose target dies turns on another recent attacker
 RESET_HEAL = 0.10                         # of max health per second while walking home (placeholder)
-COPPER = {"hp": 2500, "dps": 40, "spawn": 240.0, "end": 1320.0, "radius": 20.0, "max": 3,
+COPPER = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
           "dmg": 0.04, "taken": 0.03}
 BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
             "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
 CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 3.0,
          "souls": 2000, "grow": 100, "behind": 1.25}
 ANOMALY = {"hp": 20000, "dps": 160, "spawn": 1320.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
-           "revive_hp": 0.5}                 # revive at 50% health where the Hero fell: Claude's placeholder
+           "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

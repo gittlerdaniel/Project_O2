@@ -36,3 +36,7 @@ reading, to confirm with Dan. Anomaly revive at 50% health where the Hero fell: 
 Built: o2/world.py Phase 3 section, tests/test_phase3.py (13 tests; 52 total), tools/phase3_demo.py.
 Known: monsters are tuned for Heroes with abilities and items; with basic attacks only, the Behemoth costs a
 team 3 deaths and the Anomaly wipes a full team; a no-sustain jungler falls far behind laners.
+
+Phase 3 signed off by Dan, Dec 9, with changes: Large camps first spawn at 8:00 (was 10:00); Copperheads spawn
+at 6:00 (was 4:00, still end 22:00); Stray souls to the last hit (confirmed); Anomaly revive at 75% health.
+Monster numbers stay as they are until abilities and items exist. Data Cache payout change pending Dan's answers.
