@@ -370,6 +370,7 @@ class Brain(TeamPlanMixin, FightMixin):
             for team in ("A", "B"):
                 if any(w.units[u].team == team for u in self.lanes):
                     self.fight_pass(team)
+                    self.roam_pass(team)
             for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
                 self._decide(w.units[uid])
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
@@ -429,15 +430,20 @@ class Brain(TeamPlanMixin, FightMixin):
         foe = min(foes, key=lambda v: (round(dist(u.pos, v.pos), 6), v.sym)) if foes else None
         safe = self._safe_s(u, lane)
         home_s = min(self._own_tower_s(u, lane), safe)
-        # 1a. the team plan wants it at an objective: only low health overrides that
-        if st.get("task") and hp >= LOW_HP:
-            st["busy"] = True
-            return self.do_task(u, st["task"])
-        # 1a2. its group's fight call (6c-1); a Hero under 30% health in a fight looks after itself (rule 2)
+        # 1a. its group's fight call (6c-1; at a contested objective it fights first, 6c-2); a Hero under 30%
+        #     health in a fight looks after itself (rule 2)
         f = st.get("fight")
         if f and (f["call"] == "retreat" or hp >= LOW_HP) and self.fight_act(u):
             st["busy"] = True
             return
+        # 1a1. roaming to a fight elsewhere (6c-2)
+        if st.get("roam") and hp >= LOW_HP and self.roam_act(u):
+            st["busy"] = True
+            return
+        # 1a2. the team plan wants it at an objective: only low health overrides that
+        if st.get("task") and hp >= LOW_HP:
+            st["busy"] = True
+            return self.do_task(u, st["task"])
         # 1a3. outside a fight, never stay inside enemy structure range (e.g. after being pushed in)
         if self._under_enemy_tower(u.team, u.pos) and not st.get("fight") and \
                 self._protected(u.team, u.pos):

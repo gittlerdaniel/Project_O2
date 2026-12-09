@@ -16,13 +16,19 @@ from o2.world import World                                   # noqa: E402
 from o2.geometry import dist                                 # noqa: E402
 
 
-def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no_retreat=None, secs=30.0):
+def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no_retreat=None, secs=30.0,
+          formation=False):
     w = World(waves=False, structures=False, jungle=False, seed=seed)
     lanes = {}
     for team, names, y in (("A", team_a, 200.0 - gap / 2), ("B", team_b, 200.0 + gap / 2)):
         for i, n in enumerate(names):
             x = 176.0 + (i - (len(names) - 1) / 2) * 3.0
-            u = w.add_hero(team, n, pos=(x, y), slot=i)
+            yy = y
+            if formation:              # lined up as a team would: back line 6 m behind, Assassin 3 m behind
+                role = w.heroes_data[n].get("role")
+                back = {"Caster": 6.0, "Marksman": 6.0, "Support": 6.0, "Assassin": 3.0}.get(role, 0.0)
+                yy = y - back if team == "A" else y + back
+            u = w.add_hero(team, n, pos=(x, yy), slot=i)
             from o2.world import LEVEL_SOULS
             u.souls_earned = float(LEVEL_SOULS[level - 1])  # so a kill doesn't recalculate it to a lower level
             w._apply_level(u, level, fresh=True)

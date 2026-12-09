@@ -208,7 +208,8 @@ class TeamPlanMixin:
         """Go to the objective; wait nearby on 'wait'; on a monster the toughest Hero hits first."""
         w, st = self.w, self.state[u.uid]
         pos = task["pos"]
-        foe_side = (pos[0], pos[1] - 12.0) if u.team == "A" else (pos[0], pos[1] + 12.0)
+        back = 4.0 if getattr(u, "role", None) in ("Caster", "Marksman", "Support") else 0.0   # line up (6c-2)
+        foe_side = (pos[0], pos[1] - 12.0 - back) if u.team == "A" else (pos[0], pos[1] + 12.0 + back)
         if task["call"] == "wait":
             self._goto(u, foe_side)
             return
@@ -219,6 +220,11 @@ class TeamPlanMixin:
             return
         ob = next((o for o in self.objectives() if o["key"] == task["key"]), None)
         m = ob["unit"] if ob else None
+        if self.contested(u.team, pos) and not (m is not None and m.aggro is not None and
+                                                self.w.units.get(m.aggro) is not None and
+                                                self.w.units[m.aggro].team == u.team and m.hp < 0.25 * m.max_hp):
+            self._goto(u, foe_side)                      # fight first, take after (unless it's nearly dead)
+            return
         if m is None or not m.alive:
             self._goto(u, foe_side)                      # be there when it appears
             return
@@ -259,11 +265,11 @@ class TeamPlanMixin:
             if hp < JUNGLE_LOW or deadly:
                 self._goto(u, u.base)
                 return
-        if st.get("task"):
-            return self.do_task(u, st["task"])
-        f = st.get("fight")                              # its group's fight call (6c-1)
+        f = st.get("fight")                              # its group's fight call first (6c-1, 6c-2)
         if f and (f["call"] == "retreat" or hp >= JUNGLE_LOW) and self.fight_act(u):
             return
+        if st.get("task"):
+            return self.do_task(u, st["task"])
         # gank
         tgt = self._gank_target(u)
         if tgt is not None:

@@ -233,7 +233,9 @@ class AbilityMixin:
         need = max(0.2, need)
         room = moved / (moved + need) if moved > 0 else 0.0
         sk = max(0.05, min(0.95, DODGE_EVEN + (skill(v, "dodge") - skill(src, "aim")) / 53.0 * DODGE_SLOPE))
-        return room * sk
+        if hasattr(self, "sight_factor"):
+            sk *= self.sight_factor(v.team, src, window)     # seen coming x1.25, out of fog x0.75 (6c-2)
+        return min(0.95, room * sk)
 
     def dodged(self, src, v, window, need, ability):
         p = self.dodge_chance(src, v, window, need)

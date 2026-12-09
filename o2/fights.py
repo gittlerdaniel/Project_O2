@@ -42,6 +42,17 @@ EXPOSED_NEAR = 10.0         # m: an enemy this close to two or more of ours ...
 EXPOSED_ALONE = 12.0        # m: ... with no ally of its own this close is over-extended
 PEEL_NEAR = 6.0             # m: an enemy this close to a locked-down or low teammate is diving it
 READ_LOW, READ_HIGH = 0.60, 0.95   # chance to read a punish/peel moment at Fighting 45 / 98 (PLACEHOLDER)
+BACK_ROLES = ("Caster", "Marksman", "Support")
+FRONT_ROLES = ("Frontline", "Bruiser")
+DIVE_REACH = 22.0           # m: an Assassin dives a back-liner this far away, when its engage is ready
+PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to one of its back-liners
+SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
+CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
+BIG_FIGHT = 3
+BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
+ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
+ROAM_DEFAULT = 15.0
+ROAM_LIMIT = 25.0           # s: a roam ends this long after it started if nothing came of it               # a group this big needs an engage tool ready to start a fight (6c-2)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                "pulse", "slam", "global_pulse", "tether", "leap_slam", "launch", "bolt", "orb", "net",
                "chill_cone", "drain_cone", "spray", "cone_strike", "ink", "kick")
@@ -84,8 +95,19 @@ class FightMixin:
         return n >= 2 and target.hp < DIVE_LOW * target.max_hp and burst >= target.hp
 
     def _free(self, h):
+        """Can this Hero take part in fights? On an objective task only when enemies are at the objective
+        (6c-2: fight first, take after)."""
         st = self.state[h.uid]
-        return h.alive and h.mode != "recall" and not st.get("task") and self.w.at_shop(h) != "base"
+        if not h.alive or h.mode == "recall" or self.w.at_shop(h) == "base":
+            return False
+        task = st.get("task")
+        return not task or self.contested(h.team, task["pos"])
+
+    def contested(self, team, pos):
+        """Enemy Heroes this team can see within 25 m of an objective."""
+        w = self.w
+        return any(f.kind == "hero" and f.alive and f.team != team and w.sees(team, f) and
+                   _d(f.pos, pos) <= CONTEST_NEAR for f in w.units.values())
 
     # ---------------- the opening: reading moments (Dan, Dec 9) ----------------
     @property
@@ -165,6 +187,42 @@ class FightMixin:
             return "follow", min(locked, key=lambda f: (round(self._ehp(f), 3), f.sym))
         return None, None
 
+    def _engage_ready(self, g):
+        """Someone in the group has an engage ability or its ultimate ready."""
+        for h in g:
+            for i in range(len(h.ab or [])):
+                if (h.kit[i]["kind"] in ENGAGE_KINDS or h.kit[i].get("ult")) and self._ready(h, i):
+                    return True
+        return False
+
+    # ---------------- roles in a fight (6c-2) ----------------
+    def role_target(self, u, tgt, foes, mates):
+        """Each Hero's own target inside its group's call, by its role."""
+        w = self.w
+        role = getattr(u, "role", None)
+        backs = [m for m in mates if getattr(m, "role", None) in BACK_ROLES and m is not u]
+        if role == "Frontline":
+            near_back = [f for f in foes if any(_d(f.pos, b.pos) <= PEEL_GUARD for b in backs)
+                         and _d(f.pos, u.pos) <= 15.0]
+            if near_back:                                # peel for its back line
+                return min(near_back, key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym)), "peel"
+        if role == "Assassin":
+            if self._engage_ready([u]) and any(_d(m.pos, u.pos) <= 15.0 for m in mates if m is not u):
+                prey = [f for f in foes if getattr(f, "role", None) in BACK_ROLES and _d(f.pos, u.pos) <= DIVE_REACH
+                        and not (self._protected(u.team, f.pos) and not self.dive_ok([u] + [m for m in mates
+                                 if _d(m.pos, f.pos) <= FIGHT_RADIUS], f))]
+                if prey:
+                    return min(prey, key=lambda f: (round(self._ehp(f), 3), f.sym)), "dive"
+        if role == "Bruiser":
+            close = [f for f in foes if _d(f.pos, u.pos) <= 6.0]
+            if close and tgt not in close:
+                return min(close, key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym)), "close"
+        if role in BACK_ROLES and _d(tgt.pos, u.pos) > w.eff_range(u) + 2.0:
+            inrange = [f for f in foes if _d(f.pos, u.pos) <= w.eff_range(u) + 2.0]
+            if inrange:                                  # hit what is safely in range instead of walking in
+                return min(inrange, key=lambda f: (round(self._ehp(f), 3), f.sym)), "in range"
+        return tgt, None
+
     def _engage_down(self, f):
         for i in range(len(f.ab or [])):
             if f.kit[i]["kind"] in ENGAGE_KINDS and self._ready(f, i):
@@ -230,8 +288,8 @@ class FightMixin:
                 prevk = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
                 if prevk and prevk.get("kind") == "pick" and call == "fight":
                     kind = "pick"                        # a pick stays a pick for the whole chase
-            elif ratio >= min(self.engage_at(x) for x in g):
-                call, kind = "fight", "skirmish"
+            elif ratio >= min(self.engage_at(x) for x in g) and (len(g) < BIG_FIGHT or self._engage_ready(g)):
+                call, kind = "fight", "skirmish"         # a big group needs an engage tool ready (6c-2)
             else:
                 call, kind = None, None
             if call is None:
@@ -260,6 +318,83 @@ class FightMixin:
                     w.event("fight_call", name=x.name, team=team, call=call, kind=kind, ratio=round(min(ratio, 99), 2),
                             target=target.name if target else None, group=[h.name for h in g],
                             enemies=[f.name for f in near_foes])
+
+    # ---------------- roaming (6c-2) ----------------
+    def roam_pass(self, team):
+        """A laner leaves its lane to make a fight elsewhere: an enemy Hero in another lane that is worth jumping
+        (under 60% health, past the river, or over 30 m from its structures) with one of ours within 25 m of it,
+        when leaving is cheap (no enemy trooper within 25 m), its own lane is safe (no enemy Hero by its outer
+        structure), the walk is within ROAM_TIME, and with it our side would be 1.1+ there. Ends when the target
+        dies, is out of sight for 4 s, or after 25 s; on arrival the fight calls take over."""
+        w = self.w
+        foes = [x for x in w.units.values() if x.kind == "hero" and x.team != team and x.alive and w.sees(team, x)]
+        for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+            h, st = w.units[uid], self.state[uid]
+            lane = self.lanes[uid]
+            if h.team != team or not h.alive or lane == "jungle" or st.get("fight") or st.get("task") or \
+                    st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp:
+                continue
+            if self._visible_enemies(h, "trooper", 25.0):
+                continue                                 # its wave needs it
+            if self._lane_threatened(h, lane, foes):
+                continue
+            limit = ROAM_TIME.get(getattr(h, "role", None), ROAM_DEFAULT)
+            best = None
+            for f in sorted(foes, key=lambda x: x.sym):
+                d = _d(h.pos, f.pos)
+                if d <= 40.0 or d * 1.3 / max(1.0, w.eff_speed(h)) > limit:
+                    continue                             # its own lane, or too far
+                if self._protected(team, f.pos):
+                    continue
+                mates = [m for m in w.units.values() if m.kind == "hero" and m.team == team and m.alive
+                         and m is not h and _d(m.pos, f.pos) <= 25.0]
+                if not mates:
+                    continue                             # nobody there to fight alongside
+                worth = f.hp < 0.6 * f.max_hp or self._own_half(team, f.pos) or self._far_from_tower(f)
+                if not worth:
+                    continue
+                theirs = [x for x in foes if _d(x.pos, f.pos) <= 25.0]
+                ratio = self._side_strength(mates + [h]) / max(1e-9, self._side_strength(theirs))
+                if ratio >= ENGAGE_AT and (best is None or d < best[0]):
+                    best = (d, f, ratio)
+            if best:
+                st["roam"] = {"to": best[1].uid, "pos": best[1].pos, "until": w.t + ROAM_LIMIT, "from": h.pos,
+                              "start": w.t, "kills0": h.kills, "assists0": h.assists, "seen": w.t}
+                self.stats[uid]["roams"] = self.stats[uid].get("roams", 0) + 1
+                w.event("roam_start", name=h.name, team=team, lane=lane, to=best[1].name, ratio=round(best[2], 2))
+
+    def _far_from_tower(self, f):
+        """An enemy more than 30 m from its nearest live structure is out of position."""
+        own = [s for s in self.w.units.values() if s.kind == "structure" and s.alive and s.team == f.team]
+        return bool(own) and min(_d(s.pos, f.pos) for s in own) > 30.0
+
+    def _lane_threatened(self, h, lane, foes):
+        towers = [self.w.units[sid] for sid, _ in self.own_towers.get((h.team, lane), [])
+                  if self.w.units.get(sid) is not None and self.w.units[sid].alive]
+        return any(_d(f.pos, t.pos) <= 25.0 for f in foes for t in towers)
+
+    def roam_act(self, u):
+        """Walk to the fight it is roaming to; end the roam when that fight is over or it took too long."""
+        w, st = self.w, self.state[u.uid]
+        r = st.get("roam")
+        if not r:
+            return False
+        tgt = w.units.get(r["to"])
+        if tgt is not None and w.sees(u.team, tgt):
+            r["seen"] = w.t
+        over = tgt is None or not tgt.alive or w.t > r["until"] or w.t - r["seen"] > 4.0 or \
+            self._protected(u.team, tgt.pos) or self._protected(u.team, u.pos)   # it fled under a structure
+        if over:
+            w.event("roam_end", name=u.name, team=u.team, secs=round(w.t - r["start"], 1),
+                    kills=u.kills - r["kills0"], assists=u.assists - r["assists0"])
+            st["roam"] = None
+            return False
+        if st.get("fight"):
+            return False                                 # arrived: its group's fight call takes over
+        if w.sees(u.team, tgt):
+            r["pos"] = tgt.pos
+        self._goto(u, (round(r["pos"][0], 3), round(r["pos"][1], 3)))
+        return True
 
     def _picks(self, team, mine, foes):
         w, out = self.w, []
@@ -355,6 +490,17 @@ class FightMixin:
             if not used:
                 self._goto(u, back)
             return True
+        mine = [x for x in mates if _d(x.pos, u.pos) <= FIGHT_RADIUS]
+        tgt, why = self.role_target(u, tgt, foes, mine)
+        role = getattr(u, "role", None)
+        if role == "Support" and any(m.hp < SUPPORT_HELP * m.max_hp and _d(m.pos, u.pos) <= 12.0 for m in mates):
+            self._cast_at(u, tgt, ("rally", "pulse", "self_barrier", "self_buff"))   # heals and buffs first
+        if role in BACK_ROLES and _d(tgt.pos, u.pos) > w.eff_range(u) + 2.0:
+            fronts = [m for m in mine if getattr(m, "role", None) in FRONT_ROLES]
+            if fronts and min(_d(m.pos, tgt.pos) for m in fronts) > _d(u.pos, tgt.pos) - 1.0:
+                self._goto(u, self._behind(u, fronts, tgt))      # don't walk in ahead of its front line
+                self._cast_at(u, tgt, FIGHT_KINDS)
+                return True
         if u.mode != "attack" or u.target != tgt.uid:
             w.order_attack(u.uid, tgt.uid)
         self._cast_at(u, tgt, FIGHT_KINDS)
@@ -365,6 +511,15 @@ class FightMixin:
                 break
             self._cast_at(u, e, FIGHT_KINDS)
         return True
+
+    def _behind(self, u, fronts, tgt):
+        """Behind its nearest front-liner on the side away from the target, at the edge of its own range (but at
+        least BACK_GAP behind the front-liner), so one area hit on the front does not catch it too."""
+        f = min(fronts, key=lambda m: (round(_d(m.pos, u.pos), 4), m.sym))
+        dx, dy = f.pos[0] - tgt.pos[0], f.pos[1] - tgt.pos[1]
+        L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+        want = max(L + BACK_GAP, self.w.eff_range(u) - 1.0)
+        return (round(tgt.pos[0] + dx / L * want, 3), round(tgt.pos[1] + dy / L * want, 3))
 
     def _retreat_point(self, u):
         """Back toward the nearest live structure of its own team (5 m on its base side), or its base."""

@@ -171,6 +171,7 @@ def _duel(gm, nav, dodge=75, aim=75):
     w = World(gm, nav, waves=False, structures=False, jungle=False)
     src = w.add_hero("A", "Krixx", pos=(176.0, 150.0), skills={"aim": aim})
     v = w.add_hero("B", "Zofia", pos=(176.0, 180.0), skills={"dodge": dodge})
+    w.last_seen["B"][src.uid] = (src.pos, w.t)              # neutral sight (6c-2): seen recently, not for 2 s
     return w, src, v
 
 
@@ -200,6 +201,7 @@ def test_broadside_blast_dodged_at_the_expected_rate(gm, nav):
         src.ab[2]["cd_until"] = 0.0
         v.hp, v.alive, v.st = v.max_hp, True, {}
         src.pos, v.pos = (176.0, 150.0), (176.0, 180.0)
+        w.last_seen["B"][src.uid] = (src.pos, w.t)          # keep sight neutral (6c-2) for every shot
         before = sum(1 for e in w.log if e["e"] == "dodge")
         assert w.order_cast(src.uid, 2, point=v.pos)
         for _ in range(6):

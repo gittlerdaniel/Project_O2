@@ -17,12 +17,14 @@ RECALL_TIME = 8.0
 SHOPS = [(44.0, 220.0), (308.0, 220.0), (164.0, 220.0)]       # Dan, Dec 9
 SHOP_RADIUS = 8.0
 BASE_SHOP_RADIUS = 15.0
+SEEN_FOR, SEEN_DODGE, FOG_DODGE = 2.0, 1.25, 0.75      # Dan, Dec 9 (6c-2), placeholders
 
 
 class VisionMixin:
     def _init_vision(self):
         self.vis = {"A": set(), "B": set()}
         self.last_seen = {"A": {}, "B": {}}
+        self.seen_since = {"A": {}, "B": {}}
         self.next_vision = 0.0
         boxes = []
         for (team, side), (x0, y0, x1, y1) in self.map.sectors.items():
@@ -60,7 +62,25 @@ class VisionMixin:
                         seen.add(v.uid)
                         self.last_seen[team][v.uid] = (v.pos, self.t)
                         break
+            for uid in seen:                              # 6c-2: how long each enemy has been in sight
+                if uid not in self.vis[team]:
+                    self.seen_since[team][uid] = self.t
+            for uid in list(self.seen_since[team]):
+                if uid not in seen:
+                    del self.seen_since[team][uid]
             self.vis[team] = seen
+
+    def sight_factor(self, team, src, lead):
+        """Dan, Dec 9 (6c-2): dodging is easier when the engager was in sight for 2 s before it struck (x1.25)
+        and harder when it came out of fog (x0.75). `lead`: how long ago the attack started."""
+        start = self.t - lead
+        since = self.seen_since[team].get(src.uid)
+        if since is not None and since <= start - SEEN_FOR + 1e-9:
+            return SEEN_DODGE
+        seen = self.last_seen[team].get(src.uid)
+        if seen is None or seen[1] < start - SEEN_FOR - 1e-9:
+            return FOG_DODGE
+        return 1.0
 
     def sees(self, team, v):
         """Does `team` see unit v right now? Structures are always known; own units are always seen."""

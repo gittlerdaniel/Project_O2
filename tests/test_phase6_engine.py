@@ -178,3 +178,19 @@ def test_structures_heat_up_on_heroes(gm, nav):
     for _ in range(12):
         w.step()
     assert round((hp - me.hp) / base, 2) in (1.0, 2.4)      # first shot back is at base again (1 or 2 shots)
+
+
+def test_dodging_depends_on_seeing_the_engage_coming(gm, nav):
+    """Dan, Dec 9 (6c-2): x1.25 if the caster was in sight for 2 s before it struck, x0.75 if it came from fog."""
+    from o2.world import World as W
+    w = W(gm, nav, waves=False, structures=False, jungle=False)
+    src = w.add_hero("A", "Krixx", pos=(176.0, 150.0))
+    v = w.add_hero("B", "Zofia", pos=(176.0, 165.0))
+    w.dodging = True
+    for _ in range(40):                                    # 4 s with each other in sight
+        w.step()
+    seen = w.dodge_chance(src, v, 0.3, 1.5)
+    w.seen_since["B"].pop(src.uid, None)
+    w.last_seen["B"].pop(src.uid, None)                  # as if it came out of fog
+    fog = w.dodge_chance(src, v, 0.3, 1.5)
+    assert abs(seen / fog - 1.25 / 0.75) < 1e-6

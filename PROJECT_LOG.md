@@ -204,3 +204,22 @@ NOT PASSING at this commit (asked Dan): 6b team jungle share 84.5% vs the 85% ba
 in 9 of 16 vs the 10 bar (totals still +71 last hits, +14,655 souls; ahead on last hits 11 of 16).
 Dan, Dec 9: lowered bars approved (6b team jungle share 80%; 6a skill 9 of 16). All 164 tests pass.
 Step 6c-1 signed off by Dan, Dec 9.
+
+## Step 6c-2: teamfights and contested objectives (in progress, Dec 9)
+Built: vision dodge factor (x1.25 seen 2 s, x0.75 from fog); roles in fights (Frontliner peels, Assassin dives the
+back line with its engage up and a teammate near, Bruiser hits what is close, back line hits what is in range and
+stands behind its front line at the edge of its range, at least 6 m back; Support heals/buffs first); groups of 3+
+start only with an engage ready; contested objectives: fight first, take after; roaming (a laner with no wave to
+farm and a safe lane walks up to 15 s, Support 20 s, to jump an exposed enemy next to a teammate when the two of
+them are 1.1+ there; ends on a kill, 4 s out of sight, 25 s, or the enemy reaching its structures).
+Fight lab: new formation option (back line 6 m behind, Assassin 3 m). 20 fights each, 40 s:
+6v6 mirror no opener A 1 / B 5 / even 14, kills 73-77; 6v6 A opens A 5 / B 10 / even 5, kills 61-68;
+6v5 bigger side wins 20/20, kills 79-4; 5v5 mirror 2/2/16. Deaths in 20 6v6 fights: Manzo 31, Okafor 34, Nyra 37,
+Krixx 19, Cyrus 6, Zofia 2. Damage taken share: Nyra 20.3, Manzo 18.9, Okafor 16.7, Krixx 15.2, Zofia 14.9, Cyrus 14.0.
+16 thirty-minute games (lane swap): Behemoth A 20 / B 13, Anomaly A 9 / B 4 (taken 23.3-29.9 min, all uncontested);
+team ahead on souls at 30 min: A 11 / B 5; kills A 416 / B 314. Team behind at 15 min took a major objective after
+15 min in 8 of 16. Souls gap at 15 min 4%-37%. Roams 385 (24 a game), 110 with a kill or assist (29%), about 3% of
+Hero time. Sight factor on dodge rolls: seen 1317, normal 1133, fog 369.
+NOT PASSING (asked Dan): 6b jungle test seed 61 - A Nyra 71% of her jungle (bar 75%), B team 75% (bar 80%), B Nyra
+62%. OPEN: Team A lean in full games (11 of 16; was 8-8 in 6b) - not yet explained.
+tests/test_phase6c2.py: 3 tests (bigger team wins, mirror even, back line dies less).
