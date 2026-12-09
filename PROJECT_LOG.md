@@ -165,4 +165,4 @@ between, stay committed until under 75%; the Anomaly check needs all six. In two
 at least 75% of her own jungle's value and her team at least 85% (seed 0 log: 90-93% Nyra, about 95% team, the
 enemy Nyra about 1%); every objective had each answering team's call by the time it appeared. Stray kills now
 log the killer's team. Log: out/phase6b_game.txt (tools/phase6b.py). 6c split into 6c-1, 6c-2, 6c-3 (Dan).
-Awaiting Dan's 6b sign-off.
+Step 6b signed off by Dan, Dec 9.
