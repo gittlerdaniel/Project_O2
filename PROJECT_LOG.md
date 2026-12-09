@@ -118,3 +118,5 @@ Farm benchmark (web, Dec 9): League max is about 107 CS per solo lane by 10:00; 
 for public ranked only). O2 now: 60% of enemy troopers that died were last-hit by Team A in the mirror game.
 Skill test is now 8 fixed seeds (one 10-minute game is noisy): 80 ahead on souls in 6 of 8, +2,177 souls and +8.4
 last hits on average. Over 16 seeds: ahead in 12, +2,175 souls, +12.6 last hits.
+Step 6a signed off by Dan, Dec 9. Farm target for now 70-80% of enemy troopers that die; retune after jungle and
+roaming (6b-6d). Dan: use recent data for benchmarks (2015 data is a last resort); added to the Rules doc.
