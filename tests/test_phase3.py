@@ -333,13 +333,13 @@ def test_monster_switches_target_when_its_target_dies(gm, nav):
 
 
 def test_anomaly_resist_by_headcount(gm, nav):
-    """Dan, Dec 9: 54,000 health, 100 damage a second; its resist depends on how many living Heroes of the
+    """Dan, Dec 9: 45,000 health, 90 damage a second; its resist depends on how many living Heroes of the
     attacking team are within 20 m: 6 -> 0%, 5 -> 20%, 4 -> 40%, 3 or fewer -> 60%; shreds still subtract."""
     w = World(gm, nav, waves=False, structures=False)
     jump(w, ANOMALY["spawn"])
     w.step()
     an = monster(w, "Anomaly")
-    assert an.max_hp == 54000 and an.damage == 100
+    assert an.max_hp == 45000 and an.damage == 90
     team = [w.add_hero("A", n, pos=(176.0 + i, 232.0), slot=i)
             for i, n in enumerate(["Manzo", "Cyrus", "Krixx", "Zofia", "Okafor", "Nyra"])]
     far = w.add_hero("B", "Krixx", pos=(176.0, 300.0), slot=9)
