@@ -108,3 +108,13 @@ Blink) when about to die with an enemy on top of it. Ranged Heroes move toward t
 149 tests pass; mirror exact; 80 beat 70 on last hits and souls in all 4 seeds.
 Still weak: mid Krixx's test kit out-pokes regen (about 2,700 damage in 10 min vs 1,200 regen), so mid recalls
 about 21 times; 59% of enemy troopers last-hit, the misses mostly from Heroes being away, fighting or dead.
+Dan (Dec 9): mid's poke war is fine as a matchup (two artillery mages); 2-1-2 plus a jungler should let side lanes
+roam to help mid later. Placeholders for Dodging/Fighting/Positioning stay for now. Benchmark farm on real games.
+Smarter laning built: while an enemy Hero has a poke ready that reaches it, a laner waits out of reach (up to 20 m
+back) and steps in only for a trooper about to be last-hittable. Mid still has no safe farming spot: the Krixx
+farm 15-20 m apart and Broadside Blast reaches 37 m, so mid stays a poke war (kit left as is).
+Farm benchmark (web, Dec 9): League max is about 107 CS per solo lane by 10:00; pro laners commonly 70-90 at 10
+(e.g. 2015 LCS: 82, 88, 71, 46). No comparable Deadlock "share of wave taken" stat found (trackers give creeps/min
+for public ranked only). O2 now: 60% of enemy troopers that died were last-hit by Team A in the mirror game.
+Skill test is now 8 fixed seeds (one 10-minute game is noisy): 80 ahead on souls in 6 of 8, +2,177 souls and +8.4
+last hits on average. Over 16 seeds: ahead in 12, +2,175 souls, +12.6 last hits.

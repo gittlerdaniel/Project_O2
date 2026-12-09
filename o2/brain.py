@@ -16,7 +16,9 @@ What a laner does, in order of priority:
      enemy trooper near: basic attacks (and its self-buffs) for 2 s, then back off.
   6. poke: a damage ability that reaches the enemy Hero is ready, and no enemy trooper is within 11.5 m
      (poking a Hero pulls the enemy wave onto the poker, League minion rule).
-  7. otherwise stand behind its own wave and last hit; never inside an enemy structure's range.
+  7. otherwise stand behind its own wave and last hit; never inside an enemy structure's range. While an enemy
+     Hero has a poke ready that reaches it, it waits out of reach (up to 20 m back) and steps in only for a
+     trooper that is about to be last-hittable.
 
 Skill: each last-hit chance succeeds with a chance set by the Hero's rating (PLACEHOLDER curve, see LH_CHANCE).
 """
@@ -36,6 +38,7 @@ LOW_HP = 0.30                  # back under 30% (Phase 6 plan)
 TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
+POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike")
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally")
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether")
@@ -224,6 +227,15 @@ class Brain:
                 if k in a:
                     r = max(r, stat(a, k, t))
         return r + 3.0
+
+    def _poke_range(self, f):
+        """Longest ready poke of enemy Hero f, plus 2 m of margin (0 if none is ready)."""
+        r = 0.0
+        for i in range(len(f.ab or [])):
+            a = f.kit[i]
+            if a["kind"] in POKE_KINDS and "range" in a and self._ready(f, i):
+                r = max(r, stat(a, "range", f.ab[i]["tier"]) + 2.0)
+        return r
 
     def _danger(self, u, foes):
         """Enemy Heroes that can reach it, and whether their burst could kill it (read through Positioning)."""
@@ -464,6 +476,9 @@ class Brain:
         nx, ny = -(q[1] - p[1]) / L, (q[0] - p[0]) / L
         side = st["side"]
         spot = (p[0] + nx * side, p[1] + ny * side)
+        # enemy Heroes with a damage ability ready that would reach this spot (a pro plays around cooldowns)
+        poke_r = [(f, r) for f in self._visible_enemies(u, "hero", 45.0) for r in [self._poke_range(f)]
+                  if r > 0 and dist(f.pos, spot) <= r]
         # within last-hit reach of the nearest enemy trooper, if that spot is safe
         ets = self._visible_enemies(u, "trooper", 30.0)
         if ets:
@@ -476,8 +491,17 @@ class Brain:
                 walk = max(0.0, dist(u.pos, v.pos) - w.eff_range(u)) / max(1.0, w.eff_speed(u))
                 if v.hp - self._hit(u, v) <= dps * (walk + 0.5) and v.uid not in st["missed"]:
                     soon.append(v)
-            if soon or self._melee(u) == "melee":
+            if soon or self._melee(u) == "melee" or poke_r:
                 ets = soon
+        if not ets and poke_r:
+            # nothing to last hit and an enemy poke is ready: wait outside its reach, back along the lane
+            back = s
+            while back > 0 and any(dist(_point_at(path, back), f.pos) <= r for f, r in poke_r):
+                back -= 2.0
+                if s - back >= POKE_BACKOFF:
+                    break
+            p = _point_at(path, max(0.0, back))
+            spot = (p[0] + nx * side, p[1] + ny * side)
         if ets:
             e = min(ets, key=lambda v: (round(dist(spot, v.pos), 6), v.sym))
             d = dist(e.pos, spot)

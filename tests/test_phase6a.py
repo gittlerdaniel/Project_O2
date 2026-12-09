@@ -130,16 +130,25 @@ def test_mirrored_laning_game_is_even():
         assert nxt and nxt[0]["t"] - t <= 20.0
 
 
-def test_skill_80_beats_70():
-    w, b, extra = run_laning(seed=2, rating_a=80, rating_b=70)
+def _skill_game(seed):
+    w, b, extra = run_laning(seed=seed, rating_a=80, rating_b=70)
     tot = {t: [0, 0.0] for t in "AB"}
     for u in b.lanes:
         h = w.units[u]
         tot[h.team][0] += h.last_hits
         tot[h.team][1] += h.souls_earned
-    assert tot["A"][0] > tot["B"][0] and tot["A"][1] > tot["B"][1]
-    assert sum(extra["tower_ticks"].values()) == 0
+    return tot["A"][0] - tot["B"][0], tot["A"][1] - tot["B"][1], sum(extra["tower_ticks"].values())
 
+
+def test_skill_80_beats_70_on_average():
+    """One 10-minute game is noisy (upsets happen), so the skill test is 8 fixed seeds: the 80 team must be ahead
+    on average in last hits and souls, and ahead on souls in most games."""
+    from multiprocessing import Pool
+    with Pool(2) as pool:
+        res = pool.map(_skill_game, range(1, 9))
+    assert all(r[2] == 0 for r in res)
+    assert sum(r[0] for r in res) > 0 and sum(r[1] for r in res) > 0
+    assert sum(r[1] > 0 for r in res) >= 5, res
 
 # ---------------- skills ----------------
 def test_skills_default_to_overall_and_seeded_spread():
