@@ -58,7 +58,7 @@ class AbilityMixin:
         self._spend_points(u)
 
     def spirit(self, u):
-        return SPIRIT_PER_LEVEL * (u.level - 1) if u.kind == "hero" else 0.0
+        return SPIRIT_PER_LEVEL * (u.level - 1) + self.item_total(u, "spirit") if u.kind == "hero" else 0.0
 
     def set_kit(self, u, tiers):
         """Tests and scripts: set every ability directly. tiers: list of 4 values, None = locked, 0-3 = tier."""
@@ -122,12 +122,16 @@ class AbilityMixin:
         return self._has(u, "stun") or self._has(u, "knockup") or (u.motion and u.motion.get("forced"))
 
     def can_move(self, u):
+        if self.untouchable(u):
+            return False
         if self.stunned(u) or self._has(u, "root") or u.motion is not None:
             return False
         c = getattr(u, "cast", None)
         return not (c and c.get("roots"))
 
     def can_attack(self, u):
+        if self.untouchable(u):
+            return False
         if self.stunned(u) or self._has(u, "disarm"):
             return False
         if u.motion is not None and not u.motion.get("can_act"):
@@ -140,7 +144,7 @@ class AbilityMixin:
 
     def eff_speed(self, u):
         base = u.speed
-        flat = sum(s[0] for s in self._st(u, "move_flat"))
+        flat = sum(s[0] for s in self._st(u, "move_flat")) + self.item_total(u, "move")
         pct = 0.0
         for v, until, _, ex in self._st(u, "move_pct"):
             if ex.get("decay"):
@@ -151,10 +155,10 @@ class AbilityMixin:
         return max(0.0, (base + flat) * (1 + pct) * (1 - slow))
 
     def eff_attack_speed(self, u):
-        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")))
+        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed"))
 
     def eff_range(self, u):
-        return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")))
+        return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range"))
 
     def resist(self, u, dtype):
         """Dan, Dec 9: percentage resists; different sources multiply together; shreds subtract after that
@@ -167,6 +171,11 @@ class AbilityMixin:
         for v, _, _, ex in self._st(u, "resist"):
             if ex.get("type") in (dtype, "both"):
                 keep *= 1 - v
+        for n in getattr(u, "items", ()):                              # each item is its own source
+            from .items import ITEMS
+            r = ITEMS[n].get(dtype + "_resist", 0.0)
+            if r:
+                keep *= 1 - r
         shred = sum(v for v, _, _, ex in self._st(u, "shred") if ex.get("type") in (dtype, "both"))
         return (1 - keep) - shred
 
@@ -189,6 +198,8 @@ class AbilityMixin:
         for tgt, kind, value, dur, src, extra in self.cc_q:
             if not tgt.alive:
                 continue
+            if self.untouchable(tgt):
+                continue                                               # Last Stand: nothing lands
             if self.unstoppable(tgt) and kind in CC:
                 self.event("cc_blocked", name=tgt.name, kind=kind)
                 continue
@@ -201,6 +212,8 @@ class AbilityMixin:
                                    "next": self.t + extra["every"], "until": self.t + dur, "type": extra.get("type", "ad")})
                 continue
             self.add_status(tgt, kind, value, dur, src, extra)
+            if kind == "shred" and extra.get("from") == "cracker":
+                self._cap_cracker(tgt)
             if kind in ("stun", "root", "disarm", "knockup"):
                 self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
             if kind in ("stun", "knockup") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
@@ -305,6 +318,8 @@ class AbilityMixin:
             return self._recast(u, slot)
         if not ab["unlocked"]:
             return self._fail(u, slot, "locked")
+        if self.untouchable(u):
+            return self._fail(u, slot, "untouchable")
         if self.stunned(u) or (u.motion is not None and not u.motion.get("can_act")):
             return self._fail(u, slot, "stunned or moving")
         if getattr(u, "cast", None):
@@ -320,7 +335,7 @@ class AbilityMixin:
                     dist(u.pos, tu.pos) > stat(a, "range", tier) + 1e-9:
                 return self._fail(u, slot, "no enemy Hero in range")
         # pay: a charge or the cooldown (cooldowns start on cast)
-        cd = stat(a, "cd", tier)
+        cd = stat(a, "cd", tier) * (1 - self.cdr(u))                 # cooldown reduction from items
         if "charges" in a:
             ab["charges"] -= 1
             if ab["recharge_at"] is None:
@@ -377,7 +392,8 @@ class AbilityMixin:
                     a = u.kit[i]
                     maxc = stat(a, "charges", ab["tier"]) if "charges" in a else 1
                     ab["charges"] = min(maxc, ab["charges"] + 1)
-                    ab["recharge_at"] = round(self.t + stat(a, "cd", ab["tier"]), 6) if ab["charges"] < maxc else None
+                    ab["recharge_at"] = round(self.t + stat(a, "cd", ab["tier"]) * (1 - self.cdr(u)), 6) \
+                        if ab["charges"] < maxc else None
             if not u.alive:
                 continue
             c = getattr(u, "cast", None)
@@ -700,7 +716,8 @@ class AbilityMixin:
                                                  "shred": stat(a, "shred", tier), "shred_time": stat(a, "shred_time", tier)})
 
     def _on_basic_hit(self, a, v, entry):
-        """Hooks on a Hero's basic attack: Forward March's bonus damage, Staggering Blow's stun."""
+        """Hooks on a Hero's basic attack: Forward March's bonus damage, Staggering Blow's stun, items."""
+        self._item_basic_hit(a, v, entry)
         for val, until, src, ex in self._st(a, "bonus_hit"):
             entry["amt"] += val + ex.get("ad", 0.0) * a.damage
         if v.kind == "hero":

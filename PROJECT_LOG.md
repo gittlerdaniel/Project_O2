@@ -58,3 +58,13 @@ Zero-length aims use the unit's facing. tests/test_phase4.py (32 tests; 84 total
 Placeholders: leap 0.6 s, pull 0.3 s, recoil 0.25 s, kick line 2 m wide, trap trigger 1 m, Pressure Relief cone
 6 m wide and 4 m shove, projectile hit radius 1 m. Simplifications: dashes stop at walls; abilities never hit
 structures; only enemy Heroes spring traps; casters can move (not attack) while channelling.
+
+Phase 4 signed off by Dan, Dec 9 (made-up test numbers stand; real O2 characters will replace the test Heroes).
+
+## Phase 5: items (built Dec 9 2026, awaiting Dan's sign-off)
+Doc: "Project O2: Items (draft)" (artifact 19d5d46f-872b-4161-a323-acf3857ab93b), with Dan's renames.
+Rules (Dan, Dec 9): 15 Tier 1 (2,400) + 15 Tier 2 (4,800); 5 items max; no duplicates; sell for half; cooldown
+reduction adds, capped at 40%; no limit on actives. Built: o2/items.py (data), o2/itemsys.py (buy/sell, stats,
+passives, actives: haste, cleanse, blink, stasis/untouchable, banner; healing cut; triggers), hooks in
+abilities.py and world.py. tests/test_phase5.py (43 tests; 127 total). tools/phase5_demo.py.
+Open: where Heroes may buy (buying works anywhere for now).

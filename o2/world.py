@@ -25,6 +25,8 @@ import random
 import numpy as np
 
 from .abilities import AbilityMixin
+from .itemsys import ItemMixin
+from .items import ITEMS
 from .gamemap import GameMap, LANES
 from .geometry import dist, segs_intersect
 from .nav import Nav
@@ -173,9 +175,11 @@ class Unit:
         self.kit, self.ab = None, []
         self.points_spent, self.manual_points = 0, False
         self.owner_uid, self.tier, self.expires, self.revealed = None, 0, 0.0, False
+        # Phase 5
+        self.items, self.item_cd, self.attack_count = [], {}, 0
 
 
-class World(AbilityMixin):
+class World(AbilityMixin, ItemMixin):
     def __init__(self, gmap=None, nav=None, waves=True, structures=True, jungle=True, seed=0):
         self.map = gmap or GameMap()
         self.nav = nav or Nav(self.map)
@@ -256,11 +260,9 @@ class World(AbilityMixin):
         return u
 
     def _apply_level(self, u, lv, fresh=False):
-        d = u.data
         old_max = u.max_hp
         u.level = lv
-        u.max_hp = float(d.get("health", 0) + d.get("health_per_level", 0) * (lv - 1))
-        u.damage = d.get("attack_damage", 0.0) * (1 + d.get("attack_growth_pct", 0.0) / 100.0 * (lv - 1))
+        self._refresh_stats(u)                  # level stats plus items
         if fresh:
             u.hp = u.max_hp
         else:
@@ -419,7 +421,7 @@ class World(AbilityMixin):
         self._apply_cc()
         for v, amt in self.heal_q:
             if v.alive:
-                v.hp = min(v.max_hp, v.hp + amt)
+                v.hp = min(v.max_hp, v.hp + amt * self.heal_mult(v))     # Wound Fester cuts healing
         self.heal_q = []
 
         # ---- 5. movement (everyone aims at where things were at the start of the tick) ----
@@ -465,8 +467,9 @@ class World(AbilityMixin):
                 u.bleeds = [bl for bl in u.bleeds if bl["until"] > self.t + 1e-9]
         for u in self.units.values():
             if u.kind == "hero" and u.alive:
-                heal = u.data.get("health_regen", 0.0) * DT
+                heal = (u.data.get("health_regen", 0.0) + self.item_total(u, "regen")) * DT
                 heal += sum(s_[0] for s_ in self._st(u, "regen")) * DT
+                heal *= self.heal_mult(u)
                 if dist(u.pos, u.base) <= BASE_HEAL_RADIUS:
                     heal += BASE_HEAL_PCT * u.max_hp * DT
                 u.hp = min(u.max_hp, u.hp + heal)
@@ -493,6 +496,8 @@ class World(AbilityMixin):
                 continue
             if v.kind == "structure" and (not hit_ok.get(v.uid, True) or not e["basic"]):
                 continue                    # gated structures take nothing; abilities never hit structures
+            if self.untouchable(v):
+                continue                    # Last Stand
             x = e["amt"]
             if a is not None:
                 x *= self._dealt_mult(a, v)
@@ -535,8 +540,13 @@ class World(AbilityMixin):
                         if not self._aggro_ok(m, self.units.get(m.aggro)):
                             m.aggro = a.uid                      # the whole camp turns on its attacker
                 ls = e["heal_frac"] + (sum(s_[0] for s_ in self._st(a, "sd_lifesteal")) if e["type"] == "sd" else 0.0)
+                if e["type"] in ("ad", "sd"):
+                    ls += self.item_total(a, e["type"] + "_lifesteal")
+                if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
+                    ls += ITEMS["Hunter's Knife"]["npc_heal"]
                 if ls > 0:
                     self.heal(a, ls * e["final"], a)
+                self._item_after_damage(a, v, e)
             heroes = [(e["final"], e["src"].sym, e["src"]) for e in lst if e["src"] is not None and e["src"].kind == "hero"]
             top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
             if v.kind == "hero" and v.hp > 1e-9:
@@ -549,6 +559,8 @@ class World(AbilityMixin):
                         v.hp, top = 0.0, holder
             if v.hp <= 1e-9:
                 self._die(v, top if top else lst[0]["src"])
+            else:
+                self._item_low_health(v)
 
     # ---------------- targeting ----------------
     def _nearest(self, u, live, idx, D, radius, ok):
@@ -993,6 +1005,8 @@ class World(AbilityMixin):
                     m *= 1 + BEHEMOTH["vs_structure"]
                 elif v.kind == "trooper":
                     m *= 1 + BEHEMOTH["vs_trooper"]
+            if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
+                m *= 1 + ITEMS["Hunter's Knife"]["npc_damage"]
         return m
 
     def _taken_mult(self, v):
