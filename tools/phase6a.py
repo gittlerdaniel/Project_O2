@@ -16,7 +16,7 @@ TEAM = {"A": "Team A", "B": "Team B"}
 
 
 def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None,
-                swap_b=False):
+                swap_b=False, swap_a=False):
     """jungle=True adds Nyra in the jungle and turns on camps and objectives (step 6b).
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
@@ -27,7 +27,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
         for slot, (name, lane) in enumerate(roster):
             sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
             u = w.add_hero(team, name, slot=slot, rating=r, skills=sk)
-            if swap_b and team == "B" and lane in ("left", "right"):
+            if ((swap_b and team == "B") or (swap_a and team == "A")) and lane in ("left", "right"):
                 lane = "right" if lane == "left" else "left"    # same pairs in the same physical lanes
             lanes[u.uid] = lane
     b = Brain(w, lanes)

@@ -226,3 +226,13 @@ tests/test_phase6c2.py: 3 tests (bigger team wins, mirror even, back line dies l
 Dan, Dec 9: roams as they are (29% with a kill or assist) are fine for now; more should fail than succeed on kills.
 Later: how often a team roams should depend on how aggressive its composition is, and a roam can pay off by
 costing the enemy farm even with no kill (measure that, not only kills).
+Side-lean check (Dan asked, Dec 9). 48 thirty-minute games: B lanes swapped 16 (A ahead at 30 min 11), A lanes
+swapped 16 (A ahead 7), no swap / exact mirror 16 (A ahead 6). By side: A ahead in 24 of 48 - side is fair.
+The lean in the B-swap set comes from the lineup: the team playing its usual lanes was ahead in 20 of 32 swap games.
+Map fact behind it: the Behemoth (99, 220) is beside Team A's left lane and Team B's right lane; the Data Cache
+(253, 220) the other way round. In the 16 mirror games Team A (Manzo/Cyrus beside the Behemoth) took it 32 times,
+Team B (Zofia/Okafor beside it) 3 times; Anomaly A 6 / B 10; kills 524-517. tools/phase6a.py: swap_a option.
+Jungle check: in 6b test game 61 each jungler spent about 7 minutes standing at a contested objective, not hitting
+it and not fighting (A 414 s, B 406 s); before 6c-2 jungler objective time was 110-350 s a game. Fights take only
+12-27 s of her game. Cause: fight first, take after - both teams wait for a fight that the fight rules never start
+(under 1.1, or no engage ready). Asked Dan how stand-offs should end.
