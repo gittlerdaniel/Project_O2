@@ -223,3 +223,6 @@ Hero time. Sight factor on dodge rolls: seen 1317, normal 1133, fog 369.
 NOT PASSING (asked Dan): 6b jungle test seed 61 - A Nyra 71% of her jungle (bar 75%), B team 75% (bar 80%), B Nyra
 62%. OPEN: Team A lean in full games (11 of 16; was 8-8 in 6b) - not yet explained.
 tests/test_phase6c2.py: 3 tests (bigger team wins, mirror even, back line dies less).
+Dan, Dec 9: roams as they are (29% with a kill or assist) are fine for now; more should fail than succeed on kills.
+Later: how often a team roams should depend on how aggressive its composition is, and a roam can pay off by
+costing the enemy farm even with no kill (measure that, not only kills).
