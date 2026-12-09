@@ -26,6 +26,7 @@ import numpy as np
 
 from .abilities import AbilityMixin
 from .itemsys import ItemMixin
+from .vision import VisionMixin
 from .items import ITEMS
 from .gamemap import GameMap, LANES
 from .geometry import dist, segs_intersect
@@ -177,9 +178,11 @@ class Unit:
         self.owner_uid, self.tier, self.expires, self.revealed = None, 0, 0.0, False
         # Phase 5
         self.items, self.item_cd, self.attack_count = [], {}, 0
+        # Phase 6
+        self.rating, self.recall = 75, None
 
 
-class World(AbilityMixin, ItemMixin):
+class World(AbilityMixin, ItemMixin, VisionMixin):
     def __init__(self, gmap=None, nav=None, waves=True, structures=True, jungle=True, seed=0):
         self.map = gmap or GameMap()
         self.nav = nav or Nav(self.map)
@@ -228,6 +231,7 @@ class World(AbilityMixin, ItemMixin):
         self.projectiles, self.zones, self.auras, self.tethers, self.later = [], [], [], [], []
         self.dmg_q, self.cc_q, self.heal_q, self.carry = [], [], [], []
         self._start = {}
+        self._init_vision()
         self.dmg_stats = {}           # (source uid, ability or "basic attack") -> damage dealt after resists
 
     # ---------------- log ----------------
@@ -243,7 +247,7 @@ class World(AbilityMixin, ItemMixin):
         self._next_id += 1
         return u
 
-    def add_hero(self, team, name, pos=None, slot=0):
+    def add_hero(self, team, name, pos=None, slot=0, rating=75):
         d = self.heroes_data[name]
         base = self.map.mainframe(team)
         pos = pos or base
@@ -251,6 +255,7 @@ class World(AbilityMixin, ItemMixin):
         u.base = base
         u.data = d
         u.souls = float(START_SOULS)
+        u.rating = rating
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
         u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
@@ -282,12 +287,20 @@ class World(AbilityMixin, ItemMixin):
                     u.damage, u.attack_speed, u.range = st["damage"], st["attack_speed"], st["range"]
         self.event("wave_spawn", wave=self.wave_n, per_lane=len(WAVE_MAKEUP))
 
+    def _path(self, u, a, b):
+        """Team B's paths are found in Team A's frame and turned back, so mirrored requests get mirrored
+        routes (the path finder breaks ties between equal routes in a fixed direction)."""
+        if u.team != "B":
+            return self.nav.find_path(a, b)
+        W, H = self.map.W, self.map.H
+        return [(W - p[0], H - p[1]) for p in self.nav.find_path((W - a[0], H - a[1]), (W - b[0], H - b[1]))]
+
     # ---------------- orders (Heroes) ----------------
     def order_move(self, uid, goal):
         u = self.units[uid]
         u.mode, u.target, u.anchor = "move", None, None
         u.goal = (float(goal[0]), float(goal[1]))
-        u.path = self.nav.find_path(u.pos, u.goal)
+        u.path = self._path(u, u.pos, u.goal)
         u.wp = 1
         self.event("order_move", uid=uid, name=u.name, to=_r(goal), waypoints=[_r(p) for p in u.path])
 
@@ -297,7 +310,7 @@ class World(AbilityMixin, ItemMixin):
         u = self.units[uid]
         u.mode, u.target = "attack_move", None
         u.anchor = (float(spot[0]), float(spot[1]))
-        u.path = self.nav.find_path(u.pos, u.anchor)
+        u.path = self._path(u, u.pos, u.anchor)
         u.wp = 1
         self.event("order_attack_move", uid=uid, name=u.name, to=_r(spot))
 
@@ -374,6 +387,7 @@ class World(AbilityMixin, ItemMixin):
         for u in live:
             if u.st:
                 self.cleanup_status(u)
+        self.update_vision()                      # fog of war, every 0.5 s on start-of-tick positions
 
         # ---- 1. decide targets (state at tick start) ----
         prev = {u.uid: u.target for u in live}
@@ -419,6 +433,7 @@ class World(AbilityMixin, ItemMixin):
         # ---- 4. all damage lands together; then crowd control and heals ----
         self._resolve(hit_ok)
         self._apply_cc()
+        self._recall_tick()
         for v, amt in self.heal_q:
             if v.alive:
                 v.hp = min(v.max_hp, v.hp + amt * self.heal_mult(v))     # Wound Fester cuts healing
@@ -507,7 +522,8 @@ class World(AbilityMixin, ItemMixin):
             e["final"] = x
             by_v.setdefault(v.uid, []).append(e)
         self.dmg_q = []
-        for vid, lst in by_v.items():
+        deaths = []                         # deaths are processed after every hit this tick has landed, so a kill's
+        for vid, lst in by_v.items():       # reward (souls, a level's health) can't save its killer from this tick's hits
             v = self.units[vid]
             total = sum(e["final"] for e in lst)
             live_b = sorted((b for b in v.barriers if b[1] > self.t + 1e-9 and b[0] > 1e-9), key=lambda b: b[1])
@@ -558,9 +574,12 @@ class World(AbilityMixin, ItemMixin):
                         self.event("execute", name=v.name, team=v.team, by=holder.name)
                         v.hp, top = 0.0, holder
             if v.hp <= 1e-9:
-                self._die(v, top if top else lst[0]["src"])
+                deaths.append((v, top if top else lst[0]["src"]))
             else:
                 self._item_low_health(v)
+        for v, killer in deaths:
+            if v.alive:
+                self._die(v, killer)
 
     # ---------------- targeting ----------------
     def _nearest(self, u, live, idx, D, radius, ok):
@@ -677,7 +696,7 @@ class World(AbilityMixin, ItemMixin):
             u.target = None                       # still walking to the spot
             return
         v = self._nearest(u, live, idx, D, reach,
-                          lambda v: v.kind not in ("neutral", "trap") and hit_ok.get(v.uid, True) and self._los(u.pos, v.pos)
+                          lambda v: v.kind not in ("neutral", "trap") and hit_ok.get(v.uid, True) and self.sees(u.team, v) and self._los(u.pos, v.pos)
                           and (u.anchor is None or dist(v.pos, u.anchor) <= HERO_LEASH + u.range))
         u.target = v.uid if v else None
 
@@ -709,7 +728,7 @@ class World(AbilityMixin, ItemMixin):
             return
         for a in self.units.values():         # walking the lane: queue behind an engaged ally just ahead
             if a.kind == "trooper" and a.team == u.team and a.lane == u.lane and a.alive and a is not u \
-                    and (a.engaged or a.halted) and 0 < a.progress - u.progress <= TROOPER_GAP:
+                    and (a.engaged or a.halted) and 1e-6 < a.progress - u.progress <= TROOPER_GAP + 1e-6:
                 u.halted = True
                 return
         u.halted = False
@@ -725,13 +744,13 @@ class World(AbilityMixin, ItemMixin):
                 self._step_toward(u, aim, stop)
             else:
                 if self.t >= u.next_repath or not u.path:
-                    u.path, u.wp = self.nav.find_path(u.pos, aim), 1
+                    u.path, u.wp = self._path(u, u.pos, aim), 1
                     u.next_repath = self.t + REPATH
                 self._walk(u, self.eff_speed(u) * DT)
             return
         if u.mode == "attack_move" and u.anchor is not None and (not u.path or u.wp >= len(u.path)) \
                 and dist(u.pos, u.anchor) > 0.5:
-            u.path, u.wp = self.nav.find_path(u.pos, u.anchor), 1      # walk back to the spot after a chase
+            u.path, u.wp = self._path(u, u.pos, u.anchor), 1      # walk back to the spot after a chase
         if u.path and u.wp < len(u.path):
             self._walk(u, self.eff_speed(u) * DT)
             if u.wp >= len(u.path):

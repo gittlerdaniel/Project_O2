@@ -313,6 +313,8 @@ class AbilityMixin:
         u = self.units[uid]
         if not u.alive or not u.ab:
             return self._fail(u, slot, "dead or no kit")
+        if u.mode == "recall":
+            u.mode = "idle"                                   # casting cancels a recall
         ab, a = u.ab[slot], u.kit[slot]
         if recast:
             return self._recast(u, slot)

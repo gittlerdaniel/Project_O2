@@ -1,0 +1,108 @@
+"""Phase 6a: a 10-minute laning game run by the laning brain. Nyra (jungle) sits out until 6b.
+
+python3 tools/phase6a.py [seed] [ratingA] [ratingB]   -> out/phase6a_game.txt
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from o2.brain import Brain                                    # noqa: E402
+from o2.geometry import dist                                  # noqa: E402
+from o2.world import World, STRUCT_RANGE                      # noqa: E402
+
+LANES = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "right"), ("Okafor", "right")]
+TEAM = {"A": "Team A", "B": "Team B"}
+
+
+def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False):
+    w = World(waves=True, structures=True, jungle=jungle, seed=seed)
+    lanes = {}
+    for team, r in (("A", rating_a), ("B", rating_b)):
+        for slot, (name, lane) in enumerate(LANES):
+            u = w.add_hero(team, name, slot=slot, rating=r)
+            lanes[u.uid] = lane
+    b = Brain(w, lanes)
+    tower_ticks = {uid: 0 for uid in lanes}
+    low_samples = []                                          # (uid, t) when a Hero first dips under 30%
+    was_low = {uid: False for uid in lanes}
+    end = minutes * 60.0
+    while w.t + 1e-9 < end and not w.winner:
+        b.tick()
+        w.step()
+        for uid in lanes:
+            u = w.units[uid]
+            if not u.alive:
+                was_low[uid] = False
+                continue
+            if any(s.kind == "structure" and s.alive and s.team != u.team and dist(s.pos, u.pos) <= STRUCT_RANGE
+                   for s in w.units.values()):
+                tower_ticks[uid] += 1
+            low = u.hp < 0.30 * u.max_hp
+            if low and not was_low[uid]:
+                low_samples.append((uid, w.t))
+            was_low[uid] = low
+    return w, b, {"tower_ticks": tower_ticks, "low": low_samples}
+
+
+def report(w, b, extra):
+    out = []
+    for team in ("A", "B"):
+        out.append("%s" % TEAM[team])
+        out.append("  %-7s %-5s %3s %5s %6s %4s %3s %3s %5s %6s %6s %5s  %s" % (
+            "Hero", "lane", "lvl", "souls", "LH", "try", "K", "D", "trade", "poke", "allin", "back", "items"))
+        for uid, lane in b.lanes.items():
+            u = w.units[uid]
+            if u.team != team:
+                continue
+            s = b.stats[uid]
+            out.append("  %-7s %-5s %3d %5d %6d %4d %3d %3d %5d %6d %6d %2d/%-2d  %s" % (
+                u.name, lane, u.level, u.souls_earned, u.last_hits, s["lh_tries"], u.kills, u.deaths, s["trades"],
+                s["pokes"], s["allins"], s["recalls_low"], s["recalls_shop"], ", ".join(u.items) or "-"))
+    out.append("")
+    downs = [e for e in w.log if e["e"] == "structure_death"]
+    out.append("Structures down: " + (", ".join("%s %s" % (e.get("team"), e.get("name")) for e in downs) or "none"))
+    out.append("Time inside an enemy structure's range: %.1f s" % (sum(extra["tower_ticks"].values()) / 10))
+    out.append("Dips under 30%% health: %d" % len(extra["low"]))
+    out.append("")
+    out.append("LH = last hits, try = last-hit attempts rolled by the brain (rating sets the success chance),")
+    out.append("back = recalls at low health / recalls to shop.")
+    out.append("")
+    out.append("Timeline (kills, all-ins, recalls, buys)")
+    names = {u: "%s %s" % (TEAM[w.units[u].team], w.units[u].name) for u in b.lanes}
+    who = lambda e: "%s %s" % (TEAM.get(e.get("team"), "?"), e.get("name"))
+    for e in w.log:
+        k = e["e"]
+        m, sec = divmod(e["t"], 60)
+        ts = "%2d:%04.1f" % (m, sec)
+        if k == "hero_death":
+            ass = ", ".join(names.get(a, str(a)) for a in e.get("assists", [])) or "none"
+            k_ = e.get("killer")
+            by = ("%s %s" % (TEAM["B" if e["team"] == "A" else "A"], k_)) if k_ else "troopers or a structure (no Hero credit)"
+            out.append("%s  %s killed by %s (assists: %s)" % (ts, who(e), by, ass))
+        elif k == "all_in":
+            out.append("%s  %s goes all in on %s" % (ts, who(e), e["at"]))
+        elif k == "recall_done":
+            out.append("%s  %s recalls to base" % (ts, who(e)))
+        elif k == "recall_cancel":
+            out.append("%s  %s recall cancelled (%s)" % (ts, who(e), e["why"]))
+        elif k == "buy":
+            out.append("%s  %s buys %s" % (ts, who(e), e["item"]))
+        elif k == "sell":
+            out.append("%s  %s sells %s" % (ts, who(e), e.get("item")))
+        elif k == "structure_death":
+            out.append("%s  STRUCTURE DOWN: %s" % (ts, e))
+    return "\n".join(out)
+
+
+if __name__ == "__main__":
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    ra = int(sys.argv[2]) if len(sys.argv) > 2 else 75
+    rb = int(sys.argv[3]) if len(sys.argv) > 3 else 75
+    w, b, extra = run_laning(seed, ra, rb)
+    txt = "Phase 6a laning game: seed %d, Team A rated %d, Team B rated %d, 10 minutes, jungle off (Nyra out)\n\n" % (
+        seed, ra, rb) + report(w, b, extra)
+    os.makedirs("out", exist_ok=True)
+    name = "out/phase6a_game.txt" if ra == rb else "out/phase6a_skill_%d_vs_%d.txt" % (ra, rb)
+    open(name, "w").write(txt + "\n")
+    print(txt[:3000])

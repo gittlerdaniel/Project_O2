@@ -35,7 +35,7 @@ def hero(w, team, name, pos, tiers=(0, 0, 0, 0), items=(), dummy=False, souls=No
     u.mode = "idle"
     u.souls = 10 ** 6 if souls is None else souls
     for it in items:
-        assert w.buy(u.uid, it)
+        assert w.buy(u.uid, it, anywhere=True)
     if dummy:
         u.range = 0.0
         u.data = dict(u.data, health_regen=0.0)
@@ -73,21 +73,21 @@ def test_buying_rules(gm, nav):
     """Pay the cost; 5 items at most; no duplicates (Dan, Dec 9); not without the souls; sell for half."""
     w = arena(gm, nav)
     u = hero(w, "A", "Manzo", (176.0, 220.0), souls=30000)
-    assert w.buy(u.uid, "Hearty Charm") and u.souls == 30000 - 2400
-    assert not w.buy(u.uid, "Hearty Charm") and w.log[-1]["why"] == "already has it"
+    assert w.buy(u.uid, "Hearty Charm", anywhere=True) and u.souls == 30000 - 2400
+    assert not w.buy(u.uid, "Hearty Charm", anywhere=True) and w.log[-1]["why"] == "already has it"
     for n in ("Titan Carapace", "Resilience", "Giant's Blade", "Bloodthirst"):
-        assert w.buy(u.uid, n)
-    assert not w.buy(u.uid, "Blink") and w.log[-1]["why"] == "no free slot"
-    assert w.sell(u.uid, "Hearty Charm") and u.souls == 30000 - 2400 - 4 * 4800 + 1200
+        assert w.buy(u.uid, n, anywhere=True)
+    assert not w.buy(u.uid, "Blink", anywhere=True) and w.log[-1]["why"] == "no free slot"
+    assert w.sell(u.uid, "Hearty Charm", anywhere=True) and u.souls == 30000 - 2400 - 4 * 4800 + 1200
     poor = hero(w, "B", "Zofia", (180.0, 220.0), souls=4000)
-    assert not w.buy(poor.uid, "Blink") and w.log[-1]["why"] == "not enough souls"
+    assert not w.buy(poor.uid, "Blink", anywhere=True) and w.log[-1]["why"] == "not enough souls"
 
 
 def test_bought_health_is_added_to_current_health(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Manzo", (176.0, 220.0))
     u.hp = 500.0
-    w.buy(u.uid, "Hearty Charm")
+    w.buy(u.uid, "Hearty Charm", anywhere=True)
     assert u.max_hp == 797 + 250 and u.hp == 750.0
 
 
@@ -149,7 +149,7 @@ def test_item_stats(gm, nav, item, check):
     u = hero(w, "A", "Zofia", (176.0, 220.0))
     b = {"damage": u.damage, "as": w.eff_attack_speed(u), "max_hp": u.max_hp, "speed": w.eff_speed(u),
          "range": w.eff_range(u)}
-    w.buy(u.uid, item)
+    w.buy(u.uid, item, anywhere=True)
     assert check(w, u, b)
 
 

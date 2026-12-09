@@ -34,7 +34,7 @@ for i, (n, p) in enumerate(zip(NAMES, SPOTS)):
         if team == "A":
             u.souls = 19200
             for it in BUILDS[n]:
-                assert w.buy(u.uid, it), it
+                assert w.buy(u.uid, it, anywhere=True), it
         hs[(team, n)] = u
 tiers = {k: tuple(ab["tier"] for ab in u.ab) for k, u in hs.items()}
 snaps, t0 = {}, time.time()

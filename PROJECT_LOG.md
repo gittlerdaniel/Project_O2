@@ -68,3 +68,27 @@ reduction adds, capped at 40%; no limit on actives. Built: o2/items.py (data), o
 passives, actives: haste, cleanse, blink, stasis/untouchable, banner; healing cut; triggers), hooks in
 abilities.py and world.py. tests/test_phase5.py (43 tests; 127 total). tools/phase5_demo.py.
 Open: where Heroes may buy (buying works anywhere for now).
+Phase 5 signed off by Dan, Dec 9. Shops answered: in base plus one neutral shop in each lane near the centre.
+
+## Phase 6: decisions (plan approved Dec 9 2026; built in 4 steps, each signed off)
+Dan, Dec 9: ratings 75 in rules tests, 80 vs 70 in the skill test, seeded random 70-80 per player in demo and
+full games. Fog of war: Heroes and structures see 28 m, troopers 20 m, walls block sight; brains use only what
+their team sees plus last-seen positions. Recall: 8 s standing still, cancelled by damage or crowd control,
+lands at the Mainframe. Lanes: left Manzo + Cyrus, mid Krixx, right Zofia + Okafor, jungle Nyra.
+
+### Step 6a: laning (built Dec 9 2026, awaiting Dan's sign-off)
+Engine: o2/vision.py (fog of war every 0.5 s, last-seen memory; recall; shop locations: base within 15 m or a
+lane shop within 8 m, anywhere=True only for test scripts). Hero rating (default 75).
+Brain: o2/brain.py (decides every 0.5 s, last hits every tick): shop, step out of trooper aggro, back under 30%,
+recall to shop when the next item is affordable and the wave is clear, kill attempts (3 s burst), trades, pokes
+(never with enemy troopers within 11.5 m), last hits, stand behind own wave and never in enemy structure range.
+PLACEHOLDER last-hit curve: rating 45 -> 50%, 98 -> 95% (75 -> 75.5%).
+Engine fixes found by the mirror test: (1) deaths now wait until every hit of the tick has landed (a kill's
+level-up health used to save the killer from that same tick's hits); (2) trooper queueing tolerance (spawn gap
+1.5 m sat exactly on the 1.5 m rule); (3) Team B paths are found in Team A's frame and turned back (the path
+finder broke ties one way); (4) a cancelled recall left the Hero stuck in recall mode.
+Proof: tests/test_phase6_engine.py (9) and tests/test_phase6a.py (8); 144 total. The mirrored 10-minute game is
+exact (every Hero and trooper, every tick). 80-rated team out-farmed 70 in all 4 seeds tried.
+Known weak spots: farm is low next to League pros; mid Krixx is a poke war (skillshots can't be dodged); about a
+third of dips under 30% end in a death before the recall.
+Output: out/phase6a_game.txt, out/phase6a_skill_80_vs_70.txt (tools/phase6a.py).

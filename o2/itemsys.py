@@ -10,11 +10,14 @@ CC_KINDS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "a
 
 class ItemMixin:
     # ---------------- buying ----------------
-    def buy(self, uid, name):
+    def buy(self, uid, name, anywhere=False):
+        """Dan, Dec 9: in base or at a neutral lane shop. anywhere=True is for tests and scripts only."""
         u = self.units[uid]
         it = ITEMS.get(name)
         why = None
-        if it is None:
+        if not anywhere and not self.at_shop(u):
+            why = "not at a shop"
+        elif it is None:
             why = "no such item"
         elif name in u.items:
             why = "already has it"                       # Dan, Dec 9: no duplicates
@@ -33,8 +36,11 @@ class ItemMixin:
         self.event("buy", name=u.name, team=u.team, item=name, cost=it["cost"], bank=round(u.souls, 1))
         return True
 
-    def sell(self, uid, name):
+    def sell(self, uid, name, anywhere=False):
         u = self.units[uid]
+        if not anywhere and not self.at_shop(u):
+            self.event("sell_fail", name=u.name, item=name, why="not at a shop")
+            return False
         if name not in u.items:
             self.event("sell_fail", name=u.name, item=name)
             return False
@@ -75,6 +81,8 @@ class ItemMixin:
         it = ITEMS.get(name)
         if not u.alive or it is None or name not in u.items or not it.get("active"):
             return self._item_fail(u, name, "no such active")
+        if u.mode == "recall":
+            u.mode = "idle"                                   # using an item cancels a recall
         if self.t + 1e-9 < u.item_cd.get(name, 0.0):
             return self._item_fail(u, name, "on cooldown")
         kind = it["active"]
