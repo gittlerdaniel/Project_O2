@@ -134,3 +134,7 @@ Findings: jungle is farmable with abilities (Nyra 4.6k-5.2k souls by 10:00). 30-
 Anomaly falls 22:19-24:14 in every game (target: hard until about 28:00). Side: Team B ahead on souls in 12 of
 16 games (6/8 seeded, 6/8 all-75; mean gap about 3.8k-13k souls); B takes nearly every Data Cache, A most
 Behemoths (B's strongest pair lanes beside the Cache, A's beside the Behemoth).
+Lane-swap test (Dan, Dec 9): with the same pairs in the same physical lanes (swap_b=True in tools/phase6a.py),
+16 games of 30 minutes split 8-8 on souls (all-75: 4-4; seeded: 4-4); the mean gap is about 2.5k souls. The
+earlier Team B lean came from lane assignment, not the map. Games are very one-sided: the leading team usually
+takes nearly every objective (gaps often 30k-60k souls, kills as lopsided as 16-0).
