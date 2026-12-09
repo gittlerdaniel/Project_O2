@@ -1,0 +1,960 @@
+[
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 1,
+"team": "A",
+"name": "Manzo",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 1,
+"name": "Manzo",
+"to": [
+44,
+160
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+86.0,
+109.0
+],
+[
+44.0,
+160.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 2,
+"team": "B",
+"name": "Manzo",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 2,
+"name": "Manzo",
+"to": [
+308,
+280
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+266.0,
+331.0
+],
+[
+308.0,
+280.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 3,
+"team": "A",
+"name": "Okafor",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 3,
+"name": "Okafor",
+"to": [
+308,
+160
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+266.0,
+109.0
+],
+[
+308.0,
+160.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 4,
+"team": "B",
+"name": "Okafor",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 4,
+"name": "Okafor",
+"to": [
+44,
+280
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+86.0,
+331.0
+],
+[
+44.0,
+280.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 5,
+"team": "A",
+"name": "Zofia",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 5,
+"name": "Zofia",
+"to": [
+60,
+165
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+87.0,
+108.0
+],
+[
+64.0,
+144.0
+],
+[
+60.0,
+165.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 6,
+"team": "B",
+"name": "Zofia",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 6,
+"name": "Zofia",
+"to": [
+292,
+275
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+265.0,
+332.0
+],
+[
+288.0,
+296.0
+],
+[
+292.0,
+275.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 7,
+"team": "A",
+"name": "Nyra",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 7,
+"name": "Nyra",
+"to": [
+99.0,
+220.0
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+154.0,
+165.0
+],
+[
+99.0,
+220.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 8,
+"team": "B",
+"name": "Nyra",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 8,
+"name": "Nyra",
+"to": [
+253.0,
+220.0
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+198.0,
+275.0
+],
+[
+253.0,
+220.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 9,
+"team": "A",
+"name": "Krixx",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 9,
+"name": "Krixx",
+"to": [
+176,
+160
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+176.0,
+160.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 10,
+"team": "B",
+"name": "Krixx",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 10,
+"name": "Krixx",
+"to": [
+176,
+280
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+176.0,
+280.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 11,
+"team": "A",
+"name": "Cyrus",
+"pos": [
+176.0,
+22.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 11,
+"name": "Cyrus",
+"to": [
+110,
+140
+],
+"waypoints": [
+[
+176.0,
+22.0
+],
+[
+119.0,
+77.0
+],
+[
+110.0,
+140.0
+]
+]
+},
+{
+"t": 0.0,
+"e": "hero_spawn",
+"uid": 12,
+"team": "B",
+"name": "Cyrus",
+"pos": [
+176.0,
+418.0
+]
+},
+{
+"t": 0.0,
+"e": "order_move",
+"uid": 12,
+"name": "Cyrus",
+"to": [
+242,
+300
+],
+"waypoints": [
+[
+176.0,
+418.0
+],
+[
+233.0,
+363.0
+],
+[
+242.0,
+300.0
+]
+]
+},
+{
+"t": 18.4,
+"e": "arrive",
+"uid": 9,
+"name": "Krixx",
+"pos": [
+176.0,
+160.0
+]
+},
+{
+"t": 18.4,
+"e": "arrive",
+"uid": 10,
+"name": "Krixx",
+"pos": [
+176.0,
+280.0
+]
+},
+{
+"t": 19.6,
+"e": "arrive",
+"uid": 11,
+"name": "Cyrus",
+"pos": [
+110.0,
+140.0
+]
+},
+{
+"t": 19.6,
+"e": "arrive",
+"uid": 12,
+"name": "Cyrus",
+"pos": [
+242.0,
+300.0
+]
+},
+{
+"t": 25.8,
+"e": "arrive",
+"uid": 5,
+"name": "Zofia",
+"pos": [
+60.0,
+165.0
+]
+},
+{
+"t": 25.8,
+"e": "arrive",
+"uid": 6,
+"name": "Zofia",
+"pos": [
+292.0,
+275.0
+]
+},
+{
+"t": 28.2,
+"e": "arrive",
+"uid": 1,
+"name": "Manzo",
+"pos": [
+44.0,
+160.0
+]
+},
+{
+"t": 28.2,
+"e": "arrive",
+"uid": 2,
+"name": "Manzo",
+"pos": [
+308.0,
+280.0
+]
+},
+{
+"t": 29.0,
+"e": "arrive",
+"uid": 3,
+"name": "Okafor",
+"pos": [
+308.0,
+160.0
+]
+},
+{
+"t": 29.0,
+"e": "arrive",
+"uid": 4,
+"name": "Okafor",
+"pos": [
+44.0,
+280.0
+]
+},
+{
+"t": 30.0,
+"e": "wave_spawn",
+"wave": 1,
+"per_lane": 4
+},
+{
+"t": 31.4,
+"e": "arrive",
+"uid": 7,
+"name": "Nyra",
+"pos": [
+99.0,
+220.0
+]
+},
+{
+"t": 31.4,
+"e": "arrive",
+"uid": 8,
+"name": "Nyra",
+"pos": [
+253.0,
+220.0
+]
+},
+{
+"t": 57.8,
+"e": "trooper_halt",
+"uid": 13,
+"name": "A-left-w1-1",
+"pos": [
+44.0,
+218.9
+]
+},
+{
+"t": 57.8,
+"e": "trooper_halt",
+"uid": 21,
+"name": "A-right-w1-1",
+"pos": [
+308.0,
+218.9
+]
+},
+{
+"t": 57.8,
+"e": "trooper_halt",
+"uid": 25,
+"name": "B-left-w1-1",
+"pos": [
+308.0,
+221.1
+]
+},
+{
+"t": 57.8,
+"e": "trooper_halt",
+"uid": 33,
+"name": "B-right-w1-1",
+"pos": [
+44.0,
+221.1
+]
+},
+{
+"t": 57.9,
+"e": "trooper_halt",
+"uid": 14,
+"name": "A-left-w1-2",
+"pos": [
+44.0,
+217.8
+]
+},
+{
+"t": 57.9,
+"e": "trooper_halt",
+"uid": 22,
+"name": "A-right-w1-2",
+"pos": [
+308.0,
+217.8
+]
+},
+{
+"t": 57.9,
+"e": "trooper_halt",
+"uid": 26,
+"name": "B-left-w1-2",
+"pos": [
+308.0,
+222.2
+]
+},
+{
+"t": 57.9,
+"e": "trooper_halt",
+"uid": 34,
+"name": "B-right-w1-2",
+"pos": [
+44.0,
+222.2
+]
+},
+{
+"t": 58.0,
+"e": "trooper_halt",
+"uid": 15,
+"name": "A-left-w1-3",
+"pos": [
+44.0,
+216.7
+]
+},
+{
+"t": 58.0,
+"e": "trooper_halt",
+"uid": 23,
+"name": "A-right-w1-3",
+"pos": [
+308.0,
+216.7
+]
+},
+{
+"t": 58.0,
+"e": "trooper_halt",
+"uid": 27,
+"name": "B-left-w1-3",
+"pos": [
+308.0,
+223.3
+]
+},
+{
+"t": 58.0,
+"e": "trooper_halt",
+"uid": 35,
+"name": "B-right-w1-3",
+"pos": [
+44.0,
+223.3
+]
+},
+{
+"t": 58.1,
+"e": "trooper_halt",
+"uid": 16,
+"name": "A-left-w1-4",
+"pos": [
+44.0,
+215.6
+]
+},
+{
+"t": 58.1,
+"e": "trooper_halt",
+"uid": 24,
+"name": "A-right-w1-4",
+"pos": [
+308.0,
+215.6
+]
+},
+{
+"t": 58.1,
+"e": "trooper_halt",
+"uid": 28,
+"name": "B-left-w1-4",
+"pos": [
+308.0,
+224.4
+]
+},
+{
+"t": 58.1,
+"e": "trooper_halt",
+"uid": 36,
+"name": "B-right-w1-4",
+"pos": [
+44.0,
+224.4
+]
+},
+{
+"t": 60.0,
+"e": "wave_spawn",
+"wave": 2,
+"per_lane": 4
+},
+{
+"t": 61.8,
+"e": "trooper_halt",
+"uid": 17,
+"name": "A-mid-w1-1",
+"pos": [
+176.0,
+218.9
+]
+},
+{
+"t": 61.8,
+"e": "trooper_halt",
+"uid": 29,
+"name": "B-mid-w1-1",
+"pos": [
+176.0,
+221.1
+]
+},
+{
+"t": 61.9,
+"e": "trooper_halt",
+"uid": 18,
+"name": "A-mid-w1-2",
+"pos": [
+176.0,
+217.8
+]
+},
+{
+"t": 61.9,
+"e": "trooper_halt",
+"uid": 30,
+"name": "B-mid-w1-2",
+"pos": [
+176.0,
+222.2
+]
+},
+{
+"t": 62.0,
+"e": "trooper_halt",
+"uid": 19,
+"name": "A-mid-w1-3",
+"pos": [
+176.0,
+216.7
+]
+},
+{
+"t": 62.0,
+"e": "trooper_halt",
+"uid": 31,
+"name": "B-mid-w1-3",
+"pos": [
+176.0,
+223.3
+]
+},
+{
+"t": 62.1,
+"e": "trooper_halt",
+"uid": 20,
+"name": "A-mid-w1-4",
+"pos": [
+176.0,
+215.6
+]
+},
+{
+"t": 62.1,
+"e": "trooper_halt",
+"uid": 32,
+"name": "B-mid-w1-4",
+"pos": [
+176.0,
+224.4
+]
+},
+{
+"t": 87.0,
+"e": "trooper_halt",
+"uid": 37,
+"name": "A-left-w2-1",
+"pos": [
+44.0,
+214.5
+]
+},
+{
+"t": 87.0,
+"e": "trooper_halt",
+"uid": 45,
+"name": "A-right-w2-1",
+"pos": [
+308.0,
+214.5
+]
+},
+{
+"t": 87.0,
+"e": "trooper_halt",
+"uid": 49,
+"name": "B-left-w2-1",
+"pos": [
+308.0,
+225.5
+]
+},
+{
+"t": 87.0,
+"e": "trooper_halt",
+"uid": 57,
+"name": "B-right-w2-1",
+"pos": [
+44.0,
+225.5
+]
+},
+{
+"t": 87.1,
+"e": "trooper_halt",
+"uid": 38,
+"name": "A-left-w2-2",
+"pos": [
+44.0,
+213.4
+]
+},
+{
+"t": 87.1,
+"e": "trooper_halt",
+"uid": 46,
+"name": "A-right-w2-2",
+"pos": [
+308.0,
+213.4
+]
+},
+{
+"t": 87.1,
+"e": "trooper_halt",
+"uid": 50,
+"name": "B-left-w2-2",
+"pos": [
+308.0,
+226.6
+]
+},
+{
+"t": 87.1,
+"e": "trooper_halt",
+"uid": 58,
+"name": "B-right-w2-2",
+"pos": [
+44.0,
+226.6
+]
+},
+{
+"t": 87.2,
+"e": "trooper_halt",
+"uid": 39,
+"name": "A-left-w2-3",
+"pos": [
+44.0,
+212.3
+]
+},
+{
+"t": 87.2,
+"e": "trooper_halt",
+"uid": 47,
+"name": "A-right-w2-3",
+"pos": [
+308.0,
+212.3
+]
+},
+{
+"t": 87.2,
+"e": "trooper_halt",
+"uid": 51,
+"name": "B-left-w2-3",
+"pos": [
+308.0,
+227.7
+]
+},
+{
+"t": 87.2,
+"e": "trooper_halt",
+"uid": 59,
+"name": "B-right-w2-3",
+"pos": [
+44.0,
+227.7
+]
+},
+{
+"t": 87.3,
+"e": "trooper_halt",
+"uid": 40,
+"name": "A-left-w2-4",
+"pos": [
+44.0,
+211.2
+]
+},
+{
+"t": 87.3,
+"e": "trooper_halt",
+"uid": 48,
+"name": "A-right-w2-4",
+"pos": [
+308.0,
+211.2
+]
+},
+{
+"t": 87.3,
+"e": "trooper_halt",
+"uid": 52,
+"name": "B-left-w2-4",
+"pos": [
+308.0,
+228.8
+]
+},
+{
+"t": 87.3,
+"e": "trooper_halt",
+"uid": 60,
+"name": "B-right-w2-4",
+"pos": [
+44.0,
+228.8
+]
+},
+{
+"t": 90.0,
+"e": "wave_spawn",
+"wave": 3,
+"per_lane": 4
+}
+]

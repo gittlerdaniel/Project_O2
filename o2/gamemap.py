@@ -1,0 +1,100 @@
+"""The O2 map, built from map/map.json (the Project O2: Map Spec values).
+
+Coordinates are meters. Team A's base is at the bottom (y = 0), Team B's at the top
+(y = H). Team B's half is Team A's half turned half a turn: (x, y) -> (W - x, H - y).
+"""
+import json
+import os
+
+from .geometry import point_seg_dist
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MAP_FILE = os.path.join(ROOT, "map", "map.json")
+
+# Structure health from the map spec (placeholders to tune).
+STRUCTURE_HP = {"pillar": 6000, "bastion": 9000, "battery": 12000, "mainframe": 18000}
+LANES = ("left", "mid", "right")   # named as Team A sees them
+
+
+class GameMap:
+    def __init__(self, path=MAP_FILE):
+        m = json.load(open(path))
+        self.W, self.H = m["W"], m["H"]
+        self.river_y = self.H / 2
+        # walls: list of segments ((x1, y1), (x2, y2)), both teams' Sectors
+        self.walls = [(tuple(a), tuple(b)) for a, b in m["walls"]]
+        self.sectors = {}   # (team, 'West'|'East') -> (x0, y0, x1, y1)
+        for name, (x0, y0, x1, y1) in m["zs"].items():
+            self.sectors[("A", name)] = (x0, y0, x1, y1)
+            bx0, by0 = self.rot((x1, y1))
+            bx1, by1 = self.rot((x0, y0))
+            self.sectors[("B", "East" if name == "West" else "West")] = (bx0, by0, bx1, by1)
+        self.structures = self._structures(m)
+        self.camps = self._camps(m)
+        self.objectives = {"copperhead_dens": [tuple(p) for p in m["dens"]], "centre": tuple(m["centre"]),
+                           "behemoth": tuple(m["beh"]), "data_cache": tuple(m["cache"])}
+        self.lane_paths = self._lane_paths(m)
+
+    # ---- symmetry ----
+    def rot(self, p):
+        return (round(self.W - p[0], 3), round(self.H - p[1], 3))
+
+    # ---- structures ----
+    def _structures(self, m):
+        out = []
+        for team in ("A", "B"):
+            f = (lambda p: tuple(p)) if team == "A" else self.rot
+            for lane, p in zip(LANES, m["pil"]):
+                out.append(dict(team=team, kind="pillar", lane=lane, pos=f(p)))
+            for lane, p in zip(LANES, m["bas"]):
+                out.append(dict(team=team, kind="bastion", lane=lane, pos=f(p)))
+            for i, p in enumerate(m["bat"]):
+                out.append(dict(team=team, kind="battery", lane=None, idx=i + 1, pos=f(p)))
+            out.append(dict(team=team, kind="mainframe", lane=None, pos=f(m["mf"])))
+        for s in out:
+            s["hp"] = s["max_hp"] = STRUCTURE_HP[s["kind"]]
+        return out
+
+    def mainframe(self, team):
+        return next(s["pos"] for s in self.structures if s["team"] == team and s["kind"] == "mainframe")
+
+    # ---- camps ----
+    def _camps(self, m):
+        out = []
+        for team in ("A", "B"):
+            for area, kinds in m["camps"].items():
+                for kind, pts in kinds.items():
+                    for p in pts:
+                        pos = tuple(p) if team == "A" else self.rot(p)
+                        out.append(dict(team=team, area=area, kind=kind.lower(), pos=pos))
+        return out
+
+    # ---- lanes ----
+    def _lane_paths(self, m):
+        """Trooper paths from each team's base end of a lane to the enemy Mainframe.
+        Team A's lanes are named as A sees them; Team B's 'left' is the lane on B's left (A's right)."""
+        mf = tuple(m["mf"])
+        bat1, bat2 = tuple(m["bat"][0]), tuple(m["bat"][1])
+        xl, xm, xr = m["pil"][0][0], m["pil"][1][0], m["pil"][2][0]
+        y_side = 66.0                       # where side lanes turn toward the Batteries (spec: y 60 x 1.1)
+        y_mid0 = 44.0                       # mid lane's base end (spec: y 40 x 1.1)
+        A = {
+            "left": [(xl, y_side), (xl, self.H - y_side), self.rot(bat2), self.rot(mf)],
+            "mid": [(xm, y_mid0), (xm, self.H - y_mid0), self.rot(mf)],
+            "right": [(xr, y_side), (xr, self.H - y_side), self.rot(bat1), self.rot(mf)],
+        }
+        B = {lane: [self.rot(p) for p in pts] for lane, pts in A.items()}
+        return {"A": A, "B": B}
+
+    # ---- queries ----
+    def clear_of_walls(self, p, clearance):
+        return all(point_seg_dist(p, a, b) > clearance for a, b in self.walls)
+
+    def in_bounds(self, p):
+        return 0 <= p[0] <= self.W and 0 <= p[1] <= self.H
+
+    def sector_at(self, p):
+        for key, (x0, y0, x1, y1) in self.sectors.items():
+            if x0 < p[0] < x1 and y0 < p[1] < y1:
+                return key
+        return None

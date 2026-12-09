@@ -1,0 +1,9 @@
+{
+  "_source": "OVERDRIVE Roster (Claude Doc 2a77037b), base stats tables read Dec 8 2026 (Pt1 rev 4983, Pt2 rev 2240). Test characters only, not part of O2's cast.",
+  "Manzo":  {"role": "Frontline", "health": 797, "health_per_level": 48, "move_speed": 6.8, "sprint": 1.9, "stamina": 3},
+  "Okafor": {"role": "Bruiser",   "health": 798, "health_per_level": 47, "move_speed": 6.6, "sprint": 1.9, "stamina": 3},
+  "Zofia":  {"role": "Marksman",  "health": 772, "health_per_level": 39, "move_speed": 7.3, "sprint": 1.6, "stamina": 3},
+  "Nyra":   {"role": "Assassin",  "health": 824, "health_per_level": 43, "move_speed": 7.1, "sprint": 2.6, "stamina": 3},
+  "Krixx":  {"role": "Caster",    "health": 825, "health_per_level": 44, "move_speed": 7.5, "sprint": 2.0, "stamina": 3},
+  "Cyrus":  {"role": "Support",   "health": 778, "health_per_level": 52, "move_speed": 7.3, "sprint": 1.8, "stamina": 3}
+}
