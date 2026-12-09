@@ -1,160 +1,106 @@
-Phase 6b game: seed 0, 30 minutes, every player rated 75, same pairs in the same physical lanes
+Phase 6b game: seed 0, 20 minutes, every player rated 75, same pairs in the same physical lanes
 
 Team A
   Hero    lane  lvl souls     LH  try   K   D trade   poke  allin  back  items
-  Manzo   left   15 22987     74   67  10   0    12      0     43  1/7   Hearty Charm, Chainmail, Titan Carapace, Resilience, Guardian Banner
-  Cyrus   left   16 26549    111  102   5   1    12      3     33  9/15  Magic Talisman, Guardian Banner, Echo Stone, Titan Carapace, Archmage's Orb
-  Krixx   mid    13 16256     90   99   0   3     0     43      0 15/4   Crystal Essence, Focus Charm, Archmage's Orb, Echo Stone
-  Zofia   right  16 26032    144  157   1   1    14     33      8  2/6   Squire's Sword, Giant's Blade, Storm Gauntlet, Bloodthirst, Wound Fester
-  Okafor  right   8  7212     31   32   0   3     1     24     10 13/2   Hearty Charm, Crystal Essence
-  Nyra    jungle  16 27796      2    0   0   4     0      0      0 22/0   Squire's Sword, Wound Fester, Giant's Blade, Blink, Bloodthirst
+  Manzo   left   10 11256     28   12   8   1     0      0      0 14/2   Hearty Charm, Chainmail, Titan Carapace
+  Cyrus   left   12 14780     52   45   6   3     0      2      0  4/4   Focus Charm, Magic Talisman, Guardian Banner, Echo Stone
+  Krixx   mid    10 10247     47   45   1   4     0     19      0 15/2   Crystal Essence, Focus Charm, Archmage's Orb
+  Zofia   right  12 14008     61   64   5   3     2     15      0  6/4   Hip Dagger, Squire's Sword, Giant's Blade
+  Okafor  right   3  1575      2    4   0   6     0      3      0 15/0   -
+  Nyra    jungle  13 16850      0    0   0   2     0      0      0 14/0   Hunter's Knife, Squire's Sword, Wound Fester
 Team B
   Hero    lane  lvl souls     LH  try   K   D trade   poke  allin  back  items
-  Manzo   right   7  6563     29   40   0  10     0      0      2 17/1   Hearty Charm, Chainmail
-  Cyrus   right  13 18413    105  114   0   6     9     15      5 17/4   Focus Charm, Magic Talisman, Guardian Banner, Echo Stone
-  Krixx   mid    16 37555    122  129   7   0     1     55      1 17/6   Archmage's Orb, Echo Stone, Spellshredder, Soul Drinker, Last Stand
-  Zofia   left   16 27539    154  167   0   1     3     29      1  8/7   Giant's Blade, Storm Gauntlet, Bloodthirst, Wound Fester, Resilience
-  Okafor  left    8  7602     33   37   1   1     0     25      3  2/3   Hearty Charm, Crystal Essence
-  Nyra    jungle  16 29808      1    0   0   2     0      0      0 15/0   Hunter's Knife, Squire's Sword
+  Manzo   right   9  8929     27   26   2   6     1      0      0  6/1   Hearty Charm, Chainmail
+  Cyrus   right   8  8249     38   32   0   8     1      5      0  9/2   Focus Charm, Magic Talisman
+  Krixx   mid    12 14724     52   48   5   1     0     20      0 14/4   Crystal Essence, Focus Charm, Archmage's Orb, Echo Stone
+  Zofia   left   13 17373     71   75   6   1     1     10      0  4/6   Hip Dagger, Squire's Sword, Giant's Blade, Storm Gauntlet
+  Okafor  left    5  3876     12   11   1   5     2      5      0 17/1   Hearty Charm
+  Nyra    jungle  13 18275      0    0   1   2     0      0      0 15/0   Hunter's Knife, Squire's Sword, Wound Fester
 
 Structures down: none
-Time inside an enemy structure's range: 0.0 s
-Dips under 30% health: 54
+Time inside an enemy structure's range: 3.4 s
+Dips under 30% health: 85
 
 LH = last hits, try = last-hit attempts rolled by the brain (rating sets the success chance),
 back = recalls at low health / recalls to shop.
 
 
 Jungle: own-jungle value spawned, and who took it
-  Team A jungle: 28750 spawned; taken: Team A Nyra 25746, Team A Krixx 570, Team A Cyrus 429, Team B Nyra 404, Team A Okafor 296, Team A Zofia 191
-  Team B jungle: 29921 spawned; taken: Team B Nyra 27928, Team B Krixx 793, Team B Manzo 580, Team B Zofia 485, Team B Okafor 294
+  Team A jungle: 18052 spawned; taken: Team A Nyra 16351, Team A Manzo 467, Team A Cyrus 393, Team A Zofia 312, Team A Okafor 208, Team A Krixx 104
+  Team B jungle: 16464 spawned; taken: Team B Nyra 14877, Team B Manzo 570, Team B Cyrus 391, Team B Okafor 365, Team B Zofia 287, Team B Krixx 103
 
 Objectives and team calls
- 5:26.0  Team B calls CONCEDE on den-1 (strength 0.3 of enemy; Manzo, Cyrus)
- 5:34.0  Team B calls GO on den-4 (strength 1.0 of enemy; Krixx, Nyra)
- 5:36.0  Team A calls GO on den-4 (strength 1.0 of enemy; Krixx, Nyra)
- 5:38.0  Team B calls GO on den-4 (strength 1.0 of enemy; Krixx, Nyra)
- 5:48.0  Team A calls GO on den-0 (strength 1.76 of enemy; Manzo, Cyrus)
- 5:50.0  Team B calls CONCEDE on den-3 (strength 0.67 of enemy; Zofia, Okafor)
- 5:52.0  Team A calls GO on den-2 (strength 1.49 of enemy; Zofia, Okafor)
- 5:52.0  Team B calls CONCEDE on den-4 (strength 0.55 of enemy; Krixx, Nyra)
- 5:54.0  Team A calls GO on den-0 (strength 1.77 of enemy; Manzo, Cyrus)
- 5:56.0  Team A calls GO on den-2 (strength 1.49 of enemy; Zofia, Okafor)
+ 5:12.0  Team A calls CONCEDE on den-2 (strength 0.57 of enemy; Zofia, Okafor)
+ 5:14.0  Team A calls CONCEDE on den-0 (strength 0.35 of enemy; Manzo, Cyrus)
+ 5:32.0  Team B calls WAIT on den-1 (strength 0.84 of enemy; Manzo, Cyrus)
+ 5:34.0  Team B calls CONCEDE on den-3 (strength 0.58 of enemy; Zofia, Okafor)
+ 5:36.0  Team A calls CONCEDE on den-4 (strength 0.62 of enemy; Krixx, Nyra)
+ 5:36.0  Team B calls GO on den-3 (strength 1.04 of enemy; Zofia, Okafor)
+ 5:38.0  Team B calls GO on den-4 (strength 1.63 of enemy; Krixx, Nyra)
+ 5:40.0  Team A calls WAIT on den-0 (strength 0.85 of enemy; Manzo, Cyrus)
+ 5:40.0  Team B calls CONCEDE on den-1 (strength 0.39 of enemy; Manzo, Cyrus)
+ 5:44.0  Team A calls WAIT on den-4 (strength 0.77 of enemy; Krixx, Nyra)
+ 5:44.0  Team B calls CONCEDE on den-4 (strength 1.3 of enemy; Krixx, Nyra)
+ 5:46.0  Team A calls GO on den-4 (strength 1.1 of enemy; Krixx, Nyra)
+ 5:46.0  Team B calls GO on den-4 (strength 1.43 of enemy; Krixx, Nyra)
+ 5:48.0  Team B calls GO on den-3 (strength 1.4 of enemy; Zofia, Okafor)
+ 5:50.0  Team B calls WAIT on den-1 (strength 0.85 of enemy; Manzo, Cyrus)
+ 5:50.0  Team B calls CONCEDE on den-4 (strength 1.35 of enemy; Krixx, Nyra)
+ 5:52.0  Team A calls GO on den-2 (strength 1.29 of enemy; Zofia, Okafor)
+ 5:52.0  Team B calls CONCEDE on den-3 (strength 1.27 of enemy; Zofia, Okafor)
+ 5:52.0  Team B calls GO on den-4 (strength 1.36 of enemy; Krixx, Nyra)
+ 5:54.0  Team A calls CONCEDE on den-0 (strength 0.54 of enemy; Manzo, Cyrus)
+ 5:54.0  Team B calls CONCEDE on den-4 (strength 1.27 of enemy; Krixx, Nyra)
+ 5:56.0  Team A calls GO on den-0 (strength 1.17 of enemy; Manzo, Cyrus)
+ 5:56.0  Team A calls GO on den-2 (strength 1.3 of enemy; Zofia, Okafor)
+ 5:58.0  Team B calls GO on den-3 (strength 1.32 of enemy; Zofia, Okafor)
  6:00.0  Copperheads up
  6:00.0  Copperheads up
  6:00.0  Copperheads up
  6:00.0  Copperheads up
  6:00.0  Copperheads up
- 6:08.0  Team B calls GO on den-4 (strength 1.08 of enemy; Krixx, Nyra)
- 6:14.4  Copperhead taken by Team A Cyrus
- 6:15.9  Copperhead taken by Team A Okafor
- 6:28.9  Copperhead taken by Team A Nyra
- 7:02.0  Team B calls WAIT on den-1 (strength 0.84 of enemy; Manzo, Cyrus)
- 7:12.0  Team B calls WAIT on den-3 (strength 0.76 of enemy; Zofia, Okafor)
- 7:18.0  Team B calls CONCEDE on den-1 (strength 0.13 of enemy; Manzo, Cyrus)
- 7:18.0  Team B calls CONCEDE on den-3 (strength 0.75 of enemy; Zofia, Okafor)
- 7:20.0  Team B calls WAIT on den-1 (strength 0.78 of enemy; Manzo, Cyrus)
- 7:20.0  Team B calls WAIT on den-3 (strength 0.75 of enemy; Zofia, Okafor)
- 7:22.0  Team B calls CONCEDE on den-1 (strength 0.47 of enemy; Manzo, Cyrus)
- 7:22.0  Team B calls CONCEDE on den-3 (strength 0.45 of enemy; Zofia, Okafor)
- 7:26.0  Team B calls WAIT on den-1 (strength 0.76 of enemy; Manzo, Cyrus)
- 7:30.0  Team B calls CONCEDE on den-1 (strength 0.64 of enemy; Manzo, Cyrus)
- 7:50.0  Team B calls GO on den-1 (strength 1.2 of enemy; Manzo, Cyrus)
- 7:54.0  Team B calls CONCEDE on den-1 (strength 0.57 of enemy; Manzo)
- 8:14.0  Team B calls GO on den-1 (strength 1.4 of enemy; Manzo, Cyrus)
- 8:38.0  Team B calls GO on den-3 (strength 1.06 of enemy; Zofia, Okafor)
- 8:48.0  Team B calls CONCEDE on den-3 (strength 0.51 of enemy; Zofia, Okafor)
- 8:50.0  Team B calls CONCEDE on den-1 (strength 0.66 of enemy; Manzo, Cyrus)
- 8:54.0  Team B calls WAIT on den-1 (strength 0.82 of enemy; Manzo, Cyrus)
- 9:00.0  Team B calls CONCEDE on den-1 (strength 0.73 of enemy; Manzo, Cyrus)
- 9:40.0  Team B calls GO on den-1 (strength 0.94 of enemy; Manzo, Cyrus)
- 9:44.0  Team B calls CONCEDE on den-1 (strength 0.43 of enemy; Manzo, Cyrus)
- 9:50.0  Team B calls GO on den-1 (strength 0.95 of enemy; Manzo, Cyrus)
- 9:52.0  Team B calls CONCEDE on den-1 (strength 0.43 of enemy; Manzo, Cyrus)
-10:20.0  Team B calls WAIT on den-1 (strength 0.77 of enemy; Manzo, Cyrus)
-10:24.0  Team B calls CONCEDE on den-1 (strength 0.6 of enemy; Manzo, Cyrus)
-10:39.5  Team B Nyra ganks Zofia
-11:14.0  Team B calls GO on den-1 (strength 1.09 of enemy; Manzo, Cyrus)
-11:16.0  Team A calls WAIT on cache (strength 0.82 of enemy; Okafor, Zofia)
-11:16.0  Team B calls CONCEDE on cache (strength 0.19 of enemy; Zofia, Krixx)
-11:22.0  Team B calls GO on den-3 (strength 0.9 of enemy; Zofia, Okafor)
-11:24.0  Team B calls CONCEDE on cache (strength 0.72 of enemy; Zofia, Krixx)
-11:28.0  Team A calls GO on cache (strength 1.06 of enemy; Zofia, Okafor)
-11:28.0  Team B calls CONCEDE on den-1 (strength 0.72 of enemy; Manzo, Cyrus)
-11:38.0  Team B calls WAIT on cache (strength 0.88 of enemy; Okafor, Zofia)
-11:44.0  Team B calls CONCEDE on cache (strength 0.74 of enemy; Zofia, Okafor)
-11:44.0  Team B calls CONCEDE on den-3 (strength 0.56 of enemy; Zofia, Okafor)
-11:46.0  Team B calls WAIT on den-3 (strength 0.9 of enemy; Zofia, Okafor)
-11:48.0  Team B calls GO on den-3 (strength 0.9 of enemy; Zofia, Okafor)
-11:52.0  Team B calls WAIT on den-1 (strength 0.87 of enemy; Manzo, Cyrus)
-11:56.0  Team B calls GO on den-1 (strength 0.95 of enemy; Manzo, Cyrus)
+ 6:02.0  Team B calls GO on den-4 (strength 1.27 of enemy; Krixx, Nyra)
+ 6:04.0  Team B calls CONCEDE on den-1 (strength 0.69 of enemy; Manzo, Cyrus)
+ 6:06.0  Team B calls WAIT on den-1 (strength 0.85 of enemy; Manzo, Cyrus)
+ 6:13.6  Copperhead taken by Team A Nyra
+ 6:16.4  Copperhead taken by Team A Zofia
+ 6:16.4  Copperhead taken by Team B Zofia
+ 6:18.0  Team B calls GO on den-1 (strength 0.91 of enemy; Manzo, Cyrus)
+ 6:22.7  Copperhead taken by Team A Manzo
+ 6:33.1  Copperhead taken by Team B Manzo
+ 9:11.5  Team B Nyra ganks Zofia
+ 9:13.5  Team B Nyra ganks Zofia
+11:16.0  Team A calls CONCEDE on cache (strength 0.7 of enemy; Krixx, Okafor)
+11:16.0  Team B calls CONCEDE on cache (strength 0.11 of enemy; Zofia, Okafor)
+11:24.0  Team A calls WAIT on cache (strength 0.79 of enemy; Krixx, Zofia)
+11:28.0  Team A calls CONCEDE on cache (strength 0.7 of enemy; Zofia, Krixx)
+11:30.0  Team A calls WAIT on cache (strength 0.78 of enemy; Zofia, Krixx)
+11:32.0  Team A calls CONCEDE on cache (strength 0.64 of enemy; Zofia, Krixx)
 12:00.0  Data Cache up
-12:00.0  Team A calls CONCEDE on cache (strength 0.62 of enemy; Zofia, Okafor)
-12:02.0  Team B calls CONCEDE on den-1 (strength 0.53 of enemy; Manzo, Cyrus)
-12:05.4  Copperhead taken by Team B Zofia
-12:18.0  Team A calls GO on cache (strength 1.09 of enemy; Okafor, Zofia)
-12:30.8  Data Cache taken by Team A Okafor
-12:48.0  Team B calls GO on den-1 (strength 1.11 of enemy; Manzo, Cyrus)
-12:52.0  Team B calls CONCEDE on den-1 (strength 0.54 of enemy; Manzo, Cyrus)
-13:14.0  Team A calls GO on behemoth (strength 1.63 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-13:14.0  Team B calls CONCEDE on behemoth (strength 0.4 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-13:18.0  Team A calls GO on behemoth (strength 2.05 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-13:32.0  Team A calls GO on behemoth (strength 1.52 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+12:04.0  Team B calls GO on cache (strength 0.97 of enemy; Krixx, Zofia)
+12:08.0  Team B calls CONCEDE on cache (strength 0.3 of enemy; Krixx, Cyrus)
+12:16.0  Team B calls WAIT on cache (strength 0.75 of enemy; Krixx, Okafor)
+12:24.0  Team B calls CONCEDE on cache (strength 0.69 of enemy; Krixx, Okafor)
+12:28.0  Team B calls GO on cache (strength 1.11 of enemy; Krixx, Okafor)
+12:32.0  Team A calls WAIT on cache (strength 0.78 of enemy; Zofia, Okafor)
+12:34.0  Team B calls CONCEDE on cache (strength 0.72 of enemy; Krixx, Okafor)
+12:40.0  Team A calls CONCEDE on cache (strength 0.39 of enemy; Zofia, Okafor)
+12:58.0  Team A calls GO on cache (strength 1.3 of enemy; Zofia, Krixx)
+13:10.2  Data Cache taken by Team A Zofia
+13:14.0  Team B calls CONCEDE on behemoth (strength 0.68 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+13:16.0  Team A calls CONCEDE on behemoth (strength 0.59 of enemy; Manzo, Cyrus, Krixx, Zofia, Nyra)
+13:16.0  Team B calls WAIT on behemoth (strength 0.77 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+13:18.0  Team B calls GO on behemoth (strength 1.12 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+13:28.0  Team B calls GO on behemoth (strength 1.07 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+13:36.0  Team A calls GO on behemoth (strength 0.91 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
 14:00.0  Behemoth up
-14:00.0  Team B calls GO on den-1 (strength 1.03 of enemy; Manzo, Cyrus)
-14:06.0  Team B calls CONCEDE on den-1 (strength 0.42 of enemy; Manzo, Cyrus)
-14:24.6  Behemoth taken by Team A Nyra
-14:32.0  Team B calls GO on den-1 (strength 1.25 of enemy; Manzo, Cyrus)
-14:44.5  Copperhead taken by Team B Cyrus
-17:12.0  Team B calls GO on cache (strength 1.21 of enemy; Zofia, Okafor)
-17:16.0  Team A calls CONCEDE on cache (strength 0.54 of enemy; Zofia, Okafor)
-17:58.0  Team B calls CONCEDE on cache (strength 0.57 of enemy; Zofia, Okafor)
+14:23.4  Behemoth taken by Team B Krixx
+15:50.0  Team A Nyra ganks Manzo
+17:16.0  Team A calls CONCEDE on cache (strength 0.3 of enemy; Okafor, Zofia)
+17:16.0  Team B calls GO on cache (strength 2.81 of enemy; Zofia, Krixx)
+17:24.0  Team A calls WAIT on cache (strength 0.76 of enemy; Okafor, Zofia)
+17:32.0  Team A calls CONCEDE on cache (strength 0.31 of enemy; Zofia, Okafor)
+17:34.0  Team A calls GO on cache (strength 0.91 of enemy; Zofia, Okafor)
+17:38.0  Team A calls CONCEDE on cache (strength 0.33 of enemy; Zofia, Okafor)
 18:00.0  Data Cache up
-18:02.0  Team B calls GO on cache (strength 1.22 of enemy; Zofia, Okafor)
-18:10.6  Data Cache taken by Team B Zofia
-21:12.0  Team B calls CONCEDE on anomaly (strength 0.41 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-21:12.0  Team B calls CONCEDE on behemoth (strength 0.5 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-21:30.0  Team A calls CONCEDE on anomaly (strength 0.51 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-21:30.0  Team B calls CONCEDE on anomaly (strength 1.12 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-21:40.0  Team A calls CONCEDE on behemoth (strength 0.68 of enemy; Manzo, Cyrus, Zofia, Okafor, Nyra)
-21:40.0  Team B calls CONCEDE on behemoth (strength 0.61 of enemy; Manzo, Krixx, Zofia, Okafor, Nyra)
-21:56.0  Team B calls WAIT on behemoth (strength 0.77 of enemy; Manzo, Krixx, Zofia, Okafor, Nyra)
-22:00.0  Anomaly up
-22:10.0  Team A calls GO on behemoth (strength 1.02 of enemy; Manzo, Cyrus, Zofia, Okafor, Nyra)
-22:14.0  Team B calls GO on behemoth (strength 0.93 of enemy; Manzo, Krixx, Zofia, Okafor, Nyra)
-22:18.0  Team B calls CONCEDE on behemoth (strength 0.72 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:20.0  Team A calls CONCEDE on behemoth (strength 0.64 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:20.0  Team B calls WAIT on behemoth (strength 0.86 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:24.6  Behemoth up
-22:26.0  Team B calls GO on behemoth (strength 1.23 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:46.0  Team B calls GO on anomaly (strength 3.41 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:52.0  Team B calls CONCEDE on anomaly (strength 3.16 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-22:52.0  Team B calls GO on behemoth (strength 1.34 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-23:11.6  Behemoth taken by Team B Nyra
-23:14.0  Team A calls WAIT on anomaly (strength 0.82 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-23:16.0  Team A calls GO on anomaly (strength 0.9 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-23:18.0  Team B calls CONCEDE on cache (strength 0.73 of enemy; Zofia, Krixx)
-23:20.0  Team B calls WAIT on cache (strength 0.84 of enemy; Zofia, Krixx)
-23:30.0  Team B calls CONCEDE on cache (strength 0.6 of enemy; Zofia, Krixx)
-23:36.0  Team A calls CONCEDE on anomaly (strength 1.41 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-23:38.0  Team A calls GO on cache (strength 1.75 of enemy; Zofia, Krixx)
-23:42.0  Team B calls WAIT on cache (strength 0.76 of enemy; Okafor, Krixx)
-23:46.0  Team B calls CONCEDE on cache (strength 0.44 of enemy; Okafor, Zofia)
-24:00.0  Data Cache up
-24:00.0  Team B calls GO on cache (strength 0.92 of enemy; Zofia, Okafor)
-24:04.9  Data Cache taken by Team A Zofia
-25:18.0  Team A calls WAIT on anomaly (strength 0.81 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-25:22.0  Team A calls GO on anomaly (strength 1.81 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-25:48.0  Team A calls CONCEDE on anomaly (strength 1.6 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-26:08.0  Team B calls GO on anomaly (strength 0.94 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-26:10.0  Team B calls CONCEDE on anomaly (strength 0.77 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-27:10.0  Team A calls WAIT on anomaly (strength 0.77 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-27:12.0  Team A calls CONCEDE on anomaly (strength 0.71 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-27:18.0  Team A calls WAIT on anomaly (strength 0.8 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-27:20.0  Team A calls CONCEDE on anomaly (strength 0.43 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-28:12.0  Team A calls WAIT on anomaly (strength 0.88 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-28:16.0  Team A calls CONCEDE on anomaly (strength 0.53 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-28:16.0  Team B calls GO on anomaly (strength 1.44 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-28:22.0  Team B calls CONCEDE on anomaly (strength 2.32 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-29:34.0  Team A calls WAIT on anomaly (strength 0.86 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
-29:36.0  Team A calls GO on anomaly (strength 1.34 of enemy; Manzo, Cyrus, Krixx, Zofia, Okafor, Nyra)
+18:04.9  Data Cache taken by Team B Zofia

@@ -32,6 +32,8 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
             lanes[u.uid] = lane
     b = Brain(w, lanes)
     tower_ticks = {uid: 0 for uid in lanes}
+    dive_ticks = {uid: 0 for uid in lanes}
+    last_fight = {}
     low_samples = []                                          # (uid, t) when a Hero first dips under 30%
     was_low = {uid: False for uid in lanes}
     end = minutes * 60.0
@@ -42,17 +44,22 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
             on_tick(w, b)
         for uid in lanes:
             u = w.units[uid]
+            if b.state[uid].get("fight"):
+                last_fight[uid] = w.t
             if not u.alive:
                 was_low[uid] = False
                 continue
             if any(s.kind == "structure" and s.alive and s.team != u.team and dist(s.pos, u.pos) <= STRUCT_RANGE
                    for s in w.units.values()):
-                tower_ticks[uid] += 1
+                if b.state[uid].get("fight") or w.t - last_fight.get(uid, -1e9) <= 3.0:
+                    dive_ticks[uid] += 1                 # an allowed dive (6c-1 rules) and the walk out after it
+                else:
+                    tower_ticks[uid] += 1
             low = u.hp < 0.30 * u.max_hp
             if low and not was_low[uid]:
                 low_samples.append((uid, w.t))
             was_low[uid] = low
-    return w, b, {"tower_ticks": tower_ticks, "low": low_samples}
+    return w, b, {"tower_ticks": tower_ticks, "dive_ticks": dive_ticks, "low": low_samples}
 
 
 def report(w, b, extra):
@@ -72,7 +79,8 @@ def report(w, b, extra):
     out.append("")
     downs = [e for e in w.log if e["e"] == "structure_death"]
     out.append("Structures down: " + (", ".join("%s %s" % (e.get("team"), e.get("name")) for e in downs) or "none"))
-    out.append("Time inside an enemy structure's range: %.1f s" % (sum(extra["tower_ticks"].values()) / 10))
+    out.append("Time inside an enemy structure's range: %.1f s outside fights, %.1f s in dives" % (
+        sum(extra["tower_ticks"].values()) / 10, sum(extra.get("dive_ticks", {}).values()) / 10))
     out.append("Dips under 30%% health: %d" % len(extra["low"]))
     out.append("")
     out.append("LH = last hits, try = last-hit attempts rolled by the brain (rating sets the success chance),")

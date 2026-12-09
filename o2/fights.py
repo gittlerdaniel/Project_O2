@@ -1,0 +1,260 @@
+"""Phase 6c-1: small fights (picks, 2v2 and 3v3 skirmishes, target choice, disengaging). A mixin used by Brain.
+
+Agreed with Dan, Dec 9 (numbers are PLACEHOLDERS):
+  * Every 0.5 s each team groups its Heroes (within 20 m of each other) and gives each group ONE call.
+  * Strength = sum over Heroes within 20 m of the fight of effective health x damage per second (the measure
+    the contest check uses). ratio = ours / theirs, so the two sides always see inverse numbers.
+  * Start a fight at 1.1 or more. Once in a fight, stay in while the ratio is 0.8 or more; under 0.8 the group
+    tries to get out (walks back toward its own structure; escapes if one is about to die).
+  * A Hero that is attacked by an enemy Hero is in the fight: it fights back unless its side is under 0.8.
+  * A pick: an enemy Hero that no ally of its own can reach within 5 s (and none within 15 m), that two or more
+    of ours can reach within 5 s and
+    whose effective health their burst beats, gets collapsed on by those Heroes.
+  * Target: the enemy the group can kill fastest (effective health / the group's damage); it only switches
+    when another target would die at least 30% sooner.
+  * Chases end at the edge of enemy structure range, or once the target is 25 m from where it was when the
+    chase began; the group then leaves that target alone for 4 s. A dive under an
+    enemy structure is allowed only with 3+ attackers whose burst kills the target, or 2 on a target under
+    30% health that their burst kills; never 1 on 1.
+  * Power spikes (Dan, Dec 9): each character's spike profile moves its threshold to start a fight; the test
+    Heroes have none yet (the Project O2 characters get theirs in Phase 8), so every threshold is 1.1 for now.
+  * Roaming waits for 6c-2: only Heroes already within 20 m join a fight (plus the jungler's ganks).
+"""
+from .world import STRUCT_RANGE
+
+FIGHT_EVERY = 0.5
+FIGHT_RADIUS = 20.0
+ENGAGE_AT = 1.10
+LEAVE_UNDER = 0.80
+PICK_ALONE = 15.0
+PICK_REACH = 5.0
+CHASE_LIMIT = 25.0
+PICK_CHASE = 40.0           # m: a pick may chase further (placeholder, testing)
+DIVE_LOW = 0.30
+SWITCH_BETTER = 0.70
+TOWER_MARGIN = 4.0          # m: a chase stops this far outside enemy structure range (a 0.5 s decision lag)
+CHASE_BLOCK = 4.0           # s: after a chase ends, the group won't restart it on the same target (placeholder)
+SPIKE_SHIFT = {}            # character name -> {"early": d, "mid": d, "late": d} added to ENGAGE_AT (none yet)
+FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
+               "pulse", "slam", "global_pulse", "tether", "leap_slam", "launch", "bolt", "orb", "net",
+               "chill_cone", "drain_cone", "spray", "cone_strike", "ink", "kick")
+
+
+def _d(a, b):
+    from .brain import dist
+    return dist(a, b)
+
+
+class FightMixin:
+    # ---------------- helpers ----------------
+    @property
+    def chase_block(self):
+        if not hasattr(self, "_chase_block"):
+            self._chase_block = {}
+        return self._chase_block
+
+    def _phase(self):
+        t = self.w.t
+        return "early" if t < 14 * 60 else ("mid" if t < 25 * 60 else "late")
+
+    def engage_at(self, u):
+        return ENGAGE_AT + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
+
+    def _side_strength(self, heroes):
+        return sum(self._ehp(h) * self._dps(h) for h in heroes)
+
+    def _protected(self, team, p, margin=0.0):
+        """Is point p inside (or within `margin` of) the range of a live structure of the team that is NOT
+        `team`?"""
+        return any(s.kind == "structure" and s.alive and s.team != team and
+                   _d(s.pos, p) <= STRUCT_RANGE + margin for s in self.w.units.values())
+
+    def dive_ok(self, attackers, target):
+        burst = sum(self._burst(a, target) for a in attackers)
+        n = len(attackers)
+        if n >= 3 and burst >= target.hp:
+            return True
+        return n >= 2 and target.hp < DIVE_LOW * target.max_hp and burst >= target.hp
+
+    def _free(self, h):
+        st = self.state[h.uid]
+        return h.alive and h.mode != "recall" and not st.get("task") and self.w.at_shop(h) != "base"
+
+    # ---------------- the team pass ----------------
+    def fight_pass(self, team):
+        w = self.w
+        mine = [w.units[u] for u in self.lanes if w.units[u].team == team and self._free(w.units[u])]
+        foes = [h for h in w.units.values() if h.kind == "hero" and h.team != team and h.alive
+                and w.sees(team, h)]
+        for u in self.lanes:
+            if w.units[u].team == team and not self._free(w.units[u]):
+                self.state[u]["fight"] = None
+        # groups: our free Heroes linked within 20 m of each other
+        groups, left = [], sorted(mine, key=lambda h: h.sym)
+        while left:
+            g = [left.pop(0)]
+            grew = True
+            while grew:
+                grew = False
+                for h in list(left):
+                    if any(_d(h.pos, x.pos) <= FIGHT_RADIUS for x in g):
+                        g.append(h)
+                        left.remove(h)
+                        grew = True
+            groups.append(g)
+        picked = self._picks(team, mine, foes)
+        for g in groups:
+            enemies = [f for f in foes if any(_d(f.pos, x.pos) <= FIGHT_RADIUS for x in g)]
+            pick = next((p for p in picked if any(x.uid in p["by"] for x in g)), None)
+            if not enemies and pick is None:
+                for x in g:
+                    if self.state[x.uid].get("fight"):
+                        w.event("fight_end", name=x.name, team=team, why="no enemy in reach")
+                    self.state[x.uid]["fight"] = None
+                continue
+            near_foes = enemies or [pick["target"]]
+            if pick is not None and not enemies:
+                attackers = [w.units[u] for u in pick["by"]]
+                ours, theirs = self._side_strength(attackers), self._side_strength([pick["target"]])
+            else:
+                ours = self._side_strength(g)
+                theirs = self._side_strength(near_foes)
+            ratio = ours / theirs if theirs > 0 else 99.0
+            # Fighting skill (Dec 9): the group's read of the fight is off by up to judge_spread of its least
+            # skilled member, a fixed error for 5 s at a time
+            from .brain import judge_spread
+            worst = min(g, key=lambda h: (h.skills["fighting"], h.sym))
+            r = w.roll("judge", worst.name, int(w.t // 5))           # mirror-safe: no team in the key
+            ratio *= 1 + judge_spread(worst.skills["fighting"]) * (2 * r - 1)
+            fighting = any(self.state[x.uid].get("fight") and self.state[x.uid]["fight"]["call"] == "fight"
+                           for x in g)
+            attacked = any(w.t - t <= 1.0 for x in g for f, t in x.hero_hits.items()
+                           if w.units.get(f) is not None and w.units[f].alive)
+            leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
+            if pick is not None and not fighting:
+                call, kind = "fight", "pick"
+            elif fighting or attacked:
+                call, kind = ("fight" if ratio >= leave else "retreat"), ("defend" if attacked and
+                                                                                not fighting else "skirmish")
+                prevk = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
+                if prevk and prevk.get("kind") == "pick" and call == "fight":
+                    kind = "pick"                        # a pick stays a pick for the whole chase
+            elif ratio >= min(self.engage_at(x) for x in g):
+                call, kind = "fight", "skirmish"
+            else:
+                call, kind = None, None
+            if call is None:
+                for x in g:
+                    self.state[x.uid]["fight"] = None
+                continue
+            target = None
+            if call == "fight":
+                target = self._choose_target(g, near_foes, pick)
+                if target is None:
+                    call = None
+            prev = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
+            if prev and target is not None and prev.get("target") == target.uid:
+                start = prev["start"]                    # where the target was when the chase began
+            else:
+                start = target.pos if target is not None else tuple(sum(c) / len(g) for c in zip(*[x.pos for x in g]))
+            for x in g:
+                old = self.state[x.uid].get("fight")
+                if call is None:
+                    self.state[x.uid]["fight"] = None
+                    continue
+                self.state[x.uid]["fight"] = {"call": call, "kind": kind, "target": target.uid if target else None,
+                                              "ratio": round(min(ratio, 99), 2), "start": start}
+                if old is None or old["call"] != call or (target and old.get("target") != target.uid):
+                    w.event("fight_call", name=x.name, team=team, call=call, kind=kind, ratio=round(min(ratio, 99), 2),
+                            target=target.name if target else None, group=[h.name for h in g],
+                            enemies=[f.name for f in near_foes])
+
+    def _picks(self, team, mine, foes):
+        w, out = self.w, []
+        for f in foes:
+            if any(o is not f and (_d(o.pos, f.pos) <= PICK_ALONE or
+                                   _d(o.pos, f.pos) / max(1.0, w.eff_speed(o)) <= PICK_REACH) for o in foes):
+                continue                                 # not alone: an ally of the target is (nearly) there
+            by = [h for h in mine if _d(h.pos, f.pos) / max(1.0, w.eff_speed(h)) <= PICK_REACH]
+            if len(by) < 2:
+                continue
+            if self._protected(team, f.pos) and not self.dive_ok(by, f):
+                continue
+            if sum(self._burst(h, f) for h in by) >= self._ehp(f):
+                out.append({"target": f, "by": {h.uid for h in by}})
+        return out
+
+    def _choose_target(self, g, enemies, pick):
+        """Fastest kill for the group; keep the current target unless another dies 30% sooner."""
+        w = self.w
+        gdps = max(1.0, sum(self._dps(h) for h in g))
+        ok = []
+        blocked = self.chase_block.setdefault(g[0].team, {})
+        for f in enemies:
+            if self._protected(g[0].team, f.pos) and not self.dive_ok(g, f):
+                continue
+            if blocked.get(f.uid, -1.0) > w.t:
+                continue                                 # a chase on it just ended: leave it a moment
+            ok.append((round(self._ehp(f) / gdps, 4), f.sym, f))
+        if pick is not None and pick["target"] in [o[2] for o in ok]:
+            return pick["target"]
+        if not ok:
+            return None
+        best = min(ok, key=lambda o: (o[0], o[1]))
+        cur_uid = next((self.state[x.uid]["fight"]["target"] for x in g
+                        if self.state[x.uid].get("fight") and self.state[x.uid]["fight"].get("target")), None)
+        cur = next((o for o in ok if o[2].uid == cur_uid), None)
+        if cur is not None and best[0] > SWITCH_BETTER * cur[0]:
+            return cur[2]
+        return best[2]
+
+    # ---------------- each Hero acts on its group's call ----------------
+    def fight_act(self, u):
+        """Returns True if the Hero acted on a fight call."""
+        w, st = self.w, self.state[u.uid]
+        f = st.get("fight")
+        if not f:
+            return False
+        if f["call"] == "retreat":
+            back = self._retreat_point(u)
+            hit = w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0
+            if hit and u.hp < 0.5 * u.max_hp:
+                foes = self._visible_enemies(u, "hero", 12.0)
+                used = self._escape(u, foes[0] if foes else None, back) if foes else None
+                if used:
+                    self.stats[u.uid]["escapes"] += 1
+                    w.event("escape", name=u.name, team=u.team, using=used)
+                    return True
+            self._goto(u, back)
+            return True
+        tgt = w.units.get(f["target"])
+        if tgt is None or not tgt.alive or not w.sees(u.team, tgt):
+            st["fight"] = None
+            return False
+        limit = PICK_CHASE if f.get("kind") == "pick" else CHASE_LIMIT
+        near_tower = self._protected(u.team, tgt.pos, TOWER_MARGIN) or self._protected(u.team, u.pos, TOWER_MARGIN)
+        if _d(tgt.pos, f["start"]) > limit or \
+                (near_tower and not self.dive_ok(
+                    [w.units[x] for x in self.lanes if w.units[x].team == u.team and w.units[x].alive
+                     and _d(w.units[x].pos, tgt.pos) <= FIGHT_RADIUS], tgt)):
+            w.event("chase_stop", name=u.name, team=u.team, target=tgt.name,
+                    why="tower" if near_tower else "too far")
+            self.chase_block.setdefault(u.team, {})[tgt.uid] = w.t + CHASE_BLOCK
+            st["fight"] = None
+            self._goto(u, self._retreat_point(u))
+            return True
+        if u.mode != "attack" or u.target != tgt.uid:
+            w.order_attack(u.uid, tgt.uid)
+        self._cast_at(u, tgt, FIGHT_KINDS)
+        return True
+
+    def _retreat_point(self, u):
+        """Back toward the nearest live structure of its own team (5 m on its base side), or its base."""
+        w = self.w
+        own = [s for s in w.units.values() if s.kind == "structure" and s.alive and s.team == u.team]
+        if not own:
+            return u.base
+        s = min(own, key=lambda s: (round(_d(s.pos, u.pos), 4), s.sym))
+        dx, dy = u.base[0] - s.pos[0], u.base[1] - s.pos[1]
+        L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+        return (round(s.pos[0] + dx / L * 5.0, 3), round(s.pos[1] + dy / L * 5.0, 3))

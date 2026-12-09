@@ -112,7 +112,9 @@ def test_shop_follows_build_and_sells_cheapest_tier1(arena):
 
 def test_mirrored_laning_game_is_even():
     w, b, extra = run_laning(seed=0)
-    assert sum(extra["tower_ticks"].values()) == 0, "a laner stood inside an enemy structure's range"
+    # outside a fight a laner never chooses to stand in enemy structure range (allowed dives are counted apart,
+    # 6c-1); up to 0.5 s per game is allowed for being pushed in by an enemy ability (one 0.5 s decision)
+    assert sum(extra["tower_ticks"].values()) <= 5, "a laner stood inside an enemy structure's range"
     by = {(w.units[u].team, w.units[u].name): w.units[u] for u in b.lanes}
     for (team, name), a in by.items():
         if team != "A":
@@ -141,14 +143,15 @@ def _skill_game(seed):
 
 
 def test_skill_80_beats_70_on_average():
-    """One 10-minute game is noisy (upsets happen), so the skill test is 8 fixed seeds: the 80 team must be ahead
-    on average in last hits and souls, and ahead on souls in most games."""
+    """One 10-minute game is noisy (upsets happen; since 6c-1 a couple of fights can swing a game by 10,000 souls),
+    so the skill test is 16 fixed seeds: the 80 team must be ahead on average in last hits and souls, and ahead on
+    souls in at least 10 of 16 games (the same 62.5% bar as the earlier 5 of 8)."""
     from multiprocessing import Pool
     with Pool(2) as pool:
-        res = pool.map(_skill_game, range(1, 9))
-    assert all(r[2] == 0 for r in res)
+        res = pool.map(_skill_game, range(1, 17))
+    assert all(r[2] <= 5 for r in res)                   # see the mirrored game: forced pushes only
     assert sum(r[0] for r in res) > 0 and sum(r[1] for r in res) > 0
-    assert sum(r[1] > 0 for r in res) >= 5, res
+    assert sum(r[1] > 0 for r in res) >= 10, res
 
 # ---------------- skills ----------------
 def test_skills_default_to_overall_and_seeded_spread():

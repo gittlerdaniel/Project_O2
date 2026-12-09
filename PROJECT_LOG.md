@@ -176,3 +176,18 @@ Structures heat up on Heroes (Dan, Dec 9; League's rule, checked on the communit
 consecutive shot on a Hero, up to +120%, reset 3 s after the last shot on a Hero; not reset by switching
 targets. Base structure damage is preliminary, set with the O2 characters. Phase 2 timing tests updated (Manzo
 now dies to the 5th Pillar shot at 4.1 s instead of the 7th at 6.1 s). 6c-1 rules agreed (Build Plan).
+
+### Step 6c-1: small fights (built Dec 9 2026, awaiting Dan's review)
+o2/fights.py: one call per group every 0.5 s (start at 1.1, leave under 0.8, defenders fight back), picks (target
+no ally can reach within 5 s, 2+ attackers within 5 s whose burst beats it), fastest-kill focus with 30%
+hysteresis, chase limits (25 m; picks 40 m; stop 4 m outside enemy structure range unless a dive is allowed),
+dives (3+ with the kill, or 2 on a target under 30%), retreat toward the nearest own structure, Fighting skill
+skews the group's read (mirror-safe roll). The old laning "kill attempt" is replaced by fights.
+Fixes found on the way: Heroes retried recalls under enemy towers and stood still (recalls now wait until out
+of tower range and 2 s after damage); any Hero outside a fight walks out of enemy structure range at once.
+Fight lab (tools/fightlab.py, 10-20 seeds): stronger side wins (3v2 the smaller side won 0-1 of 10 either way);
+unforced mirror even; focus beats spread (spreading side opening: focus side kills 45-39 vs 15-49 against a
+focusing mirror); retreating saves Heroes (12 vs 20 deaths). Open: whoever opens a mirrored 3v3 wins 16/20;
+picks succeed 25-48% in full games (mostly the target's help arriving).
+6a tests adjusted: allowed dives counted apart; 0.5 s per game allowed for being pushed in; skill test 16 games
+(80 ahead on souls in 11 of 16 before the last fixes). tests/test_phase6c1.py (5 tests); 161 pass.

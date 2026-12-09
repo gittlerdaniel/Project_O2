@@ -252,7 +252,7 @@ class TeamPlanMixin:
             deadly = False          # on a team task the team's contest check has already weighed the enemy
         hp = u.hp / u.max_hp
         if hp < JUNGLE_LOW or deadly:
-            if not threats and w.at_shop(u) != "base":
+            if not threats and w.at_shop(u) != "base" and self._can_recall(u):
                 if w.order_recall(u.uid):
                     self.stats[u.uid]["recalls_low"] += 1
                     return
@@ -261,6 +261,9 @@ class TeamPlanMixin:
                 return
         if st.get("task"):
             return self.do_task(u, st["task"])
+        f = st.get("fight")                              # its group's fight call (6c-1)
+        if f and (f["call"] == "retreat" or hp >= JUNGLE_LOW) and self.fight_act(u):
+            return
         # gank
         tgt = self._gank_target(u)
         if tgt is not None:

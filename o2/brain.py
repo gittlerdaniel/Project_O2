@@ -32,6 +32,7 @@ from .items import ITEMS, TIER_COST, MAX_ITEMS
 from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
 from .teamplan import TeamPlanMixin, PLAN_EVERY
+from .fights import FightMixin
 
 DECIDE_EVERY = 0.5
 SAFE_MARGIN = 2.0              # m outside an enemy structure's range
@@ -105,7 +106,7 @@ def _length(path):
 BASE_HEAL_TO = 0.95           # a Hero in base waits until it has healed this far before leaving (PLACEHOLDER)
 
 
-class Brain(TeamPlanMixin):
+class Brain(TeamPlanMixin, FightMixin):
     def __init__(self, world, lanes):
         """lanes: Hero uid -> 'left' | 'mid' | 'right' (named as that Hero's team sees them)."""
         self.w = world
@@ -309,6 +310,11 @@ class Brain(TeamPlanMixin):
         st["goal"] = p
         self.w.order_move(u.uid, p)
 
+    def _can_recall(self, u):
+        """Never start a recall where it will be cancelled: inside enemy structure range or just after taking
+        damage (Dec 9 fix: a Hero kept retrying a recall under an enemy tower and stood still)."""
+        return not self._under_enemy_tower(u.team, u.pos) and self.w.t - u.damaged_at > 2.0
+
     def _lane_s(self, u, path):
         """Roughly how far along its lane path the Hero stands (nearest of 1 m samples)."""
         L = _length(path)
@@ -351,6 +357,9 @@ class Brain(TeamPlanMixin):
                     self.plan_team(team)
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
+            for team in ("A", "B"):
+                if any(w.units[u].team == team for u in self.lanes):
+                    self.fight_pass(team)
             for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
                 self._decide(w.units[uid])
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
@@ -414,6 +423,17 @@ class Brain(TeamPlanMixin):
         if st.get("task") and hp >= LOW_HP:
             st["busy"] = True
             return self.do_task(u, st["task"])
+        # 1a2. its group's fight call (6c-1); a Hero under 30% health in a fight looks after itself (rule 2)
+        f = st.get("fight")
+        if f and (f["call"] == "retreat" or hp >= LOW_HP) and self.fight_act(u):
+            st["busy"] = True
+            return
+        # 1a3. outside a fight, never stay inside enemy structure range (e.g. after being pushed in)
+        if self._under_enemy_tower(u.team, u.pos) and not st.get("fight") and \
+                self._protected(u.team, u.pos):
+            self._goto(u, self._retreat_point(u))
+            st["busy"] = True
+            return
         # 1b. enemy troopers have turned on it: step back out of their reach
         aggro = [t for t in self._visible_enemies(u, "trooper", 20.0) if t.target == u.uid]
         if aggro and hp < 0.9:
@@ -435,7 +455,7 @@ class Brain(TeamPlanMixin):
                     w.event("escape", name=u.name, team=u.team, using=used)
                     st["busy"] = True
                     return
-            if hp < LOW_HP and not threats and not aggro and w.at_shop(u) != "base":
+            if hp < LOW_HP and not threats and not aggro and w.at_shop(u) != "base" and self._can_recall(u):
                 if w.order_recall(u.uid):
                     self.stats[u.uid]["recalls_low"] += 1
                     st["busy"] = True
@@ -446,7 +466,7 @@ class Brain(TeamPlanMixin):
         # 3. shop trip
         cost = self._next_cost(u)
         on_job = st.get("task") and st["task"]["call"] == "go"
-        if cost is not None and not on_job and u.souls >= cost and w.at_shop(u) != "base" and \
+        if cost is not None and not on_job and u.souls >= cost and w.at_shop(u) != "base" and self._can_recall(u) and \
                 not self._visible_enemies(u, "trooper", 15.0) and not threats:
             if w.order_recall(u.uid):
                 self.stats[u.uid]["recalls_shop"] += 1
@@ -458,22 +478,7 @@ class Brain(TeamPlanMixin):
             return self.do_task(u, st["task"])
         if foe is not None and not self._under_enemy_tower(u.team, foe.pos) and \
                 not self._under_enemy_tower(u.team, u.pos):
-            # 4. kill attempt
-            partner = w.units.get(st["duo"]) if st["duo"] else None
-            burst = self._burst(u, foe)
-            if partner is not None and partner.alive and dist(partner.pos, foe.pos) <= 15.0:
-                burst += self._burst(partner, foe)
-            # Fighting skill: the read of the fight is off by up to judge_spread, fixed for 5 s at a time
-            r = w.roll("judge", u.name, foe.name, int(w.t // 5))
-            burst *= 1 + judge_spread(u.skills["fighting"]) * (2 * r - 1)
-            if dist(u.pos, foe.pos) <= 15.0 and burst >= foe.hp:
-                if u.mode != "attack" or u.target != foe.uid:
-                    self.stats[u.uid]["allins"] += 1
-                    w.event("all_in", name=u.name, team=u.team, at=foe.name)
-                    w.order_attack(u.uid, foe.uid)
-                self._cast_at(u, foe, SELF_KINDS + NEAR_KINDS + LEAP_KINDS + POKE_KINDS + ("kick",))
-                st["busy"] = True
-                return
+            # 4. (kill attempts are now fights: o2/fights.py, step 6c-1)
             # 5. trade
             if w.t < st["trade_until"]:
                 if hp < 0.5 or not w.sees(u.team, foe):
