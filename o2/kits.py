@@ -110,9 +110,16 @@ KITS = {
 }
 
 # Mechanic placeholders shared by every kit (not in the Roster)
-# Skill order (Dan, Dec 9): the basic abilities (slots 0-2) in the order each character raises them. PROVISIONAL
-# for the test Heroes until Dan approves; every character not listed raises slot 0, then 1, then 2.
-SKILL_ORDER = {}
+# Skill order (Dan, Dec 9): the basic abilities (slots 0-2) in the order each character raises them; any character
+# not listed raises slot 0, then 1, then 2. Test Heroes' orders approved by Dan, Dec 9.
+SKILL_ORDER = {
+    "Manzo": [1, 2, 0],      # Aura Farm, Freight Drop, Discipline (Dan: Aura Farm first for farming)
+    "Cyrus": [0, 1, 2],      # Pressure Relief, Radiation Throb, Revel
+    "Krixx": [2, 0, 1],      # Broadside Blast, Anchor Bolt, Skarn Inkjet (one point in the escape until late)
+    "Zofia": [0, 2, 1],      # Forward March, Detain, Diplomatic Immunity
+    "Okafor": [2, 0, 1],     # Smoke Eater, Splinter Spin, Frost Foam
+    "Nyra": [0, 2, 1],       # Reprimand, Staggering Blow, Rising Palm
+}
 
 PROJECTILE_HIT_RADIUS = 1.0      # m: a projectile hits a unit whose centre passes within this distance
 SPIRIT_PER_LEVEL = 2.0           # Dan, Dec 9: spirit power starts at 0 and grows 2 per level

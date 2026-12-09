@@ -171,3 +171,4 @@ SKILL_ORDER; default slot order until Dan approves the test Heroes' orders); lev
 T2 needs level 4, T3 level 7; the ultimate unlocks at 6 and always takes T1/T2/T3 at 9/12/15; main ability +
 ultimate maxed at 7, everything at 16. Power spikes: a set profile per character plus a measured one; spikes tied
 to ability tiers. 155 tests pass.
+Test Heroes' skill orders set (Dan, Dec 9): Manzo Aura Farm > Freight Drop > Discipline; Cyrus Pressure Relief > Radiation Throb > Revel; Krixx Broadside Blast > Anchor Bolt > Skarn Inkjet; Zofia Forward March > Detain > Diplomatic Immunity; Okafor Smoke Eater > Splinter Spin > Frost Foam; Nyra Reprimand > Staggering Blow > Rising Palm. Test Heroes only; the O2 characters get their own. 155 tests pass.

@@ -81,6 +81,7 @@ def test_ability_points_skill_order(gm, nav):
     skill order; everything is T3 at 16."""
     import o2.abilities as ab_mod
     w = arena(gm, nav)
+    saved = ab_mod.SKILL_ORDER.pop("Krixx", None)          # the default order (slot 0, 1, 2) first
     u = w.add_hero("A", "Krixx", pos=(176.0, 220.0))
     seen = []
     for lv in range(1, 17):
@@ -103,7 +104,9 @@ def test_ability_points_skill_order(gm, nav):
             level(w, v, lv)
         assert tuple(ab["tier"] for ab in v.ab) == (0, 0, 3, 0)
     finally:
-        del ab_mod.SKILL_ORDER["Krixx"]
+        ab_mod.SKILL_ORDER.pop("Krixx", None)
+        if saved is not None:
+            ab_mod.SKILL_ORDER["Krixx"] = saved
 
 
 def test_resists_multiply_and_shreds_subtract(gm, nav):
