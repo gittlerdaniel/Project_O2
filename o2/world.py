@@ -14,7 +14,7 @@ DT = 0.1                 # seconds per step (Dan, Dec 8)
 WAVE_FIRST = 30.0        # first wave at 0:30 (map spec)
 WAVE_EVERY = 30.0        # a wave every 30 s (map spec)
 WAVE_MAKEUP = ("close", "close", "close", "ranged")   # map spec: 3 close-range + 1 ranged
-TROOPER_SPEED = 5.5      # m/s. NOT in the map spec: placeholder, to confirm with Dan
+TROOPER_SPEED = 5.5      # m/s (Dan, Dec 8; in the Map Spec)
 TROOPER_GAP = 1.5        # spacing between troopers in a column (m)
 TROOPER_STOP = 3.0       # a trooper halts when an enemy trooper is this close (Phase 2: fight instead)
 
