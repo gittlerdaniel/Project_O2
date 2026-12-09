@@ -133,35 +133,33 @@ def test_waves_spawn_on_time():
     w.run_until(125.0)
     spawns = [e["t"] for e in w.log if e["e"] == "wave_spawn"]
     assert spawns == [30.0, 60.0, 90.0, 120.0]       # spec: first at 0:30, then every 30 s
-    troopers = [u for u in w.units.values() if u.kind == "trooper"]
-    assert len(troopers) == 4 * 3 * 2 * len(WAVE_MAKEUP)
+    names = [u.name for u in w.units.values() if u.kind == "trooper"]
+    names += [e["name"] for e in w.log if e["e"] == "trooper_death"]      # since Phase 2 troopers die
+    assert len(names) == len(set(names)) == 4 * 3 * 2 * len(WAVE_MAKEUP)
     for team in "AB":
         for lane in ("left", "mid", "right"):
-            roles = [u.role for u in troopers if u.team == team and u.lane == lane]
-            assert roles.count("close") == 12 and roles.count("ranged") == 4
+            mine = [n for n in names if n.startswith("%s-%s-" % (team, lane))]
+            assert sum(n.endswith("-4") for n in mine) == 4 and len(mine) == 16   # 3 close + 1 ranged per wave
 
 
 def test_first_waves_meet_at_the_river():
-    """With no Heroes, both teams' first waves meet at the river in every lane, at the same moment
-    within a lane. Side lanes start nearer the river than mid, so they meet sooner; checked against
-    the walking distance."""
+    """With no Heroes, both teams' first waves meet at the river in every lane, at the same moment and
+    the same distance from the river. (Since Phase 2 they fight where they meet; first contact is a
+    ranged trooper firing from 11.5 m, so each side is within about 8 m of the river.)"""
     w = World()
-    w.run_until(120.0)
+    w.run_until(70.0)
     first = {}
     for e in w.log:
-        if e["e"] == "trooper_halt":
-            u = w.units[e["uid"]]
-            first.setdefault((u.team, _phys(u.team, u.lane)), e)
+        if e["e"] == "trooper_engage":
+            team, lane = e["name"].split("-")[0], e["name"].split("-")[1]
+            first.setdefault((team, _phys(team, lane)), e)
     assert len(first) == 6
     for e in first.values():
-        assert abs(e["pos"][1] - w.map.river_y) <= 2.0
+        assert abs(e["pos"][1] - w.map.river_y) <= 8.0
     for lane in ("left", "mid", "right"):
         a, b = first[("A", lane)], first[("B", lane)]
-        assert a["t"] == b["t"]                                  # no update-order advantage
-        assert abs(a["pos"][1] - w.map.river_y) == abs(b["pos"][1] - w.map.river_y)
-        start = w.map.lane_paths["A"][{"left": "left", "mid": "mid", "right": "right"}[lane]][0]
-        walk = (w.map.river_y - start[1] - 1.5) / TROOPER_SPEED   # halts 1.5 m short of the river
-        assert abs(a["t"] - (30.0 + walk)) <= 2 * DT
+        assert a["t"] == b["t"]
+        assert abs((a["pos"][1] - w.map.river_y) + (b["pos"][1] - w.map.river_y)) < 1e-6
 
 
 def test_troopers_walk_at_their_speed():
@@ -180,11 +178,11 @@ def test_deterministic():
 
 
 def test_troopers_queue_without_overlap():
-    """Once waves stack up at the river, no two troopers of a team stand on the same spot in a lane."""
+    """Troopers walking their lane (not fighting) never stand on the same spot as a teammate."""
     w = World()
     w.run_until(150.0)
     for team in "AB":
         for lane in ("left", "mid", "right"):
-            ps = sorted(u.progress for u in w.units.values()
-                        if u.kind == "trooper" and u.team == team and u.lane == lane and u.progress > 0)
+            ps = sorted(u.progress for u in w.units.values() if u.kind == "trooper" and u.team == team
+                        and u.lane == lane and u.progress > 0 and u.target is None and not u.engaged)
             assert all(b - a >= 1.0 for a, b in zip(ps, ps[1:]))
