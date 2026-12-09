@@ -43,3 +43,7 @@ Monster numbers stay as they are until abilities and items exist. Data Cache pay
 Dec 9 (Dan): phase order is now 4 Abilities, 5 Items, 6 Decisions, 7 Full games, 8 O2 characters, 9 viewer.
 Items will be new, a mix of Deadlock and League items. Data Cache: 5 s channel; 700 to the taker, 500 to each
 teammate (3,200, flat); x1.2 if behind. Test Heroes use their OVERDRIVE kits for Phase 4.
+Dec 9 (Dan): level cap 16; soul table squeezed (level 6 still 4,000, level 16 = 23,800):
+0, 500, 1,150, 1,950, 2,900, 4,000, 5,250, 6,700, 8,300, 10,050, 11,950, 14,000, 16,200, 18,600, 21,100, 23,800.
+AD scaling reads the basic attack hit (League style). Stamina drain -> +10% slow (Manzo Aura Farm T1 20->30%,
+Cyrus Solar Flare T1 30->40%). Phase 4 kit rules in the Build Plan.

@@ -258,9 +258,9 @@ def test_last_hits_pay_souls_and_nothing_else_does(gm, nav):
 
 
 def test_level_table_and_stats():
-    """Dan's level table: total souls earned (starting 600 excluded), cap 18."""
-    assert [level_for(x) for x in (0, 599, 600, 1299, 1300, 23799, 23800, 10 ** 9)] == [1, 1, 2, 2, 3, 17, 18, 18]
-    assert len(LEVEL_SOULS) == 18
+    """Dan's level table: total souls earned (starting 600 excluded), cap 16 (Dec 9)."""
+    assert [level_for(x) for x in (0, 499, 500, 1149, 1150, 23799, 23800, 10 ** 9)] == [1, 1, 2, 2, 3, 15, 16, 16]
+    assert len(LEVEL_SOULS) == 16
     w = World(waves=False, structures=False)
     h = w.add_hero("A", "Manzo")
     w._give(h, 3000)                                   # level 5

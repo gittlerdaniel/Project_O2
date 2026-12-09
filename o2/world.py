@@ -56,8 +56,9 @@ TEAM_SIZE = 6
 
 # ---- Heroes ----
 START_SOULS = 600
-LEVEL_SOULS = [0, 600, 1300, 2100, 3000, 4000, 5100, 6300, 7600, 9000,
-               10500, 12100, 13800, 15600, 17500, 19500, 21600, 23800]   # levels 1-18 (Dan, Dec 8)
+LEVEL_SOULS = [0, 500, 1150, 1950, 2900, 4000, 5250, 6700, 8300, 10050,
+               11950, 14000, 16200, 18600, 21100, 23800]   # levels 1-16 (Dan, Dec 9: cap 16; level 6 still at
+                                                           # 4,000 and the cap still at 23,800)
 BASE_HEAL_RADIUS = 15.0
 BASE_HEAL_PCT = 0.05
 HERO_LEASH = 12.0             # attack-move: chase at most this far from the ordered spot (placeholder)
