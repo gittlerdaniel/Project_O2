@@ -160,3 +160,9 @@ ahead on souls in all 8; 2-4 Heroes died to it per game.
 Anomaly 50,000 / 95 (Dan, Dec 9). Same 8 games: taken in all 8 at 23:52, 24:25, 25:16, 25:37, 27:02, 27:10,
 27:24, 27:34 (median about 26:20); the taker was ahead on souls in 7 of 8; 0-3 Heroes died to it per game
 (1.4 on average, down from 2-4).
+6b proof (Dec 9): tests/test_phase6b.py (5 tests; 155 total). Contest at 90%+ and concede under 75%, wait in
+between, stay committed until under 75%; the Anomaly check needs all six. In two 30-minute games each Nyra took
+at least 75% of her own jungle's value and her team at least 85% (seed 0 log: 90-93% Nyra, about 95% team, the
+enemy Nyra about 1%); every objective had each answering team's call by the time it appeared. Stray kills now
+log the killer's team. Log: out/phase6b_game.txt (tools/phase6b.py). 6c split into 6c-1, 6c-2, 6c-3 (Dan).
+Awaiting Dan's 6b sign-off.

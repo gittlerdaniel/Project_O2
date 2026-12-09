@@ -946,7 +946,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
                 st = STRAY[v.role]
                 value = st["souls"] + st["grow"] * self.t / 60.0
                 self._give(killer, value)
-            self.event("stray_death", name=v.name, by=killer.name if killer else None, souls=round(value, 1))
+            self.event("stray_death", name=v.name, by=killer.name if killer else None,
+                       team=killer.team if killer else None, camp=v.group, souls=round(value, 1))
             if not self._group(v.group):
                 c = next(c for c in self.camps if c["id"] == v.group)
                 c["next"] = round(self.t + STRAY[c["kind"]]["every"], 6)

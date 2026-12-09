@@ -1,0 +1,109 @@
+"""Phase 6b: jungle and objectives. Proofs from the Phase 6 plan: the jungler's income against the jungle's
+full value; teams contest when stronger and concede when weaker; every objective is answered on time."""
+import pytest
+
+from o2.brain import Brain
+from o2.world import World, BEHEMOTH, COPPER, CACHE, ANOMALY
+from tests.test_phase4 import gm, nav  # noqa: F401
+from tools.phase6a import run_laning
+from tools.phase6b import jungle_share
+
+ROSTER = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "right"), ("Okafor", "right"),
+          ("Nyra", "jungle")]
+
+
+def _teams(gm, nav, n_a=6, n_b=6, near_a=None, near_b=None):
+    """Both teams at full health; the first `near_*` Heroes of each team stand by the Behemoth."""
+    w = World(gm, nav, waves=False, structures=True, jungle=True)
+    w.t = BEHEMOTH["first"] - 1.0
+    lanes = {}
+    spot = w.map.objectives["behemoth"]
+    for team, n, near in (("A", n_a, near_a), ("B", n_b, near_b)):
+        for i, (name, lane) in enumerate(ROSTER[:n]):
+            u = w.add_hero(team, name, slot=i)
+            if near is not None and i < near:
+                dy = -10.0 if team == "A" else 10.0
+                u.pos = (spot[0] + i - 2.5, spot[1] + dy)
+            u.damage *= 6                                      # strong enough to kill the Behemoth, so only
+            lanes[u.uid] = lane                                # the contest check decides
+    b = Brain(w, lanes)
+    w.update_vision(force=True)
+    return w, b
+
+
+def test_contest_when_stronger_concede_when_weaker(gm, nav):
+    w, b = _teams(gm, nav, near_a=6, near_b=2)            # 6 of A by the Behemoth, 2 of B
+    ca, cb = b.plan_team("A")["behemoth"], b.plan_team("B")["behemoth"]
+    assert ca["call"] == "go" and ca["ratio"] >= 0.9
+    assert cb["call"] == "concede" and cb["ratio"] < 0.75
+
+
+def test_wait_between_75_and_90_percent(gm, nav):
+    w, b = _teams(gm, nav, near_a=6, near_b=6)
+    import o2.teamplan as tp
+    orig = b.strength
+    b.strength = lambda team, side, pos: 82.0 if side == team else 100.0   # 82% of the enemy's strength
+    assert b.plan_team("A")["behemoth"]["call"] == "wait"
+    b.strength = lambda team, side, pos: 95.0 if side == team else 100.0
+    assert b.plan_team("A")["behemoth"]["call"] == "go"
+    b.strength = lambda team, side, pos: 80.0 if side == team else 100.0   # once going, stays until under 75%
+    assert b.plan_team("A")["behemoth"]["call"] == "go"
+    b.strength = lambda team, side, pos: 70.0 if side == team else 100.0
+    assert b.plan_team("A")["behemoth"]["call"] == "concede"
+    b.strength = orig
+
+
+def test_anomaly_needs_the_whole_team(gm, nav):
+    w, b = _teams(gm, nav)
+    hs = [h for h in w.units.values() if h.kind == "hero" and h.team == "A"]   # damage x6: a strong late team
+    assert b.can_kill(hs, ANOMALY["hp"], ANOMALY["dps"], "anomaly")
+    assert not b.can_kill(hs[:5], ANOMALY["hp"], ANOMALY["dps"], "anomaly")   # 5 Heroes: 20% resist
+
+
+def _game(seed):
+    w, b, extra = run_laning(seed, minutes=30, jungle=True, swap_b=True)
+    calls = [(e["t"], e["team"], e["objective"], e["call"]) for e in w.log if e["e"] == "team_call"]
+    spawns = []
+    for e in w.log:
+        if e["e"] == "copperhead_spawn":
+            spawns.append((e["t"], e["den"]))
+        elif e["e"] == "data_cache_spawn":
+            spawns.append((e["t"], "cache"))
+        elif e["e"] in ("behemoth_spawn", "anomaly_spawn"):
+            spawns.append((e["t"], e["e"].split("_")[0]))
+    dens = {d["id"]: d["pos"] for d in w.dens}
+    share = jungle_share(w)
+    return calls, spawns, dens, share, w.map.river_y
+
+
+@pytest.fixture(scope="module")
+def games():
+    from multiprocessing import Pool
+    with Pool(2) as pool:
+        return pool.map(_game, [61, 62])
+
+
+def test_jungler_takes_its_jungle(games):
+    """Nyra takes most of her own jungle's value; her team takes nearly all of it."""
+    for calls, spawns, dens, share, ry in games:
+        for team, (full, took) in share.items():
+            nyra = took.get((team, "Nyra"), 0.0)
+            mine = sum(v for (t, n), v in took.items() if t == team)
+            assert nyra >= 0.75 * full, (team, nyra, full)
+            assert mine >= 0.85 * full, (team, mine, full)
+
+
+def test_every_objective_answered_on_time(games):
+    """Each team has made its call on every objective it is meant to answer by the time that objective appears:
+    the Data Cache, the Behemoth and the Anomaly for both teams; a Copperhead den for the team whose half it is on
+    (the centre den for both)."""
+    for calls, spawns, dens, share, ry in games:
+        for t, key in spawns:
+            if key.startswith("den-"):
+                p = dens[key]
+                teams = ["A", "B"] if abs(p[1] - ry) < 1.0 else (["A"] if p[1] < ry else ["B"])
+            else:
+                teams = ["A", "B"]
+            for team in teams:
+                made = [c for c in calls if c[1] == team and c[2] == key and c[0] <= t + 2.0]
+                assert made, (key, team, t)
