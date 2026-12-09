@@ -110,6 +110,10 @@ KITS = {
 }
 
 # Mechanic placeholders shared by every kit (not in the Roster)
+# Skill order (Dan, Dec 9): the basic abilities (slots 0-2) in the order each character raises them. PROVISIONAL
+# for the test Heroes until Dan approves; every character not listed raises slot 0, then 1, then 2.
+SKILL_ORDER = {}
+
 PROJECTILE_HIT_RADIUS = 1.0      # m: a projectile hits a unit whose centre passes within this distance
 SPIRIT_PER_LEVEL = 2.0           # Dan, Dec 9: spirit power starts at 0 and grows 2 per level
 

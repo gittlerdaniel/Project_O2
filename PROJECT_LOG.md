@@ -166,3 +166,8 @@ at least 75% of her own jungle's value and her team at least 85% (seed 0 log: 90
 enemy Nyra about 1%); every objective had each answering team's call by the time it appeared. Stray kills now
 log the killer's team. Log: out/phase6b_game.txt (tools/phase6b.py). 6c split into 6c-1, 6c-2, 6c-3 (Dan).
 Step 6b signed off by Dan, Dec 9.
+Ability points (Dan, Dec 9; replaces Phase 4's lowest-tier-first): fixed skill order per character (kits.py
+SKILL_ORDER; default slot order until Dan approves the test Heroes' orders); levels 1-3 unlock the basics; basic
+T2 needs level 4, T3 level 7; the ultimate unlocks at 6 and always takes T1/T2/T3 at 9/12/15; main ability +
+ultimate maxed at 7, everything at 16. Power spikes: a set profile per character plus a measured one; spikes tied
+to ability tiers. 155 tests pass.

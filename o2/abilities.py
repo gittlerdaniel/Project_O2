@@ -11,12 +11,14 @@ Each of the 24 test-Hero abilities is one handler below, built only from that ma
 import math
 
 from .geometry import dist
-from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL
+from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL, SKILL_ORDER
 
 DT = 0.1
 CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink")        # abilities a root or tether blocks
 ULT_LEVEL = 6
+ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
+TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
 NOT_TARGETS = ("structure", "trap")                            # abilities don't hit structures or traps
 
 # ---- dodging and skills (Dan, Dec 9) ----
@@ -86,30 +88,39 @@ class AbilityMixin:
                 ab["charges"] = stat(a, "charges", ab["tier"])
 
     def _spend_points(self, u):
-        """League style (Dan, Dec 9): one point per level; levels 1-3 unlock the three basic abilities in
-        order, level 6 the ultimate; every other point buys the next tier, lowest tier first."""
+        """Dan, Dec 9 (replaces lowest-tier-first): one point per level. Levels 1-3 unlock the three basic
+        abilities in skill-order order; the ultimate unlocks at 6 and always takes T1/T2/T3 at 9/12/15; every
+        other point raises the first basic ability in the character's skill order that may go up (T2 needs
+        level 4, T3 level 7). Everything is maxed at 16."""
         if not u.ab or u.manual_points:
             return
+        order = SKILL_ORDER.get(u.name, [0, 1, 2])
         while u.points_spent < u.level:
             u.points_spent += 1
             lv = u.points_spent
-            locked = [i for i in range(3) if not u.ab[i]["unlocked"]]
+            if lv in ULT_STEPS:
+                if lv == ULT_STEPS[0]:
+                    self._unlock(u, 3)
+                else:
+                    self._raise(u, 3)
+                continue
+            locked = [i for i in order if not u.ab[i]["unlocked"]]
             if locked:
                 self._unlock(u, locked[0])
                 continue
-            if lv >= ULT_LEVEL and not u.ab[3]["unlocked"]:
-                self._unlock(u, 3)
-                continue
-            up = [i for i in range(4) if u.ab[i]["unlocked"] and u.ab[i]["tier"] < 3]
-            if not up:
-                continue
-            i = min(up, key=lambda j: (u.ab[j]["tier"], j))
-            u.ab[i]["tier"] += 1
-            a = u.kit[i]
-            if "charges" in a:
-                new = stat(a, "charges", u.ab[i]["tier"])
-                u.ab[i]["charges"] += new - stat(a, "charges", u.ab[i]["tier"] - 1)
-            self.event("ability_tier", name=u.name, team=u.team, ability=u.kit[i]["name"], tier=u.ab[i]["tier"])
+            for i in order:
+                nxt = u.ab[i]["tier"] + 1
+                if nxt <= 3 and lv >= TIER_GATE[nxt]:
+                    self._raise(u, i)
+                    break
+
+    def _raise(self, u, i):
+        u.ab[i]["tier"] += 1
+        a = u.kit[i]
+        if "charges" in a:
+            new = stat(a, "charges", u.ab[i]["tier"])
+            u.ab[i]["charges"] += new - stat(a, "charges", u.ab[i]["tier"] - 1)
+        self.event("ability_tier", name=u.name, team=u.team, ability=u.kit[i]["name"], tier=u.ab[i]["tier"])
 
     def _unlock(self, u, i):
         u.ab[i]["unlocked"] = True

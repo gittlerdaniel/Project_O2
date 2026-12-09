@@ -75,9 +75,11 @@ def level(w, u, lv):
 
 # ======================= shared rules =======================
 
-def test_ability_points_league_style(gm, nav):
-    """Dan, Dec 9: one point per level; levels 1-3 unlock the basics, level 6 the ultimate, every other point
-    buys the next tier; with the level 16 cap every ability ends at T3."""
+def test_ability_points_skill_order(gm, nav):
+    """Dan, Dec 9 (replaces lowest-tier-first): levels 1-3 unlock the basics in skill order; a basic's T2 needs
+    level 4 and T3 level 7; the ultimate unlocks at 6 and takes T1/T2/T3 at 9/12/15; other points follow the
+    skill order; everything is T3 at 16."""
+    import o2.abilities as ab_mod
     w = arena(gm, nav)
     u = w.add_hero("A", "Krixx", pos=(176.0, 220.0))
     seen = []
@@ -87,10 +89,21 @@ def test_ability_points_league_style(gm, nav):
         seen.append(tuple((ab["tier"] if ab["unlocked"] else None) for ab in u.ab))
     assert seen[0] == (0, None, None, None)
     assert seen[2] == (0, 0, 0, None)
-    assert seen[4] == (1, 1, 0, None)
-    assert seen[5] == (1, 1, 0, 0)                      # the ultimate at 6
-    assert seen[15] == (3, 3, 3, 3)                     # 4 unlocks + 12 tiers = 16 points
-    assert u.ab[1]["charges"] == 0 or True
+    assert seen[4] == (2, 0, 0, None)                    # main ability T2 at 5
+    assert seen[5] == (2, 0, 0, 0)                       # the ultimate at 6
+    assert seen[6] == (3, 0, 0, 0)                       # main ability maxed at 7
+    assert [s[3] for s in seen[8:15]] == [1, 1, 1, 2, 2, 2, 3]   # ultimate T1/T2/T3 at 9/12/15
+    assert seen[10] == (3, 3, 0, 1)                      # second ability maxed at 11
+    assert seen[15] == (3, 3, 3, 3)                      # 4 unlocks + 12 tiers = 16 points
+    # a different skill order: Broadside Blast first, then Anchor Bolt
+    ab_mod.SKILL_ORDER["Krixx"] = [2, 0, 1]
+    try:
+        v = w.add_hero("B", "Krixx", pos=(176.0, 230.0), slot=1)
+        for lv in range(2, 8):
+            level(w, v, lv)
+        assert tuple(ab["tier"] for ab in v.ab) == (0, 0, 3, 0)
+    finally:
+        del ab_mod.SKILL_ORDER["Krixx"]
 
 
 def test_resists_multiply_and_shreds_subtract(gm, nav):
