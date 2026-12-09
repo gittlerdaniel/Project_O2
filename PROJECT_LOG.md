@@ -157,3 +157,6 @@ Planned was about 49 s at 28:00 with no deaths, so 54,000 / 100 is somewhat over
 Anomaly 45,000 / 90 (Dan, Dec 9). Clean test at 25:00: 50-86 s takes, 2-3 deaths. Eight normal games: taken in
 all 8, at 23:16, 23:16, 24:56, 25:15, 25:58, 26:24, 28:04, 28:55 (median about 25:30); the team that took it was
 ahead on souls in all 8; 2-4 Heroes died to it per game.
+Anomaly 50,000 / 95 (Dan, Dec 9). Same 8 games: taken in all 8 at 23:52, 24:25, 25:16, 25:37, 27:02, 27:10,
+27:24, 27:34 (median about 26:20); the taker was ahead on souls in 7 of 8; 0-3 Heroes died to it per game
+(1.4 on average, down from 2-4).
