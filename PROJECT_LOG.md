@@ -271,3 +271,6 @@ jungler standing 32 s a game, jungler share 75-100% (median 87%), team 83%+. Scr
 phase6c2_fights.py, phase6c2_roles.py. tests/test_phase6c2.py: 6 tests (adds roams start, end in time and some pay
 off; an enemy taking an objective draws a fight). NOT PASSING (asked Dan): 6b test game 61, Team B jungler 72% of
 her jungle (bar 75%; team 84%, bar 80%); she spent about 5 minutes on objectives her team took. 170 of 171 pass.
+Dan, Dec 10: jungler's own bar in the 6b test lowered to 70% (team stays 80%) - objective time costs camps.
+Step 6c-2 SIGNED OFF by Dan, Dec 10 ("reads pretty good"). All 171 tests pass. Next: 6c-3 (abilities used for their
+job: engage, peel, escape) - plan first.

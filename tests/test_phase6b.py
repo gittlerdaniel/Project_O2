@@ -89,7 +89,7 @@ def test_jungler_takes_its_jungle(games):
         for team, (full, took) in share.items():
             nyra = took.get((team, "Nyra"), 0.0)
             mine = sum(v for (t, n), v in took.items() if t == team)
-            assert nyra >= 0.75 * full, (team, nyra, full)
+            assert nyra >= 0.70 * full, (team, nyra, full)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
             assert mine >= 0.80 * full, (team, mine, full)   # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
 
 
