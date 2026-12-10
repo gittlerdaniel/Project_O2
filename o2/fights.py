@@ -271,6 +271,14 @@ class FightMixin:
         picked = self._picks(team, mine, foes)
         for g in groups:
             enemies = [f for f in foes if any(_d(f.pos, x.pos) <= FIGHT_RADIUS for x in g)]
+            grew = bool(enemies)
+            while grew:                                  # the whole enemy group, linked within 20 m, not only its front
+                grew = False
+                for f in foes:
+                    if f not in enemies and any(_d(f.pos, e.pos) <= FIGHT_RADIUS for e in enemies):
+                        enemies.append(f)
+                        grew = True
+            enemies.sort(key=lambda f: f.sym)
             pick = next((p for p in picked if any(x.uid in p["by"] for x in g)), None)
             if not enemies and pick is None:
                 for x in g:
@@ -297,8 +305,11 @@ class FightMixin:
             attacked = any(w.t - t <= 1.0 for x in g for f, t in x.hero_hits.items()
                            if w.units.get(f) is not None and w.units[f].alive)
             leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
-            if pick is not None and not fighting:
-                call, kind = "fight", "pick"
+            group_ratio = None
+            if pick is not None and enemies:
+                group_ratio = self._side_strength(g) / max(1e-9, self._side_strength(enemies))
+            if pick is not None and not fighting and (group_ratio is None or group_ratio >= leave):
+                call, kind = "fight", "pick"             # not a pick if the enemies around it already outweigh us
             elif fighting or attacked:
                 call, kind = ("fight" if ratio >= leave else "retreat"), ("defend" if attacked and
                                                                                 not fighting else "skirmish")
@@ -346,6 +357,9 @@ class FightMixin:
         structure), the walk is within ROAM_TIME, and with it our side would be 1.1+ there. Ends when the target
         dies, is out of sight for 4 s, or after 25 s; on arrival the fight calls take over."""
         w = self.w
+        for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+            if w.units[uid].team == team and self.state[uid].get("roam"):
+                self._roam_over(w.units[uid])
         foes = [x for x in w.units.values() if x.kind == "hero" and x.team != team and x.alive and w.sees(team, x)]
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
             h, st = w.units[uid], self.state[uid]
@@ -392,22 +406,33 @@ class FightMixin:
                   if self.w.units.get(sid) is not None and self.w.units[sid].alive]
         return any(_d(f.pos, t.pos) <= 25.0 for f in foes for t in towers)
 
+    def _roam_over(self, u):
+        """Ends the roam (and logs it) if its target died, was out of sight for 4 s, fled under a structure, or
+        ROAM_LIMIT passed. Checked every team pass, also while the roamer is in a fight."""
+        w, st = self.w, self.state[u.uid]
+        r = st.get("roam")
+        if not r:
+            return True
+        tgt = w.units.get(r["to"])
+        if tgt is not None and w.sees(u.team, tgt):
+            r["seen"] = w.t
+        over = not u.alive or tgt is None or not tgt.alive or w.t > r["until"] or w.t - r["seen"] > 4.0 or \
+            self._protected(u.team, tgt.pos) or self._protected(u.team, u.pos)   # it fled under a structure
+        if over:
+            w.event("roam_end", name=u.name, team=u.team, secs=round(w.t - r["start"], 1),
+                    kills=u.kills - r["kills0"], assists=u.assists - r["assists0"])
+            st["roam"] = None
+        return over
+
     def roam_act(self, u):
         """Walk to the fight it is roaming to; end the roam when that fight is over or it took too long."""
         w, st = self.w, self.state[u.uid]
         r = st.get("roam")
         if not r:
             return False
-        tgt = w.units.get(r["to"])
-        if tgt is not None and w.sees(u.team, tgt):
-            r["seen"] = w.t
-        over = tgt is None or not tgt.alive or w.t > r["until"] or w.t - r["seen"] > 4.0 or \
-            self._protected(u.team, tgt.pos) or self._protected(u.team, u.pos)   # it fled under a structure
-        if over:
-            w.event("roam_end", name=u.name, team=u.team, secs=round(w.t - r["start"], 1),
-                    kills=u.kills - r["kills0"], assists=u.assists - r["assists0"])
-            st["roam"] = None
+        if self._roam_over(u):
             return False
+        tgt = w.units.get(r["to"])
         if st.get("fight"):
             return False                                 # arrived: its group's fight call takes over
         if w.sees(u.team, tgt):

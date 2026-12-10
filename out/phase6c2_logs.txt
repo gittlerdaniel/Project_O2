@@ -1,0 +1,148 @@
+Phase 6c-2 logs
+
+== Teamfight: 6v6 at level 9, teams lined up (back line 6 m behind), Team A opens (seed 3) ==
+Roles: Manzo Frontliner, Okafor Bruiser, Krixx Caster, Zofia Marksman, Cyrus Support, Nyra Assassin
+Result after 40 s: Team A 5 kills, Team B 1 kills
+  0.0 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus/Nyra] FIGHT (a fight), strength 0.87 of the enemy's near them, focus Manzo
+  0.0 s  Team A Manzo uses Discipline
+  0.0 s  Team A Okafor uses Frost Foam
+  0.0 s  Team A Krixx uses Anchor Bolt
+  0.0 s  Team B Krixx uses Anchor Bolt
+  0.0 s  Team A Zofia uses Forward March
+  0.0 s  Team B Zofia uses Detain
+  0.0 s  Team A Cyrus uses Revel
+  0.0 s  Team A Nyra uses Staggering Blow
+  0.4 s  Team B Manzo is rooted by Team A Krixx (1.5 s)
+  0.4 s  Team B Okafor is rooted by Team A Krixx (1.5 s)
+  0.4 s  Team A Okafor is rooted by Team B Krixx (1.5 s)
+  0.4 s  Team A Manzo is rooted by Team B Krixx (1.5 s)
+  0.4 s  Team A Krixx is rooted by Team B Krixx (1.5 s)
+  0.4 s  Team A follows up on the locked-down Okafor
+  0.4 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus/Nyra] FIGHT (a fight), strength 0.97 of the enemy's near them, focus Okafor
+  0.4 s  Team A Krixx uses Broadside Blast
+  0.4 s  Team A Zofia uses Diplomatic Immunity
+  0.4 s  Team A Nyra uses Rising Palm
+  0.4 s  Team B [Manzo/Okafor/Krixx/Zofia/Cyrus/Nyra] RETREAT, strength 0.78 of the enemy's near them
+  0.5 s  Team A Krixx uses Dread Tide
+  0.5 s  Team A Zofia uses Detain
+  0.5 s  Team A Nyra uses Reprimand
+  0.7 s  Team B Krixx dodges Team A Krixx's Broadside Blast
+  1.0 s  Team A Nyra uses Harsh Discipline
+  1.5 s  *** Team B Okafor dies
+  1.5 s  *** Team B Manzo dies
+  1.5 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus/Nyra] FIGHT (a fight), strength 1.38 of the enemy's near them, focus Zofia
+  1.5 s  Team B Krixx uses Broadside Blast
+  1.5 s  Team B Nyra uses Reprimand
+  1.8 s  Team A [Nyra] RETREAT, strength 0.13 of the enemy's near them
+  2.0 s  Team B [Krixx/Zofia/Cyrus/Nyra] FIGHT (a pick), strength 6.38 of the enemy's near them, focus Nyra
+  2.0 s  Team B Krixx uses Dread Tide
+  2.0 s  Team B Zofia uses Forward March
+  2.0 s  Team B Cyrus uses Revel
+  2.0 s  Team B Nyra uses Rising Palm
+  2.4 s  Team A peels for a teammate: goes after Nyra
+  2.4 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus/Nyra] FIGHT (a fight), strength 0.87 of the enemy's near them, focus Nyra
+  2.5 s  *** Team A Nyra dies
+  2.5 s  Team B [Krixx/Zofia/Cyrus/Nyra] FIGHT (a pick), strength 0.99 of the enemy's near them, focus Okafor
+  2.5 s  Team A Manzo uses Freight Drop
+  2.5 s  Team B Zofia uses Diplomatic Immunity
+  2.5 s  Team B Nyra uses Staggering Blow
+  2.7 s  Team B Nyra uses Harsh Discipline
+  2.8 s  Team A punishes the over-extended Nyra
+  2.8 s  Team A Okafor uses Smoke Eater
+  2.8 s  Team A Cyrus uses Pressure Relief
+  2.9 s  Team B Nyra is caught out and gets out (walk)
+  3.0 s  Team A Okafor uses Splinter Spin
+  3.0 s  Team A Krixx uses Skarn Inkjet
+  3.0 s  Team A Cyrus uses Radiation Throb
+  3.1 s  Team A Cyrus dodges Team B Krixx's Dread Tide
+  3.1 s  Team A Zofia dodges Team B Krixx's Dread Tide
+  3.1 s  Team A Cyrus uses Solar Flare
+  3.1 s  Team B Cyrus uses Pressure Relief
+  3.1 s  Team B Nyra is caught out and gets out (walk)
+  3.2 s  Team A Okafor dodges Team B Nyra's Harsh Discipline
+  3.2 s  Team A Manzo uses Tether Shackles
+  3.2 s  Team A Okafor uses Flashover
+  3.2 s  Team B punishes the over-extended Manzo
+  3.2 s  Team B [Krixx/Zofia/Cyrus] FIGHT (a pick), strength 0.81 of the enemy's near them, focus Manzo
+  3.2 s  Team B [Nyra] RETREAT, strength 0.07 of the enemy's near them
+  3.2 s  Team B Cyrus uses Solar Flare
+  3.3 s  Team B peels for a teammate: goes after Okafor
+  3.4 s  Team A Manzo is caught out and gets out (walk)
+  3.7 s  Team A Manzo uses Aura Farm
+  3.8 s  Team A peels for a teammate: goes after Nyra
+  4.0 s  *** Team B Nyra dies
+  4.0 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus] FIGHT (a fight), strength 0.92 of the enemy's near them, focus Krixx
+  5.2 s  Team B peels for a teammate: goes after Okafor
+  5.2 s  Team B [Krixx/Zofia/Cyrus] FIGHT (a pick), strength 0.93 of the enemy's near them, focus Okafor
+  5.2 s  Team B Cyrus uses Radiation Throb
+  5.3 s  Team A peels for a teammate: goes after Krixx
+  5.5 s  Team B [Krixx/Zofia/Cyrus] FIGHT (a pick), strength 1.02 of the enemy's near them, focus Manzo
+  6.0 s  Team A peels for a teammate: goes after Zofia
+  6.0 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus] FIGHT (a fight), strength 0.99 of the enemy's near them, focus Zofia
+  6.0 s  Team A Krixx uses Skarn Inkjet
+  6.1 s  Team A peels for a teammate: goes after Cyrus
+  6.1 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus] FIGHT (a fight), strength 0.97 of the enemy's near them, focus Cyrus
+  6.1 s  Team B Krixx uses Skarn Inkjet
+  6.2 s  Team A peels for a teammate: goes after Krixx
+  6.2 s  Team A [Manzo/Okafor/Krixx/Zofia/Cyrus] FIGHT (a fight), strength 0.97 of the enemy's near them, focus Krixx
+  6.3 s  Team B Krixx is stunned by Team A Okafor (1.2 s)
+  6.3 s  Team B Zofia is stunned by Team A Okafor (1.2 s)
+  6.3 s  Team B Cyrus is stunned by Team A Okafor (1.2 s)
+  6.3 s  Team A follows up on the locked-down Krixx
+  6.3 s  Team B [Krixx/Zofia/Cyrus] RETREAT, strength 0.61 of the enemy's near them
+  7.9 s  Team B Krixx uses Skarn Inkjet
+  7.9 s  Team B Krixx escapes with Skarn Inkjet
+  8.2 s  *** Team B Krixx dies
+  8.5 s  Team A [Manzo/Krixx/Zofia/Cyrus/Okafor] FIGHT (a fight), strength 2.08 of the enemy's near them, focus Cyrus
+  8.6 s  Team B [Zofia/Cyrus] RETREAT, strength 0.44 of the enemy's near them
+ 10.0 s  Team A Krixx uses Anchor Bolt
+ 10.3 s  Team B Cyrus is rooted by Team A Krixx (1.5 s)
+ 10.3 s  Team B Zofia is rooted by Team A Krixx (1.5 s)
+ 10.4 s  *** Team B Cyrus dies
+ 10.5 s  Team A follows up on the locked-down Zofia
+ 10.5 s  Team A [Okafor/Krixx/Zofia/Cyrus] FIGHT (a fight), strength 4.99 of the enemy's near them, focus Zofia
+ 10.5 s  Team A Krixx uses Broadside Blast
+ 15.5 s  Team A Okafor stops chasing Zofia (too far)
+ 15.5 s  Team A Krixx stops chasing Zofia (too far)
+ 15.5 s  Team A Zofia stops chasing Zofia (too far)
+ 15.5 s  Team A Cyrus stops chasing Zofia (too far)
+
+== Stand-off at the den-4, full game seed 3, 5:54.0 to 6:49.0 ==
+(ability casts and other objectives' plans left out; times are seconds into the game)
+363.5 s  Team A [Cyrus] FIGHT (a fight), strength 1.25 of the enemy's near them, focus Cyrus
+370.0 s  Team A plan: GO for den-4 (strength there 1.53 of the enemy's)
+370.0 s  Team B plan: GO for den-4 (strength there 1.00 of the enemy's)
+384.0 s  Team B leaves den-4 (enemy took it and we can't stop it; strength 0.76)
+385.0 s  Team A Nyra is rooted by Team B Krixx (1.5 s)
+385.0 s  Team A Krixx is rooted by Team B Krixx (1.5 s)
+386.0 s  Team A plan: give up den-4 (strength there 0.83 of the enemy's)
+386.0 s  Team B plan: give up den-4 (strength there 0.00 of the enemy's)
+386.5 s  Team B [Krixx] FIGHT (stopping the enemy taking an objective), strength 1.08 of the enemy's near them, focus Nyra
+387.2 s  Team A [Krixx/Nyra] RETREAT, strength 0.56 of the enemy's near them
+388.8 s  Team A [Krixx] RETREAT, strength 0.26 of the enemy's near them
+390.6 s  *** Team A Nyra dies
+391.0 s  Team B [Krixx] FIGHT (a fight), strength 2.83 of the enemy's near them, focus Krixx
+391.5 s  *** Team A takes the Copperhead
+392.0 s  Team A Cyrus leaves left lane to roam toward Krixx (strength there with it 4.05)
+397.5 s  Team B [Manzo/Cyrus] FIGHT (a pick), strength 1.89 of the enemy's near them, focus Manzo
+399.5 s  Team A [Zofia] FIGHT (a fight), strength 1.39 of the enemy's near them, focus Okafor
+399.9 s  Team B [Okafor] RETREAT, strength 0.64 of the enemy's near them
+404.0 s  Team A Cyrus's roam ends after 12 s: 0 kills, 0 assists
+
+== A roam that paid off: Team A Cyrus, full game seed 3, 3:24.0 to 3:32.5 ==
+204.0 s  Team A Cyrus leaves left lane to roam toward Cyrus (strength there with it 1.82)
+204.5 s  Team B [Cyrus] FIGHT (a fight), strength 1.22 of the enemy's near them, focus Manzo
+205.0 s  Team A [Manzo] RETREAT, strength 0.71 of the enemy's near them
+205.0 s  Team B Cyrus uses Pressure Relief
+207.6 s  Team A [Cyrus] FIGHT (a pick), strength 1.69 of the enemy's near them, focus Cyrus
+207.6 s  Team A Cyrus uses Revel
+207.9 s  Team A [Manzo/Cyrus] FIGHT (a fight), strength 2.39 of the enemy's near them, focus Cyrus
+208.5 s  Team A Manzo uses Aura Farm
+208.6 s  Team B [Cyrus] RETREAT, strength 0.37 of the enemy's near them
+210.5 s  Team A Cyrus uses Pressure Relief
+212.0 s  Team A peels for a teammate: goes after Cyrus
+212.2 s  *** Team B Cyrus dies
+212.5 s  Team A [Zofia/Okafor] FIGHT (a fight), strength 1.98 of the enemy's near them, focus Okafor
+212.5 s  Team A Cyrus's roam ends after 8 s: 0 kills, 1 assists
+212.5 s  Team A Zofia stops chasing Okafor (tower)
+212.5 s  Team A Okafor stops chasing Okafor (tower)

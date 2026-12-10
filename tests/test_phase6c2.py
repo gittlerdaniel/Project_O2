@@ -38,9 +38,14 @@ def test_back_line_survives_more_than_front():
     assert back < 0.6 * front, (front, back)
 
 
-def test_standoffs_end():
-    """Dan, Dec 9: a contested objective stand-off ends (priority team starts it after ~20 s, a weaker team leaves);
-    the jungler doesn't stand at contested objectives for long (it was about 7 minutes a game before)."""
+
+import pytest
+
+
+@pytest.fixture(scope="module")
+def game61():
+    """One 30-minute game (seed 61, same pairs in the same physical lanes), with the jungler's time spent standing
+    at a contested objective counted."""
     from phase6a import run_laning
     standing = {"A": 0.0, "B": 0.0}
 
@@ -52,5 +57,27 @@ def test_standoffs_end():
             t = st.get("task")
             if lane == "jungle" and u.alive and t and not st.get("fight") and b.contested(u.team, t["pos"]):
                 standing[u.team] += 0.5
-    run_laning(61, minutes=30, jungle=True, swap_b=True, on_tick=on_tick)
+    w, b, extra = run_laning(61, minutes=30, jungle=True, swap_b=True, on_tick=on_tick)
+    return w, standing
+
+
+def test_standoffs_end(game61):
+    """Dan, Dec 9: a contested objective stand-off ends (priority team starts it after ~20 s, a weaker team leaves);
+    the jungler doesn't stand at contested objectives for long (it was about 7 minutes a game before)."""
+    w, standing = game61
     assert max(standing.values()) <= 120.0, standing
+
+
+def test_roams_happen_end_and_some_pay_off(game61):
+    from o2.fights import ROAM_LIMIT
+    w, _ = game61
+    starts = [e for e in w.log if e["e"] == "roam_start"]
+    ends = [e for e in w.log if e["e"] == "roam_end"]
+    assert len(starts) >= 5, len(starts)
+    assert any(e["kills"] + e["assists"] > 0 for e in ends)
+    assert all(e["secs"] <= ROAM_LIMIT + 0.6 for e in ends), max(e["secs"] for e in ends)
+
+
+def test_enemy_taking_an_objective_draws_a_fight(game61):
+    w, _ = game61
+    assert any(e["e"] == "fight_call" and e.get("kind") == "contest" for e in w.log)

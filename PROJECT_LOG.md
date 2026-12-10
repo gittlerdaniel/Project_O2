@@ -258,3 +258,16 @@ tool needed, and leaves if under that. 1.1 still rules fights elsewhere.
 A 30 / B 4; Cache A 3 / B 45; towers lost 16 / 16; jungler stands at contested objectives about 35 s a game (was
 about 7 min); jungler share 78-91% of her jungle. Stand-offs: 27 started by priority, 28 left.
 6b test games 61/62: jungler 87-89%, team 96-100%. tests/test_phase6c2.py: 4 tests (stand-offs end). All 169 pass.
+Pre-sign-off checks (Dan, Dec 9: readable logs, look at the draws, save scripts and add tests). Readable logs:
+tools/fightlog62.py -> out/phase6c2_logs.txt (a 6v6 teamfight, a den stand-off and a roam from a full game; calls now
+show which group made them). Fixed from reading them: (1) a group judged only the enemies within 20 m of it, so a
+lined-up back line 22 m away was missed (Team A read 3.47x in an even 6v6); now the whole linked enemy group counts;
+(2) picks flickered FIGHT/RETREAT every tick when other enemies outweighed the attackers; a pick now needs the group
+not to be outweighed; (3) roams could run past 25 s while the roamer was fighting (one lasted 54.5 s); roam endings
+are now checked every team pass. Draws: the 6v6 mirror lab fights are exact mirrors trading evenly (e.g. 4-4), not
+teams backing off. Fight lab after: 6v6 mirror A 2 / B 2 / even 16, kills 51-50; A opens A 14 / B 6, kills 68-27
+(6c-1's 3v3 opener won 13 of 20); 6v5 20-0; 5v5 1 / 1 / 18. 16 mirror games: A 7 / B 9, gap 8%, Anomaly 9 / 6,
+jungler standing 32 s a game, jungler share 75-100% (median 87%), team 83%+. Scripts saved: tools/phase6c2_games.py,
+phase6c2_fights.py, phase6c2_roles.py. tests/test_phase6c2.py: 6 tests (adds roams start, end in time and some pay
+off; an enemy taking an objective draws a fight). NOT PASSING (asked Dan): 6b test game 61, Team B jungler 72% of
+her jungle (bar 75%; team 84%, bar 80%); she spent about 5 minutes on objectives her team took. 170 of 171 pass.

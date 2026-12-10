@@ -10,47 +10,77 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from fightlab import fight      # noqa: E402
 
-TEAM = {"A": "Team A", "B": "Team B"}
-WHY = {"opener": "ordered to attack", "pick": "a pick", "skirmish": "a fight", "defend": "fighting back"}
+TEAM = {"A": "Team A", "B": "Team B", "N": "Monster"}
+HERO_NAMES = {"Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"}
+WHY = {"opener": "ordered to attack", "pick": "a pick", "skirmish": "a fight", "defend": "fighting back",
+       "contest": "stopping the enemy taking an objective"}
 MOMENT = {"peel": "peels for a teammate: goes after", "punish": "punishes the over-extended",
           "follow": "follows up on the locked-down"}
 
 
-def narrate(w, until=12.0):
+def narrate(w, until=12.0, start=0.0, names=None):
+    """names: only events about these Heroes (None = all)."""
     out, last = [], {}
     for e in w.log:
         if e["t"] > until:
             break
+        if e["t"] < start:
+            continue
+        if names is not None and e.get("name") not in names and e["e"] not in (
+                "fight_call", "react", "team_call", "standoff_start", "standoff_leave", "behemoth_down",
+                "anomaly_down", "copperhead_down", "data_cache_taken"):
+            continue
         t = "%5.1f s  " % e["t"]
         k = e["e"]
         if k == "cast":
             out.append(t + "%s %s uses %s" % (TEAM[e["team"]], e["name"], e["ability"]))
-        elif k in ("stun", "root", "knockup"):
-            other = TEAM["B" if e["team"] == "A" else "A"]
+        elif k in ("stun", "root", "knockup") and e["name"] in HERO_NAMES:
+            other = {"A": TEAM["B"], "B": TEAM["A"]}.get(e["team"], "")
             out.append(t + "%s %s is %s by %s %s (%.1f s)" % (
                 TEAM[e["team"]], e["name"], {"stun": "stunned", "root": "rooted", "knockup": "knocked up"}[k],
                 other, e["by"], e["time"]))
         elif k == "dodge":
-            other = TEAM["B" if e["team"] == "A" else "A"]
+            other = {"A": TEAM["B"], "B": TEAM["A"]}.get(e["team"], "")
             out.append(t + "%s %s dodges %s %s's %s" % (TEAM[e["team"]], e["name"], other, e["by"], e["ability"]))
         elif k == "react":
             out.append(t + "%s %s %s" % (TEAM[e["team"]], MOMENT.get(e["kind"], e["kind"]), e["target"]))
         elif k == "fight_call":
-            key = (e["team"], e["call"], e.get("target"))
-            if last.get(e["team"]) == key:
+            grp = tuple(e.get("group") or ())
+            key = (e["call"], e.get("target"))
+            if last.get((e["team"], grp)) == key:
                 continue
-            last[e["team"]] = key
+            last[(e["team"], grp)] = key
+            who = "/".join(grp) if grp else TEAM[e["team"]]
             if e["call"] == "fight":
-                out.append(t + "%s calls FIGHT (%s), strength %.2f of the enemy's, focus %s" % (
-                    TEAM[e["team"]], WHY.get(e["kind"], e["kind"]), e["ratio"], e["target"]))
+                out.append(t + "%s [%s] FIGHT (%s), strength %.2f of the enemy's near them, focus %s" % (
+                    TEAM[e["team"]], who, WHY.get(e["kind"], e["kind"]), e["ratio"], e["target"]))
             else:
-                out.append(t + "%s calls RETREAT, strength %.2f of the enemy's" % (TEAM[e["team"]], e["ratio"]))
+                out.append(t + "%s [%s] RETREAT, strength %.2f of the enemy's near them" % (
+                    TEAM[e["team"]], who, e["ratio"]))
         elif k == "get_out":
             out.append(t + "%s %s is caught out and gets out (%s)" % (TEAM[e["team"]], e["name"], e["using"]))
         elif k == "escape":
             out.append(t + "%s %s escapes with %s" % (TEAM[e["team"]], e["name"], e["using"]))
         elif k == "chase_stop":
             out.append(t + "%s %s stops chasing %s (%s)" % (TEAM[e["team"]], e["name"], e["target"], e["why"]))
+        elif k == "team_call" and e["call"] in ("go", "wait", "concede"):
+            out.append(t + "%s plan: %s %s (strength there %.2f of the enemy's)" % (
+                TEAM[e["team"]], {"go": "GO for", "wait": "WAIT near", "concede": "give up"}[e["call"]],
+                e["objective"], e["ratio"]))
+        elif k == "standoff_start":
+            out.append(t + "%s has priority after a %.0f s stand-off (strength %.2f) and starts %s" % (
+                TEAM[e["team"]], e["secs"], e["ratio"], e["objective"]))
+        elif k == "standoff_leave":
+            out.append(t + "%s leaves %s (%s; strength %.2f)" % (TEAM[e["team"]], e["objective"], e["why"],
+                                                                 e["ratio"] or 0))
+        elif k in ("behemoth_down", "anomaly_down", "copperhead_down"):
+            out.append(t + "*** %s takes the %s" % (TEAM.get(e.get("team"), "?"), k.split("_")[0].title()))
+        elif k == "roam_start":
+            out.append(t + "%s %s leaves %s lane to roam toward %s (strength there with it %.2f)" % (
+                TEAM[e["team"]], e["name"], e["lane"], e["to"], e["ratio"]))
+        elif k == "roam_end":
+            out.append(t + "%s %s's roam ends after %.0f s: %d kills, %d assists" % (
+                TEAM[e["team"]], e["name"], e["secs"], e["kills"], e["assists"]))
         elif k == "hero_death":
             out.append(t + "*** %s %s dies" % (TEAM[e["team"]], e["name"]))
     return out
