@@ -245,3 +245,16 @@ B 10 / A 6, average gap B +3,815; Behemoth A 32 / B 3; Cache A 6 / B 42; Anomaly
 Behemoth worth 0 souls (buff only): B 14 / A 2, average gap B +14,630; Behemoth A 29 / B 5; Cache A 8 / B 39;
 Anomaly A 2 / B 14; towers lost A 17 / B 16. Finding: the Behemoth buff gains no towers yet - the brain has no
 rule to group and push with it (6d). Not applied; asked Dan.
+Dan, Dec 9: Behemoth keeps its souls for now. 6d item: once pushing exists, test Dan's idea (Behemoth = power buff,
+fewer or no souls; Cache = money) in steps: full, half, no souls; aim for a split close to even.
+Dan, Dec 9: go ahead with fights outside lane by stakes and priority (1.1 stays for lane fights) and stand-offs:
+poke while waiting; after about 20 s the even-or-stronger team starts the objective; the other side fights at a
+lower bar the bigger the objective is, or leaves.
+Stand-offs and contest fights built (Dec 9). Rules: at a contested objective a team waits and pokes when safe; after
+20 s the team at 1.0+ strength there starts it and a team under 0.9 leaves for 30 s; when the enemy is hitting an
+objective, a group fights to stop it at its stakes (Anomaly 0.85, Behemoth 0.95, dens and Cache 1.0) with no engage
+tool needed, and leaves if under that. 1.1 still rules fights elsewhere.
+16 mirror games after: souls ahead at 30 min A 7 / B 9 (average gap 11%); Anomaly A 8 / B 8 (was 6 / 10); Behemoth
+A 30 / B 4; Cache A 3 / B 45; towers lost 16 / 16; jungler stands at contested objectives about 35 s a game (was
+about 7 min); jungler share 78-91% of her jungle. Stand-offs: 27 started by priority, 28 left.
+6b test games 61/62: jungler 87-89%, team 96-100%. tests/test_phase6c2.py: 4 tests (stand-offs end). All 169 pass.

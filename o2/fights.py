@@ -223,6 +223,23 @@ class FightMixin:
                 return min(inrange, key=lambda f: (round(self._ehp(f), 3), f.sym)), "in range"
         return tgt, None
 
+    def _stake(self, team, g):
+        """If the enemy is hitting an objective within reach of this group, the strength this group will fight at to
+        stop it (lower the bigger the objective; Dan, Dec 9); else None. No engage tool needed for these."""
+        from .teamplan import STAKES
+        best = None
+        for ob in self.objectives():
+            m = ob.get("unit")
+            if m is None or not m.alive or m.aggro is None:
+                continue
+            a = self.w.units.get(m.aggro)
+            if a is None or a.team == team or a.kind != "hero":
+                continue
+            if any(_d(x.pos, ob["pos"]) <= CONTEST_NEAR + 10.0 for x in g):
+                v = STAKES.get(ob["kind"], 1.0)
+                best = v if best is None else min(best, v)
+        return best
+
     def _engage_down(self, f):
         for i in range(len(f.ab or [])):
             if f.kit[i]["kind"] in ENGAGE_KINDS and self._ready(f, i):
@@ -288,6 +305,8 @@ class FightMixin:
                 prevk = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
                 if prevk and prevk.get("kind") == "pick" and call == "fight":
                     kind = "pick"                        # a pick stays a pick for the whole chase
+            elif (stake := self._stake(team, g)) is not None and ratio >= stake:
+                call, kind = "fight", "contest"          # the enemy is taking an objective: fight at its stakes
             elif ratio >= min(self.engage_at(x) for x in g) and (len(g) < BIG_FIGHT or self._engage_ready(g)):
                 call, kind = "fight", "skirmish"         # a big group needs an engage tool ready (6c-2)
             else:

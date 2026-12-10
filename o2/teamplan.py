@@ -36,7 +36,11 @@ GANK_HELP = 15.0             # m: an allied laner this close to the target makes
 GANK_RANGE = 50.0            # m: how far the jungler will travel for a gank
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
-STAGE_RADIUS = 8.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
+STAGE_RADIUS = 8
+STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
+PRIORITY_AT = 1.0              # strength at the objective that gives a team priority after a stand-off
+STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
+STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
 
 def _d(a, b):
@@ -145,6 +149,10 @@ class TeamPlanMixin:
         prev = self.calls_seen.get(team, {})
 
         def decide(ob, group):
+            if self.conceded.get((team, ob["key"]), -1.0) > w.t:
+                calls[ob["key"]] = {"call": "concede", "heroes": [h.uid for h in group], "ratio": 0.0,
+                                    "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"]}
+                return
             ours, theirs = self.strength(team, team, ob["pos"]), self.strength(team, foe, ob["pos"])
             ratio = ours / theirs if theirs > 0 else float("inf")
             if ob.get("hp") and not self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"],
@@ -212,6 +220,7 @@ class TeamPlanMixin:
         foe_side = (pos[0], pos[1] - 12.0 - back) if u.team == "A" else (pos[0], pos[1] + 12.0 + back)
         if task["call"] == "wait":
             self._goto(u, foe_side)
+            self._standoff_poke(u, pos)
             return
         if task["kind"] == "cache":
             group = [w.units[x] for x in task["heroes"] if w.units[x].alive]
@@ -220,11 +229,39 @@ class TeamPlanMixin:
             return
         ob = next((o for o in self.objectives() if o["key"] == task["key"]), None)
         m = ob["unit"] if ob else None
+        so = self.standoff.setdefault(u.team, {})
+        theirs = m is not None and m.aggro is not None and self.w.units.get(m.aggro) is not None and \
+            self.w.units[m.aggro].team != u.team
         if self.contested(u.team, pos) and not (m is not None and m.aggro is not None and
                                                 self.w.units.get(m.aggro) is not None and
                                                 self.w.units[m.aggro].team == u.team and m.hp < 0.25 * m.max_hp):
-            self._goto(u, foe_side)                      # fight first, take after (unless it's nearly dead)
-            return
+            # fight first, take after (unless it's nearly dead); a stand-off ends after STANDOFF s (Dan, Dec 9)
+            start = so.setdefault(task["key"], w.t)
+            ratio = task.get("ratio", 1.0)
+            if theirs and ratio < STAKES.get(task["kind"], 1.0):
+                self._concede(u.team, task, "enemy took it and we can't stop it")
+                return
+            if w.t - start >= STANDOFF and m is not None and m.alive:
+                if ratio < STANDOFF_LEAVE:
+                    self._concede(u.team, task, "stand-off lost")
+                    return
+                if ratio >= PRIORITY_AT:
+                    if not so.get(("started", task["key"])):
+                        so[("started", task["key"])] = True
+                        w.event("standoff_start", team=u.team, objective=task["key"], secs=round(w.t - start, 1),
+                                ratio=ratio)
+                    contested_go = True
+                else:
+                    contested_go = False
+            else:
+                contested_go = False
+            if not contested_go:
+                self._goto(u, foe_side)
+                self._standoff_poke(u, pos)
+                return
+        else:
+            so.pop(task["key"], None)
+            so.pop(("started", task["key"]), None)
         if m is None or not m.alive:
             self._goto(u, foe_side)                      # be there when it appears
             return
@@ -232,7 +269,8 @@ class TeamPlanMixin:
         tank = max(group, key=lambda h: (round(self._ehp(h), 3), h.sym)) if group else u
         aggro = w.units.get(m.aggro) if m.aggro is not None else None
         engaged = aggro is not None and aggro.team == u.team
-        if not engaged and any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
+        if not engaged and not self.standoff.get(u.team, {}).get(("started", task["key"])) and \
+                any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
             self._goto(u, foe_side)                      # gather: the whole group reaches the staging spot first
             return
         if engaged or tank is u:                 # the toughest Hero pulls; once it's on any of us, everyone hits
@@ -243,6 +281,31 @@ class TeamPlanMixin:
                                  "reflect_barrier", "stance", "rally"))
         else:
             self._goto(u, foe_side)
+
+    def _concede(self, team, task, why):
+        """The team leaves this objective for 30 s (the plan won't call it meanwhile)."""
+        w = self.w
+        if self.conceded.get((team, task["key"]), -1.0) <= w.t:
+            w.event("standoff_leave", team=team, objective=task["key"], why=why, ratio=task.get("ratio"))
+        self.conceded[(team, task["key"])] = w.t + 30.0
+        for uid in task["heroes"]:
+            if uid in self.state:
+                self.state[uid]["task"] = None
+        self.standoff.get(team, {}).pop(task["key"], None)
+
+    def _standoff_poke(self, u, pos):
+        """Waiting at a contested objective: poke an enemy in range when it is safe to (not inside its threat)."""
+        from .brain import POKE_KINDS
+        foes = [f for f in self._visible_enemies(u, "hero", 30.0) if _d(f.pos, pos) <= 30.0]
+        if not foes:
+            return False
+        f = min(foes, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
+        if _d(f.pos, u.pos) < self._threat_range(f):
+            return False
+        if self._cast_at(u, f, POKE_KINDS):
+            self.stats[u.uid]["pokes"] += 1
+            return True
+        return False
 
     # ---------------- jungler ----------------
     def _own_camps(self, team):

@@ -36,3 +36,21 @@ def test_back_line_survives_more_than_front():
                 front += e["name"] in FRONT
                 back += e["name"] in BACK
     assert back < 0.6 * front, (front, back)
+
+
+def test_standoffs_end():
+    """Dan, Dec 9: a contested objective stand-off ends (priority team starts it after ~20 s, a weaker team leaves);
+    the jungler doesn't stand at contested objectives for long (it was about 7 minutes a game before)."""
+    from phase6a import run_laning
+    standing = {"A": 0.0, "B": 0.0}
+
+    def on_tick(w, b):
+        if int(round(w.t * 10)) % 5:
+            return
+        for uid, lane in b.lanes.items():
+            u, st = w.units[uid], b.state[uid]
+            t = st.get("task")
+            if lane == "jungle" and u.alive and t and not st.get("fight") and b.contested(u.team, t["pos"]):
+                standing[u.team] += 0.5
+    run_laning(61, minutes=30, jungle=True, swap_b=True, on_tick=on_tick)
+    assert max(standing.values()) <= 120.0, standing

@@ -114,6 +114,7 @@ class Brain(TeamPlanMixin, FightMixin):
         self.next_decide = 0.0
         self.next_plan = 0.0
         self.plan, self.calls_seen = {"A": {}, "B": {}}, {}
+        self.standoff, self.conceded = {}, {}       # 6c-2: stand-off start times; objectives left until a time
         self.state = {uid: {"trade_until": -1.0, "missed": set(), "goal": None, "duo": None} for uid in lanes}
         self.stats = {uid: {"lh_tries": 0, "lh_ok": 0, "recalls_low": 0, "recalls_shop": 0, "trades": 0,
                             "pokes": 0, "allins": 0, "escapes": 0, "ganks": 0, "laner_camps": 0} for uid in lanes}
