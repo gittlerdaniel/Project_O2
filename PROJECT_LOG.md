@@ -406,3 +406,24 @@ Step 6c-3 SIGNED OFF by Dan, Dec 10. Kept: light job rules (escapes kept for esc
 ultimates wait for 2+ enemies or a kill, the rest fires when ready), job tags in kits.JOBS, lane adaptation, waves
 in fight strength, mid poke war fixes, kiting, leaving early, sticky low health, recall timing. The full job rules
 stay in o2/jobs.py (JOB_MODE "full") to retest once the numbers allow holding to pay. 175 tests pass.
+
+## Step 6d: the rest of the game (planning, Dec 10)
+Before 6d, 4 games played to 45 minutes: no game ends; 2-3 structures fall per game (outer towers only, first at
+17-24 min); the Behemoth falls 4-6 times a game from about 14 min; the Anomaly falls at 25:36-28:12; kills 60-75.
+Dan, Dec 10: 6d in three steps, each signed off - 6d-1 pushing, sieging, defending and the game ending; 6d-2 the
+mid/late map (side waves, split pushing); 6d-3 the objectives' end-game role (Anomaly close-out, the Behemoth
+power-vs-Cache money test). Split pushing as in OVERDRIVE Year 7: usually one split pusher per team, two at once the
+rare limit, any Hero can take a free wave. A defender's edge near the base: yes (form to agree). Respawn timers that
+grow later in the game: yes. Anomaly: appears around 35:00 (the glossary's version; replaces 22:00 with a hard
+take until about 28:00), and only about 15-20% of games should reach it.
+6d-1 work in progress (Dec 10; branch 6d1-wip). Built o2/siege.py: siege (a team pushes an enemy structure it may
+hit when its wave is there, a buff is up, or 2+ enemy Heroes are dead, and its free Heroes are 1.2x the enemy Heroes
+near the structure plus the structure; it hits the structure while a trooper tanks it - front-liners tank it
+themselves down to 50% health - and keeps a damaged siege between waves; 60 s limit) and defence (free Heroes within
+20 s answer an attacked structure when they plus the structure reach its stakes: Pillar 1.0, Bastion 0.9, Battery
+0.8, Mainframe 0.6). Structures count in fight strength. Anomaly spawn moved to 35:00 (Dan).
+RESULT, NOT PASSING: 4 mirrored games to 50 min - 4-7 structures fall, no game ends. 4 games with Team A rated 85 and
+Team B 65 - 4-6 structures fall about evenly, no game ends, B took the Anomaly in 2-3 of 4. Sieges end mostly when
+defenders arrive (29 of 56 in one game), at the time limit (12) or hurt (11). Underneath: the 85-rated team is BEHIND
+the 65-rated team on souls - 22,779 vs 27,186 at 10 min, 58,311 vs 74,888 at 20, 124,681 vs 126,896 at 30 (kills
+7-8, 15-15, 26-23). Skill doesn't build a lead, so nothing snowballs into a push. Asked Dan.

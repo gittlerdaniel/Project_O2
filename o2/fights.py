@@ -95,6 +95,14 @@ class FightMixin:
                 tot += t.hp * t.damage * t.attack_speed
         return tot
 
+    def _structs_near(self, team, heroes):
+        """Live structures of `team` with any of `heroes` inside their range."""
+        if team is None or not heroes:
+            return 0.0
+        from .world import STRUCT_RANGE
+        return sum(self._struct_strength(s) for s in self.w.structs if s.team == team and s.alive and
+                   any(_d(s.pos, h.pos) <= STRUCT_RANGE for h in heroes))
+
     def _side_strength(self, heroes):
         return sum(self._ehp(h) * self._dps(h) for h in heroes)
 
@@ -314,6 +322,9 @@ class FightMixin:
             # the troopers within WAVE_NEAR of the enemies add to the enemy side (and ours to ours)
             ours += self._wave_strength(team, near_foes)
             theirs += self._wave_strength(near_foes[0].team if near_foes else None, g)
+            # 6d-1: structures count too - ours if the enemies stand in its range, theirs if we do
+            ours += self._structs_near(team, near_foes)
+            theirs += self._structs_near(near_foes[0].team if near_foes else None, g)
             ratio = ours / theirs if theirs > 0 else 99.0
             # Fighting skill (Dec 9): the group's read of the fight is off by up to judge_spread of its least
             # skilled member, a fixed error for 5 s at a time

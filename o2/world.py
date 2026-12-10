@@ -97,7 +97,7 @@ BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.
 CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 5.0,
          "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
                                                        # (3,200 for a full team, every time); x1.2 if behind
-ANOMALY = {"hp": 50000, "dps": 95, "spawn": 1320.0,    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
+ANOMALY = {"hp": 50000, "dps": 95, "spawn": 2100.0,   # 35:00 (Dan, Dec 10; was 22:00) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
            "resist": {6: 0.0, 5: 0.20, 4: 0.40}, "resist_else": 0.60, "headcount_radius": 20.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
 

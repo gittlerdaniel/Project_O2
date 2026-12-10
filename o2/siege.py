@@ -1,0 +1,186 @@
+"""Phase 6d-1: pushing, sieging and defending structures (Dan, Dec 10).
+
+Siege: every team-plan pass (2 s) a team looks at each enemy structure it may hit (map gating). It sieges one when
+its own wave is at that structure (2+ troopers within reach of it) or a team buff is up (Behemoth buff, Anomaly
+revive), and the free Heroes it can bring within SIEGE_REACH seconds are SIEGE_AT+ of the enemy Heroes near the
+structure plus the structure itself. Heroes hit the structure only while it is shooting a trooper (the wave tanks);
+otherwise they wait just outside its range. A siege ends when the structure falls, after SIEGE_LIMIT s, when the
+wave is gone and no buff is up, or when the side drops under SIEGE_LEAVE.
+
+Defence: a structure with enemy Heroes near it is answered like an objective. Free Heroes within DEFEND_REACH s go
+there when they plus the structure are at least the structure's stakes (lower the deeper it is: Pillar 1.0, Bastion
+0.9, Battery 0.8, Mainframe 0.6) against the attackers; otherwise they leave it.
+"""
+from .world import STRUCT_RANGE, STRUCT_DAMAGE
+
+SIEGE_AT = 1.2
+SIEGE_LEAVE = 0.9
+SIEGE_REACH = 15.0
+SIEGE_LIMIT = 60.0
+DEAD_PUSH = 2             # with this many enemy Heroes dead a team pushes even without its wave
+KEEP_UNDER = 0.6          # a structure under this share of health keeps the siege going between waves
+TANK_ABOVE = 0.5          # a front-liner tanks the structure's shots down to this share of its health
+WAVE_MIN = 2
+DEFEND_REACH = 20.0
+DEFEND_NEAR = 25.0
+DEFEND_STAKES = {"pillar": 1.0, "bastion": 0.9, "battery": 0.8, "mainframe": 0.6}
+ORDER = {"pillar": 0, "bastion": 1, "battery": 2, "mainframe": 3}
+LANE_PHASE = 14 * 60.0
+
+
+def _d(a, b):
+    return round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5, 4)
+
+
+class SiegeMixin:
+    def _struct_strength(self, s):
+        """A structure counts in a fight like a Hero: health x damage per second."""
+        return s.hp * STRUCT_DAMAGE.get(s.skind, 120) * s.attack_speed if s.alive else 0.0
+
+    def _buffed(self, team):
+        w = self.w
+        return any(h.kind == "hero" and h.team == team and h.alive and
+                   (h.behemoth_until > w.t or getattr(h, "revive_ready", False)) for h in w.units.values())
+
+    def _wave_at(self, team, s):
+        return [t for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team == team
+                and t.progress >= 0 and _d(t.pos, s.pos) <= STRUCT_RANGE + 6.0]
+
+    def _free_for(self, team, pos, reach):
+        """Own Heroes not fighting, on a task, roaming or low, who can walk to pos within `reach` s."""
+        w = self.w
+        out = []
+        for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+            h, st = w.units[uid], self.state[uid]
+            if h.team != team or not h.alive or st.get("fight") or st.get("task") or st.get("roam") or \
+                    st.get("low") or h.mode == "recall":
+                continue
+            if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
+                continue
+            if _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
+                out.append(h)
+        return out
+
+    # ---------------- siege ----------------
+    def siege_pass(self, team):
+        w = self.w
+        foe = "B" if team == "A" else "A"
+        seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
+        sieging = [w.units[u] for u in self.lanes if w.units[u].team == team and self.state[u].get("siege")]
+        for h in sieging:                                  # keep or end running sieges
+            sg = self.state[h.uid]["siege"]
+            s = w.units.get(sg["sid"])
+            near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR] if s else []
+            mates = [m for m in sieging if (self.state[m.uid].get("siege") or {}).get("sid") == sg["sid"]]
+            ratio = self._side_strength(mates) / max(1e-9, self._side_strength(near) +
+                                                     (self._struct_strength(s) if s else 0.0))
+            why = None
+            if s is None or not s.alive:
+                why = "structure down"
+            elif w.t > sg["until"]:
+                why = "time limit"
+            elif ratio < SIEGE_LEAVE:
+                why = "outnumbered"
+            elif not self._wave_at(team, s) and not self._buffed(team) and s.hp >= KEEP_UNDER * s.max_hp and \
+                    sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) < DEAD_PUSH:
+                why = "wave gone"
+            elif h.hp < 0.4 * h.max_hp:
+                why = "hurt"
+            if why:
+                w.event("siege_end", name=h.name, team=team, target=sg["name"], why=why,
+                        struct_hp=round(s.hp / s.max_hp, 2) if s is not None and s.alive else 0.0)
+                self.state[h.uid]["siege"] = None
+        if any(self.state[u].get("siege") for u in self.lanes if w.units[u].team == team):
+            return                                          # one siege at a time
+        best = None
+        for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
+            wave = self._wave_at(team, s)
+            dead = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == foe and not h.alive)
+            if len(wave) < WAVE_MIN and not self._buffed(team) and dead < DEAD_PUSH:
+                continue
+            group = self._free_for(team, s.pos, SIEGE_REACH)
+            if w.t < LANE_PHASE:                            # in laning only the lane's own laners push its tower
+                group = [h for h in group if self.lanes[h.uid] == getattr(s, "lane", None)]
+            if not group:
+                continue
+            near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
+            ratio = self._side_strength(group) / max(1e-9, self._side_strength(near) + self._struct_strength(s))
+            if ratio >= SIEGE_AT:
+                key = (ORDER.get(s.skind, 0), -ratio, s.sym)
+                if best is None or key > (best[0], best[1], best[2]):
+                    best = (ORDER.get(s.skind, 0), -ratio, s.sym, s, group, ratio)
+        if best:
+            s, group, ratio = best[3], best[4], best[5]
+            for h in group:
+                self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + SIEGE_LIMIT}
+            w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2))
+
+    def siege_act(self, u):
+        """Hit the structure while it shoots a trooper; otherwise wait just outside its range."""
+        w, st = self.w, self.state[u.uid]
+        sg = st.get("siege")
+        s = w.units.get(sg["sid"]) if sg else None
+        if s is None or not s.alive:
+            st["siege"] = None
+            return False
+        tgt = w.units.get(s.target) if s.target is not None else None
+        tanked = tgt is not None and tgt.kind == "trooper" and tgt.team == u.team
+        tank = getattr(u, "role", None) in ("Frontliner", "Bruiser") and u.hp > TANK_ABOVE * u.max_hp and \
+            (tgt is None or tgt is u)                       # a front-liner takes the shots itself
+        foe = "B" if u.team == "A" else "A"
+        if sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) >= DEAD_PUSH and \
+                u.hp > TANK_ABOVE * u.max_hp:
+            tank = True                                     # enemies dead: everyone hits it (the heat-up still bites)
+        if tanked or tank or s.hp < 0.1 * s.max_hp:
+            if u.mode != "attack" or u.target != s.uid:
+                w.order_attack(u.uid, s.uid)
+            return True
+        dx, dy = u.pos[0] - s.pos[0], u.pos[1] - s.pos[1]
+        L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+        r = STRUCT_RANGE + 2.0
+        self._goto(u, (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3)))
+        return True
+
+    # ---------------- defence ----------------
+    def defend_pass(self, team):
+        w = self.w
+        foe = "B" if team == "A" else "A"
+        seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
+        for uid in self.lanes:
+            st = self.state[uid]
+            if w.units[uid].team == team and st.get("defend"):
+                s = w.units.get(st["defend"]["sid"])
+                if s is None or not s.alive or not any(_d(f.pos, s.pos) <= DEFEND_NEAR for f in seen):
+                    st["defend"] = None
+        for s in sorted((x for x in w.structs if x.team == team and x.alive), key=lambda x: -ORDER.get(x.skind, 0)):
+            attackers = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR]
+            if not attackers:
+                continue
+            group = self._free_for(team, s.pos, DEFEND_REACH)
+            if not group:
+                continue
+            ratio = (self._side_strength(group) + self._struct_strength(s)) / max(1e-9, self._side_strength(attackers))
+            if ratio >= DEFEND_STAKES.get(s.skind, 1.0):
+                for h in group:
+                    if not self.state[h.uid].get("defend"):
+                        self.state[h.uid]["defend"] = {"sid": s.uid, "name": s.name}
+                w.event("defend", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2))
+                return
+
+    def defend_act(self, u):
+        """Stand inside its own structure's range, between it and the attackers; the fight calls do the rest."""
+        w, st = self.w, self.state[u.uid]
+        s = w.units.get(st["defend"]["sid"]) if st.get("defend") else None
+        if s is None or not s.alive:
+            st["defend"] = None
+            return False
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive and
+                _d(f.pos, s.pos) <= DEFEND_NEAR]
+        if not foes:
+            return False
+        f = min(foes, key=lambda x: (_d(x.pos, s.pos), x.sym))
+        dx, dy = f.pos[0] - s.pos[0], f.pos[1] - s.pos[1]
+        L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+        r = min(L, STRUCT_RANGE * 0.6)
+        self._goto(u, (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3)))
+        return True

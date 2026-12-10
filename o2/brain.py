@@ -33,6 +33,7 @@ from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
 from .teamplan import TeamPlanMixin, PLAN_EVERY
 from .jobs import JobsMixin
+from .siege import SiegeMixin
 from .fights import FightMixin
 
 DECIDE_EVERY = 0.5
@@ -118,7 +119,7 @@ def _length(path):
 BASE_HEAL_TO = 0.95           # a Hero in base waits until it has healed this far before leaving (PLACEHOLDER)
 
 
-class Brain(TeamPlanMixin, FightMixin, JobsMixin):
+class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
     def __init__(self, world, lanes):
         """lanes: Hero uid -> 'left' | 'mid' | 'right' (named as that Hero's team sees them)."""
         self.w = world
@@ -400,11 +401,15 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
     def tick(self):
         """Call once before every World.step()."""
         w = self.w
-        if w.jungle_on and w.t + 1e-9 >= self.next_plan:
+        if w.t + 1e-9 >= self.next_plan:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
             for team in ("A", "B"):
                 if any(w.units[u].team == team for u in self.lanes):
-                    self.plan_team(team)
+                    if w.jungle_on:
+                        self.plan_team(team)
+                    if w.structs:                        # 6d-1: defend first, then push
+                        self.defend_pass(team)
+                        self.siege_pass(team)
         hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
         if w.t + 1e-9 < self.next_decide:
             for team in sorted(hot):
@@ -492,6 +497,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
             return
         # 1a1. roaming to a fight elsewhere (6c-2)
         if st.get("roam") and hp >= LOW_HP and self.roam_act(u):
+            st["busy"] = True
+            return
+        # 1a1b. defending a structure, or sieging one (6d-1)
+        if st.get("defend") and hp >= LOW_HP and self.defend_act(u):
+            st["busy"] = True
+            return
+        if st.get("siege") and hp >= LOW_HP and self.siege_act(u):
             st["busy"] = True
             return
         # 1a2. the team plan wants it at an objective: only low health overrides that
