@@ -49,6 +49,7 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+BAIL_EARLY = False        # 6c-3 (a) trial, off until Dan decides: leave when the enemies' ready burst could kill
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
@@ -533,6 +534,18 @@ class FightMixin:
             w.event("get_out", name=u.name, team=u.team, using=used or "walk")
             if not used:
                 self._goto(u, back)
+            return True
+        # 6c-3 (a): leave earlier - a Hero whose death is in reach of the enemies near it (their ready burst could
+        # kill it, read through Positioning) gets out now, keeping its escape for this, unless its side is far ahead
+        near, deadly = self._danger(u, foes) if BAIL_EARLY else ([], False)
+        if deadly and f["ratio"] < 1.5 and u.hp < 0.7 * u.max_hp:
+            back = self._retreat_point(u)
+            used = self._escape(u, min(near, key=lambda x: (_d(x.pos, u.pos), x.sym)), back) if near else None
+            if not used:
+                self._goto(u, back)
+            if not st.get("bailed") or w.t - st["bailed"] > 3.0:
+                w.event("bail", name=u.name, team=u.team, using=used or "walk", hp=round(u.hp / u.max_hp, 2))
+            st["bailed"] = w.t
             return True
         mine = [x for x in mates if _d(x.pos, u.pos) <= FIGHT_RADIUS]
         tgt, why = self.role_target(u, tgt, foes, mine)

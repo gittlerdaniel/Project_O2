@@ -315,3 +315,11 @@ time lands on an already locked target. (3) combos: only 12% / 8% of skillshots 
 teammate within 15 m had a Peel ability ready 100% (lab) but only 10% (games) of that time. (5) chases (games): 193
 of 236 deaths happen while running hurt, on average 1.6 s after starting to run; 36 Heroes ran hurt and lived.
 (6) clumping (lab): 1.2 teammates and 0.2 enemies within 6 m of a fighting Hero - not packed.
+6c-3 (a) build (Dan, Dec 10: "yes" to the plan): shields go up when 2+ enemies focus the Hero (or 1 while it is
+locked down) as well as after losing 20%; skillshots wait up to 1.5 s for a teammate's ready lock-down that can reach
+the same target (combos); peel held while a diver is near and uncommitted (already in the full rules); a trial
+"leave earlier" rule (BAIL_EARLY: leave when the enemies' ready burst could kill, unless 1.5x ahead).
+Results with full rules + these: lab 15 wins to 55 of 80 (switching off combos or leaving early alone doesn't fix
+it); 16 full games: full rules ahead at 30 min 7 of 16, kills 493-510, Behemoth+Anomaly 22-29 (first full version
+6 of 16; light version 9 of 16). Holding still doesn't pay. Working version set back to light; BAIL_EARLY off.
+Asked Dan.

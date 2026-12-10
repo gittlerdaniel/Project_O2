@@ -22,6 +22,9 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike")   # can be dodged
+COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
+LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch")
 BACK_ROLES = ("Caster", "Marksman", "Support")
 DIVERS = ("Assassin", "Bruiser", "Frontliner")
 
@@ -106,8 +109,13 @@ class JobsMixin:
                             key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
             return divers[0] if divers else None
         if job == "Self-defence":
+            # 6c-3 (a): burst lands at the start of a fight, so a shield goes up when the enemy's focus or engage
+            # lands on this Hero, not after it has already lost health
             close = any(_d(f.pos, u.pos) <= 6.0 for f in foes)
-            if self._lost_recently(u) >= DEFEND_LOSS * u.max_hp or (u.hp < DEFEND_LOW * u.max_hp and close):
+            focused = sum(1 for f in foes if f.target == u.uid and _d(f.pos, u.pos) <= 12.0)
+            locked = w.stunned(u) or w._has(u, "root")
+            if focused >= 2 or (focused and locked) or self._lost_recently(u) >= DEFEND_LOSS * u.max_hp or \
+                    (u.hp < DEFEND_LOW * u.max_hp and close):
                 return tgt
             return None
         if job == "Team buff":
@@ -208,6 +216,8 @@ class JobsMixin:
             if choice is None:
                 continue
             job, v = choice
+            if self._combo_wait(u, i, a, v, mates):
+                continue
             ok, kw = self._reach(u, a, t, v)
             if not ok and job in REACH_JOBS:
                 alt = sorted((f for f in foes if self._reach(u, a, t, f)[0]),
@@ -222,6 +232,37 @@ class JobsMixin:
                 self._job_note(u, a, job)
                 n += 1
         return n
+
+    def _combo_wait(self, u, i, a, v, mates):
+        """6c-3 (a): a skillshot waits up to COMBO_WAIT s when a teammate's ready lock-down can reach the same
+        target, so it lands on a locked (undodgeable) target. Returns True while waiting."""
+        w = self.w
+        if a["kind"] not in SKILLSHOTS or w.stunned(v) or w._has(v, "root"):
+            return False
+        if JOBS.get(u.name, {}).get(a["name"], ("",))[0] in ("Lock-down", "Peel"):
+            return False                                   # it is the lock-down itself
+        waits = self.state[u.uid].setdefault("combo", {})
+        key = (i, v.uid)
+        start = waits.get(key)
+        if start is not None and w.t - start > COMBO_WAIT:
+            waits.pop(key, None)
+            return False                                   # waited long enough: throw it
+        helper = False
+        for m in mates:
+            for j in range(len(m.ab or [])):
+                b = m.kit[j]
+                tags = JOBS.get(m.name, {}).get(b["name"], (None, ()))
+                if (tags[0] in ("Lock-down", "Engage") or "Lock-down" in tags[1]) and b["kind"] in LOCK_KINDS \
+                        and self._ready(m, j) and self._reach(m, b, m.ab[j]["tier"], v)[0]:
+                    helper = True
+                    break
+            if helper:
+                break
+        if not helper:
+            waits.pop(key, None)
+            return False
+        waits.setdefault(key, w.t)
+        return True
 
     def _job_note(self, u, a, job):
         js = self.stats[u.uid].setdefault("jobs", {})
