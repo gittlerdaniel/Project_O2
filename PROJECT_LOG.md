@@ -427,3 +427,8 @@ Team B 65 - 4-6 structures fall about evenly, no game ends, B took the Anomaly i
 defenders arrive (29 of 56 in one game), at the time limit (12) or hurt (11). Underneath: the 85-rated team is BEHIND
 the 65-rated team on souls - 22,779 vs 27,186 at 10 min, 58,311 vs 74,888 at 20, 124,681 vs 126,896 at 30 (kills
 7-8, 15-15, 26-23). Skill doesn't build a lead, so nothing snowballs into a push. Asked Dan.
+Correction (Dec 10): skill does build a lead. 16 games, Team A rated 85 vs B 65 (tools/phase6d_skills.py), at 15
+minutes: A ahead on souls in 14 of 16, average +6,459 (each team about 43,000), kills +6 on average, last hits +14 on
+average. The game reported earlier (seed 0) was the worst of the 16 (-11,342). Setting single skills back to 65
+(4 games each) moved the average gap but within the noise. So the leader has a real lead; it just isn't turning it
+into structures or a win (the 85-vs-65 games to 50 minutes lost structures about evenly).
