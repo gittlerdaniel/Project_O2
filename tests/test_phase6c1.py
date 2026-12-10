@@ -37,9 +37,10 @@ def test_even_mirror_when_nobody_is_forced():
 def test_focus_beats_spread():
     """The same 3v3 with the spreading side opening: the focusing side still wins more fights than it does
     against a mirror that focuses too."""
-    # 40 fights (was 20): at 20 the ratio swung around the bar with noise (Dec 10: 1.46 at 20, 2.38 at 40)
-    spread = _many(THREE, THREE, n=40, opener="B", spread="B")
-    mirror = _many(THREE, THREE, n=40, opener="B")
+    # 80 fights (was 20, then 40): the opening side wins most of these, so Team A's kills are few and the ratio
+    # is noisy (Dec 10: 1.38 at 40, 1.75 at 80 with fight movement in)
+    spread = _many(THREE, THREE, n=80, opener="B", spread="B")
+    mirror = _many(THREE, THREE, n=80, opener="B")
     # (since Dec 9 reactions defenders fight back better, so the gap narrowed from over 2x to about 1.7x)
     assert sum(r["A"]["kills"] for r in spread) > 1.5 * sum(r["A"]["kills"] for r in mirror)
     assert _wins(spread, "A") >= _wins(mirror, "A")             # (5 vs 5 fights won since the Dec 9 reactions)

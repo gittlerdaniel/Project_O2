@@ -38,6 +38,7 @@ from .fights import FightMixin
 DECIDE_EVERY = 0.5
 SAFE_MARGIN = 2.0              # m outside an enemy structure's range
 LOW_HP = 0.30                  # back under 30% (Phase 6 plan)
+LOW_CLEAR = 0.50               # ...and stays backing until healed to this (Dec 10)
 TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
@@ -495,7 +496,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         threats, deadly = self._danger(u, foes)
         if st.get("task"):
             deadly = False          # on a team task the team's contest check has already weighed the enemy
-        if hp < LOW_HP or deadly:
+        # (Dec 10) once under 30% it stays "low" until healed to half or back at base: a Hero who regenerates
+        # to 31% doesn't walk back into lane
+        if hp < LOW_HP:
+            st["low"] = True
+        elif hp >= LOW_CLEAR or w.at_shop(u) == "base":
+            st["low"] = False
+        if st.get("low") or deadly:
             away = _point_at(path, max(0.0, home_s - 10.0))
             close = [f for f in threats if dist(u.pos, f.pos) <= 10.0]
             if deadly and close and w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0:
@@ -505,7 +512,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
                     w.event("escape", name=u.name, team=u.team, using=used)
                     st["busy"] = True
                     return
-            if hp < LOW_HP and not threats and not aggro and w.at_shop(u) != "base" and self._can_recall(u):
+            if st.get("low") and not threats and not aggro and w.at_shop(u) != "base" and self._can_recall(u):
                 if w.order_recall(u.uid):
                     self.stats[u.uid]["recalls_low"] += 1
                     st["busy"] = True

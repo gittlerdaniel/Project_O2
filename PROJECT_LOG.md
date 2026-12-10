@@ -378,3 +378,12 @@ dead Okafor 2.3 s, Zofia 1.4 s, Nyra 1.0 s; lab opener 18-2. Movement + double h
 (middle half 6.5-14.3); 30 deaths a game; 80% while running; focused to dead Okafor 3.8 s, Zofia 3.2 s, Manzo
 5.0 s; lab opener 19-1. NOT PASSING: 6a mirrored laning game (Cyrus recalls 60 s after backing, test wants 20 s),
 6c-1 focus beats spread (11 vs 12 needed), 6c-2 contest fight in game 61. Asked Dan.
+Dan, Dec 10: (a) + (c). (a) Failing tests fixed: low health now sticks until healed to 50% or at base, and a Hero
+still "low" recalls once safe (Cyrus had regenerated from 29% to 31% and walked back into lane; then stood behind
+his tower for 80 s without recalling because the recall needed under 30%); 6c-1 focus-vs-spread runs 80 fights
+(1.75x at 80; 1.38x at 40 - Team A gets few kills when B opens); 6c-2 contest test passes again (game 61: 3
+contest fights; game 0: none). 175 tests pass.
+(c) Lab engage opening (fightlab engage=True): the opener's Engage abilities go first on the nearest enemy
+front-liner and the team follows up on it. 20 lined-up 6v6 fights: engage opening A 20 / B 0 (kills 69-10); the
+old six-at-once charge A 19 / B 1 (56-17); nobody opening A 3 / B 7 / even 10. Whoever engages first wins almost
+every even fight.

@@ -17,7 +17,7 @@ from o2.geometry import dist                                 # noqa: E402
 
 
 def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no_retreat=None, secs=30.0,
-          formation=False, dump=()):
+          formation=False, dump=(), engage=False):
     w = World(waves=False, structures=False, jungle=False, seed=seed)
     lanes = {}
     for team, names, y in (("A", team_a, 200.0 - gap / 2), ("B", team_b, 200.0 + gap / 2)):
@@ -54,7 +54,23 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
     if no_retreat:
         b.leave_under = {no_retreat: -1.0}
     w.update_vision(force=True)
-    if opener:
+    if opener and engage:
+        # (Dec 10, Dan: option c) an opening the way games have one: the opener's engagers (abilities tagged
+        # Engage first) cast on the nearest enemy front-liner, and the whole team follows up on that target
+        from o2.kits import JOBS
+        att = [w.units[u] for u in lanes if w.units[u].team == opener]
+        dfn = [w.units[u] for u in lanes if w.units[u].team != opener]
+        fronts = [f for f in dfn if getattr(f, "role", None) in ("Frontliner", "Bruiser")] or dfn
+        tgt = min(fronts, key=lambda f: (min(dist(a.pos, f.pos) for a in att), f.sym))
+        for a in att:
+            for i, ab in enumerate(a.kit):
+                if JOBS[a.name][ab["name"]][0] == "Engage" and b._ready(a, i):
+                    ok, kw = b._reach(a, ab, a.ab[i]["tier"], tgt)
+                    if ok and w.order_cast(a.uid, i, **kw):
+                        break
+            b.state[a.uid]["fight"] = {"call": "fight", "kind": "opener", "target": tgt.uid, "ratio": 1.0,
+                                       "start": tgt.pos}
+    elif opener:
         att = [w.units[u] for u in lanes if w.units[u].team == opener]
         dfn = [w.units[u] for u in lanes if w.units[u].team != opener]
         for a in att:
