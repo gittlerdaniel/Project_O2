@@ -30,3 +30,23 @@ def test_skarn_inkjet_is_kept_for_escaping():
     jobs = [e["job"] for w in _logs() for e in w.log if e["e"] == "job" and e["ability"] == "Skarn Inkjet"]
     assert jobs.count("Escape") >= jobs.count("misused"), jobs
     assert "ready" not in jobs
+
+
+def test_losing_lane_plays_safe():
+    """Dan, Dec 10: a laner whose lane is lost for now (the enemies there would fight it) plays near its own
+    structure. In the unswapped game, Manzo + Cyrus against Okafor + Zofia killed Okafor and Zofia 24 times in
+    10 minutes without this; it must at least cut that by a third."""
+    import o2.brain as B
+    from phase6a import run_laning
+
+    def deaths():
+        w, b, x = run_laning(0, minutes=10, jungle=True)
+        return sum(1 for e in w.log if e["e"] == "hero_death" and e["name"] in ("Okafor", "Zofia"))
+    on = deaths()
+    keep = B.LOSING_AT
+    B.LOSING_AT = 99.0
+    try:
+        off = deaths()
+    finally:
+        B.LOSING_AT = keep
+    assert on <= off * 2 / 3, (on, off)

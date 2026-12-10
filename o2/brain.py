@@ -88,6 +88,11 @@ def danger_factor(positioning):
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
+LOSING_AT = 1.10           # 6c-3: a lane is losing when the enemies there would start a fight on us (their 1.1)
+LOSING_HOLD = 15.0         # s the lane stays "losing" after the enemies were last seen
+SAFE_AHEAD = 6.0           # m a laner on a losing lane may stand ahead of its own outermost structure
+
+
 def _point_at(path, s):
     """The point `s` metres along a polyline."""
     s = max(0.0, s)
@@ -251,6 +256,31 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         near = [f for f in foes if dist(u.pos, f.pos) <= self._threat_range(f)]
         burst = sum(self._burst(f, u, reach_only=True) for f in near)
         return near, burst >= u.hp * danger_factor(u.skills["positioning"])
+
+    def _lane_losing(self, u, foes):
+        """6c-3 (Dan, Dec 10): is this laner's lane lost for now? The enemy Heroes near it (seen in the last 15 s)
+        would start a fight on it and its lane mates (their strength 1.1+ of ours), read through the Positioning
+        skill (the same spread as the Fighting skill's read of a fight). Then it plays near its own structure."""
+        w, st = self.w, self.state[u.uid]
+        if foes:
+            st["lane_foes"] = (w.t, [f.uid for f in foes])
+        t0, ids = st.get("lane_foes", (-1e9, []))
+        if w.t - t0 > LOSING_HOLD:
+            return False
+        enemies = [w.units[i] for i in ids if i in w.units and w.units[i].alive]
+        if not enemies:
+            return False
+        mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive
+                 and dist(m.pos, u.pos) <= 25.0]
+        ratio = self._side_strength(enemies) / max(1e-9, self._side_strength(mates))
+        spread = judge_spread(u.skills["positioning"])
+        ratio *= 1.0 + (w.roll("lane_read", u.name, int(w.t // 10)) * 2.0 - 1.0) * spread
+        was = st.get("losing", False)
+        now = ratio >= (LOSING_AT if not was else 1.0)    # once losing, stays so until it's back under even
+        if now != was:
+            w.event("lane_losing" if now else "lane_even", name=u.name, team=u.team, ratio=round(ratio, 2))
+        st["losing"] = now
+        return now
 
     def _escape(self, u, foe, away):
         """Simple escape (6c will do more): a leap, a launch, Krixx's jet (it pushes him backwards) or Blink."""
@@ -422,6 +452,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         foe = min(foes, key=lambda v: (round(dist(u.pos, v.pos), 6), v.sym)) if foes else None
         safe = self._safe_s(u, lane)
         home_s = min(self._own_tower_s(u, lane), safe)
+        losing = self._lane_losing(u, foes)
+        if losing:                                       # 6c-3: play near its own structure until help comes
+            safe = min(safe, home_s + SAFE_AHEAD)
         # 1a. its group's fight call (6c-1; at a contested objective it fights first, 6c-2); a Hero under 30%
         #     health in a fight looks after itself (rule 2)
         f = st.get("fight")
@@ -484,7 +517,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         if st.get("task"):
             st["busy"] = True
             return self.do_task(u, st["task"])
-        if foe is not None and not self._under_enemy_tower(u.team, foe.pos) and \
+        if foe is not None and not losing and not self._under_enemy_tower(u.team, foe.pos) and \
                 not self._under_enemy_tower(u.team, u.pos):
             # 4. (kill attempts are now fights: o2/fights.py, step 6c-1)
             # 5. trade

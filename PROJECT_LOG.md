@@ -330,3 +330,13 @@ Manzo + Cyrus against Team B's Okafor + Zofia (and the mirror in the east); 6a o
 mirror. Seed 0: Manzo + Cyrus call a fight at 1:00 (level 1) at 1.14 strength, Okafor dies at 1:06 about 20 m from
 his own structure; he dies 7 times in 9 minutes, each time 19-34 m from his structure, walking back to the same
 spot after respawning. Asked Dan.
+Research (Dec 10, recent data first): LCK 2025 Rounds 3-5, 145 games: average 32:42, 30 kills a game (gol.gg).
+Deadlock ranked, Beta Season 2, 1.3 million matches: average 36:30, 6.4 kills per player (deadlock-api.com) -
+about 77 a match for 12 players (my arithmetic). Older: an NA LCS 2021 week of teamfights averaged about 15 s
+(fight = 5+ champions, 2+ a side, 1+ death, from first crowd control or dash until 3 s without damage). No recent
+source found for time to kill. Our games: about 62 kills in 30 minutes (Dan's OVERDRIVE target about 60).
+Lane adaptation built (Dan, Dec 10): brain._lane_losing - a laner whose nearby enemies (seen in the last 15 s) would
+start a fight on it and its lane mates (1.1+, read through Positioning with the Fighting-skill spread; it stays
+"losing" until back under 1.0) plays within 6 m ahead of its own outermost structure and doesn't trade or poke.
+Seed 0, 10 minutes, both teams: Okafor + Zofia deaths 24 -> 10; all deaths 24 -> 18; Zofia's last hits 15 -> 26.
+Mid farm is low with or without it (Krixx 7-8 last hits in 10 minutes) - to look at. 175 tests pass.
