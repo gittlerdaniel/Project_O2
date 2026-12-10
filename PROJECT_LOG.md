@@ -444,3 +444,14 @@ and rejoins; it leaves only under 25%; the group hits while the structure shoots
 (a) provisional structure numbers, 4 games each: structure damage x0.6 -> 7-11 structures fall, no game ends;
 damage x0.6 and health x0.75 -> 9-14 fall, no game ends (kills 101-126 in 50 min). Structures fall on both sides
 about evenly - the leading team doesn't pull away. Not applied; asked Dan.
+Does a souls lead win teamfights? (Dec 10, Dan: "Yes"; tools/phase6d_leads.py + _report.py, out/leads/.) 20 games
+to 40 min (12 at 75 v 75, 8 at 85 v 65), 396 teamfights after 4:00 (LCS definition). No game ended.
+Even games: leader won 31% / 44% / 47% / 53% of fights at leads 0-5 / 5-10 / 10-20 / 20-35% (lost 32-40%).
+At equal headcount, a 10%+ lead won 5 of 20 fights and lost 9. Skill-gap games: about 50% won at every lead size.
+Headcount decides: more Heroes in the fight won 62-67%; fewer won 35-41%. With a 10%+ lead the leader brought more
+Heroes in 56 fights and fewer in 48 - the lead doesn't turn into numbers. Clear fight wins (2+ more kills): 181;
+the loser lost a structure within 60 s in only 31 (17%).
+Power per soul (tools/phase6d_power.py, seed 106): up to ~24 min power tracks souls (20% more souls = 17% more
+power); after that it falls apart (32 min: 14% more souls = 9% LESS power). Cause: the test Heroes cap out - level
+16 at 23,800 souls; 5 slots of 4,800 items = 24,000. At 36 min 5 of 12 Heroes have 5 tier-2 items, 7 are max level,
+and the average Hero banks 9,129 unspent souls. Nothing to buy = a late lead buys nothing.
