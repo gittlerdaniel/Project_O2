@@ -306,3 +306,12 @@ reach. Light vs use-everything: lab 31 wins to 41 of 80 (8 even, close to noise)
 test now uses Nyra's Rising Palm (Freight Drop isn't tagged Escape); 6c-1 focus-vs-spread and retreat tests run
 40 fights instead of 20/10, same bars (at 40: focus 2.38x the mirror's kills; retreating 59 deaths vs staying 62;
 the old casting 57 vs 63 - retreating saves little either way). Full suite: 174 pass.
+6c-3 (a) measurements (Dan, Dec 10; tools/phase6c3_measure.py). Lab = 20 lined-up 6v6 fights, everyone uses
+everything; games = 4 full 30-minute games with the light rules.
+(1) burst: 95% (lab) / 79% (games) of Hero damage lands while the target is losing 20%+ of its health in 2 s - damage
+comes in bursts, but right at the start of a fight. (2) wasted lock-down: 8% / about 0% of stun, root and knock-up
+time lands on an already locked target. (3) combos: only 12% / 8% of skillshots are thrown at a locked target;
+18-20% of skillshots are dodged. (4) dives: lab 13 s, games 91.5 s of a back-liner with a diver within 8 m; a
+teammate within 15 m had a Peel ability ready 100% (lab) but only 10% (games) of that time. (5) chases (games): 193
+of 236 deaths happen while running hurt, on average 1.6 s after starting to run; 36 Heroes ran hurt and lived.
+(6) clumping (lab): 1.2 teammates and 0.2 enemies within 6 m of a fighting Hero - not packed.
