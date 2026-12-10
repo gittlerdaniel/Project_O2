@@ -240,3 +240,8 @@ Objective split by side, 16 mirror games (Dan asked about the Cache, Dec 9): Beh
 B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Copperheads A 28 / B 28; Anomaly A 6 / B 10.
 Behemoth (3,000+ souls and a 6-minute push buff, about 2 a game) and Cache roughly cancel in souls; the Behemoth's
 edge is its buff. Souls ahead at 30 min: B 10 / A 6; kills 524-517.
+Soulless Behemoth trial (Dan's idea, Dec 9), 16 mirror games each, same seeds. Current rules: souls ahead at 30 min
+B 10 / A 6, average gap B +3,815; Behemoth A 32 / B 3; Cache A 6 / B 42; Anomaly A 6 / B 10; towers lost 16 / 16.
+Behemoth worth 0 souls (buff only): B 14 / A 2, average gap B +14,630; Behemoth A 29 / B 5; Cache A 8 / B 39;
+Anomaly A 2 / B 14; towers lost A 17 / B 16. Finding: the Behemoth buff gains no towers yet - the brain has no
+rule to group and push with it (6d). Not applied; asked Dan.
