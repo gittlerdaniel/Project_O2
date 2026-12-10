@@ -274,3 +274,16 @@ her jungle (bar 75%; team 84%, bar 80%); she spent about 5 minutes on objectives
 Dan, Dec 10: jungler's own bar in the 6b test lowered to 70% (team stays 80%) - objective time costs camps.
 Step 6c-2 SIGNED OFF by Dan, Dec 10 ("reads pretty good"). All 171 tests pass. Next: 6c-3 (abilities used for their
 job: engage, peel, escape) - plan first.
+
+## Step 6c-3: abilities used for their job (planning, Dec 10)
+Baseline (tools/phase6c3_casts.py, 20 lined-up 6v6 fights, Team A opens): every ability is used as soon as it is
+ready. Shields cast at 94-98% health in the first 2 s (Discipline, Diplomatic Immunity); Detain thrown in the first
+2 s 95% of the time, Anchor Bolt 80%; Skarn Inkjet (escape) used as an opener about half the time; Flashover cast
+with 0.2 enemies near on average; Dread Tide in the first 2 s 92%; about 400 failed casts while rooted or stunned.
+Dan, Dec 10: each ability gets job tags set by hand (an ability may have more than one or two); one uniform keyword
+system with one word per concept (OVERDRIVE had duplicates such as Blind and Disarm, Barrier and Shield), kept in a
+glossary; ultimates and big area abilities wait for 2+ enemies or a kill (mostly team fights and objectives; a pick
+can matter later in the game); the Fighting skill sets how well a Hero uses its abilities (a great player almost
+never opens with an escape like Skarn Inkjet), placeholder 98 -> about 95% right, 45 -> about 55% (Dan doubts any
+player will be as low as 45); proof: the job-rules team beats a use-everything team with the same Heroes in at least
+14 of 20 fights.
