@@ -49,6 +49,7 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+WAVE_NEAR = 10.0          # m: troopers this close to a side's Heroes count toward its fight strength
 BAIL_EARLY = False        # 6c-3 (a) trial, off until Dan decides: leave when the enemies' ready burst could kill
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
@@ -78,6 +79,17 @@ class FightMixin:
 
     def engage_at(self, u):
         return ENGAGE_AT + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
+
+    def _wave_strength(self, team, near):
+        """Troopers of `team` within WAVE_NEAR of the Heroes `near`: their health x damage per second each."""
+        if team is None or not near:
+            return 0.0
+        tot = 0.0
+        for t in self.w.units.values():
+            if t.kind == "trooper" and t.alive and t.team == team and t.progress >= 0 and \
+                    any(_d(t.pos, h.pos) <= WAVE_NEAR for h in near):
+                tot += t.hp * t.damage * t.attack_speed
+        return tot
 
     def _side_strength(self, heroes):
         return sum(self._ehp(h) * self._dps(h) for h in heroes)
@@ -294,6 +306,10 @@ class FightMixin:
             else:
                 ours = self._side_strength(g)
                 theirs = self._side_strength(near_foes)
+            # 6c-3 (Dec 10): the waves count. Troopers turn on a Hero who attacks an enemy Hero near them, so
+            # the troopers within WAVE_NEAR of the enemies add to the enemy side (and ours to ours)
+            ours += self._wave_strength(team, near_foes)
+            theirs += self._wave_strength(near_foes[0].team if near_foes else None, g)
             ratio = ours / theirs if theirs > 0 else 99.0
             # Fighting skill (Dec 9): the group's read of the fight is off by up to judge_spread of its least
             # skilled member, a fixed error for 5 s at a time

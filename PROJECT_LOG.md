@@ -353,3 +353,12 @@ focused to dead Okafor 3.1 s, Zofia 2.85 s, Nyra 2.9 s, Krixx 1.3 s; lab: opener
 Reading: more health stretches fights but keeps or worsens the decision problems (opener wins more, more deaths
 while running, the tank no longer outlasts the carries). Note: with lane adaptation on, kills fell to about 40 a
 game (was about 62 without it).
+Quick fixes (Dan, Dec 10: "go ahead"): (1) waves count in fights - troopers within 10 m of a side's Heroes add their
+health x damage per second to that side's strength (fights.WAVE_NEAR, _wave_strength); a 6-trooper wave is about
+40% of a level-1 Krixx. (2) Safe mode: a 1.25 bar stopped the losing lane from ever playing safe (Okafor + Zofia
+deaths 16 = 16 with and without), so the bar stays 1.1 but a laner only plays safe after being beaten there in the
+last 90 s (died, or its group called a retreat) - even lanes no longer flip on a misread. 4 games, 30 minutes:
+kills 39-57 a game (was about 40); mid last hits 68-86 (was 50-80); Okafor still dies 16-24 times and Zofia 11-18
+(both teams); each mid still recalls about 7 times in the first 10 minutes. Mid damage taken in the first 5
+minutes: 1,812 from the enemy Krixx's pokes and basic attacks, 1,100 from troopers - the poke war Dan kept in 6a.
+175 tests pass.

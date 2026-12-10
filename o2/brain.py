@@ -88,7 +88,8 @@ def danger_factor(positioning):
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
-LOSING_AT = 1.10           # 6c-3: a lane is losing when the enemies there would start a fight on us (their 1.1)
+LOSING_AT = 1.10           # 6c-3: a lane is lost for now when the enemies there would start a fight (their 1.1)...
+BEATEN_FOR = 90.0          # ...and it has been beaten there recently: died, or its group called a retreat, in 90 s
 LOSING_HOLD = 15.0         # s the lane stays "losing" after the enemies were last seen
 SAFE_AHEAD = 6.0           # m a laner on a losing lane may stand ahead of its own outermost structure
 
@@ -270,6 +271,14 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         enemies = [w.units[i] for i in ids if i in w.units and w.units[i].alive]
         if not enemies:
             return False
+        f = st.get("fight")
+        if f and f["call"] == "retreat":
+            st["beaten_at"] = w.t
+        if u.deaths != st.get("deaths_seen", 0):
+            st["deaths_seen"] = u.deaths
+            st["beaten_at"] = w.t
+        if w.t - st.get("beaten_at", -1e9) > BEATEN_FOR and not st.get("losing"):
+            return False                                  # (Dec 10) even lanes no longer flip on a misread
         mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive
                  and dist(m.pos, u.pos) <= 25.0]
         ratio = self._side_strength(enemies) / max(1e-9, self._side_strength(mates))
