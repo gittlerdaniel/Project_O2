@@ -26,7 +26,7 @@ SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_s
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch")
 BACK_ROLES = ("Caster", "Marksman", "Support")
-DIVERS = ("Assassin", "Bruiser", "Frontliner")
+DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap")

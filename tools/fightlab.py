@@ -60,7 +60,7 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
         from o2.kits import JOBS
         att = [w.units[u] for u in lanes if w.units[u].team == opener]
         dfn = [w.units[u] for u in lanes if w.units[u].team != opener]
-        fronts = [f for f in dfn if getattr(f, "role", None) in ("Frontliner", "Bruiser")] or dfn
+        fronts = [f for f in dfn if getattr(f, "role", None) in ("Frontline", "Bruiser")] or dfn
         tgt = min(fronts, key=lambda f: (min(dist(a.pos, f.pos) for a in att), f.sym))
         for a in att:
             for i, ab in enumerate(a.kit):

@@ -14,7 +14,7 @@ from o2.kits import JOBS
 LOCK = ("stun", "root", "knockup")
 SKILLSHOT = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "leap_slam", "kick", "ink")
 BACK = ("Caster", "Marksman", "Support")
-DIVE = ("Assassin", "Bruiser", "Frontliner")
+DIVE = ("Assassin", "Bruiser", "Frontline")
 M = defaultdict(float)
 HP = {}                    # uid -> list of (t, hp) for the last 2 s
 CHASE = {}                 # uid -> time it started retreating (while hurt)

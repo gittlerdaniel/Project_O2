@@ -267,7 +267,7 @@ class SiegeMixin:
         holder = tgt is not None and tgt.kind == "hero" and tgt.team == u.team and tgt is not u and \
             tgt.hp > REST_HP * tgt.max_hp
         tanked = (tgt is not None and tgt.kind == "trooper" and tgt.team == u.team) or holder
-        tank = getattr(u, "role", None) in ("Frontliner", "Bruiser") and u.hp > TANK_ABOVE * u.max_hp and \
+        tank = getattr(u, "role", None) in ("Frontline", "Bruiser") and u.hp > TANK_ABOVE * u.max_hp and \
             (tgt is None or tgt is u)                       # a front-liner takes the shots itself
         foe = "B" if u.team == "A" else "A"
         if sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) >= DEAD_PUSH and \

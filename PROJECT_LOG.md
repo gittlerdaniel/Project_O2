@@ -497,3 +497,12 @@ dropped) goes straight at the structure the 4th reaches first, committing at eve
 buffs aren't in the strength formula); 120 s per structure; it leaves only under 0.675 while buffed; on a fall the
 next pass chains to the next structure. Overrides the behind rule. Smoke test (seed 104, respawn curve, 45 min):
 10 pushes, 4 took their structure (3 in a row at 41-43 min); no game end by 45. Batch: out/cl_base, cl_resp, cl_rw.
+Closer push results (50 min, 10 games each; no game ended in any): pushes 98-109 per setting; pillars taken about
+half the time (20-27 of 48), bastions rarely (6/53 current, 9/45 respawn curve, 21/50 respawn + weaker towers).
+Structures per game unchanged (6-9 current; 7-14 weaker). Failed pushes ended hurt + outnumbered or time limit.
+BUG FOUND (Dec 10): the role is "Frontline", but siege.py's tank rule and jobs.py's DIVERS checked "Frontliner".
+So Manzo never tanked a structure (6d-1), and Peel-held abilities never counted Manzo as a diver (6c-3, merged).
+Same typo in tools/fightlab.py's engage opening (fell back to any defender; affects the 6c-3 clean-engage numbers)
+and tools/phase6c3_measure.py. All four fixed. Raw numbers at 30:00 (seed 104): team basic-attack DPS 608, so a
+bastion (9000) dies in ~15 s of nonstop hitting; Manzo (2617 hp, takes 61% of physical) holds a bastion's shots
+(160 -> 352/s heated) for ~12 s. Rerun: out/fx_resp, out/fx_rw.
