@@ -187,6 +187,15 @@ class JobsMixin:
             if JOB_MODE == "light":
                 if prim == "Escape":
                     continue                               # kept for escaping
+                if prim == "Peel":                         # held until a diver commits on the back line (Dan)
+                    v = self._job_target(u, "Peel", a, t, tgt, foes, mates, fight)
+                    if v is None:
+                        continue
+                    ok, kw = self._reach(u, a, t, v)
+                    if ok and w.order_cast(u.uid, i, **kw):
+                        self._job_note(u, a, "Peel")
+                        n += 1
+                    continue
                 v = tgt
                 ok, kw = self._reach(u, a, t, v)
                 if not ok:

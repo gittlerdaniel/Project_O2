@@ -362,3 +362,19 @@ kills 39-57 a game (was about 40); mid last hits 68-86 (was 50-80); Okafor still
 (both teams); each mid still recalls about 7 times in the first 10 minutes. Mid damage taken in the first 5
 minutes: 1,812 from the enemy Krixx's pokes and basic attacks, 1,100 from troopers - the poke war Dan kept in 6a.
 175 tests pass.
+Dan, Dec 10: fight movement approved - spacing (front-liners to the enemy front line, back-liners at the edge of
+their range behind the front, kiting back from a diver within half their range), leaving early before the burst
+lands, peel held until a diver commits; then the full retest. Spacing should also make shots easier or harder to
+land and keep Heroes out of easy ability range. Mid poke war is too much: aim for about 3-4 recalls per mid per
+10 minutes (now about 7).
+Built (Dec 10): back-liners kite (an enemy within half their range, min 4 m: step 3.5 m away between basic attacks,
+leaning toward their retreat point); leaving early on (BAIL_EARLY); in the light rules Peel-primary abilities are
+held until a diver reaches the back line; lane pokes only when the enemy's ready poke can't reach back; laners
+fighting their own lane opponents before 14:00 misread the fight half as much (LANE_READ 0.5).
+Mid recalls (4 games, both mids, first 10 minutes): 4-10, about 3 per mid (target 3-4, was about 7); mid last hits
+at 30 minutes 77-148 (was 68-86); kills 42-55 a game.
+Fight shape, movement alone (4 games): teamfights 44, median 6.8 s; 79% of deaths while running hurt; focused to
+dead Okafor 2.3 s, Zofia 1.4 s, Nyra 1.0 s; lab opener 18-2. Movement + double health: teamfights median 10.2 s
+(middle half 6.5-14.3); 30 deaths a game; 80% while running; focused to dead Okafor 3.8 s, Zofia 3.2 s, Manzo
+5.0 s; lab opener 19-1. NOT PASSING: 6a mirrored laning game (Cyrus recalls 60 s after backing, test wants 20 s),
+6c-1 focus beats spread (11 vs 12 needed), 6c-2 contest fight in game 61. Asked Dan.

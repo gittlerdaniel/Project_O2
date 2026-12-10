@@ -49,8 +49,12 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+LANE_PHASE = 14 * 60.0   # s: the laning phase
+LANE_READ = 0.5           # share of the Fighting misread left for laners fighting their lane opponents
 WAVE_NEAR = 10.0          # m: troopers this close to a side's Heroes count toward its fight strength
-BAIL_EARLY = False        # 6c-3 (a) trial, off until Dan decides: leave when the enemies' ready burst could kill
+BAIL_EARLY = True         # 6c-3 (Dan, Dec 10): leave when the enemies' ready burst could kill, before it lands
+KITE_FRAC = 0.5           # a back-liner steps away from an enemy within this share of its own range (min 4 m)
+KITE_STEP = 3.5           # m it steps between basic attacks
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
@@ -316,7 +320,13 @@ class FightMixin:
             from .brain import judge_spread
             worst = min(g, key=lambda h: (h.skills["fighting"], h.sym))
             r = w.roll("judge", worst.name, int(w.t // 5))           # mirror-safe: no team in the key
-            ratio *= 1 + judge_spread(worst.skills["fighting"]) * (2 * r - 1)
+            spread = judge_spread(worst.skills["fighting"])
+            # (Dec 10) against its own lane opponents during laning it has watched their damage for minutes:
+            # half the misread
+            if w.t < LANE_PHASE and all(self.lanes.get(x.uid) not in (None, "jungle") for x in g) and \
+                    all(self.lanes.get(f.uid) not in (None, "jungle") for f in near_foes):
+                spread *= LANE_READ
+            ratio *= 1 + spread * (2 * r - 1)
             fighting = any(self.state[x.uid].get("fight") and self.state[x.uid]["fight"]["call"] == "fight"
                            for x in g)
             attacked = any(w.t - t <= 1.0 for x in g for f, t in x.hero_hits.items()
@@ -567,6 +577,23 @@ class FightMixin:
         tgt, why = self.role_target(u, tgt, foes, mine)
         role = getattr(u, "role", None)
         others = [m for m in mates if m is not u]
+        # 6c-3 spacing (Dan, Dec 10): a back-liner kites - with an enemy inside half its range it steps away
+        # between basic attacks (attacking again when its next attack is ready) instead of standing still
+        if role in BACK_ROLES and not w._has(u, "root"):
+            close = [x for x in foes if _d(x.pos, u.pos) <= max(4.0, KITE_FRAC * w.eff_range(u))]
+            if close and u.cd > 0.2:
+                c = min(close, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
+                back = self._retreat_point(u)
+                dx, dy = u.pos[0] - c.pos[0], u.pos[1] - c.pos[1]
+                L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+                bx, by = back[0] - u.pos[0], back[1] - u.pos[1]
+                B = max(1e-9, (bx * bx + by * by) ** 0.5)
+                vx, vy = dx / L + 0.5 * bx / B, dy / L + 0.5 * by / B
+                V = max(1e-9, (vx * vx + vy * vy) ** 0.5)
+                self._goto(u, (round(u.pos[0] + vx / V * KITE_STEP, 3), round(u.pos[1] + vy / V * KITE_STEP, 3)))
+                st["kites"] = st.get("kites", 0) + 1
+                self._fight_casts(u, tgt, foes, others, f)
+                return True
         if role in BACK_ROLES and _d(tgt.pos, u.pos) > w.eff_range(u) + 2.0:
             fronts = [m for m in mine if getattr(m, "role", None) in FRONT_ROLES]
             if fronts and min(_d(m.pos, tgt.pos) for m in fronts) > _d(u.pos, tgt.pos) - 1.0:

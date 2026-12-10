@@ -546,7 +546,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
                 st["busy"] = True
                 return
             # 6. poke, but not while standing where the enemy wave would turn on it (minion aggro)
-            if not self._visible_enemies(u, "trooper", ACQUIRE + 1.0) and self._cast_at(u, foe, POKE_KINDS):
+            # (Dec 10) and only when the enemy can't poke straight back: its own poke is down or out of reach
+            if not self._visible_enemies(u, "trooper", ACQUIRE + 1.0) and \
+                    dist(u.pos, foe.pos) > self._poke_range(foe) and self._cast_at(u, foe, POKE_KINDS):
                 self.stats[u.uid]["pokes"] += 1
                 return
         if u.mode == "attack":
