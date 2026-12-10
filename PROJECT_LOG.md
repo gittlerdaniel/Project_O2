@@ -438,3 +438,9 @@ median 2 Heroes (only Heroes within 15 s joined); 34 ended outnumbered, 18 hurt,
 4+ free Heroes, gathers 8 m outside the structure's range for up to 25 s, then goes in. After: median 4-5 Heroes;
 leader's 119 siege exits: 98 "hurt" (a Hero under 40% leaves), 15 outnumbered, 1 structure down (exits counted per
 Hero); 5-9 structures fall per game; still no game ends by 50 min; the souls lead shrank (2-14% at 50 min).
+(c) built (Dec 10, Dan: "c then a"): a sieging Hero under 45% (or tanking under 50%) steps back to the staging point
+and rejoins; it leaves only under 25%; the group hits while the structure shoots a trooper or a teammate still above
+45%. 4 games 85 vs 65 to 50 min: 7-8 structures fall per game; no game ends; the 65 team finished ahead on souls in 2.
+(a) provisional structure numbers, 4 games each: structure damage x0.6 -> 7-11 structures fall, no game ends;
+damage x0.6 and health x0.75 -> 9-14 fall, no game ends (kills 101-126 in 50 min). Structures fall on both sides
+about evenly - the leading team doesn't pull away. Not applied; asked Dan.

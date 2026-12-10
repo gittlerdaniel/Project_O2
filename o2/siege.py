@@ -19,7 +19,9 @@ SIEGE_REACH = 15.0
 SIEGE_LIMIT = 60.0
 DEAD_PUSH = 2             # with this many enemy Heroes dead a team pushes even without its wave
 KEEP_UNDER = 0.6          # a structure under this share of health keeps the siege going between waves
-TANK_ABOVE = 0.5          # a front-liner tanks the structure's shots down to this share of its health
+TANK_ABOVE = 0.5
+REST_HP = 0.45            # (c) under this a sieging Hero steps back to the staging point and rejoins later
+LEAVE_HP = 0.25           # under this it leaves the siege          # a front-liner tanks the structure's shots down to this share of its health
 WAVE_MIN = 2
 DEFEND_REACH = 20.0
 DEFEND_NEAR = 25.0
@@ -88,7 +90,7 @@ class SiegeMixin:
             elif not self._wave_at(team, s) and not self._buffed(team) and s.hp >= KEEP_UNDER * s.max_hp and \
                     sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) < DEAD_PUSH:
                 why = "wave gone"
-            elif h.hp < 0.4 * h.max_hp:
+            elif h.hp < LEAVE_HP * h.max_hp:
                 why = "hurt"
             if why:
                 w.event("siege_end", name=h.name, team=team, target=sg["name"], why=why,
@@ -146,7 +148,14 @@ class SiegeMixin:
                 self._goto(u, stage)
                 return True
         tgt = w.units.get(s.target) if s.target is not None else None
-        tanked = tgt is not None and tgt.kind == "trooper" and tgt.team == u.team
+        if u.hp < REST_HP * u.max_hp or (tgt is u and u.hp < TANK_ABOVE * u.max_hp):
+            self._goto(u, self._stage_point(u.team, s))      # (c) step out, let another take the shots
+            return True
+        # (c) the group hits while the tower's shots are on a trooper, or on a teammate still healthy enough to
+        # hold them (it keeps that target until it dies or leaves range)
+        holder = tgt is not None and tgt.kind == "hero" and tgt.team == u.team and tgt is not u and \
+            tgt.hp > REST_HP * tgt.max_hp
+        tanked = (tgt is not None and tgt.kind == "trooper" and tgt.team == u.team) or holder
         tank = getattr(u, "role", None) in ("Frontliner", "Bruiser") and u.hp > TANK_ABOVE * u.max_hp and \
             (tgt is None or tgt is u)                       # a front-liner takes the shots itself
         foe = "B" if u.team == "A" else "A"
