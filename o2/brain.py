@@ -39,6 +39,10 @@ DECIDE_EVERY = 0.5
 SAFE_MARGIN = 2.0              # m outside an enemy structure's range
 LOW_HP = 0.30                  # back under 30% (Phase 6 plan)
 LOW_CLEAR = 0.50               # ...and stays backing until healed to this (Dec 10)
+SHOVE_WAIT = 20.0              # s a laner who can afford its item spends pushing the wave before it recalls (Dan)
+TEMPO_HP = 0.60                # recall under this health when its wave is pushed (Dan, Dec 10)
+RESET_BEFORE = (60.0, 75.0)    # s before a Behemoth or Anomaly spawn: hurt Heroes reset (Dan, Dec 10)
+RESET_HP = 0.85                # "hurt" for that reset
 TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
@@ -292,6 +296,21 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
         st["losing"] = now
         return now
 
+    def _shove(self, u, ets):
+        """Push the wave before leaving: hit the nearest enemy trooper and use Waveclear-tagged abilities."""
+        from .kits import JOBS
+        w = self.w
+        v = min(ets, key=lambda x: (round(dist(u.pos, x.pos), 4), x.sym))
+        if u.mode != "attack" or u.target != v.uid:
+            w.order_attack(u.uid, v.uid)
+        for i in range(len(u.ab or [])):
+            a = u.kit[i]
+            prim, secs = JOBS.get(u.name, {}).get(a["name"], (None, ()))
+            if "Waveclear" in (prim,) + tuple(secs) and self._ready(u, i) and not getattr(u, "cast", None):
+                ok, kw = self._reach(u, a, u.ab[i]["tier"], v)
+                if ok and w.order_cast(u.uid, i, **kw):
+                    break
+
     def _escape(self, u, foe, away):
         """Simple escape (6c will do more): a leap, a launch, Krixx's jet (it pushes him backwards) or Blink."""
         w = self.w
@@ -520,13 +539,48 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin):
             self._goto(u, _point_at(path, max(0.0, home_s - 8.0)))
             st["busy"] = True
             return
-        # 3. shop trip
+        # 3. recall timing (Dan, Dec 10): shove the wave, then shop; a tempo recall when hurt with the wave
+        #    pushed; a reset before the Behemoth or the Anomaly
         cost = self._next_cost(u)
         on_job = st.get("task") and st["task"]["call"] == "go"
-        if cost is not None and not on_job and u.souls >= cost and w.at_shop(u) != "base" and self._can_recall(u) and \
-                not self._visible_enemies(u, "trooper", 15.0) and not threats:
-            if w.order_recall(u.uid):
-                self.stats[u.uid]["recalls_shop"] += 1
+        ets = [v for v in self._visible_enemies(u, "trooper", 15.0)
+               if not self._under_enemy_tower(u.team, v.pos)]          # never shove under their tower
+        can_go = not on_job and w.at_shop(u) != "base" and not threats
+        afford = cost is not None and u.souls >= cost
+        if afford:
+            st.setdefault("afford_at", w.t)
+        else:
+            st.pop("afford_at", None)
+        why = None
+        if afford:
+            why = "shop"
+        elif hp < TEMPO_HP and not ets:
+            why = "tempo"
+        else:
+            for ob in self.objectives():
+                if ob["kind"] in ("behemoth", "anomaly") and ob["at"] is not None and \
+                        RESET_BEFORE[0] <= ob["at"] - w.t <= RESET_BEFORE[1] and \
+                        st.get("reset_for") != (ob["key"], ob["at"]) and hp < RESET_HP:
+                    why = "reset"
+                    st["reset_for"] = (ob["key"], ob["at"])
+                    break
+        if why and can_go:
+            waited = w.t - st.get("afford_at", w.t)
+            if ets and why in ("shop", "reset") and waited <= SHOVE_WAIT:
+                self._shove(u, ets)                       # clear the wave first, so leaving costs no farm
+                st["busy"] = True
+                return
+            if not ets and self._can_recall(u) and w.order_recall(u.uid):
+                self.stats[u.uid]["recalls_" + why] = self.stats[u.uid].get("recalls_" + why, 0) + 1
+                w.event("recall_why", name=u.name, team=u.team, why=why, wave_pushed=True)
+                st["busy"] = True
+                return
+            if ets and waited > SHOVE_WAIT and why == "shop":
+                self._goto(u, _point_at(path, max(0.0, home_s - 8.0)))   # out of the wave's reach, then recall
+                if dist(u.pos, _point_at(path, max(0.0, home_s - 8.0))) < 3.0 and self._can_recall(u):
+                    if w.order_recall(u.uid):
+                        self.stats[u.uid]["recalls_shop"] += 1
+                        w.event("recall_why", name=u.name, team=u.team, why="shop", wave_pushed=False)
                 st["busy"] = True
                 return
         # 3b. the team plan wants it at an objective

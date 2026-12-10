@@ -54,7 +54,7 @@ LANE_READ = 0.5           # share of the Fighting misread left for laners fighti
 WAVE_NEAR = 10.0          # m: troopers this close to a side's Heroes count toward its fight strength
 BAIL_EARLY = True         # 6c-3 (Dan, Dec 10): leave when the enemies' ready burst could kill, before it lands
 KITE_FRAC = 0.5           # a back-liner steps away from an enemy within this share of its own range (min 4 m)
-KITE_STEP = 3.5           # m it steps between basic attacks
+KITE_STEP = 2.0           # m it steps between basic attacks (Dec 10: was 3.5)
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
@@ -444,7 +444,8 @@ class FightMixin:
         if tgt is not None and w.sees(u.team, tgt):
             r["seen"] = w.t
         over = not u.alive or tgt is None or not tgt.alive or w.t > r["until"] or w.t - r["seen"] > 4.0 or \
-            self._protected(u.team, tgt.pos) or self._protected(u.team, u.pos)   # it fled under a structure
+            self._protected(u.team, tgt.pos) or self._protected(u.team, u.pos, TOWER_MARGIN)  # (Dec 10: stop
+        #   4 m before an enemy structure's range, not inside it)
         if over:
             w.event("roam_end", name=u.name, team=u.team, secs=round(w.t - r["start"], 1),
                     kills=u.kills - r["kills0"], assists=u.assists - r["assists0"])
@@ -580,8 +581,12 @@ class FightMixin:
         # 6c-3 spacing (Dan, Dec 10): a back-liner kites - with an enemy inside half its range it steps away
         # between basic attacks (attacking again when its next attack is ready) instead of standing still
         if role in BACK_ROLES and not w._has(u, "root"):
-            close = [x for x in foes if _d(x.pos, u.pos) <= max(4.0, KITE_FRAC * w.eff_range(u))]
-            if close and u.cd > 0.2:
+            # (Dec 10 fix) real kiting keeps the damage up: only away from melee enemies, and only in the first
+            # half of the wait after an attack, so the next attack still goes out on time
+            close = [x for x in foes if _d(x.pos, u.pos) <= max(4.0 if KITE_FRAC else 0.0, KITE_FRAC * w.eff_range(u))
+                     and w.eff_range(x) < 5.0]
+            period = 1.0 / max(0.1, w.eff_attack_speed(u))
+            if close and u.cd > 0.5 * period:
                 c = min(close, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
                 back = self._retreat_point(u)
                 dx, dy = u.pos[0] - c.pos[0], u.pos[1] - c.pos[1]

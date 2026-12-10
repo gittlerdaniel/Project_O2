@@ -35,15 +35,17 @@ def test_even_mirror_when_nobody_is_forced():
 
 
 def test_focus_beats_spread():
-    """The same 3v3 with the spreading side opening: the focusing side still wins more fights than it does
-    against a mirror that focuses too."""
-    # 80 fights (was 20, then 40): the opening side wins most of these, so Team A's kills are few and the ratio
-    # is noisy (Dec 10: 1.38 at 40, 1.75 at 80 with fight movement in)
-    spread = _many(THREE, THREE, n=80, opener="B", spread="B")
-    mirror = _many(THREE, THREE, n=80, opener="B")
-    # (since Dec 9 reactions defenders fight back better, so the gap narrowed from over 2x to about 1.7x)
-    assert sum(r["A"]["kills"] for r in spread) > 1.5 * sum(r["A"]["kills"] for r in mirror)
-    assert _wins(spread, "A") >= _wins(mirror, "A")             # (5 vs 5 fights won since the Dec 9 reactions)
+    """Dec 10 rewrite (flagged to Dan): the old 3v3 version had Team B open, and since fight movement went in the
+    opener wins almost every fight, so Team A's few kills couldn't show anything. Now: lined-up 6v6 fights with
+    nobody forced to open; Team B's kill margin must be clearly smaller when it spreads its damage than when it
+    focuses (40 fights: about +14 spreading vs +31 focusing)."""
+    SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+
+    def margin(spread):
+        rs = [fight(SIX, SIX, seed=s, opener=None, formation=True, secs=40, spread=spread)[0] for s in range(40)]
+        return sum(r["B"]["kills"] - r["A"]["kills"] for r in rs)
+    focus, spread = margin(None), margin("B")
+    assert spread < focus - 5, (spread, focus)
 
 
 def test_retreating_saves_heroes():

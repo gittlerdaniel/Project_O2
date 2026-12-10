@@ -387,3 +387,14 @@ contest fights; game 0: none). 175 tests pass.
 front-liner and the team follows up on it. 20 lined-up 6v6 fights: engage opening A 20 / B 0 (kills 69-10); the
 old six-at-once charge A 19 / B 1 (56-17); nobody opening A 3 / B 7 / even 10. Whoever engages first wins almost
 every even fight.
+Recall timing (Dan, Dec 10: "all looks good"): (1) shove, then shop - a laner who can afford its next item first
+clears the enemy wave (basic attacks and Waveclear-tagged abilities, never under the enemy tower) and recalls once
+it is gone, waiting at most 20 s (then it walks behind its tower and recalls); (2) tempo recall - wave pushed and
+health under 60%; (3) reset - Heroes under 85% health recall 60-75 s before a Behemoth or Anomaly spawn.
+Shopping recalls with the wave pushed: 62-69% (was about 55%). 4 games: mid recalls in the first 10 minutes 5-7
+for both mids (about 3 each, on target); side laners 4-6 each; kills 38-46 a game (lower than before).
+Also fixed: a roam now ends 4 m before enemy structure range (Cyrus walked through a tower on a roam); kiting only
+away from melee enemies, in the first half of the wait between attacks, 2 m steps.
+Test changed (flag for Dan): 6c-1 focus-vs-spread now compares Team B's kill margin focusing vs spreading in 40
+lined-up 6v6 fights with nobody forced to open (+31 vs +14); the old 3v3 B-opens version showed only the opener
+effect (160 fights: 0.91x). 175 tests pass.
