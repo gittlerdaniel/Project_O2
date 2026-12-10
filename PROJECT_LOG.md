@@ -323,3 +323,10 @@ Results with full rules + these: lab 15 wins to 55 of 80 (switching off combos o
 it); 16 full games: full rules ahead at 30 min 7 of 16, kills 493-510, Behemoth+Anomaly 22-29 (first full version
 6 of 16; light version 9 of 16). Holding still doesn't pay. Working version set back to light; BAIL_EARLY off.
 Asked Dan.
+Time to kill (tools/phase6c3_ttk.py, 4 full games, 235 deaths): a Hero lives a median 2.7 s from its first Hero
+damage to death (middle half 1.3-4.1 s); Okafor (Bruiser) 3.2 s, Zofia 2.4 s, Krixx 1.7 s.
+Right-lane deaths: in no-swap games Okafor and Zofia take 187 of 235 deaths. Cause: the west lane is Team A's
+Manzo + Cyrus against Team B's Okafor + Zofia (and the mirror in the east); 6a only tested pairs against their own
+mirror. Seed 0: Manzo + Cyrus call a fight at 1:00 (level 1) at 1.14 strength, Okafor dies at 1:06 about 20 m from
+his own structure; he dies 7 times in 9 minutes, each time 19-34 m from his structure, walking back to the same
+spot after respawning. Asked Dan.
