@@ -432,3 +432,9 @@ minutes: A ahead on souls in 14 of 16, average +6,459 (each team about 43,000), 
 average. The game reported earlier (seed 0) was the worst of the 16 (-11,342). Setting single skills back to 65
 (4 games each) moved the average gap but within the noise. So the leader has a real lead; it just isn't turning it
 into structures or a win (the 85-vs-65 games to 50 minutes lost structures about evenly).
+Siege record (tools/phase6d_sieges.py; 4 games, 85 vs 65, to 50 min). Before grouping: the leader started 58 sieges,
+median 2 Heroes (only Heroes within 15 s joined); 34 ended outnumbered, 18 hurt, 5 took the structure; defences held
+154 of 162 (trailer 177 of 184). Leader 10-25% ahead on souls at 50 min. Grouping added: after 14:00 a siege needs
+4+ free Heroes, gathers 8 m outside the structure's range for up to 25 s, then goes in. After: median 4-5 Heroes;
+leader's 119 siege exits: 98 "hurt" (a Hero under 40% leaves), 15 outnumbered, 1 structure down (exits counted per
+Hero); 5-9 structures fall per game; still no game ends by 50 min; the souls lead shrank (2-14% at 50 min).

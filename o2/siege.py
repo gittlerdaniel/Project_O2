@@ -26,6 +26,9 @@ DEFEND_NEAR = 25.0
 DEFEND_STAKES = {"pillar": 1.0, "bastion": 0.9, "battery": 0.8, "mainframe": 0.6}
 ORDER = {"pillar": 0, "bastion": 1, "battery": 2, "mainframe": 3}
 LANE_PHASE = 14 * 60.0
+GROUP_MIN = 4             # after laning a team sieges as a group: at least this many Heroes (Dec 10)
+GROUP_WAIT = 25.0         # s it waits at the staging point for the group to gather
+STAGE_BACK = 8.0          # m outside the structure's range where the group gathers
 
 
 def _d(a, b):
@@ -47,7 +50,8 @@ class SiegeMixin:
                 and t.progress >= 0 and _d(t.pos, s.pos) <= STRUCT_RANGE + 6.0]
 
     def _free_for(self, team, pos, reach):
-        """Own Heroes not fighting, on a task, roaming or low, who can walk to pos within `reach` s."""
+        """Own Heroes not fighting, on a task, roaming or low, who can walk to pos within `reach` s (any distance
+        when reach is None)."""
         w = self.w
         out = []
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
@@ -57,7 +61,7 @@ class SiegeMixin:
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
                 continue
-            if _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
+            if reach is None or _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
                 out.append(h)
         return out
 
@@ -98,9 +102,13 @@ class SiegeMixin:
             dead = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == foe and not h.alive)
             if len(wave) < WAVE_MIN and not self._buffed(team) and dead < DEAD_PUSH:
                 continue
-            group = self._free_for(team, s.pos, SIEGE_REACH)
             if w.t < LANE_PHASE:                            # in laning only the lane's own laners push its tower
-                group = [h for h in group if self.lanes[h.uid] == getattr(s, "lane", None)]
+                group = [h for h in self._free_for(team, s.pos, SIEGE_REACH)
+                         if self.lanes[h.uid] == getattr(s, "lane", None)]
+            else:                                           # after laning the team groups up for it
+                group = self._free_for(team, s.pos, None)
+                if len(group) < GROUP_MIN:
+                    continue
             if not group:
                 continue
             near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
@@ -111,8 +119,11 @@ class SiegeMixin:
                     best = (ORDER.get(s.skind, 0), -ratio, s.sym, s, group, ratio)
         if best:
             s, group, ratio = best[3], best[4], best[5]
+            staged = w.t < LANE_PHASE
             for h in group:
-                self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + SIEGE_LIMIT}
+                self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + SIEGE_LIMIT + GROUP_WAIT,
+                                              "go_at": w.t if staged else w.t + GROUP_WAIT,
+                                              "group": [x.uid for x in group]}
             w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2))
 
     def siege_act(self, u):
@@ -123,6 +134,17 @@ class SiegeMixin:
         if s is None or not s.alive:
             st["siege"] = None
             return False
+        if w.t < sg.get("go_at", w.t):                     # gather first, outside its range
+            stage = self._stage_point(u.team, s)
+            here = sum(1 for x in sg.get("group", []) if x in w.units and w.units[x].alive and
+                       _d(w.units[x].pos, stage) <= 10.0)
+            if here >= min(GROUP_MIN, len(sg.get("group", []))):
+                for x in sg.get("group", []):
+                    if self.state.get(x, {}).get("siege"):
+                        self.state[x]["siege"]["go_at"] = w.t
+            else:
+                self._goto(u, stage)
+                return True
         tgt = w.units.get(s.target) if s.target is not None else None
         tanked = tgt is not None and tgt.kind == "trooper" and tgt.team == u.team
         tank = getattr(u, "role", None) in ("Frontliner", "Bruiser") and u.hp > TANK_ABOVE * u.max_hp and \
@@ -140,6 +162,14 @@ class SiegeMixin:
         r = STRUCT_RANGE + 2.0
         self._goto(u, (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3)))
         return True
+
+    def _stage_point(self, team, s):
+        """Outside structure s's range on the attackers' side (toward their own base)."""
+        base = self.w.map.mainframe(team)
+        dx, dy = base[0] - s.pos[0], base[1] - s.pos[1]
+        L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+        r = STRUCT_RANGE + STAGE_BACK
+        return (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3))
 
     # ---------------- defence ----------------
     def defend_pass(self, team):
