@@ -506,3 +506,6 @@ Same typo in tools/fightlab.py's engage opening (fell back to any defender; affe
 and tools/phase6c3_measure.py. All four fixed. Raw numbers at 30:00 (seed 104): team basic-attack DPS 608, so a
 bastion (9000) dies in ~15 s of nonstop hitting; Manzo (2617 hp, takes 61% of physical) holds a bastion's shots
 (160 -> 352/s heated) for ~12 s. Rerun: out/fx_resp, out/fx_rw.
+Tank-fix rerun (19 of 20 games; stopped early when Dan's six baseline Heroes arrived): no game ended. Respawn curve:
+5-7 structures per game; respawn + weaker towers: 8-12. Second-tower pushes still mostly fail. Test-Hero tuning of
+game ends paused here; next: swap in Dan's six baseline Heroes (Dan, Dec 10).
