@@ -480,3 +480,14 @@ up to +50% (78.75 s max at 55 min). Dan: not an exact copy, something very simil
 not in the engine): unchanged to 20 min, then 66 s at 30, 82 at 40, 88 cap from 45 (straight lines between).
 Runs: out/sn50_base, out/sn50_weak (x0.6/x0.75), out/sn50_resp (curve, current structures); 6 even + 4 skill-gap
 games each, 50 min, decision fixes on.
+Results (50 min, decision fixes on, 6 even + 4 skill-gap games each; no game ended in any):
+- current structures (sn50_base): 6-9 structures down per game, only pillars (54) and bastions (17).
+  Leader lost 18 v trailer 27 (even), 10 v 16 (skill gap).
+- x0.6 damage / x0.75 health (sn50_weak): 8-12 per game; pillars 55, bastions 32, batteries 18, mainframe 0.
+  Skill-gap leader won 54% / lost 26% of fights with a 10%+ lead; leader lost 14 v trailer 30.
+- respawn curve (sn50_resp): 6-11 per game, pillars 57, bastions 15 - no change from current.
+- Behemoth and Anomaly: the Anomaly was taken in all 8 games logged (35.8-44.9 min); only 2 of those 8 kills
+  were followed by an enemy structure within 3 min. Behemoth kills after 20 min: about 1 in 3.
+- Bastions don't sit low: when a bastion goes under 25% it falls in the same siege (one exception: 8 min).
+  The real lag is time: pillars fall 15-45 min and bastions 31-49 min, so whole lanes open far too late.
+Reading: the designed closers (Behemoth buff, Anomaly revive) are taken but not used to push. Asked Dan.
