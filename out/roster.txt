@@ -1,0 +1,1996 @@
+Project O2: Hero Roster
+The 30 launch slots, filled in one Hero at a time. Each Hero has a class and subclass, an ancestry, a motive and a tone. Slots come from the grid in Design Decisions; ancestry, motive and tone are decided by each Hero's lore.
+Slots
+| #
+| Role
+| Class
+| Range
+| Damage
+| Spike
+| Hero
+| Subclass
+| Ancestry
+| Motive
+| Tone
+| 1
+| Frontliner
+| Barbarian
+| Melee
+| AD
+| Early
+|
+|
+|
+|
+|
+| 2
+| Frontliner
+| Fighter
+| Melee
+| AD
+| Early/Mid
+| Grimstag
+| Battle Master
+| Human (Chondathan, from Sembia)
+| Bound
+| Dark
+| 3
+| Frontliner
+| Artificer
+| Ranged
+| SD
+| Mid
+|
+|
+|
+|
+|
+| 4
+| Frontliner
+| Paladin
+| Melee
+| Hybrid
+| Mid/Late
+|
+|
+|
+|
+|
+| 5
+| Frontliner
+| Cleric
+| Melee
+| SD
+| Late
+|
+|
+|
+|
+|
+| 6
+| Bruiser
+| Druid
+| Ranged
+| Hybrid
+| Early
+|
+|
+|
+|
+|
+| 7
+| Bruiser
+| Monk
+| Melee
+| AD
+| Early/Mid
+|
+|
+|
+|
+|
+| 8
+| Bruiser
+| Barbarian
+| Melee
+| AD
+| Mid
+|
+|
+|
+|
+|
+| 9
+| Bruiser
+| Fighter
+| Melee
+| AD
+| Mid/Late
+|
+|
+|
+|
+|
+| 10
+| Bruiser
+| Paladin
+| Melee
+| SD
+| Late
+| Rev
+| Oath of the Ancients
+| Tiefling (Zariel's bloodline, from Elturel)
+| Chosen
+| Somber but positive
+| 11
+| Caster
+| Sorcerer
+| Ranged
+| SD
+| Early
+|
+|
+|
+|
+|
+| 12
+| Caster
+| Bard
+| Ranged
+| Hybrid
+| Early/Mid
+|
+|
+|
+|
+|
+| 13
+| Caster
+| Druid
+| Ranged
+| SD
+| Mid
+|
+|
+|
+|
+|
+| 14
+| Caster
+| Warlock
+| Ranged
+| SD
+| Mid/Late
+|
+|
+|
+|
+|
+| 15
+| Caster
+| Wizard
+| Ranged
+| SD
+| Late
+| Vaelos
+| School of Evocation
+| Elf (High elf, from Evereska)
+| Bargained
+| Wry and sharp
+| 16
+| Marksman
+| Rogue
+| Ranged
+| AD
+| Early
+|
+|
+|
+|
+|
+| 17
+| Marksman
+| Ranger
+| Ranged
+| AD
+| Early/Mid
+| Mara
+| Hunter
+| Human (Illuskan, from Icewind Dale)
+| Forced
+| Warm and easygoing
+| 18
+| Marksman
+| Fighter
+| Ranged
+| AD
+| Mid
+|
+|
+|
+|
+|
+| 19
+| Marksman
+| Artificer
+| Ranged
+| AD
+| Mid/Late
+|
+|
+|
+|
+|
+| 20
+| Marksman
+| Warlock
+| Ranged
+| Hybrid
+| Late
+|
+|
+|
+|
+|
+| 21
+| Support
+| Bard
+| Ranged
+| SD
+| Early
+| Allegro
+| College of Eloquence
+| Half-Elf (from Waterdeep)
+| Chosen
+| Whimsical and silly
+| 22
+| Support
+| Cleric
+| Melee
+| SD
+| Early/Mid
+|
+|
+|
+|
+|
+| 23
+| Support
+| Druid
+| Ranged
+| Hybrid
+| Mid
+|
+|
+|
+|
+|
+| 24
+| Support
+| Artificer
+| Ranged
+| Hybrid
+| Mid/Late
+|
+|
+|
+|
+|
+| 25
+| Support
+| Wizard
+| Ranged
+| SD
+| Late
+|
+|
+|
+|
+|
+| 26
+| Assassin
+| Monk
+| Melee
+| AD
+| Early
+|
+|
+|
+|
+|
+| 27
+| Assassin
+| Rogue
+| Melee
+| AD
+| Early/Mid
+| Lilith
+| Assassin
+| Halfling (from Athkatla, Amn)
+| Bargained
+| Professional and secretive
+| 28
+| Assassin
+| Sorcerer
+| Ranged
+| SD
+| Mid
+|
+|
+|
+|
+|
+| 29
+| Assassin
+| Ranger
+| Ranged
+| AD
+| Mid/Late
+|
+|
+|
+|
+|
+| 30
+| Assassin
+| Warlock
+| Melee
+| SD
+| Late
+|
+|
+|
+|
+|
+Ancestry guide
+| Ancestry
+| Launch guide
+| Used
+| Human
+| 5
+| 2
+| Half-Elf
+| 2
+| 1
+| Half-Orc
+| 2
+| 0
+| Elf
+| 3
+| 1
+| Dwarf
+| 3
+| 0
+| Halfling
+| 3
+| 1
+| Gnome
+| 3
+| 0
+| Dragonborn
+| 3
+| 0
+| Tiefling
+| 3
+| 1
+| Monstrous or strange
+| 3
+| 0
+A guide, not a cap. Monstrous or strange ancestries must be sentient (for example a kenku or a goblin).
+Motive guide
+Loose target of about 7 or 8 each; lore decides.
+| Motive
+| Used
+| Chosen
+| 2
+| Bound
+| 1
+| Bargained
+| 2
+| Forced
+| 1
+Hero profiles
+One entry per Hero, filled in as each is built. Character first; the kit comes after.
+Grimstag (#2, Frontliner, Fighter)
+| Field
+| Value
+| Name
+| Andrick Grimstag, called Grimstag in game (he)
+| Slot, role, class
+| #2, Frontliner, Fighter (Battle Master)
+| Ancestry and origin
+| Chondathan human from Sembia
+| Motive
+| Bound
+| Tone
+| Dark
+| Range and damage
+| Melee, AD
+| Power spike
+| Early-to-mid
+Character
+| Aspect
+| Description
+| Personality, the Appraiser
+| Cold and mercantile, and he never raises his voice. He puts a price on everyone: allies, enemies, the war. His insults are accounting, his politeness is the cruelty, and his contempt comes from being the most competent person in the room.
+| Story
+| A mercenary sergeant whose contract was sold by a Sembian house to one side of the war; he can't leave until the debt is paid. His contract has been resold so many times that he no longer knows who holds it. He fights for whoever owns the note this season, and he can name every buyer in order. He is bound to the paper, not to either dragon, and he suspects every version of the ledger is rigged.
+| Look
+| Tall and lean, mid-40s, tawny skin, close-cropped brown hair going gray at the temples, green eyes, clean-shaven. A jeweler's loupe hangs on a chain around his neck; he flips it to his eye to size people up. Plain, immaculate plate and mail with a steelyard mace and tower shield. The seal of the Sembian house that sold his contract is stamped into his breastplate like a price tag, and he can't remove it.
+| Palette
+| Slate-gray steel, oxblood red, tarnished gold
+| Silhouette and pose
+| A tall, narrow vertical figure behind a wall of shield, so he reads as a narrow body behind a wide rectangle. Upright and still, chin slightly raised, never looking ready for a fight. He holds the mace low and angled with the hook down, pointing out toward the enemy. The loupe chain gives a small glint at the chest. The opposite of the wide, hulking two-hander silhouette of slot #1 (Barbarian).
+Base stats
+Blend of Darius from League and Rat King from Deadlock. Preliminary numbers to be tuned once the engine settles level count and scale.
+| Stat
+| Value
+| Health
+| 706 (+83 per level)
+| Health regen
+| 2/s
+| Move speed
+| 6.8 m/s
+| Attack damage
+| 64 (+5 per level)
+| Attack speed
+| 0.625 (+1% per level)
+| Attack range
+| 3.5 m (melee)
+| AD Resist
+| 13.5%
+| Spell Resist
+| 12%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| The steelyard mace: a merchant's weighing-scale arm turned into a mace, with a sliding counterweight as the head and a hook at the butt
+| Type and range
+| Melee, one-handed, 3.5 m, with a slow, heavy windup
+| Damage and speed
+| 64 AD at 0.625 attacks per second (about 40 DPS)
+| Look
+| Slate-gray steel haft with brass scale ticks, a dull tarnished-gold counterweight head, and a blackened iron hook
+Kit
+The loop: hook an enemy in, then sweep. He also starts with inherent tankiness, and more can be added through the tier upgrades.
+Rough Estimate (an appraisal)
+A judgment of value on one enemy Hero. It deals damage, and Grimstag shreds the target's AD Resist (Resist Shred) and gains that much AD Resist himself. If he is worth more in souls than the target, the drain is slightly stronger (a small bonus, not a swing). It does not stack with itself.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 9 m (one enemy Hero)
+|
+|
+|
+| 9 m
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 12 s
+|
+| -4 s
+|
+| 8 s
+| Damage
+| 90
+|
+| +45
+|
+| 135
+| Scaling
+| 60% AD
+|
+|
+|
+| 60% AD
+| Resist Shred (AD Resist, shred and gain)
+| 10% for 5 s (12% if he is worth more in souls than the target)
+|
+|
+| +20%
+| 30%
+| Movement speed
+| None
+| Slows the target 10% and gives Grimstag 10%
+|
+|
+| Slow 10%, +10% for Grimstag
+Hook Drag (steelyard mace strike with a hook pull)
+The back hook on the mace catches an enemy and drags them toward him. It can catch several if they line up, but usually it catches one. Hits everything in the line including troopers, no other crowd control.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Line length
+| 9 m
+|
+| +3 m
+|
+| 12 m
+| Line width
+| 1.5 m
+|
+|
+|
+| 1.5 m
+| Cast time
+| 0.3 s
+|
+|
+|
+| 0.3 s
+| Cooldown
+| 16 s
+|
+|
+| -5 s
+| 11 s
+| Damage (to each enemy hit)
+| 100
+| +80
+|
+|
+| 180
+| Scaling
+| 80% AD
+|
+|
+|
+| 80% AD
+| Pull
+| Each enemy hit to 1.5 m in front of him
+|
+|
+|
+| Same
+Spiked Sweep (Sweeping Attack)
+His wave clear: a mace swing that hits multiple enemies, taken from the Battle Master maneuver of the same name. No other effects in the base form.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Arc
+| 120 degrees in front
+|
+|
+|
+| 120 degrees
+| Radius
+| 5 m
+|
+|
+|
+| 5 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 10 s
+| -3 s
+|
+|
+| 7 s
+| Damage (to every enemy in the arc)
+| 80
+|
+| +45
+|
+| 125
+| Scaling
+| 50% AD
+|
+|
+|
+| 50% AD
+| Trooper damage
+| +50%
+|
+|
+|
+| +50%
+| Slow
+| None
+|
+|
+| 40% for 1.2 s
+| 40% for 1.2 s
+Rally (ultimate)
+Based on Rat King's Rule, Ratannia! (a banner he carries, then slams down and plants as a protective zone), plus team movement speed like Sivir's On the Hunt, delivered through a trail. It has two phases. Phase 1, on cast: he unfurls the banner and runs with it, leaving a trail. Phase 2, recast any time during phase 1: he slams the banner where he stands and it stays planted. If he never recasts, the banner expires with no slam. The base form has no enemy slow and no damage reduction.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Cast windup
+| 0.8 s
+|
+|
+|
+| 0.8 s
+| Cooldown (from cast)
+| 130 s
+| -20 s
+|
+|
+| 110 s
+| Phase 1 duration
+| Up to 6 s
+|
+|
+|
+| Up to 6 s
+| Phase 1 movement speed (him)
+| +25%
+|
+|
+|
+| +25%
+| Trail
+| 4 m wide, lasts 4 s per section
+|
+|
+|
+| Same
+| Trail movement speed (allies)
+| +20%, kept for 2 s after leaving the trail
+|
+|
+|
+| Same
+| Slam damage (phase 2)
+| 160, 70% AD scaling, no slow
+|
+|
+|
+| 160
+| Radius (slam and planted banner)
+| 20 m
+|
+|
+| +4 m
+| 24 m
+| Planted banner duration
+| 8 s, allies can't be slowed inside
+|
+|
+| +2 s
+| 10 s
+| Flat damage resist
+| None
+|
+| Him and allies get 10%, on the trail and inside the planted banner
+|
+| 10%
+Power spike and kit profile
+An early-to-mid spiking Frontliner (peel/punish tank), melee, AD damage. He is Darius's frame leaning tankier and utility-heavy: Darius is a true early-spike Bruiser, while Grimstag scales into mid-game team fights and wins them a little more easily. He starts tanky and his four-move loop is complete from the start: Hook Drag catches a target, Spiked Sweep clears the wave and punishes what he pulled in, Rough Estimate shreds the target's AD Resist and gives it to him, and Rally is the team-fight ultimate that slams, speeds up allies and (with tiers) protects them. His full-tier numbers arrive mid game. Weak point: Spell damage, since his resist steal is AD only and any Spell Resist has to come from items.
+Design note: Grimstag is tanky against AD by design. His Appraisal steals AD Resist only; if he needs Spell Resist he buys it in items.
+Rev (#10, Bruiser, Paladin)
+| Field
+| Value
+| Name
+| Reverence, called Rev in game (she)
+| Slot, role, class
+| #10, Bruiser, Paladin (Oath of the Ancients)
+| Ancestry and origin
+| Tiefling of Zariel's bloodline from Elturel
+| Motive
+| Chosen
+| Tone
+| Somber but positive
+| Range and damage
+| Melee, Spell damage
+| Power spike
+| Late
+Character
+| Aspect
+| Description
+| Personality
+| Quiet, steady and kind. She carries a weight without making it anyone else's problem, and she still believes in people. She doesn't hide her horns or avoid fire, and she doesn't argue when someone flinches. Her answer to her bloodline is to keep her oath, and she refuses to let it define her. What chose her is simply "the light", never named, so she stays on no side in the dragon war.
+| Look
+| Tall and broad-shouldered, standing upright with her chest open and no shield in front of her. Horns swept back like a crown, with a faint ring of light behind her head and shoulders that grows with each ultimate upgrade, so her tier reads at a glance. Warm white and brass armor, with infernal red in her skin and horns. Different from Grimstag's narrow shield wall and the Barbarian's hulking two-hander.
+Base stats
+Blend of Kayle from League and Silver from Deadlock. Preliminary numbers to be tuned once the engine settles level count and scale.
+| Stat
+| Value
+| Health
+| 728 (+63 per level)
+| Health regen
+| 2/s
+| Move speed
+| 6.7 m/s
+| Attack damage
+| 50 (+2.5 per level)
+| Attack speed
+| 0.625 (+1.5% per level)
+| Attack range
+| 3.5 m (melee)
+| AD Resist
+| 10.3%
+| Spell Resist
+| 9%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| The long-hafted warhammer, carried low and ready. Warm white head with brass fittings on a dark haft.
+| Type and range
+| Melee, two-handed, 3.5 m, with a slow, heavy windup
+| Damage and speed
+| 50 AD at 0.625 attacks per second (about 31 DPS)
+| Damage type
+| Basic attacks use AD; her SD comes through her abilities and ultimate
+Kit
+Built from the Oath of the Ancients. Each ultimate upgrade is a step in her ascension, and the bonuses are permanent: once an ultimate point is spent, the bonus stays.
+Vow Bind (Ensnaring Strike)
+A smite that roots: her next basic attack within 4 s wraps the target in thorned vines and holds it in place. It has a slightly longer range so it is easier to land.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 4.5 m
+|
+|
+|
+| 4.5 m
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 14 s
+| -3 s
+|
+|
+| 11 s
+| Damage (on top of the basic attack)
+| 70
+| +35
+|
+|
+| 105
+| Scaling
+| 60% SD
+|
+|
+| +50%
+| 110% SD
+| Root
+| 1.2 s
+|
+| +0.8 s
+|
+| 2.0 s
+Argent Pillar (Moonbeam)
+A radiant zone on the ground that deals SD damage over time to every enemy inside, including troopers. Her main source of damage, and it pairs with Vow Bind's root.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 9 m (ground-targeted)
+|
+|
+|
+| 9 m
+| Cast time
+| 0.3 s
+|
+|
+|
+| 0.3 s
+| Cooldown
+| 18 s
+|
+| -5 s
+|
+| 13 s
+| Radius
+| 4 m
+|
+|
+|
+| 4 m
+| Duration
+| 5 s
+|
+|
+| +2 s
+| 7 s
+| Damage per second
+| 40
+| +20
+|
+|
+| 60
+| Scaling per second
+| 30% SD
+|
+|
+|
+| 30% SD
+| Trooper damage
+| Normal
+| +40%
+|
+|
+| +40%
+| Max total
+| up to 200
+|
+|
+|
+| up to 420
+Warden's Veil (Aura of Warding)
+An active defensive move: a self-centered aura that follows her and gives her and nearby allies reduced Spell damage while they are in it. No scaling, since it deals no damage and heals nothing.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 20 s
+| -5 s
+|
+|
+| 15 s
+| Radius
+| 8 m
+|
+|
+|
+| 8 m
+| Duration
+| 4 s
+|
+| +2 s
+|
+| 6 s
+| Spell Resist
+| +20%
+|
+| +10%
+|
+| +30%
+| Movement speed
+| None
+|
+|
+| +15% for 3 s
+| +15% for 3 s
+Ascendant Form (Elder Champion, ultimate)
+Self-buff transformation. No stat boost or damage reduction in the base form. Each tier is a step in her ascension and also gives her a permanent bonus that stays even when the form is not active (the ring of light grows with each).
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 120 s
+|
+|
+| -30 s
+| 90 s
+| Duration
+| 10 s
+|
+| +5 s
+|
+| 15 s
+| Health regeneration
+| +20 per second (heal, 20% SD scaling per second, a pick)
+|
+| +5
+|
+| +25 per second
+| Max total heal
+| up to 200
+|
+|
+|
+| up to 375
+| Ability recovery
+| Her other abilities recover 50% faster
+|
+|
+|
+| 50% faster
+| Enemy control
+| Enemies within 8 m of her have your crowd control last 30% longer
+|
+|
+|
+| 30% longer within 8 m
+| Dispel
+| None
+| Dispels all non-ultimate debuffs on cast
+|
+|
+| Dispels on cast
+| Permanent bonus
+| None
+| +10% movement speed (6.7 to 7.37 m/s)
+| +10% Spell Resist
+| +10% Spell Damage
+| +10% movement speed, +10% Spell Resist and +10% Spell Damage
+Power spike and kit profile
+A late-spiking, durable Bruiser, melee, Spell damage. Weak early (low base AD and a slow hammer, with her tools coming mostly from short-cooldown control and area damage), and she grows into a sustained tank carry as her ultimate points are invested, since each tier also gives a permanent bonus. Weak points: low base AD and a short attack range, no gap closer beyond Veil's speed, and a long wait before she comes online.
+Vaelos (#15, Caster, Wizard)
+| Field
+| Value
+| Name
+| Vaelos (he)
+| Slot, role, class
+| #15, Caster, Wizard (School of Evocation)
+| Ancestry and origin
+| High elf from Evereska
+| Motive
+| Bargained: the bargain was for a library (what he paid and who held it are still open)
+| Tone
+| Wry and sharp. Older and sharper by design.
+| Range and damage
+| Ranged, Spell Damage
+| Power spike
+| Late, hard-scaling
+Character
+| Aspect
+| Description
+| Personality
+| Impatient with fools. Driven by mastery and interest in the craft itself. He sees his power as a craft, not a gift or a burden.
+| Look
+| Old school and showy. Tall and thin with the long, narrow frame of an old elf, silver hair and sharp features, moving as if age never slowed him. Floor-length deep crimson robes with gold trim, a high stiff collar and wide sleeves. Rings on each hand and an ornate belt of spell components. When he casts, small bursts of light follow his hand gestures, a bit more than the spell needs.
+Base stats
+Blend of Syndra and Seven, preliminary.
+| Stat
+| Value
+| Health
+| 639 (+72 per level)
+| Health regen
+| 1.2/s
+| Move speed
+| 6.7 m/s
+| Attack damage
+| 54 (+2.9 per level)
+| Attack speed
+| 0.66 (+2% per level)
+| Attack range
+| 11 m (ranged)
+| AD Resist
+| 10%
+| Spell Resist
+| 11.5%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| A tall staff of plain wood topped with a polished crystal, used as a focus and held lightly. Generic, no quirk.
+| Type and range
+| Ranged, 11 m
+| Damage and speed
+| 54 AD at 0.66 attacks per second (about 35.6 DPS)
+| Damage type
+| Basic attacks are a bolt from the staff and use AD; Spell Damage comes through his abilities and ultimate
+Kit
+A traditional elementalist, the hard-scaling mage (weak early, dominant late).
+Cinder Burst (Fireball)
+Ground-targeted fire burst. It lands after the cast so it can be dodged.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 12 m
+| +3 m
+|
+|
+| 15 m
+| Radius
+| 4 m
+| +1 m
+|
+|
+| 5 m
+| Cast time
+| 0.4 s
+|
+|
+|
+| 0.4 s
+| Landing delay
+| 0.6 s after the cast
+|
+|
+|
+| 0.6 s
+| Cooldown
+| 12 s
+|
+| -2 s
+|
+| 10 s
+| Damage
+| 110
+|
+| +70
+|
+| 180
+| Scaling
+| 90% SD
+|
+|
+|
+| 90% SD
+| Second burst
+| None
+|
+|
+| Explodes again 1 s later at 80% of the damage
+| 144 damage (up to 324 total)
+Chain Lightning
+A bolt targeted on an enemy that bounces between enemies, his waveclear. No falloff, and it can't hit the same target twice.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 11 m
+|
+|
+|
+| 11 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Bounce delay
+| 0.15 s after the last
+|
+|
+|
+| 0.15 s
+| Cooldown
+| 8 s
+|
+|
+|
+| 8 s
+| Jump radius
+| 6 m
+|
+|
+|
+| 6 m
+| Jumps
+| 4 (up to 5 targets)
+| +2
+|
+|
+| 6 (up to 7 targets)
+| Damage per target
+| 50
+|
+|
+| +30
+| 80
+| Scaling
+| 50% SD
+|
+|
+| +45%
+| 95% SD
+| Stun
+| None
+|
+| Stuns enemy Heroes hit for 0.5 s
+|
+| 0.5 s on enemy Heroes
+| Max total if every target is hit
+|
+|
+|
+|
+| 560
+Cold Cone (Cone of Cold)
+A burst of cold in a cone in front of him, his peel and control tool.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 8 m
+|
+|
+| +3 m
+| 11 m
+| Width
+| 90 degrees
+|
+|
+|
+| 90 degrees
+| Cast time
+| 0.35 s
+|
+|
+|
+| 0.35 s
+| Cooldown
+| 16 s
+|
+| -3 s
+|
+| 13 s
+| Damage
+| 80
+|
+|
+| +60
+| 140
+| Scaling
+| 65% SD
+|
+|
+|
+| 65% SD
+| Slow
+| 15%
+| +10%
+|
+|
+| 25%
+| Slow duration
+| 1.5 s
+| +1 s
+|
+|
+| 2.5 s
+Skyfall (Meteor Swarm style, ultimate)
+Ground-targeted meteor barrage. The first meteor lands after the cast so it can be dodged.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 18 m
+|
+|
+|
+| 18 m
+| Cast time
+| 0.8 s
+|
+|
+|
+| 0.8 s
+| First meteor lands
+| 0.5 s after the cast
+|
+|
+|
+| 0.5 s
+| Cooldown
+| 120 s
+|
+|
+| -20 s
+| 100 s
+| Radius
+| 8 m
+| +2 m
+|
+|
+| 10 m
+| Duration
+| 4 s
+| +1 s
+|
+|
+| 5 s
+| Damage per second
+| 90
+|
+| +20
+|
+| 110
+| Scaling per second
+| 60% SD
+|
+| +15%
+|
+| 75% SD
+| Max health damage
+| None
+|
+|
+| 0.5% of the target's max health per second
+| 0.5% per second (2.5% total)
+| Max total
+| up to 360
+|
+|
+|
+| up to 550 (plus 2.5% max health)
+Power spike and kit profile
+A late-spiking, hard-scaling traditional elementalist, ranged, Spell damage. Weak early (639 health, 35.6 DPS basic attacks, no escape tool), and his spike comes from steep SD scaling and upgrade tiers on every ability, not from stat growth. Weak points: low health, no mobility or self-protection, and a long wait before he comes online.
+Mara (#17, Marksman, Ranger)
+| Field
+| Value
+| Name
+| Mara (she)
+| Slot, role, class
+| #17, Marksman, Ranger (Hunter)
+| Ancestry and origin
+| Human (Illuskan) from Icewind Dale
+| Motive
+| Forced
+| Tone
+| Warm and easygoing
+| Range and damage
+| Ranged, AD
+| Power spike
+| Early-to-mid
+Character
+| Aspect
+| Description
+| Backstory
+| Her younger brother was taken from their home in Icewind Dale and is held by a brood of white dragons from the far north. They want her skill as a hunter: she tracks and kills the targets they name, and each job buys her time or a chance to see him. They never say how many jobs it will take.
+| Personality
+| Warm, but serious when she needs to be.
+| Look
+| Tall and strong through the shoulders from years of drawing a heavy bow, with the fair skin, windburn and pale blue-grey eyes of an Illuskan. Dark blonde hair in one thick braid. A fur-collared leather coat, a hooded grey and white cloak that blends with snow, and heavy boots wrapped for ice. A single white dragon scale on a cord at her throat, a token from the brood, usually kept covered.
+| Palette
+| Snow white and grey, deep leather brown, one cold pale blue in the scale
+Base stats
+Blend of Ashe and Grey Talon.
+| Stat
+| Value
+| Health
+| 675 (+71 per level)
+| Health regen
+| 1.1/s
+| Move speed
+| 6.4 m/s
+| Attack damage
+| 59 (+3 per level)
+| Attack speed
+| 0.66 (+3% per level)
+| Attack range
+| 12 m (ranged)
+| AD Resist
+| 10.3%
+| Spell Resist
+| 12.4%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| A longbow of pale wood, plain in shape. Generic, no quirk.
+| Type and range
+| Ranged, 12 m
+| Damage and speed
+| 59 AD at 0.66 attacks per second (about 38.9 DPS)
+| Damage type
+| Basic attacks are arrows and use AD
+Kit
+A basic Marksman, the volley hunter: her damage lives in her basic attacks, and every ability strengthens them or keeps her alive.
+Splitshot (Volley)
+A cone of arrows in front of her, her waveclear.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 10 m
+|
+|
+| +3 m
+| 13 m
+| Width
+| 70 degrees
+|
+|
+|
+| 70 degrees
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 10 s
+| -2 s
+|
+|
+| 8 s
+| Damage
+| 70
+|
+| +25
+|
+| 95
+| Scaling
+| 70% AD
+|
+| +25%
+|
+| 95% AD
+Quarry (Hunter's Mark)
+A ranged mark on one enemy, so her basic attacks on it deal extra damage for a few seconds.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 13 m
+| +4 m
+|
+|
+| 17 m
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 15 s
+|
+|
+| -3 s
+| 12 s
+| Duration
+| 6 s
+|
+|
+|
+| 6 s
+| Bonus damage per basic attack
+| +20
+|
+| +10
+|
+| +30
+| Scaling
+| 30% AD
+|
+|
+| +20%
+| 50% AD
+Slip Roll (backstep roll)
+A short dash in a direction she chooses, her escape tool. No damage.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Dash distance
+| 6 m
+| +2 m
+|
+|
+| 8 m
+| Dash time
+| 0.3 s
+|
+|
+|
+| 0.3 s
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 18 s
+|
+|
+| -6 s
+| 12 s
+| Attack speed after dash
+| None
+|
+| +25% for 2 s, starting at the end of the dash
+|
+| +25% for 2 s
+Hailfire (Swift Quiver, ultimate)
+Self-buff, her team-fight move: a short window of rapid-fire attacks.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 135 s
+|
+| -40 s
+|
+| 95 s
+| Duration
+| 7 s
+| +2 s
+|
+|
+| 9 s
+| Attack speed
+| +80%
+|
+|
+|
+| +80%
+| Attack range
+| +3 m (12 m to 15 m)
+|
+|
+|
+| 15 m
+| Cooldown refund
+| None
+|
+|
+| Her kills and assists cut 10 s off the cooldown
+| 10 s off the cooldown per kill or assist
+Power spike and kit profile
+A basic Marksman, the volley hunter, ranged, AD, early-to-mid spiking. Her damage lives in her basic attacks, and every ability strengthens them or keeps her alive. Weak points: low health and no crowd control, so she relies on range and Slip Roll to stay alive.
+Allegro (#21, Support, Bard)
+| Field
+| Value
+| Name
+| Allegro (he)
+| Slot, role, class
+| #21, Support, Bard (College of Eloquence)
+| Ancestry and origin
+| Half-Elf from Waterdeep
+| Motive
+| Chosen: a song picked him, a melody that found him first
+| Tone
+| Whimsical and silly
+| Range and damage
+| Ranged; basic attacks use AD, Spell Damage comes through his abilities and ultimate
+| Power spike
+| Early game
+Character
+| Aspect
+| Description
+| Personality
+| Genuinely kind and always trying to lift the mood. The silliness is how he cares for people. He takes his craft seriously underneath the jokes: Eloquence is the power of words, so when a moment calls for it his speech carries weight, and then he goes straight back to being silly.
+| Look
+| Slim and quick, with slightly pointed half-elf ears, a wide grin and wild curly hair. A patchwork coat of mismatched bright colors, a floppy feathered hat and little bells that jingle when he moves.
+| Palette
+| Teal, saffron, plum and cream, bright but with a clear shape so it reads as one outfit
+Base stats
+Blend of Milio and Rem.
+| Stat
+| Value
+| Health
+| 605 (+59 per level)
+| Health regen
+| 1.5/s
+| Move speed
+| 6.9 m/s
+| Attack damage
+| 48 (+3.2 per level)
+| Attack speed
+| 0.625 (+3% per level)
+| Attack range
+| 10.5 m (ranged)
+| AD Resist
+| 10.3%
+| Spell Resist
+| 11.5%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| A lute, patched and scuffed but well looked after. Generic, no quirk.
+| Type and range
+| Ranged, 10.5 m
+| Damage and speed
+| 48 AD at 0.625 attacks per second (30 DPS)
+| Damage type
+| Basic attacks are notes from the lute and use AD; Spell Damage comes through his abilities and ultimate
+Kit
+A Support Bard, the inspirer: his job is making allies stronger, with a buff, a heal and a weakening insult.
+Heckle (Vicious Mockery)
+Targeted on an enemy. A ranged insult that deals Spell Damage and weakens the target.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 12 m
+| +4 m
+|
+|
+| 16 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 10 s
+|
+| -2 s
+|
+| 8 s
+| Damage
+| 60
+|
+|
+| +30
+| 90
+| Scaling
+| 50% SD
+|
+|
+|
+| 50% SD
+| Weaken
+| Target deals 15% less damage for 3 s
+|
+| +1 s
+|
+| 15% for 4 s
+| Slow
+| None
+|
+|
+| 30% for 1 s
+| 30% for 1 s
+Fanfare (Bardic Inspiration)
+Targeted on an ally (not himself). A buff that makes the ally's basic attacks stronger.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 14 m
+| +3 m
+|
+|
+| 17 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 14 s
+| -2 s
+|
+|
+| 12 s
+| Duration
+| 6 s
+|
+|
+|
+| 6 s
+| Bonus damage per hit
+| 15
+|
+| +10
+|
+| 25
+| Scaling
+| 20% SD
+|
+| +10%
+|
+| 30% SD
+| Movement speed
+| None
+|
+|
+| +15% for 2 s
+| +15% for 2 s
+Lullaby (Healing Word)
+Targeted on an ally (not himself). A quick ranged heal.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 14 m
+|
+|
+|
+| 14 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 12 s
+|
+|
+| -2 s
+| 10 s
+| Heal
+| 80
+| +30
+|
+|
+| 110
+| Scaling
+| 60% SD
+|
+| +40%
+|
+| 100% SD
+| Self heal
+| None
+|
+|
+| Allegro heals for 50% of the heal
+| Allegro heals for 50% of the heal
+Fan Favorite (team-wide inspiration, ultimate)
+Area around himself that hits all allies in range, including Allegro. A big buff and heal for the whole group.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Radius
+| 9 m
+| +3 m
+|
+|
+| 12 m
+| Cast time
+| 0.5 s
+|
+|
+|
+| 0.5 s
+| Cooldown
+| 115 s
+|
+|
+|
+| 115 s
+| Instant heal
+| 120
+|
+| +80
+|
+| 200
+| Scaling
+| 80% SD
+|
+| +45%
+|
+| 125% SD
+| AD bonus
+| +20%
+|
+|
+| +5%
+| +25%
+| Movement speed bonus
+| +10%
+|
+|
+| +5%
+| +15%
+| Duration
+| 6 s
+|
+|
+| +1 s
+| 7 s
+Power spike and kit profile
+An early-game Support. Heckle and Lullaby are cheap, short-cooldown tools that matter from the first fights (poke, weaken and a quick heal), and his lane value comes from keeping a Marksman healthy while Fanfare adds damage to the ally he is paired with. Fan Favorite makes him a real team-fight piece, but his kit scales only through Spell Damage and its tier upgrades, with no mechanic that keeps growing, so he falls off against late-game damage unless his team keeps him fed with SD. Strongest paired with a high attack speed carry such as Mara.
+Lilith (#27, Assassin, Rogue)
+| Field
+| Value
+| Name
+| Lilith (she/her)
+| Slot, role, class
+| #27, Assassin, Rogue (Assassin subclass), the jungler
+| Ancestry and origin
+| Halfling from Athkatla, Amn
+| Motive
+| Bargained
+| Tone
+| Professional and secretive
+| Range and damage
+| Melee, AD
+| Power spike
+| Early-to-mid
+Character
+| Aspect
+| Description
+| Backstory
+| As a young thief in Athkatla she made a deal with a devil to be able to move through any place without anyone noticing her. The price was her true name, a single payment with no ongoing debt. She no longer remembers it. "Lilith" is the name the devil gave her, and she kept it.
+| Personality
+| Professional, precise and patient. She tells people only what a job needs and never asks a client why. She keeps her word completely, since it is the one thing that is hers, and she respects other professionals. She always knows where the exits are and never sits with her back to a door. The secrecy is not a pose: she has nothing she is willing to share, because the one thing she was given was taken.
+| Look
+| Small even for a Halfling, slight and light-footed, with a deliberately forgettable face and short, practical dark hair. Dark hooded leathers made for movement and quiet. A thin ember-orange mark on her palm where the deal was sealed, usually hidden by a glove.
+| Palette
+| Charcoal, dusk green, pale bone and one ember-orange accent
+Base stats
+Blend of Kha'Zix and Haze, locked from screenshots.
+| Stat
+| Value
+| Health
+| 669 (+67 per level)
+| Health regen
+| 1.75/s
+| Move speed
+| 7.55 m/s
+| Attack damage
+| 60 (+3.1 per level)
+| Attack speed
+| 0.67 (+2.7% per level)
+| Attack range
+| 2.5 m (melee)
+| AD Resist
+| 12.1%
+| Spell Resist
+| 12.1%
+Weapon (basic attack)
+| Stat
+| Value
+| Weapon
+| A short blade in one hand, the other hand left bare and ready (the ember mark on her palm). Generic, no quirk.
+| Type and range
+| Melee, one-handed, 2.5 m
+| Damage and speed
+| 60 AD at 0.67 attacks per second (about 40 DPS)
+| Damage type
+| Basic attacks use AD; any SD comes through her abilities
+| Look
+| A plain dark-steel blade with a dusk-green cord-wrapped grip and no ornament
+Kit
+A jungler Assassin, the ambusher: she picks one target, kills it before it reacts, and clears camps with poison.
+Ambush (Sneak Attack)
+Dash-in strike on one enemy Hero that deals bonus damage if the target is isolated.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 8 m
+|
+|
+| +2 m
+| 10 m
+| Cast time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 10 s
+|
+| -3 s
+|
+| 7 s
+| Damage
+| 70
+| +45
+|
+|
+| 115
+| Scaling
+| 80% AD
+|
+|
+|
+| 80% AD
+| Isolated bonus
+| +50% damage if no other enemy Hero is within 6 m of the target
+|
+|
+| +50%
+| +100%
+Infect (poison dose)
+Targeted on one enemy (Hero or camp monster). Poison through her blade and her camp-clearing tool. It refreshes the duration and does not stack.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 6 m
+| +2 m
+|
+|
+| 8 m
+| Cast time
+| Instant
+|
+|
+|
+| Instant
+| Cooldown
+| 12 s
+| -2 s
+|
+|
+| 10 s
+| Poison duration
+| 5 s
+|
+|
+|
+| 5 s
+| Damage per second
+| 12
+|
+| +8
+|
+| 20
+| Scaling per second
+| 15% AD
+|
+| +10%
+|
+| 25% AD
+| Bounce
+| None
+|
+|
+| Bounces to the nearest enemy within 3 m
+| Also applied to the nearest other enemy within 3 m of the target
+Vanish (Cunning Action)
+A dash in a chosen direction, then invisible. Invisibility ends early if she attacks or uses an ability.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Dash distance
+| 6 m
+| +2 m
+|
+|
+| 8 m
+| Dash time
+| 0.25 s
+|
+|
+|
+| 0.25 s
+| Cooldown
+| 18 s
+|
+|
+| -4 s
+| 14 s
+| Invisible for
+| 2 s
+| +1 s
+|
+|
+| 3 s
+| Attack speed after reveal
+| None
+|
+| +40% for 3 s
+|
+| +40% for 3 s
+Assassinate (Death Strike, ultimate)
+A single-target execution: dash-in strike on one enemy Hero with one massive hit.
+| Stat
+| Base
+| T1
+| T2
+| T3
+| Full tier
+| Range
+| 6 m
+|
+| +3 m
+|
+| 9 m
+| Cast time
+| 0.4 s
+|
+|
+|
+| 0.4 s
+| Cooldown
+| 110 s
+| -20 s
+|
+|
+| 90 s
+| Damage
+| 200
+|
+| +50
+|
+| 250
+| Scaling
+| 150% AD
+|
+|
+| +30%
+| 180% AD
+| Missing health bonus
+| 25% of the target's missing health as extra damage
+|
+|
+|
+| 25%
+Power spike and kit profile
+An early-to-mid spiking jungler Assassin, melee, AD damage. Her loop is complete from level 1: Infect clears camps by damage over time, Ambush is the opener that punishes any isolated target, Vanish gets her in and out unseen (and gives her attack speed when she is revealed), and Assassinate is the single-target finisher. Her full-tier numbers arrive in the mid game. Weak points: she needs isolated targets, has no crowd control and no healing, her resists are low, and her damage is AD only, so high AD Resist tanks and any Hero who stays grouped blunt her.

@@ -509,3 +509,7 @@ bastion (9000) dies in ~15 s of nonstop hitting; Manzo (2617 hp, takes 61% of ph
 Tank-fix rerun (19 of 20 games; stopped early when Dan's six baseline Heroes arrived): no game ended. Respawn curve:
 5-7 structures per game; respawn + weaker towers: 8-12. Second-tower pushes still mostly fail. Test-Hero tuning of
 game ends paused here; next: swap in Dan's six baseline Heroes (Dan, Dec 10).
+Terms (Dan, Dec 10): SD = Spell Damage (was Spirit Damage); its resist is SD Resist (not Spell Resist). Updated the
+Rules doc term row, every "Spell Resist" in the Hero Roster (11 places), the Glossary (2) and the kits.py note.
+Rules doc cleanup: 19 suggestions laid (OVERDRIVE-only wording marked or replaced to match how the six O2 Heroes
+are built); waiting on Dan's accept/reject and on title/wish, personality length, Monk scale, Drive backups.

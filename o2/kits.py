@@ -6,7 +6,7 @@ so a tier that doesn't change a stat repeats the previous value.
 
 Conversions (Dan, Dec 9):
 - Gun Scaling -> Attack Damage Scaling ("ad"): a share of the Hero's basic attack hit (League style).
-- Spirit Scaling -> Spirit Damage Scaling ("sd"): per point of spirit power (2 per level).
+- Spirit Scaling -> Spell Damage Scaling ("sd"; SD = Spell Damage, its resist is SD Resist, Dan Dec 10): per point of spell power (2 per level).
 - Damage type follows what it scales with: gun / AD scaling -> AD damage; spirit / SD scaling -> SD damage.
 - Fire rate -> attack speed; weapon range -> attack range; Zofia's +3 per bullet -> +11.4 per hit.
 - Stamina drain -> +10% slow (Manzo's Aura Farm T1: 20% -> 30%; Cyrus's Solar Flare T1: 30% -> 40%).
