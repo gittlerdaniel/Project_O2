@@ -236,3 +236,7 @@ Jungle check: in 6b test game 61 each jungler spent about 7 minutes standing at 
 it and not fighting (A 414 s, B 406 s); before 6c-2 jungler objective time was 110-350 s a game. Fights take only
 12-27 s of her game. Cause: fight first, take after - both teams wait for a fight that the fight rules never start
 (under 1.1, or no engage ready). Asked Dan how stand-offs should end.
+Objective split by side, 16 mirror games (Dan asked about the Cache, Dec 9): Behemoth A 32 / B 3; Data Cache A 6 /
+B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Copperheads A 28 / B 28; Anomaly A 6 / B 10.
+Behemoth (3,000+ souls and a 6-minute push buff, about 2 a game) and Cache roughly cancel in souls; the Behemoth's
+edge is its buff. Souls ahead at 30 min: B 10 / A 6; kills 524-517.
