@@ -1,6 +1,6 @@
 """Before (out/leads) vs after (out/leads2) the 6d-1 decision fixes: games ended, structures lost by the leader at
 the end vs the trailer, fight win rate with a 10%+ lead, headcount with a lead, clear wins turned into structures."""
-import json, glob, os
+import json, glob, os, sys
 from collections import Counter
 def load(d):
     return [json.load(open(p)) for p in sorted(glob.glob(f"{d}/g_*.json")) if os.path.getsize(p)]
@@ -34,7 +34,7 @@ def summ(gs, name):
     for g in gs:
         print(f"   seed {g['seed']}: end {g['end']}, winner {g['winner']}, souls A {g['final']['A']['souls']} / "
               f"B {g['final']['B']['souls']}, press {len(g.get('press', []))}, downs {Counter(d[1] for d in g.get('downs', []))}")
-for d in ("out/leads", "out/leads2", "out/leads3"):
+for d in sys.argv[1:] or ("out/leads", "out/leads2", "out/leads3"):
     gs = load(d)
     summ([g for g in gs if g["ra"] == g["rb"]], f"{d} even")
     summ([g for g in gs if g["ra"] != g["rb"]], f"{d} skill gap")

@@ -469,3 +469,14 @@ without (2) the skill-gap leader brought more Heroes in 40 fights, fewer in 26 (
 happen at the trailer's towers, where a ~10% power edge loses to defenders + tower. (2) cost fights: set off.
 Full suite on 6d1-wip: 170 pass, 1 fail (test_enemy_taking_an_objective_draws_a_fight, seed 61: contest calls 6 -> 0;
 seed 62 keeps 6; seed 63 had 0 before too). Test depends on one game; asked Dan before changing it.
+Economy talk (Dec 10): Dan doesn't want soul sinks or a third item tier. Claude's corrected read: full-build caps
+are normal (League is near full build late too); real games end because a won fight turns into lasting pressure
+(long death timers, base pressure, big objectives). Engine check: losing a structure changes nothing for the waves.
+Dan: do (1) retest structure numbers x0.6 dmg / x0.75 hp with the decision fixes, (3) run tests to 50 min.
+Respawn (Dan asked): ours 8 + 1.5/min, cap 60 s (Map Spec): 38 s at 20 min, 53 at 30, 60 from 35. Deadlock now
+(deadlock.wiki, Sep 16 2026 update): 8 s at 5 min, 38 at 20, 70 at 30, 85 at 40, cap 90; +10 s dying to a non-Hero;
++6 to +22 s for a Hero richer than the enemy average. League: by level (52.5 s at 18) + game-time factor from 15:00
+up to +50% (78.75 s max at 55 min). Dan: not an exact copy, something very similar. Proposal under test (provisional,
+not in the engine): unchanged to 20 min, then 66 s at 30, 82 at 40, 88 cap from 45 (straight lines between).
+Runs: out/sn50_base, out/sn50_weak (x0.6/x0.75), out/sn50_resp (curve, current structures); 6 even + 4 skill-gap
+games each, 50 min, decision fixes on.
