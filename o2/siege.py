@@ -31,6 +31,13 @@ LANE_PHASE = 14 * 60.0
 GROUP_MIN = 4             # after laning a team sieges as a group: at least this many Heroes (Dec 10)
 GROUP_WAIT = 25.0         # s it waits at the staging point for the group to gather
 STAGE_BACK = 8.0          # m outside the structure's range where the group gathers
+# 6d-1 decision fixes (Dan, Dec 10: "Fixes are good"; numbers provisional)
+LEAD_AT = 1.10            # souls earned this much over the enemy = ahead (the scoreboard is public)
+PRESS_UP = 2              # press the win: 2+ more Heroes alive than the enemy ...
+PRESS_MIN = 3             # ... with at least this many healthy Heroes free
+PRESS_HP = 0.40           # a Hero under this share of health doesn't join the press
+DEFEND_REACH_BEHIND = 30.0
+AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
 def _d(a, b):
@@ -47,18 +54,24 @@ class SiegeMixin:
         return any(h.kind == "hero" and h.team == team and h.alive and
                    (h.behemoth_until > w.t or getattr(h, "revive_ready", False)) for h in w.units.values())
 
+    def _fight_live(self, h):
+        """An enemy Hero is still within 15 m of h (its fight isn't over)."""
+        return any(f.kind == "hero" and f.team != h.team and f.alive and _d(f.pos, h.pos) <= 15.0
+                   for f in self.w.units.values())
+
     def _wave_at(self, team, s):
         return [t for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team == team
                 and t.progress >= 0 and _d(t.pos, s.pos) <= STRUCT_RANGE + 6.0]
 
-    def _free_for(self, team, pos, reach):
+    def _free_for(self, team, pos, reach, fights_ok=False):
         """Own Heroes not fighting, on a task, roaming or low, who can walk to pos within `reach` s (any distance
         when reach is None)."""
         w = self.w
         out = []
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
             h, st = w.units[uid], self.state[uid]
-            if h.team != team or not h.alive or st.get("fight") or st.get("task") or st.get("roam") or \
+            fighting = st.get("fight") and not (fights_ok and not self._fight_live(h))
+            if h.team != team or not h.alive or fighting or st.get("task") or st.get("roam") or \
                     st.get("low") or h.mode == "recall":
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
@@ -66,6 +79,57 @@ class SiegeMixin:
             if reach is None or _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
                 out.append(h)
         return out
+
+    def _lead(self, team):
+        """Own souls earned over the enemy's (1.0 = even)."""
+        w = self.w
+        foe = "B" if team == "A" else "A"
+        hs = [h for h in w.units.values() if h.kind == "hero"]
+        a = sum(h.souls_earned for h in hs if h.team == team)
+        b = sum(h.souls_earned for h in hs if h.team == foe)
+        return a / b if b > 0 else 1.0
+
+    def _press(self, team):
+        """After a won fight: free healthy Heroes push the structure they can reach before the dead respawn.
+        Returns True if a press siege started."""
+        w = self.w
+        foe = "B" if team == "A" else "A"
+        dead = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and not h.alive]
+        if len(dead) < DEAD_PUSH or w.t < LANE_PHASE * 0.5:
+            return False
+        alive_us = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == team and h.alive)
+        alive_them = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive)
+        if alive_us - alive_them < PRESS_UP:
+            return False
+        window = min(h.respawn_at for h in dead) - w.t
+        seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
+        best = None
+        for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
+            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= PRESS_HP * h.max_hp]
+            if len(group) < PRESS_MIN:
+                continue
+            walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
+            arrive = walk[PRESS_MIN - 1]                       # when the PRESS_MIN-th Hero is there
+            if arrive > window - 5.0:                          # no time left to hit it before they're back
+                continue
+            group = [h for h, t in zip(sorted(group, key=lambda h: (max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) /
+                                                                       max(1.0, w.eff_speed(h)), h.sym)), walk)
+                     if t <= window - 5.0]
+            near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
+            ratio = self._side_strength(group) / max(1e-9, self._side_strength(near) + self._struct_strength(s))
+            key = (arrive, s.sym)
+            if ratio >= SIEGE_AT and (best is None or key < best[0]):
+                best = (key, s, group, ratio)
+        if not best:
+            return False
+        _, s, group, ratio = best
+        for h in group:
+            self.state[h.uid]["fight"] = None
+            self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + window + 5.0,
+                                          "go_at": w.t, "group": [x.uid for x in group], "press": True}
+        w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2),
+                press=True, window=round(window, 1))
+        return True
 
     # ---------------- siege ----------------
     def siege_pass(self, team):
@@ -88,6 +152,7 @@ class SiegeMixin:
             elif ratio < SIEGE_LEAVE:
                 why = "outnumbered"
             elif not self._wave_at(team, s) and not self._buffed(team) and s.hp >= KEEP_UNDER * s.max_hp and \
+                    not (AHEAD_NO_WAVE and w.t >= LANE_PHASE and self._lead(team) >= LEAD_AT) and \
                     sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) < DEAD_PUSH:
                 why = "wave gone"
             elif h.hp < LEAVE_HP * h.max_hp:
@@ -98,11 +163,18 @@ class SiegeMixin:
                 self.state[h.uid]["siege"] = None
         if any(self.state[u].get("siege") for u in self.lanes if w.units[u].team == team):
             return                                          # one siege at a time
+        if self._press(team):
+            return
+        lead = self._lead(team)
+        ahead = AHEAD_NO_WAVE and w.t >= LANE_PHASE and lead >= LEAD_AT
+        behind = w.t >= LANE_PHASE and lead <= 1.0 / LEAD_AT
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
             wave = self._wave_at(team, s)
             dead = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == foe and not h.alive)
-            if len(wave) < WAVE_MIN and not self._buffed(team) and dead < DEAD_PUSH:
+            if behind and dead < DEAD_PUSH:                 # behind: defend, don't trade lanes
+                continue
+            if len(wave) < WAVE_MIN and not self._buffed(team) and dead < DEAD_PUSH and not ahead:
                 continue
             if w.t < LANE_PHASE:                            # in laning only the lane's own laners push its tower
                 group = [h for h in self._free_for(team, s.pos, SIEGE_REACH)
@@ -195,7 +267,8 @@ class SiegeMixin:
             attackers = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR]
             if not attackers:
                 continue
-            group = self._free_for(team, s.pos, DEFEND_REACH)
+            behind = w.t >= LANE_PHASE and self._lead(team) <= 1.0 / LEAD_AT
+            group = self._free_for(team, s.pos, DEFEND_REACH_BEHIND if behind else DEFEND_REACH)
             if not group:
                 continue
             ratio = (self._side_strength(group) + self._struct_strength(s)) / max(1e-9, self._side_strength(attackers))

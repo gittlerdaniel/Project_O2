@@ -455,3 +455,17 @@ Power per soul (tools/phase6d_power.py, seed 106): up to ~24 min power tracks so
 power); after that it falls apart (32 min: 14% more souls = 9% LESS power). Cause: the test Heroes cap out - level
 16 at 23,800 souls; 5 slots of 4,800 items = 24,000. At 36 min 5 of 12 Heroes have 5 tier-2 items, 7 are max level,
 and the average Hero banks 9,129 unspent souls. Nothing to buy = a late lead buys nothing.
+Decision fixes (Dec 10, Dan: "Fixes are good"; o2/siege.py, numbers provisional). (1) Press the win: with 2+ enemies
+dead and 2+ more Heroes alive, healthy (40%+) free Heroes - fight calls over - go straight (no gathering wait) to the
+structure 3+ of them reach before the first dead enemy respawns (minus 5 s). (2) Ahead (souls earned 10%+ over) after
+14:00: sieges as a group of 4+ without its wave (AHEAD_NO_WAVE). (3) Behind 10%+ after 14:00: no sieges unless 2+
+enemies dead; defenders come from 30 s away (was 20).
+Same 20 games, 40 min (out/leads2 all three; out/leads3 without (2)). No game ended in either.
+Structures lost by the final leader vs trailer (before: about even): all three 30 v 40 even games, 16 v 26 skill gap;
+without (2) 26 v 37 and 11 v 23. Clear wins turned into a structure within 60 s: 17% before -> 30% / 24% even games.
+Press sieges: 84 (took their structure 24), 94 without (2) (took 27). Fights with a 10%+ lead: leader won 48% / lost
+39% before -> 34/53 with (2), 37/49 without (even games); skill gap 50/40 -> 39/48 with (2), 45/40 without, and
+without (2) the skill-gap leader brought more Heroes in 40 fights, fewer in 26 (was 29 v 42). Reading: fights now
+happen at the trailer's towers, where a ~10% power edge loses to defenders + tower. (2) cost fights: set off.
+Full suite on 6d1-wip: 170 pass, 1 fail (test_enemy_taking_an_objective_draws_a_fight, seed 61: contest calls 6 -> 0;
+seed 62 keeps 6; seed 63 had 0 before too). Test depends on one game; asked Dan before changing it.

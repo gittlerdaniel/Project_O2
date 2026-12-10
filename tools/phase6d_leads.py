@@ -68,5 +68,14 @@ close()
 for f in fights:                      # structures lost by each team in the 60 s after the fight ended
     end = f["t0"] + f["len"]
     f["lost_after"] = dict(Counter(t for (tt, t, _) in downs if end <= tt <= end + 60))
-print(json.dumps({"seed": seed, "ra": ra, "rb": rb, "winner": w.winner, "end": round(w.t / 60, 1),
+L = w.log
+press = [e for e in L if e["e"] == "siege_start" and e.get("press")]
+pend = {}
+for e in L:
+    if e["e"] == "siege_end":
+        pend.setdefault(e["why"], 0); pend[e["why"]] += 1
+print(json.dumps({"press": [{"t": round(e["t"] / 60, 1), "team": e["team"], "target": e["target"],
+                             "n": len(e["heroes"]), "window": e["window"]} for e in press],
+                  "siege_ends": pend, "downs": [(round(t / 60, 1), team, n) for t, team, n in downs],
+                  "seed": seed, "ra": ra, "rb": rb, "winner": w.winner, "end": round(w.t / 60, 1),
                   "fights": fights, "final": snap(w)}))
