@@ -345,3 +345,11 @@ game), median 5.8 s, middle half 3.9-7.5 s, longest 16.4 s. Focused (2+ enemies 
 Okafor 2.8 s (60), Zofia 1.6 s (50), Nyra 1.8 s (12). Mid (Team A Krixx), first 10 minutes on average: 156 s in base
 or recalling, 234 s in lane, 126 s in lane playing safe (a mirror lane read as losing), 44 s at objectives, 30 s
 fighting; last hits at 30 minutes 50-80.
+Numbers or decisions? (Dan asked, Dec 10; tools/phase6c3_health_test.py; 2 games and 40 lab fights each)
+Normal health: teamfights 23, median 6.0 s; 40 kills a game; 63% of deaths while running hurt; focused to dead
+Okafor 2.4 s, Zofia 1.5 s, Nyra 1.1 s; lab: Team A opening wins 15-5, nobody opening 3-1 (16 even).
+Double health (and health per level): teamfights 21, median 12.4 s; 28 kills a game; 82% of deaths while running;
+focused to dead Okafor 3.1 s, Zofia 2.85 s, Nyra 2.9 s, Krixx 1.3 s; lab: opener wins 18-0 (2 even), nobody 3-2.
+Reading: more health stretches fights but keeps or worsens the decision problems (opener wins more, more deaths
+while running, the tank no longer outlasts the carries). Note: with lane adaptation on, kills fell to about 40 a
+game (was about 62 without it).
