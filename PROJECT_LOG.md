@@ -398,3 +398,11 @@ away from melee enemies, in the first half of the wait between attacks, 2 m step
 Test changed (flag for Dan): 6c-1 focus-vs-spread now compares Team B's kill margin focusing vs spreading in 40
 lined-up 6v6 fights with nobody forced to open (+31 vs +14); the old 3v3 B-opens version showed only the opener
 effect (160 fights: 0.91x). 175 tests pass.
+Dan, Dec 10: rewritten focus test approved. Clean engage target: the engaging side wins 65-80% of even fights (a wide
+range on purpose - engages are unpredictable); with the other fight-shape targets (fights about 10-15 s, about 60
+kills a game, a tank lasting at least twice as long as a carry when focused) to be met with the real characters'
+numbers. Kills (now 38-46 a game) to be looked at later.
+Step 6c-3 SIGNED OFF by Dan, Dec 10. Kept: light job rules (escapes kept for escaping, peel held for divers,
+ultimates wait for 2+ enemies or a kill, the rest fires when ready), job tags in kits.JOBS, lane adaptation, waves
+in fight strength, mid poke war fixes, kiting, leaving early, sticky low health, recall timing. The full job rules
+stay in o2/jobs.py (JOB_MODE "full") to retest once the numbers allow holding to pay. 175 tests pass.
