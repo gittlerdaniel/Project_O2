@@ -287,3 +287,14 @@ can matter later in the game); the Fighting skill sets how well a Hero uses its 
 never opens with an escape like Skarn Inkjet), placeholder 98 -> about 95% right, 45 -> about 55% (Dan doubts any
 player will be as low as 45); proof: the job-rules team beats a use-everything team with the same Heroes in at least
 14 of 20 fights.
+Job tags agreed (Dan, Dec 10): one primary and any number of secondary tags per ability (kits.JOBS); glossary
+sections "Effect keywords" and "Job tags" added to Project O2: Glossary. Built (6c3-wip branch, not merged):
+o2/jobs.py (job rules, Fighting skill sets how often a Hero plays an ability right, escapes only with
+Escape-tagged abilities), fightlab dump option, tools/phase6c3_fights.py and phase6c3_games.py.
+RESULT, NOT PASSING: in lined-up 6v6 lab fights nobody opening, job rules lose to use-everything (5-6 wins to 13-15
+of 20, either side); when one team opens, the opener wins whatever its rules (use-everything vs itself, B opening:
+5-15). With every hold switched off the job rules tie (18-18 of 40), so holding is what costs it; each hold
+(shields, finishers, 2-enemy ultimates) costs a little. Pick and dive set-ups came out identical for both.
+16 full games (job rules one team, sides swapped half way): job-rules team ahead at 30 min 6 of 16, kills 450-519,
+Behemoth+Anomaly 23-28. Reading: the sim doesn't yet reward holding an ability (nothing punishes a wasted cast).
+Asked Dan how to go on.

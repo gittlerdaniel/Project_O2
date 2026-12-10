@@ -537,24 +537,33 @@ class FightMixin:
         mine = [x for x in mates if _d(x.pos, u.pos) <= FIGHT_RADIUS]
         tgt, why = self.role_target(u, tgt, foes, mine)
         role = getattr(u, "role", None)
-        if role == "Support" and any(m.hp < SUPPORT_HELP * m.max_hp and _d(m.pos, u.pos) <= 12.0 for m in mates):
-            self._cast_at(u, tgt, ("rally", "pulse", "self_barrier", "self_buff"))   # heals and buffs first
+        others = [m for m in mates if m is not u]
         if role in BACK_ROLES and _d(tgt.pos, u.pos) > w.eff_range(u) + 2.0:
             fronts = [m for m in mine if getattr(m, "role", None) in FRONT_ROLES]
             if fronts and min(_d(m.pos, tgt.pos) for m in fronts) > _d(u.pos, tgt.pos) - 1.0:
                 self._goto(u, self._behind(u, fronts, tgt))      # don't walk in ahead of its front line
-                self._cast_at(u, tgt, FIGHT_KINDS)
+                self._fight_casts(u, tgt, foes, others, f)
                 return True
         if u.mode != "attack" or u.target != tgt.uid:
             w.order_attack(u.uid, tgt.uid)
-        self._cast_at(u, tgt, FIGHT_KINDS)
-        # crowd control and damage on whoever is in reach, not only the focus target
-        for e in sorted((x for x in foes if x is not tgt and _d(x.pos, u.pos) <= 9.0),
-                        key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym)):
-            if getattr(u, "cast", None):
-                break
-            self._cast_at(u, e, FIGHT_KINDS)
+        self._fight_casts(u, tgt, foes, others, f)
         return True
+
+    def _fight_casts(self, u, tgt, foes, mates, f):
+        """6c-3: abilities used for their jobs. A team in dump_teams uses everything as soon as it's ready (the
+        6c-2 way; kept for the proof test)."""
+        if u.team in getattr(self, "dump_teams", ()):
+            if getattr(u, "role", None) == "Support" and any(m.hp < SUPPORT_HELP * m.max_hp and _d(m.pos, u.pos) <= 12.0
+                                           for m in mates):
+                self._cast_at(u, tgt, ("rally", "pulse", "self_barrier", "self_buff"))
+            self._cast_at(u, tgt, FIGHT_KINDS)
+            for e in sorted((x for x in foes if x is not tgt and _d(x.pos, u.pos) <= 9.0),
+                            key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym)):
+                if getattr(u, "cast", None):
+                    break
+                self._cast_at(u, e, FIGHT_KINDS)
+            return
+        self.use_abilities(u, tgt, foes, mates, f)
 
     def _behind(self, u, fronts, tgt):
         """Behind its nearest front-liner on the side away from the target, at the edge of its own range (but at

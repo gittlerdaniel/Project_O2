@@ -128,3 +128,22 @@ SPIRIT_PER_LEVEL = 2.0           # Dan, Dec 9: spirit power starts at 0 and grow
 def stat(ab, key, tier):
     """Value of `key` for ability `ab` at `tier` (0 = Base, 1..3 = T1..T3)."""
     return ab[key][max(0, min(3, tier))]
+
+
+# Job tags (Dan, Dec 10; words from the Project O2: Glossary): ability -> (primary, secondaries).
+# The brain uses an ability for its primary job when that job is called for; a secondary job only when the
+# primary isn't, and a held primary (Escape, Peel, Self-defence, Finisher) isn't likely to be needed soon.
+JOBS = {
+    "Manzo": {"Discipline": ("Self-defence", ()), "Aura Farm": ("Area", ("Waveclear",)),
+              "Freight Drop": ("Engage", ("Lock-down",)), "Tether Shackles": ("Engage", ("Lock-down",))},
+    "Okafor": {"Splinter Spin": ("Area", ("Peel",)), "Frost Foam": ("Lock-down", ("Peel",)),
+               "Smoke Eater": ("Self-defence", ("Area",)), "Flashover": ("Area", ())},
+    "Zofia": {"Forward March": ("Burst", ("Escape",)), "Diplomatic Immunity": ("Self-defence", ()),
+              "Detain": ("Peel", ("Escape", "Poke")), "Fig Leaf Trap": ("Zone", ("Peel",))},
+    "Nyra": {"Reprimand": ("Burst", ("Poke", "Finisher")), "Rising Palm": ("Engage", ("Escape",)),
+             "Staggering Blow": ("Lock-down", ()), "Harsh Discipline": ("Finisher", ("Peel",))},
+    "Krixx": {"Anchor Bolt": ("Lock-down", ("Peel", "Poke")), "Skarn Inkjet": ("Escape", ()),
+              "Broadside Blast": ("Poke", ("Finisher", "Waveclear")), "Dread Tide": ("Area", ())},
+    "Cyrus": {"Pressure Relief": ("Poke", ("Waveclear",)), "Radiation Throb": ("Team buff", ("Area",)),
+              "Revel": ("Team buff", ()), "Solar Flare": ("Area", ("Peel",))},
+}

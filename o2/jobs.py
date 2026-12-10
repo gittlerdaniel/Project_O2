@@ -1,0 +1,236 @@
+"""Phase 6c-3: abilities used for their job (Dan, Dec 10).
+
+Every ability carries one primary job tag and any number of secondary ones (kits.JOBS; words from the
+Project O2: Glossary). In a fight the brain asks, for each ready ability, whether its primary job is called for
+right now, then whether a secondary one is - but an ability whose primary is a held job (Escape, Peel,
+Self-defence, Finisher) is spent on a secondary only when that held job isn't likely to be needed soon.
+
+The Fighting skill sets how well a Hero follows this: each 10 s window it rolls, per ability, whether it plays
+that ability right (98 -> about 95%, 45 -> about 55%; placeholder). A Hero that gets it wrong uses the ability the
+old way: the moment it is ready and something is in reach (e.g. opening a fight with Skarn Inkjet).
+"""
+from .abilities import stat, skill, MOVEMENT_KINDS
+from .kits import JOBS
+
+RIGHT_AT_45, RIGHT_AT_98 = 0.55, 0.95       # chance to use an ability for its job (Dan, Dec 10; placeholder)
+JOB_WINDOW = 10.0                          # s: how long one "plays it right / wrong" roll lasts
+DEFEND_LOSS = 0.20                         # Self-defence: lost this share of max health in the last 2 s...
+DEFEND_LOW = 0.40                          # ...or under this share with an enemy Hero within 6 m
+AREA_MIN = 2                               # an ultimate (or Area use of one) must hit this many, or kill (Dan)
+REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
+PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
+HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+BACK_ROLES = ("Caster", "Marksman", "Support")
+DIVERS = ("Assassin", "Bruiser", "Frontliner")
+
+SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
+                "pulse", "slam", "global_pulse", "trap")
+
+
+def _d(a, b):
+    return round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5, 4)
+
+
+def right_chance(u):
+    f = skill(u, "fighting")
+    return RIGHT_AT_45 + (RIGHT_AT_98 - RIGHT_AT_45) * min(1.0, max(0.0, (f - 45.0) / 53.0))
+
+
+class JobsMixin:
+    # ---------------- bookkeeping ----------------
+    def track_hp(self):
+        """Every decision pass: remember each Hero's health for the last 2 s (Self-defence reads it)."""
+        w = self.w
+        for uid in self.lanes:
+            h = self.state[uid].setdefault("hp_hist", [])
+            h.append((w.t, w.units[uid].hp))
+            while h and h[0][0] < w.t - 2.0 - 1e-6:
+                h.pop(0)
+
+    def _lost_recently(self, u):
+        h = self.state[u.uid].get("hp_hist") or []
+        return max((hp - u.hp for t, hp in h), default=0.0)
+
+    def job_tags(self, u, a):
+        return JOBS.get(u.name, {}).get(a["name"], (None, ()))
+
+    def _est_damage(self, u, a, t):
+        dmg = 0.0
+        for k, m in (("damage", 1.0), ("dps", 2.0), ("backblast", 1.0), ("blast", 1.0)):
+            if k in a:
+                dmg += stat(a, k, t) * m
+        if "ad" in a:
+            dmg += stat(a, "ad", t) * u.damage
+        if "sd" in a:
+            dmg += stat(a, "sd", t) * self.w.spirit(u)
+        return dmg
+
+    def _reach(self, u, a, t, v):
+        """Can this ability reach v from where u stands, and with what order arguments?"""
+        k, d = a["kind"], _d(u.pos, v.pos)
+        if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap"):
+            return True, {}
+        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether"):
+            return d <= stat(a, "radius", t), {}
+        if k in ("leap_slam", "launch"):
+            return d <= stat(a, "distance", t), {"point": v.pos}
+        if k == "kick":
+            return d <= stat(a, "range", t), {"target": v.uid}
+        if "range" in a:
+            return d <= stat(a, "range", t), {"point": v.pos}
+        return False, {}
+
+    def _hits(self, u, a, t, at, foes):
+        """Enemy Heroes an area use would catch, aimed at `at` (a unit) or around itself."""
+        k = a["kind"]
+        if k in SELF_CENTRED:
+            r, c = (stat(a, "radius", t) if "radius" in a else 6.0), u.pos
+        else:
+            r, c = (stat(a, "radius", t) if "radius" in a else 5.0), at.pos
+        return [f for f in foes if _d(f.pos, c) <= r]
+
+    # ---------------- is the job called for now? ----------------
+    def _job_target(self, u, job, a, t, tgt, foes, mates, fight):
+        """The unit to aim at if `job` is called for right now, else None."""
+        w = self.w
+        if job == "Engage":
+            return tgt if fight.get("call") == "fight" else None
+        if job == "Lock-down":
+            busy = a["kind"] != "stance" and (w.stunned(tgt) or w._has(tgt, "root"))   # don't stack lock-downs
+            return tgt if not busy else None
+        if job == "Peel":
+            backs = [m for m in mates if getattr(m, "role", None) in BACK_ROLES] + [u]
+            divers = sorted((f for f in foes if any(_d(f.pos, m.pos) <= PEEL_NEAR for m in backs)),
+                            key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+            return divers[0] if divers else None
+        if job == "Self-defence":
+            close = any(_d(f.pos, u.pos) <= 6.0 for f in foes)
+            if self._lost_recently(u) >= DEFEND_LOSS * u.max_hp or (u.hp < DEFEND_LOW * u.max_hp and close):
+                return tgt
+            return None
+        if job == "Team buff":
+            if a["kind"] == "pulse":                       # a heal: someone near is hurt
+                r = stat(a, "radius", t)
+                hurt = [m for m in mates + [u] if _d(m.pos, u.pos) <= r and m.hp < 0.75 * m.max_hp]
+                return tgt if hurt else None
+            # as the fight starts: a fight is called and the enemy is close to someone this buff reaches
+            r = stat(a, "radius", t) if "radius" in a else 0.0
+            near = [m for m in mates + [u] if _d(m.pos, u.pos) <= r] or [u]
+            return tgt if fight.get("call") == "fight" and any(_d(f.pos, m.pos) <= 20.0 for f in foes
+                                                               for m in near) else None
+        if job in ("Poke", "Burst"):
+            return tgt
+        if job == "Area":
+            need = AREA_MIN if a.get("ult") else 1           # big team-fight abilities wait for 2+ (Dan, Dec 10)
+            if len(self._hits(u, a, t, tgt, foes)) >= need or self._est_damage(u, a, t) >= tgt.hp:
+                return tgt
+            return None
+        if job == "Finisher":
+            low = sorted((f for f in foes if self._est_damage(u, a, t) >= f.hp and self._reach(u, a, t, f)[0]),
+                         key=lambda f: (round(f.hp, 3), f.sym))
+            return low[0] if low else None
+        if job == "Zone":
+            near = [f for f in foes if _d(f.pos, u.pos) <= 6.0]
+            return near[0] if near else None
+        return None                                        # Escape and Waveclear are not fight uses
+
+    def _held_needed(self, u, job, foes, mates):
+        """Is a held job (Escape, Peel, Self-defence, Finisher) likely to be needed soon, so the ability is kept?"""
+        if job == "Escape":
+            return True                                    # a great player keeps an escape for escaping
+        if job == "Peel":
+            backs = [m for m in mates if getattr(m, "role", None) in BACK_ROLES] + [u]
+            return any(getattr(f, "role", None) in DIVERS and any(_d(f.pos, m.pos) <= 20.0 for m in backs)
+                       for f in foes)
+        if job == "Self-defence":
+            return any(_d(f.pos, u.pos) <= 12.0 for f in foes)
+        if job == "Finisher":
+            return True
+        return False
+
+    # ---------------- the fight use ----------------
+    def use_abilities(self, u, tgt, foes, mates, fight):
+        """Use ready abilities for their jobs. Returns how many were started."""
+        w = self.w
+        if w.stunned(u) or (u.motion is not None and not u.motion.get("can_act")) or getattr(u, "cast", None):
+            return 0
+        rooted = w._has(u, "root") or w._has(u, "tethered")
+        p = right_chance(u)
+        n = 0
+        for i in range(len(u.ab or [])):
+            if getattr(u, "cast", None):
+                break
+            a = u.kit[i]
+            if not self._ready(u, i) or (rooted and a["kind"] in MOVEMENT_KINDS):
+                continue
+            t = u.ab[i]["tier"]
+            prim, secs = self.job_tags(u, a)
+            if prim is None:
+                continue
+            right = w.roll("job", u.name, i, int(w.t // JOB_WINDOW)) < p
+            if not right:
+                ok, kw = self._reach(u, a, t, tgt)         # the old way: use it as soon as something is in reach
+                if ok and w.order_cast(u.uid, i, **kw):
+                    self._job_note(u, a, "misused")
+                    n += 1
+                continue
+            choice = None
+            v = self._job_target(u, prim, a, t, tgt, foes, mates, fight)
+            if v is not None:
+                choice = (prim, v)
+            elif not (prim in HELD and self._held_needed(u, prim, foes, mates)):
+                for s in secs:
+                    v = self._job_target(u, s, a, t, tgt, foes, mates, fight)
+                    if v is not None:
+                        choice = (s, v)
+                        break
+            if choice is None:
+                continue
+            job, v = choice
+            ok, kw = self._reach(u, a, t, v)
+            if not ok and job in REACH_JOBS:
+                alt = sorted((f for f in foes if self._reach(u, a, t, f)[0]),
+                             key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+                if alt:
+                    v = alt[0]
+                    ok, kw = self._reach(u, a, t, v)
+            if ok and a.get("ult") and job not in ("Finisher", "Zone", "Escape", "Self-defence") and \
+                    len(self._hits(u, a, t, v, foes)) < AREA_MIN and self._est_damage(u, a, t) < v.hp:
+                continue                                   # an ultimate waits for 2+ enemies or a kill (Dan)
+            if ok and w.order_cast(u.uid, i, **kw):
+                self._job_note(u, a, job)
+                n += 1
+        return n
+
+    def _job_note(self, u, a, job):
+        js = self.stats[u.uid].setdefault("jobs", {})
+        key = (a["name"], job)
+        js[key] = js.get(key, 0) + 1
+        self.w.event("job", name=u.name, team=u.team, ability=a["name"], job=job)
+
+    def escape_ability(self, u, foe, away):
+        """Escape with an ability tagged Escape (primary or secondary). Returns its name or None."""
+        w = self.w
+        d = _d(u.pos, away) or 1.0
+        rooted = w._has(u, "root") or w._has(u, "tethered")
+        for i in range(len(u.ab or [])):
+            a = u.kit[i]
+            prim, secs = self.job_tags(u, a)
+            if "Escape" not in (prim,) + tuple(secs) or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            if rooted and a["kind"] in MOVEMENT_KINDS:
+                continue
+            t, k, kw = u.ab[i]["tier"], a["kind"], {}
+            if k in ("leap_slam", "launch"):
+                L = stat(a, "distance", t)
+                kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
+            elif k in ("ink", "net"):                      # Krixx's jet and Zofia's net push the caster backwards
+                if foe is None:
+                    continue
+                kw = {"point": foe.pos}
+            elif k not in ("self_buff",):
+                continue
+            if w.order_cast(u.uid, i, **kw):
+                self._job_note(u, a, "Escape")
+                return a["name"]
+        return None

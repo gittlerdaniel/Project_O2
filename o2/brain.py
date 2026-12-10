@@ -32,6 +32,7 @@ from .items import ITEMS, TIER_COST, MAX_ITEMS
 from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
 from .teamplan import TeamPlanMixin, PLAN_EVERY
+from .jobs import JobsMixin
 from .fights import FightMixin
 
 DECIDE_EVERY = 0.5
@@ -106,7 +107,7 @@ def _length(path):
 BASE_HEAL_TO = 0.95           # a Hero in base waits until it has healed this far before leaving (PLACEHOLDER)
 
 
-class Brain(TeamPlanMixin, FightMixin):
+class Brain(TeamPlanMixin, FightMixin, JobsMixin):
     def __init__(self, world, lanes):
         """lanes: Hero uid -> 'left' | 'mid' | 'right' (named as that Hero's team sees them)."""
         self.w = world
@@ -254,20 +255,9 @@ class Brain(TeamPlanMixin, FightMixin):
     def _escape(self, u, foe, away):
         """Simple escape (6c will do more): a leap, a launch, Krixx's jet (it pushes him backwards) or Blink."""
         w = self.w
-        d = dist(u.pos, away) or 1.0
-        for i in range(len(u.ab or [])):
-            a = u.kit[i]
-            if not self._ready(u, i) or getattr(u, "cast", None):
-                continue
-            t = u.ab[i]["tier"]
-            if a["kind"] in LEAP_KINDS:
-                L = stat(a, "distance", t)
-                pt = (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)
-                if w.order_cast(u.uid, i, point=pt):
-                    return a["name"]
-            elif a["kind"] == "ink" and foe is not None:
-                if w.order_cast(u.uid, i, point=foe.pos):
-                    return a["name"]
+        used = self.escape_ability(u, foe, away)        # 6c-3: only abilities tagged Escape (Dan, Dec 10)
+        if used:
+            return used
         if "Blink" in u.items and w.t + 1e-9 >= u.item_cd.get("Blink", 0.0):
             if w.order_item(u.uid, "Blink", away):
                 return "Blink"
@@ -368,6 +358,7 @@ class Brain(TeamPlanMixin, FightMixin):
                             self.fight_act(h)
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
+            self.track_hp()
             for team in ("A", "B"):
                 if any(w.units[u].team == team for u in self.lanes):
                     self.fight_pass(team)

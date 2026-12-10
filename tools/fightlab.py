@@ -17,7 +17,7 @@ from o2.geometry import dist                                 # noqa: E402
 
 
 def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no_retreat=None, secs=30.0,
-          formation=False):
+          formation=False, dump=()):
     w = World(waves=False, structures=False, jungle=False, seed=seed)
     lanes = {}
     for team, names, y in (("A", team_a, 200.0 - gap / 2), ("B", team_b, 200.0 + gap / 2)):
@@ -36,6 +36,7 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
             u.base = (x, 20.0) if team == "A" else (x, 420.0)
             lanes[u.uid] = "mid"
     b = Brain(w, lanes)
+    b.dump_teams = set(dump)                 # 6c-3 proof: these teams use every ability as soon as it is ready
     if spread:                     # each Hero of the spreading team hits a different enemy (round robin)
         orig_act = b.fight_act
 
