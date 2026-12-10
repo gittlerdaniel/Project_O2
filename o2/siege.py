@@ -37,6 +37,11 @@ PRESS_UP = 2              # press the win: 2+ more Heroes alive than the enemy .
 PRESS_MIN = 3             # ... with at least this many healthy Heroes free
 PRESS_HP = 0.40           # a Hero under this share of health doesn't join the press
 DEFEND_REACH_BEHIND = 30.0
+CLOSE_BUFFED = 3          # closer push (Dec 10, Dan: "sure"): 3+ Heroes with a Behemoth buff or Anomaly revive ...
+CLOSE_MIN = 4             # ... send every free Hero above CLOSE_HP (at least this many) straight at a structure
+CLOSE_HP = 0.50
+CLOSE_AT = 1.0            # commit bar (the buff and revives aren't in the strength formula)
+CLOSE_LIMIT = 120.0       # s per structure
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -131,6 +136,40 @@ class SiegeMixin:
                 press=True, window=round(window, 1))
         return True
 
+    def _closer(self, team):
+        """Right after taking the Behemoth or the Anomaly: push with the buff while it lasts."""
+        w = self.w
+        if w.t < LANE_PHASE:
+            return False
+        mine = [h for h in w.units.values() if h.kind == "hero" and h.team == team and h.alive]
+        buffed = [h for h in mine if h.behemoth_until > w.t or h.revive_ready]
+        if len(buffed) < CLOSE_BUFFED:
+            return False
+        foe = "B" if team == "A" else "A"
+        seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
+        best = None
+        for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
+            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= CLOSE_HP * h.max_hp]
+            if len(group) < CLOSE_MIN:
+                continue
+            walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
+            arrive = walk[CLOSE_MIN - 1]
+            near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
+            ratio = self._side_strength(group) / max(1e-9, self._side_strength(near) + self._struct_strength(s))
+            if ratio >= CLOSE_AT and (best is None or (arrive, s.sym) < best[0]):
+                best = ((arrive, s.sym), s, group, ratio)
+        if not best:
+            return False
+        _, s, group, ratio = best
+        for h in group:
+            self.state[h.uid]["fight"] = None
+            self.state[h.uid]["task"] = None
+            self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + CLOSE_LIMIT, "go_at": w.t,
+                                          "group": [x.uid for x in group], "closer": True}
+        w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2),
+                closer=True, buffed=len(buffed))
+        return True
+
     # ---------------- siege ----------------
     def siege_pass(self, team):
         w = self.w
@@ -149,7 +188,7 @@ class SiegeMixin:
                 why = "structure down"
             elif w.t > sg["until"]:
                 why = "time limit"
-            elif ratio < SIEGE_LEAVE:
+            elif ratio < (SIEGE_LEAVE * 0.75 if sg.get("closer") and self._buffed(team) else SIEGE_LEAVE):
                 why = "outnumbered"
             elif not self._wave_at(team, s) and not self._buffed(team) and s.hp >= KEEP_UNDER * s.max_hp and \
                     not (AHEAD_NO_WAVE and w.t >= LANE_PHASE and self._lead(team) >= LEAD_AT) and \
@@ -163,7 +202,7 @@ class SiegeMixin:
                 self.state[h.uid]["siege"] = None
         if any(self.state[u].get("siege") for u in self.lanes if w.units[u].team == team):
             return                                          # one siege at a time
-        if self._press(team):
+        if self._press(team) or self._closer(team):
             return
         lead = self._lead(team)
         ahead = AHEAD_NO_WAVE and w.t >= LANE_PHASE and lead >= LEAD_AT

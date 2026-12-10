@@ -491,3 +491,9 @@ Results (50 min, decision fixes on, 6 even + 4 skill-gap games each; no game end
 - Bastions don't sit low: when a bastion goes under 25% it falls in the same siege (one exception: 8 min).
   The real lag is time: pillars fall 15-45 min and bastions 31-49 min, so whole lanes open far too late.
 Reading: the designed closers (Behemoth buff, Anomaly revive) are taken but not used to push. Asked Dan.
+Closer push (Dec 10, Dan: "sure"; o2/siege.py _closer, numbers provisional): after 14:00, when 3+ of a team's alive
+Heroes carry a Behemoth buff or an unused Anomaly revive, every free Hero above 50% (4+; fight calls and tasks
+dropped) goes straight at the structure the 4th reaches first, committing at even strength (CLOSE_AT 1.0, the
+buffs aren't in the strength formula); 120 s per structure; it leaves only under 0.675 while buffed; on a fall the
+next pass chains to the next structure. Overrides the behind rule. Smoke test (seed 104, respawn curve, 45 min):
+10 pushes, 4 took their structure (3 in a row at 41-43 min); no game end by 45. Batch: out/cl_base, cl_resp, cl_rw.

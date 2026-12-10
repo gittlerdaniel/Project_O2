@@ -75,7 +75,12 @@ for e in L:
     if e["e"] == "siege_end":
         pend.setdefault(e["why"], 0); pend[e["why"]] += 1
 objs = [(round(e["t"] / 60, 1), e["e"], e.get("team")) for e in L if e["e"] in ("anomaly_down", "behemoth_down", "anomaly_spawn")]
-print(json.dumps({"objs": objs, "press": [{"t": round(e["t"] / 60, 1), "team": e["team"], "target": e["target"],
+closers = [{"t": round(e["t"] / 60, 1), "team": e["team"], "target": e["target"], "n": len(e["heroes"]),
+            "took": any(d[2] == e["target"] and e["t"] <= d[0] <= e["t"] + 150 for d in downs),
+            "why": sorted({x["why"] for x in L if x["e"] == "siege_end" and x["team"] == e["team"] and
+                           x["target"] == e["target"] and e["t"] <= x["t"] <= e["t"] + 150})}
+           for e in L if e["e"] == "siege_start" and e.get("closer")]
+print(json.dumps({"closers": closers, "objs": objs, "press": [{"t": round(e["t"] / 60, 1), "team": e["team"], "target": e["target"],
                              "n": len(e["heroes"]), "window": e["window"]} for e in press],
                   "siege_ends": pend, "downs": [(round(t / 60, 1), team, n) for t, team, n in downs],
                   "seed": seed, "ra": ra, "rb": rb, "winner": w.winner, "end": round(w.t / 60, 1),
