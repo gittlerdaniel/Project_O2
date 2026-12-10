@@ -340,3 +340,8 @@ start a fight on it and its lane mates (1.1+, read through Positioning with the 
 "losing" until back under 1.0) plays within 6 m ahead of its own outermost structure and doesn't trade or poke.
 Seed 0, 10 minutes, both teams: Okafor + Zofia deaths 24 -> 10; all deaths 24 -> 18; Zofia's last hits 15 -> 26.
 Mid farm is low with or without it (Krixx 7-8 last hits in 10 minutes) - to look at. 175 tests pass.
+Fight length (tools/phase6c3_fights_len.py, 4 games, the 2021 LCS study's definition): 53 teamfights (about 13 a
+game), median 5.8 s, middle half 3.9-7.5 s, longest 16.4 s. Focused (2+ enemies hitting it within 3 s) to dead:
+Okafor 2.8 s (60), Zofia 1.6 s (50), Nyra 1.8 s (12). Mid (Team A Krixx), first 10 minutes on average: 156 s in base
+or recalling, 234 s in lane, 126 s in lane playing safe (a mirror lane read as losing), 44 s at objectives, 30 s
+fighting; last hits at 30 minutes 50-80.
