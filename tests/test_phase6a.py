@@ -223,9 +223,11 @@ def test_dodged_shot_deals_nothing_and_flies_on(gm, nav):
 
 
 def test_escape_leaps_away_when_in_danger(gm, nav):
+    # Dec 10 (6c-3): escapes use only Escape-tagged abilities, so Nyra's Rising Palm (Engage, Escape), not
+    # Manzo's Freight Drop (Engage, Lock-down), which this test used before
     w = World(gm, nav, waves=False, structures=False, jungle=False)
-    me = w.add_hero("A", "Manzo", pos=(45.5, 160.0))
-    w.set_kit(me, [0, 0, 0, None])                # Freight Drop ready
+    me = w.add_hero("A", "Nyra", pos=(45.5, 160.0))
+    w.set_kit(me, [None, 0, None, None])          # Rising Palm ready
     foe = w.add_hero("B", "Zofia", pos=(45.5, 166.0))
     b = Brain(w, {me.uid: "left"})
     me.hp = 0.2 * me.max_hp
@@ -233,7 +235,7 @@ def test_escape_leaps_away_when_in_danger(gm, nav):
     w.update_vision(force=True)
     y0 = me.pos[1]
     b._decide(me)
-    assert any(e["e"] == "escape" and e["using"] == "Freight Drop" for e in w.log)
+    assert any(e["e"] == "escape" and e["using"] == "Rising Palm" for e in w.log)
     for _ in range(8):
         w.step()
     assert me.pos[1] < y0 - 5.0                    # leapt back toward its own side

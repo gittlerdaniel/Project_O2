@@ -12,6 +12,8 @@ old way: the moment it is ready and something is in reach (e.g. opening a fight 
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
 
+JOB_MODE = "light"     # Dan, Dec 10: "light" until the engine rewards holding (only escapes held, ultimates wait
+                       # for 2+ enemies or a kill, everything else fires when ready); "full" = every job rule
 RIGHT_AT_45, RIGHT_AT_98 = 0.55, 0.95       # chance to use an ability for its job (Dan, Dec 10; placeholder)
 JOB_WINDOW = 10.0                          # s: how long one "plays it right / wrong" roll lasts
 DEFEND_LOSS = 0.20                         # Self-defence: lost this share of max health in the last 2 s...
@@ -172,6 +174,25 @@ class JobsMixin:
                 ok, kw = self._reach(u, a, t, tgt)         # the old way: use it as soon as something is in reach
                 if ok and w.order_cast(u.uid, i, **kw):
                     self._job_note(u, a, "misused")
+                    n += 1
+                continue
+            if JOB_MODE == "light":
+                if prim == "Escape":
+                    continue                               # kept for escaping
+                v = tgt
+                ok, kw = self._reach(u, a, t, v)
+                if not ok:
+                    alt = sorted((f for f in foes if self._reach(u, a, t, f)[0]),
+                                 key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+                    if not alt:
+                        continue
+                    v = alt[0]
+                    ok, kw = self._reach(u, a, t, v)
+                if a.get("ult") and len(self._hits(u, a, t, v, foes)) < AREA_MIN and \
+                        self._est_damage(u, a, t) < v.hp:
+                    continue                               # an ultimate waits for 2+ enemies or a kill (Dan)
+                if w.order_cast(u.uid, i, **kw):
+                    self._job_note(u, a, "ready" if not a.get("ult") else "ultimate")
                     n += 1
                 continue
             choice = None

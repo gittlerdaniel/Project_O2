@@ -298,3 +298,11 @@ of 20, either side); when one team opens, the opener wins whatever its rules (us
 16 full games (job rules one team, sides swapped half way): job-rules team ahead at 30 min 6 of 16, kills 450-519,
 Behemoth+Anomaly 23-28. Reading: the sim doesn't yet reward holding an ability (nothing punishes a wasted cast).
 Asked Dan how to go on.
+Dan, Dec 10: do both - the light job rules now, and find what the engine is missing so holding pays (then rerun
+the full rules). Light version (jobs.JOB_MODE = "light"): only Escape-tagged abilities are kept (for escaping);
+ultimates wait for 2+ enemies or a kill; everything else fires when ready, at the focus or the nearest enemy in
+reach. Light vs use-everything: lab 31 wins to 41 of 80 (8 even, close to noise); 16 full games: light ahead at
+30 min in 9, kills 508-483, Behemoth+Anomaly 29-23. tests/test_phase6c3.py: 3 tests. Test changes: the 6a escape
+test now uses Nyra's Rising Palm (Freight Drop isn't tagged Escape); 6c-1 focus-vs-spread and retreat tests run
+40 fights instead of 20/10, same bars (at 40: focus 2.38x the mirror's kills; retreating 59 deaths vs staying 62;
+the old casting 57 vs 63 - retreating saves little either way). Full suite: 174 pass.
