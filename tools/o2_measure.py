@@ -79,4 +79,8 @@ print(json.dumps({"seed": seed, "winner": w.winner, "end": round(w.t / 60, 1), "
                   "jg": jg, "levels": sorted(h.level for h in hs),
                   "souls": {h.team + h.name: round(h.souls_earned) for h in hs},
                   "items": {h.team + h.name: len(h.items) for h in hs}, "at15": at15, "at30": at30,
-                  "tempo": sum(1 for e in w.log if e["e"] == "recall_why" and e["why"] == "tempo")}))
+                  "tempo": sum(1 for e in w.log if e["e"] == "recall_why" and e["why"] == "tempo"),
+                  "objectives": [(round(e["t"] / 60, 1), e["e"], e.get("team")) for e in w.log
+                                 if e["e"] in ("behemoth_down", "anomaly_down", "anomaly_taken")],
+                  "kills_by_team": {t: sum(h.kills for h in hs if h.team == t) for t in "AB"},
+                  "souls_by_team": {t: round(sum(h.souls_earned for h in hs if h.team == t)) for t in "AB"}}))

@@ -785,3 +785,9 @@ Note for Dan: in laning-phase skirmishes, Heroes at 20-30% who leave a fight sta
 that follows his rule, but early skirmishes are deadlier for the losing side.
 Dec 11: docs caught up (Dan: "lets do the docs quickly"). Build Plan: new section after 6c-3 covering 6d-1 status, the six-Hero swap, economy, farming rules now standard (14:00 laning, power spikes, farm-first, good-wave rotations, meet positioning, 20% laning line, under-tower farming), results, tests changed and open items. Map Spec: structures hit troopers hard (30% / 50% of max health). Earlier today: Map Spec trooper waves (5th side trooper), camp numbers, 14:00 laning.
 Dec 11 (Dan: "go ahead"): Hero Roster power-spike rows for the six already matched Dan's calls (Grimstag, Mara, Lilith early-to-mid; Rev late; Vaelos late, hard-scaling; Allegro early); added the engine marks to each: 2 items / 3 items / level 6 (kits_o2.SPIKES).
+Dec 11 (Dan: "next is how games end?"). 8 full games (seeds 11-18, cap 50 min, everything standard,
+tools/o2_measure.py): no game ended. Anomaly fell at 35.7-40.3 min in every game (Dec 9: 23-28 min; forced fight is
+at 32:00), taken by the team behind on souls in 4 of 8; no Anomaly taker won. Structures lost per team by 50:00:
+1-6 of 9; only 3 Batteries fell in 8 games; no Mainframe was ever hittable. First Pillar fell at 17-30 min.
+Kills 63-82 a game (target about 60). Behemoth 5-6 times a game. Structure numbers were never retuned to the O2
+Heroes' scale (Dan's "similar changes", Dec 10).
