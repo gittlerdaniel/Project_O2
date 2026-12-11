@@ -715,3 +715,12 @@ the moment the recall was ordered):
   Allegro 10.6 recalls + 4.0 deaths: low 7.1, shop 2.3, tempo 1.2
   Low-health trips heal ~16 s at base (from ~20%); shop trips 3-7 s. Side laners make 14-17 trips back a game
   (Vaelos 9); the difference is almost all low-health recalls. Health is the driver, not shopping.
+Dec 11 (Dan: measure when they go back; early deaths maybe shouldn't be punished so hard). Trips and deaths by game
+time (8 games, per Hero per game, low-health recalls / shop recalls / deaths):
+  0-14 min (laning): Mara 4.6 / 1.7 / 0.7 | Grimstag 5.6 / 1.4 / 0.3 | Rev 5.6 / 1.1 / 0.5 | Allegro 4.3 / 1.5 / 0.6
+                     Vaelos 0.0 / 2.2 / 0.0
+  14-30 min: side laners 2.1-3.8 low recalls and 2.2-3.3 deaths each; Vaelos 2.6 / 1.4 / 2.5
+  Side-lane deaths: 0-5 min respawn 11 s, bounty 409; 5-10 min 19 s, 727; 10-14 min 26 s, 977; 14-20 min 35 s,
+  1,213; 20-30 min 46 s, 1,540.
+  In the laning phase side laners almost never die but go home hurt ~5 times each, ~1 minute a trip; an early death
+  costs less time (11-26 s respawn + walk) than a low-health trip. The AI plays early lanes as if death were costly.

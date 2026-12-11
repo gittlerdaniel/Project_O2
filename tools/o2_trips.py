@@ -12,7 +12,7 @@ from o2.geometry import dist
 LIMIT = 60.0 * float(os.environ.get("O2_MIN", 30))
 pending = {}                    # uid -> (reason, hp share, t)
 trips = defaultdict(list)       # "lane:name" -> [{"why", "hp", "base_s", "spent"}]
-deaths = Counter()
+deaths = Counter(); death_list = defaultdict(list)
 ref = {}
 class B2(phase6a.Brain):
     def __init__(s, *a, **k):
@@ -52,6 +52,9 @@ def event(self, e, **kw):
             u = self.units[kw["uid"]]
             if b.lanes.get(u.uid) != "jungle":
                 deaths[b.lanes[u.uid] + ":" + u.name] += 1
+                death_list[b.lanes[u.uid] + ":" + u.name].append(
+                    {"t": round(self.t), "respawn": round(kw.get("respawn_at", self.t) - self.t, 1),
+                     "paid": round(sum((kw.get("paid") or {}).values()))})
     return _event(self, e, **kw)
 W.World.event = event
 
@@ -62,8 +65,9 @@ def on_tick(w, b):
         u = w.units[uid]
         if not u.alive or dist(u.pos, u.base) > W.BASE_HEAL_RADIUS:
             trips[b.lanes[uid] + ":" + u.name].append({"why": why, "hp": round(hp, 2), "base_s": round(w.t - t0, 1),
+                                                       "t": round(t0),
                                                        "spent": round(max(0.0, souls0 - u.souls))})
             del at_base[uid]
 
 phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=LIMIT / 60, jungle=True, roster="o2", on_tick=on_tick)
-print(json.dumps({"trips": trips, "deaths": dict(deaths)}))
+print(json.dumps({"trips": trips, "deaths": dict(deaths), "death_list": death_list}))
