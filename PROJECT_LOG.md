@@ -623,3 +623,16 @@ farming problem: the "at the wave" share undercounts melee Heroes (reach + 3 m).
   The partners lose ~2.8k of trooper souls, the farmers gain ~0.7k: most farm left to the farmer dies unfarmed.
   The earlier 3-game Mara +2.2k was noise. Not adopted; switch stays off.
   Timing: 16 games, 4 at once on 2 cores, took 14 min.
+Dec 11 (Dan: "try both and see if one is a clear improvement"). Test switches in o2/world.py, off by default:
+O2_XP_SHARE (League-style: enemy trooper deaths within 34 m give XP to nearby Heroes split evenly, last hit or not;
+souls stay last-hit only; levels from XP) and O2_SOUL_SHARE (Deadlock-style: last hit pays 40% to the hitter and
+60% split among allied Heroes within 18 m). 8 games each, seeds 11-18, 30 min (first batch crashed: Claude's
+measurement hook lacked the new argument; fixed and rerun). Souls / level at 30:00:
+  Vaelos   base 25.5k L15.4 | xp 25.2k L16.0 | soul 23.1k L14.4
+  Lilith        21.1k L14.1 |    20.6k L15.1 |      20.4k L14.2
+  Mara          17.4k L12.9 |    19.6k L15.1 |      16.2k L12.4
+  Rev           14.3k L11.5 |    14.9k L14.4 |      11.6k L10.4
+  Grimstag      12.4k L10.6 |    16.9k L15.6 |      13.9k L11.0
+  Allegro        8.8k L 8.8 |     9.6k L14.1 |      10.7k L 9.8   (sd of souls 1-3k, of levels 0.5-1.5)
+Soul share: worse (moves souls from farmers to partners). XP share: clear change on levels (every Hero 14-16 by
+30:00, a gap of 2 levels instead of 6.6), souls about the same (within noise except Grimstag). Not adopted yet.

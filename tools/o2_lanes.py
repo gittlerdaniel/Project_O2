@@ -22,10 +22,10 @@ from o2.geometry import dist
 LIMIT = 60.0 * float(os.environ.get("O2_MIN", 15))
 src = defaultdict(Counter)                                         # souls by where they came from (caller and line)
 _give = W.World._give
-def give(self, h, value):
+def give(self, h, value, **kw):
     f = sys._getframe(1)
     src[h.name][f"{f.f_code.co_name}:{f.f_lineno}"] += value
-    return _give(self, h, value)
+    return _give(self, h, value, **kw)
 W.World._give = give
 PHYS = {"left": "right", "right": "left", "mid": "mid"}
 ref = {}
@@ -96,7 +96,11 @@ for h in w.units.values():
             path = w._path(h, h.base, mid)
             L = sum(dist(path[i], path[i + 1]) for i in range(len(path) - 1)) if path and len(path) > 1 else dist(h.base, mid)
             walk[b.lanes[h.uid] + ":" + h.name] = {"m": round(L), "s": round(L / h.speed)}
-print(json.dumps({"souls_src": {k: {a: round(b) for a, b in v.most_common()} for k, v in src.items()},
+lv = {}
+for h in w.units.values():
+    if h.kind == "hero":
+        lv.setdefault(h.name, []).append(h.level)
+print(json.dumps({"levels": lv, "souls_src": {k: {a: round(b) for a, b in v.most_common()} for k, v in src.items()},
                   "why_off_wave": {k: dict(v.most_common()) for k, v in why.items()},
                   "why_at_wave": {k: dict(v.most_common()) for k, v in away_at.items()}, "where": {k: dict(v) for k, v in where.items()},
                   "gap_median": {k: round(S.median(v), 1) for k, v in gaps.items()},

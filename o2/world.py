@@ -116,6 +116,15 @@ def round_of(t):
     return int(t // ROUND) + 1
 
 
+# Dec 11 test switches (off by default): O2_XP_SHARE = League-style XP from nearby trooper deaths (34 m, League's
+# 1,600 units at 0.021 m), levels from XP; O2_SOUL_SHARE = Deadlock-style trooper souls, 40% to the last hitter and 60%
+# split among allied Heroes within 18 m
+XP_SHARE = bool(os.environ.get("O2_XP_SHARE"))
+XP_SHARE_R = 34.0
+SOUL_SHARE = bool(os.environ.get("O2_SOUL_SHARE"))
+SOUL_SHARE_R = 18.0
+
+
 def level_for(souls_earned):
     lv = 1
     for i, need in enumerate(LEVEL_SOULS):
@@ -151,6 +160,7 @@ class Unit:
         self.level = 1
         self.souls = 0.0              # bank
         self.souls_earned = 0.0       # counts toward levels (starting souls excluded)
+        self.xp_earned = 0.0          # test switch O2_XP_SHARE: levels come from this instead (Dec 11)
         self.last_hits = 0
         self.deaths = 0
         self.respawn_at = None
@@ -796,10 +806,26 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         v.alive, v.hp = False, 0.0
         if v.kind == "trooper":
             value = 0
+            worth = TROOPER[v.role]["souls"] * (1 + TROOPER_SOUL_GROWTH) ** int(self.t // 120)
             if killer is not None and killer.kind == "hero":
-                value = TROOPER[v.role]["souls"] * (1 + TROOPER_SOUL_GROWTH) ** int(self.t // 120)
+                value = worth
                 killer.last_hits += 1
-                self._give(killer, value)
+                if SOUL_SHARE:
+                    # test (Deadlock-style): 40% to the last hitter, 60% split among allied Heroes within 18 m
+                    near = [h for h in self.units.values() if h.kind == "hero" and h.alive and h.team == killer.team
+                            and (h is killer or dist(h.pos, v.pos) <= SOUL_SHARE_R)]
+                    self._give(killer, 0.4 * value, xp=not XP_SHARE)
+                    for h in near:
+                        self._give(h, 0.6 * value / len(near), xp=not XP_SHARE)
+                else:
+                    self._give(killer, value, xp=not XP_SHARE)
+            if XP_SHARE:
+                # test (League-style): every enemy trooper death gives XP to the Heroes near it, split evenly,
+                # last hit or not; souls stay with the last hit
+                near = [h for h in self.units.values() if h.kind == "hero" and h.alive and h.team != v.team
+                        and dist(h.pos, v.pos) <= XP_SHARE_R]
+                for h in near:
+                    self._give_xp(h, worth / len(near))
             self.event("trooper_death", uid=v.uid, name=v.name, by=killer.name if killer else None,
                        last_hit=bool(value), souls=round(value, 1))
         elif v.kind == "hero":
@@ -1064,16 +1090,26 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _taken_mult(self, v):
         return 1 - COPPER["taken"] * v.stacks if v.kind == "hero" else 1.0
 
-    def _give(self, h, value):
+    def _give(self, h, value, xp=True):
         h.souls += value
         h.souls_earned += value
-        lv = level_for(h.souls_earned)
+        if xp:
+            h.xp_earned += value
+        lv = level_for(h.xp_earned if XP_SHARE else h.souls_earned)
         if lv != h.level:
             self._apply_level(h, lv)
             self.event("level_up", uid=h.uid, name=h.name, level=lv)
             self._spend_points(h)
 
     # ---------------- running ----------------
+    def _give_xp(self, h, value):
+        h.xp_earned += value
+        lv = level_for(h.xp_earned)
+        if lv != h.level:
+            self._apply_level(h, lv)
+            self.event("level_up", uid=h.uid, name=h.name, level=lv)
+            self._spend_points(h)
+
     def run_until(self, t_end):
         while self.t + 1e-9 < t_end and not self.winner:
             self.step()
