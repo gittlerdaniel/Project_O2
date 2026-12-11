@@ -22,14 +22,15 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
-SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike")   # can be dodged
+SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
-LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch")
+LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
+              "chain")
 BACK_ROLES = ("Caster", "Marksman", "Support")
 DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
-                "pulse", "slam", "global_pulse", "trap")
+                "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner")
 
 
 def _d(a, b):
@@ -73,8 +74,16 @@ class JobsMixin:
     def _reach(self, u, a, t, v):
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
-        if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap"):
+        from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+        if k in ALLY_KINDS or k in ("roll", "vanish"):
+            return False, {}                               # allies: o2_upkeep; dashes: escapes only
+        if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
+                 "ascend", "hailfire", "fan", "banner"):
             return True, {}
+        if k in TARGET_KINDS:
+            if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
+                return False, {}
+            return d <= stat(a, "range", t), {"target": v.uid}
         if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether"):
             return d <= stat(a, "radius", t), {}
         if k in ("leap_slam", "launch"):
@@ -88,7 +97,11 @@ class JobsMixin:
     def _hits(self, u, a, t, at, foes):
         """Enemy Heroes an area use would catch, aimed at `at` (a unit) or around itself."""
         k = a["kind"]
-        if k in SELF_CENTRED:
+        if k == "hailfire":
+            r, c = self.w.eff_range(u) + 3.0, u.pos               # her reach, made longer
+        elif k == "ascend":
+            r, c = stat(a, "cc_radius", t), u.pos
+        elif k in SELF_CENTRED:
             r, c = (stat(a, "radius", t) if "radius" in a else 6.0), u.pos
         else:
             r, c = (stat(a, "radius", t) if "radius" in a else 5.0), at.pos
@@ -292,7 +305,7 @@ class JobsMixin:
             if rooted and a["kind"] in MOVEMENT_KINDS:
                 continue
             t, k, kw = u.ab[i]["tier"], a["kind"], {}
-            if k in ("leap_slam", "launch"):
+            if k in ("leap_slam", "launch", "roll", "vanish"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net"):                      # Krixx's jet and Zofia's net push the caster backwards
@@ -305,3 +318,38 @@ class JobsMixin:
                 self._job_note(u, a, "Escape")
                 return a["name"]
         return None
+
+    # ---------------- O2 upkeep (every decision pass) ----------------
+    def o2_upkeep(self, u):
+        """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
+        ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""
+        w = self.w
+        br = getattr(u, "banner_run", None)
+        if br:
+            a = u.kit[br["slot"]]
+            r = stat(a, "radius", br["tier"])
+            near = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive and
+                    w.sees(u.team, f) and _d(f.pos, u.pos) <= r]
+            if len(near) >= AREA_MIN or br["until"] - w.t <= 0.6:
+                w.order_cast(u.uid, br["slot"], recast=True)
+        if getattr(u, "cast", None) or w.stunned(u):
+            return
+        from .abilities_o2 import ALLY_KINDS
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] not in ALLY_KINDS or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive and m is not u
+                     and _d(m.pos, u.pos) <= stat(a, "range", t)]
+            pick = None
+            if a["kind"] == "ally_heal":
+                hurt = [m for m in mates if m.hp < 0.70 * m.max_hp]
+                if hurt:
+                    pick = min(hurt, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym))
+            else:
+                hitting = [m for m in mates if m.mode == "attack" and m.target in w.units and
+                           w.units[m.target].kind == "hero"]
+                if hitting:
+                    pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
+            if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
+                self._job_note(u, a, "Team buff")

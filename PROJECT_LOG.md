@@ -518,3 +518,17 @@ motive replaces the wish; personality has no set length and skin tone is in plai
 "I don't care enough"); backups = GitHub pushes (Drive was OVERDRIVE's). Dan is under the weather and asked Claude
 to carry the build: lanes approved (Grimstag + Rev, Mara + Allegro, Vaelos mid, Lilith jungle); Claude picks item
 builds, skill orders, job tags and the two open kit readings, and reports each.
+O2 baseline Heroes in the engine (Dec 10): data/o2_heroes.json (Roster stats), o2/kits_o2.py (24 abilities as data,
+plus Claude's picks: skill orders, job tags, item builds, Rough Estimate 5 s slow/speed and +2 souls bonus at every
+tier, Hook Drag 0.25 s pull, Ascendant Form's longer CC is Rev's own), o2/abilities_o2.py (new mechanics: targeted and
+ally casts, cast times, dash strikes, line hook, wide cones, ground zones with a walk-out roll, chains, marks and
+on-hit bonuses, weaken, damage over time, invisibility, Rally's recast banner and trail, Veil aura, Ascendant Form's
+transformation and permanent tier bonuses, Hailfire refund). Brain: o2_upkeep (Rally recast; Fanfare/Lullaby on
+allies), new kinds in every cast list. tests/test_o2_heroes.py: 25 tests, all pass (found and fixed: Grimstag got his
+own trail's speed; zones ticked once too often; the recast slam's damage was dropped between ticks).
+Full suite: 198 pass, 2 fail - the seed-61 objective test (known, Dan's OK pending) and test_losing_lane_plays_safe,
+which also fails on the commit before the Hero work (a 6d-1 change; not yet traced).
+First games (20 min, seeds 7-8, both rosters): O2 roster 7-10 kills vs 26-32, souls ~80k vs ~130k, jungler level 5-8 vs
+12-16, no structures. Cause measured: Dan's Heroes are on League's scale (level-1 basic DPS avg 36 vs 62 for the test
+Heroes; health growth ~69/level vs ~45), while camps, items and the fight numbers were tuned around the test Heroes.
+Asked Dan which side to scale.

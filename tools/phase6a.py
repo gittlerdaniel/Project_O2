@@ -16,13 +16,17 @@ TEAM = {"A": "Team A", "B": "Team B"}
 
 
 def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None,
-                swap_b=False, swap_a=False):
+                swap_b=False, swap_a=False, roster=None):
     """jungle=True adds Nyra in the jungle and turns on camps and objectives (step 6b).
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
     lanes = {}
-    roster = LANES + ([("Nyra", "jungle")] if jungle else [])
+    if roster == "o2" or (roster is None and os.environ.get("O2_ROSTER") == "o2"):   # Dan's six baseline Heroes
+        from o2.kits_o2 import O2_LANES, O2_JUNGLER
+        roster = O2_LANES + ([(O2_JUNGLER, "jungle")] if jungle else [])
+    else:
+        roster = LANES + ([("Nyra", "jungle")] if jungle else [])
     for team, r in (("A", rating_a), ("B", rating_b)):
         for slot, (name, lane) in enumerate(roster):
             sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None

@@ -600,8 +600,10 @@ def test_cyrus_solar_flare(gm, nav):
 
 
 def test_every_ability_has_a_test():
-    names = {a["name"] for kit in KITS.values() for a in kit}
+    from o2.kits_o2 import KITS_O2               # Dan's six O2 Heroes are tested in test_o2_heroes.py
+    names = {a["name"] for n, kit in KITS.items() if n not in KITS_O2 for a in kit}
     assert len(names) == 24
+    assert len({a["name"] for kit in KITS_O2.values() for a in kit}) == 24
 
 
 def test_mirrored_teamfight_stays_mirrored(gm, nav):

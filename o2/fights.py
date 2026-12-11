@@ -35,7 +35,7 @@ SWITCH_BETTER = 0.70
 TOWER_MARGIN = 4.0          # m: a chase stops this far outside enemy structure range (a 0.5 s decision lag)
 CHASE_BLOCK = 4.0           # s: after a chase ends, the group won't restart it on the same target (placeholder)
 SPIKE_SHIFT = {}            # character name -> {"early": d, "mid": d, "late": d} added to ENGAGE_AT (none yet)
-ENGAGE_KINDS = ("leap_slam", "launch", "kick", "tether")
+ENGAGE_KINDS = ("leap_slam", "launch", "kick", "tether", "hook", "strike", "banner")
 DT_HIT = 0.1001             # "hit this tick"
 MISS_WINDOW = 3.0           # s: an engage that locked nobody down within this time counts as missed
 EXPOSED_NEAR = 10.0         # m: an enemy this close to two or more of ours ...
@@ -61,7 +61,9 @@ ROAM_DEFAULT = 15.0
 ROAM_LIMIT = 25.0           # s: a roam ends this long after it started if nothing came of it               # a group this big needs an engage tool ready to start a fight (6c-2)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                "pulse", "slam", "global_pulse", "tether", "leap_slam", "launch", "bolt", "orb", "net",
-               "chill_cone", "drain_cone", "spray", "cone_strike", "ink", "kick")
+               "chill_cone", "drain_cone", "spray", "cone_strike", "ink", "kick",
+               "appraise", "hook", "sweep", "banner", "empower", "ground_zone", "ward", "ascend", "fireball", "chain",
+               "mark", "hailfire", "heckle", "fan", "strike", "dot")
 
 
 def _d(a, b):

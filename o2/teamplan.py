@@ -60,8 +60,8 @@ class TeamPlanMixin:
         w = self.w
         d = h.damage * w.eff_attack_speed(h)
         for i in range(len(h.ab or [])):
-            if h.ab[i]["unlocked"] and h.kit[i]["kind"] not in ("self_barrier", "self_buff", "reflect_barrier",
-                                                                   "stance", "rally", "trap"):
+            from .brain import NO_DMG_KINDS
+            if h.ab[i]["unlocked"] and h.kit[i]["kind"] not in NO_DMG_KINDS:
                 cd = stat(h.kit[i], "cd", h.ab[i]["tier"]) * (1 - w.cdr(h))
                 d += self._ab_damage(h, i) / max(1.0, cd)
         return d
@@ -278,7 +278,8 @@ class TeamPlanMixin:
                 w.order_attack(u.uid, m.uid)
             self._cast_at(u, m, ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
                                  "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier", "self_buff",
-                                 "reflect_barrier", "stance", "rally"))
+                                 "reflect_barrier", "stance", "rally", "fireball", "chain", "sweep", "dot",
+                                 "ground_zone", "empower", "ward"))
         else:
             self._goto(u, foe_side)
 
@@ -340,7 +341,9 @@ class TeamPlanMixin:
                 self.stats[u.uid]["ganks"] += 1
                 w.event("gank", name=u.name, team=u.team, at=tgt.name)
                 w.order_attack(u.uid, tgt.uid)
-            self._cast_at(u, tgt, ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net"))
+            self._cast_at(u, tgt, ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net",
+                                   "strike", "dot", "hook", "appraise", "heckle", "mark", "chain", "fireball",
+                                   "sweep", "empower"))
             return
         # keep clearing a camp already started
         if u.mode == "camp" and w._group(u.goal):
@@ -362,7 +365,8 @@ class TeamPlanMixin:
             if _d(u.pos, m.pos) <= 8.0:
                 self._cast_at(u, m, ("cone_strike", "stance", "bolt", "orb", "net", "chill_cone", "drain_cone",
                                      "spray", "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier",
-                                     "self_buff", "reflect_barrier", "rally"))
+                                     "self_buff", "reflect_barrier", "rally", "dot", "sweep", "chain", "fireball",
+                                     "ground_zone", "empower"))
                 if u.mode != "camp":
                     self.w.order_clear_camp(u.uid, u.goal)
 

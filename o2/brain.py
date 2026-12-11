@@ -48,8 +48,11 @@ TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
-POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike")
-SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally")
+POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
+              "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
+SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward")
+NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark")
+O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether")
 LEAP_KINDS = ("leap_slam", "launch")
 
@@ -228,7 +231,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             d += self._hit(u, v) * self.w.eff_attack_speed(u) * 3.0
         for i in range(len(u.ab or [])):
             a = u.kit[i]
-            if not self._ready(u, i) or a["kind"] in SELF_KINDS + ("trap",):
+            if not self._ready(u, i) or a["kind"] in NO_DMG_KINDS:
                 continue
             if reach_only:
                 t = u.ab[i]["tier"]
@@ -243,7 +246,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         r = self.w.eff_range(f)
         for i in range(len(f.ab or [])):
             a = f.kit[i]
-            if not self._ready(f, i) or a["kind"] in SELF_KINDS + ("trap",):
+            if not self._ready(f, i) or a["kind"] in NO_DMG_KINDS:
                 continue
             t = f.ab[i]["tier"]
             for k in ("range", "distance", "radius"):
@@ -335,8 +338,15 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             t = u.ab[i]["tier"]
             d = dist(u.pos, v.pos)
             ok, kw = False, {}
-            if a["kind"] in SELF_KINDS:
+            from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+            if a["kind"] in ALLY_KINDS:
+                continue                                          # aimed at allies: o2_upkeep picks them
+            if a["kind"] in SELF_KINDS or a["kind"] in O2_SELF_ULTS:
                 ok = True
+            elif a["kind"] in TARGET_KINDS:
+                ok, kw = d <= stat(a, "range", t), {"target": v.uid}
+                if a["kind"] in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
+                    ok = False
             elif a["kind"] in NEAR_KINDS:
                 ok = d <= stat(a, "radius", t)
             elif a["kind"] in LEAP_KINDS:
@@ -471,6 +481,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         if not u.alive or u.mode == "recall" or getattr(u, "cast", None):
             st["busy"] = u.alive
             return
+        self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
         # 1. in base: shop, and heal before leaving
         if w.at_shop(u) == "base":
             self.shop(u)
