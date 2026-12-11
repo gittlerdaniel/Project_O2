@@ -807,3 +807,8 @@ Battery 7,200, Mainframe 10,800), damage x0.8 (96 / 128 / 160 / 208 a shot); O2_
 holder (Anomaly at 35.8-38.9 min; closing took 1.0-8.9 min). First structure falls at 16.9-21.8 min. Kills 51-71.
 Before the rescale: 4 of 8 ended at 46-50 min.
 Full suite with the structure rescale: 201 passed. Map Spec structure health and damage updated. Dan (Dec 11): target game length is now 30-40 minutes (was 25-35, Dec 8); Build Plan updated, plus a 'Games end' paragraph.
+Dec 11 (Dan: "move Anomaly to 30:00 and test on same games"). Anomaly spawn 35:00 -> 30:00. 8 full games: all 8
+ended at 34.2-44.6 min (median 39.3; 5 of 8 inside 30-40: 34.2, 35.6, 37.6, 38.6, 39.9; over: 41.5, 42.3, 44.6),
+every one won by the Anomaly holder (taken 30.9-33.9 min); closing took 3.4-11.8 min (longer than with a 35:00
+Anomaly, since teams are less built). Kills 49-71. Was: 38.4-45.8, median 41.8. Phase 3 and 6b tests pass (19).
+Map Spec updated: Anomaly spawns at 30:00; its buff text now has the Dec 11 holder buff.
