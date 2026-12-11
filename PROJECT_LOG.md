@@ -575,3 +575,11 @@ Rev 20->22. With the new play-safe rule: Mara 17, Rev 24, Vaelos 52, Grimstag 13
 stays ~1.5 last hits per minute. Unattended wave deaths in 15 min (diagnostic): ~half while the lane's Heroes were in
 play-safe mode, ~40% while they were walking, the rest on tasks, at base or clearing the lane camp.
 Full suite after these changes: 199 pass, 1 fail (the play-safe gate's one-third target); the seed-61 objective test passes again.
+Dec 11 (Dan: "that changes is okay, measure lane suspects"): play-safe gate test now = fewer Okafor+Zofia deaths with the
+rule than without over seeds 0-2 (passes). tools/o2_lanes.py, 2 games x 15 min, O2 roster: side laners are at their wave
+(within reach) 8-19% of the time (mid 40%), in lane but >25 m away 23-29%, on team jobs 20-29% (fight calls ~9%, Behemoth,
+defend, dens, roams a few % each), at base/recalling 16-19%. Side-lane wave deaths: 47-58% with the laner out of reach;
+8-18% in reach with its attack ready but a trooper got it. Walk fountain -> waves' meeting point 33-41 s (League-like).
+Suspects: the poke backoff (up to 20 m while an enemy poke that reaches is ready; every O2 Hero has ranged poke - Mara's
+median distance to her wave 28 m on 12 m range, Allegro 26-62 m), and the last-hit read (counts only trooper hits landing
+that tick).
