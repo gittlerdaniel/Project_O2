@@ -53,7 +53,7 @@ import os as _os
 FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
 MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
 DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test switch: farm-first laners rotate on a good wave
-EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.18") or 0)   # Dan, Dec 11 (standard): during the laning phase a
+EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 (standard; 20%, was 18%): during the laning phase a
                            # laner counts as low (backs off, recalls) only under this; 0 = off. Hurt (tempo) recalls
                            # are off during laning too (Claude's pick)
 MEET_AHEAD = 15.0
@@ -105,9 +105,10 @@ def lh_chance(rating):
 
 def tower_lh(rating):
     """Dec 11 (Dan: farming under tower should be harder; Claude's numbers): a last-hit attempt on a trooper your
-    own structure is shooting lands this much as often - 45 rating x0.65, 98 rating x0.95, straight line between."""
+    own structure is shooting lands this much as often - 45 rating x0.80, 98 rating x0.97, straight line between
+    (Dan, Dec 11: gentler; was x0.65 to x0.95)."""
     r = max(45.0, min(98.0, float(rating)))
-    return 0.65 + 0.30 * (r - 45.0) / 53.0
+    return 0.80 + 0.17 * (r - 45.0) / 53.0
 
 
 def judge_spread(fighting):

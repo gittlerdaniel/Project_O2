@@ -17,8 +17,9 @@ from o2.geometry import dist                                 # noqa: E402
 
 
 def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no_retreat=None, secs=30.0,
-          formation=False, dump=(), engage=False):
+          formation=False, dump=(), engage=False, start=0.0):
     w = World(waves=False, structures=False, jungle=False, seed=seed)
+    w.t = start                    # game clock at the fight (Dec 11: past 14:00 the laning-phase rules are off)
     lanes = {}
     for team, names, y in (("A", team_a, 200.0 - gap / 2), ("B", team_b, 200.0 + gap / 2)):
         for i, n in enumerate(names):
@@ -78,7 +79,7 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
             w.order_attack(a.uid, tgt.uid)
             b.state[a.uid]["fight"] = {"call": "fight", "kind": "opener", "target": tgt.uid, "ratio": 1.0,
                                        "start": tgt.pos}
-    while w.t < secs:
+    while w.t < start + secs:
         b.tick()
         w.step()
     out = {}

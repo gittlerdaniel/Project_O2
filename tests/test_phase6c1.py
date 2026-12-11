@@ -42,7 +42,9 @@ def test_focus_beats_spread():
     SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
 
     def margin(spread):
-        rs = [fight(SIX, SIX, seed=s, opener=None, formation=True, secs=40, spread=spread)[0] for s in range(40)]
+        # fights at 15:00 (Dec 11): 6v6 teamfights happen after the laning phase, whose 20% low line is for lanes
+        rs = [fight(SIX, SIX, seed=s, opener=None, formation=True, secs=40, spread=spread, start=900.0)[0]
+              for s in range(40)]
         return sum(r["B"]["kills"] - r["A"]["kills"] for r in rs)
     focus, spread = margin(None), margin("B")
     assert spread < focus - 5, (spread, focus)

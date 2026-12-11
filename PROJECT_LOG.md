@@ -769,3 +769,17 @@ last-hit attempt on a trooper your own structure is shooting lands x0.65 (rating
 Skill test (16 seeds, 80 minus 70): 18% off +2,991 souls (10/16) | 18% on +91 (7/16) | 18% on + tower farming
 +467 (10/16), last hits +0.8, kills +0.4. Passes the 9/16 gate again, but the lead is thin, and it costs ~13k farm.
 Not made standard; asked Dan.
+Dec 11 (Dan: "gentler tower, and let's make the line 20%"). Tower shots take 30% (close) / 50% (ranged) of a
+trooper's max health; last hits on a trooper your own structure shoots land x0.80 (45) to x0.97 (98) as often
+(70: 77% vs 80: 84% under tower); laning low line 20%. 8 games, souls at 30:00 (18% no tower / 18% harsh tower /
+20% gentle tower): Vaelos 33.5k / 29.2k / 33.2k | Lilith 22.9k / 19.9k / 20.5k | Mara 25.2k / 22.5k / 23.8k |
+Rev 20.5k / 16.8k / 17.5k | Grimstag 12.8k / 12.4k / 14.4k | Allegro 9.3k / 10.6k / 12.0k | six 124.2k / 111.5k / 121.3k.
+Skill (16 seeds, 80 minus 70): +2,105 souls, ahead 11/16, last hits +8.9, kills +0.2 (was +91, 7/16).
+Made standard (O2_TOWER_FARM default on, EARLY_LOW 0.20).
+Full suite with the gentle tower + 20% line: 200 passed, 1 failed (test_focus_beats_spread: 16 vs 16). Cause: the lab
+fights at 0:00, inside the laning phase, where a Hero who drops out of a fight at 20-30% stays near instead of backing
+off (with the 20% line off: focus 27, spread 15). The fight lab got a start time; the focus test now fights at 15:00
+(6v6 teamfights happen after laning). Fight tests (6c-1, 6c-2) all pass. Suite green apart from the luck-based
+losing-lane test (passed this run).
+Note for Dan: in laning-phase skirmishes, Heroes at 20-30% who leave a fight stay in lane instead of backing off -
+that follows his rule, but early skirmishes are deadlier for the losing side.
