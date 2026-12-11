@@ -44,6 +44,10 @@ WAVE_MAKEUP = ("close", "close", "close", "ranged")
 # Dec 11 test switch (Dan): side-lane waves get a 5th trooper, a close-range one
 SIDE_FIFTH = os.environ.get("O2_SIDE_FIFTH", "1") not in ("", "0")   # standard (Dan, Dec 11)
 WAVE_MAKEUP_SIDE = ("close", "close", "close", "close", "ranged")
+# Dec 11 test switch (Dan): under-tower farming costs more - tower shots chunk troopers, and last hits on a trooper
+# your own tower is shooting are harder (o2/brain.py TOWER_LH)
+TOWER_FARM = os.environ.get("O2_TOWER_FARM", "") not in ("", "0")
+TOWER_TROOPER_SHARE = {"close": 0.45, "ranged": 0.70}
 TROOPER_SPEED = 5.5      # m/s (Dan, Dec 8; in the Map Spec)
 TROOPER_GAP = 1.5        # spacing between troopers in a walking column (m)
 
@@ -455,6 +459,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                         self._on_basic_hit(u, tgt, e)
                     elif u.kind == "structure" and tgt.kind == "hero":
                         e["amt"] = u.damage * self._heat_up(u)
+                    elif u.kind == "structure" and tgt.kind == "trooper" and TOWER_FARM:
+                        # Dan, Dec 11: farming under a tower should cost something; a shot takes a share of the
+                        # trooper's max health (Claude's picks: close 45%, ranged 70%), so troopers die fast there
+                        e["amt"] = max(u.damage, TOWER_TROOPER_SHARE.get(tgt.role, 0.0) * tgt.max_hp)
                     self.dmg_q.append(e)
                     u.cd += 1.0 / self.eff_attack_speed(u)   # leftover time carries over
             else:

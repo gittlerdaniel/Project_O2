@@ -760,3 +760,12 @@ Dec 11 (Dan: "yes", skill problem). 16 seeds, 80 vs 70 team (test Heroes, 10 min
   The per-attempt last-hit edge is unchanged (5 points). The skill lead came from winning fights (+1.7 kills) and the
   last-hit edge; with the 18% line both teams sit lower in lane, fights at low health are closer to coin flips, and
   the weaker team gets more attempts, so the lead disappears. Even before, a 10-point gap was worth only ~9% souls.
+Dec 11 (Dan: under-tower farming should cost more; "yes" to Claude's two parts). Switch O2_TOWER_FARM (off by
+default): tower shots on troopers take 45% (close) / 70% (ranged) of max health (min the shot's damage), and a
+last-hit attempt on a trooper your own structure is shooting lands x0.65 (rating 45) to x0.95 (98) as often
+(70: 69% vs 80: 78% under tower). 8 games, souls at 30:00 (current / tower farming; trooper souls in brackets):
+  Vaelos 33.5k (22.5k) / 29.2k (21.0k) | Lilith 22.9k / 19.9k | Mara 25.2k (14.1k) / 22.5k (13.0k)
+  Rev 20.5k (14.7k) / 16.8k (11.8k) | Grimstag 12.8k / 12.4k | Allegro 9.3k / 10.6k | six together 124.2k / 111.5k
+Skill test (16 seeds, 80 minus 70): 18% off +2,991 souls (10/16) | 18% on +91 (7/16) | 18% on + tower farming
++467 (10/16), last hits +0.8, kills +0.4. Passes the 9/16 gate again, but the lead is thin, and it costs ~13k farm.
+Not made standard; asked Dan.

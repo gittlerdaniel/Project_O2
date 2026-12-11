@@ -103,6 +103,13 @@ def lh_chance(rating):
     return LH_CURVE[-1][1]
 
 
+def tower_lh(rating):
+    """Dec 11 (Dan: farming under tower should be harder; Claude's numbers): a last-hit attempt on a trooper your
+    own structure is shooting lands this much as often - 45 rating x0.65, 98 rating x0.95, straight line between."""
+    r = max(45.0, min(98.0, float(rating)))
+    return 0.65 + 0.30 * (r - 45.0) / 53.0
+
+
 def judge_spread(fighting):
     """Fighting skill: how far off a Hero's read of a fight can be (PLACEHOLDER): 45 -> +/-30%, 98 -> +/-5%."""
     f = max(45.0, min(98.0, float(fighting)))
@@ -503,7 +510,12 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             return
         s = self.stats[u.uid]
         s["lh_tries"] += 1
-        if w.roll("lh", u.name, self.lanes[u.uid], best.sym, round(w.t, 1)) < lh_chance(u.skills["last_hit"]):
+        chance = lh_chance(u.skills["last_hit"])
+        from .world import TOWER_FARM
+        if TOWER_FARM and any(t.kind == "structure" and t.alive and t.team == u.team and t.target == best.uid
+                              for t in w.structs):
+            chance *= tower_lh(u.skills["last_hit"])          # timing around your own tower's shots (Dec 11)
+        if w.roll("lh", u.name, self.lanes[u.uid], best.sym, round(w.t, 1)) < chance:
             s["lh_ok"] += 1
             w.order_attack(u.uid, best.uid)
         else:
