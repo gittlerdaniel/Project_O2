@@ -783,3 +783,4 @@ off (with the 20% line off: focus 27, spread 15). The fight lab got a start time
 losing-lane test (passed this run).
 Note for Dan: in laning-phase skirmishes, Heroes at 20-30% who leave a fight stay in lane instead of backing off -
 that follows his rule, but early skirmishes are deadlier for the losing side.
+Dec 11: docs caught up (Dan: "lets do the docs quickly"). Build Plan: new section after 6c-3 covering 6d-1 status, the six-Hero swap, economy, farming rules now standard (14:00 laning, power spikes, farm-first, good-wave rotations, meet positioning, 20% laning line, under-tower farming), results, tests changed and open items. Map Spec: structures hit troopers hard (30% / 50% of max health). Earlier today: Map Spec trooper waves (5th side trooper), camp numbers, 14:00 laning.
