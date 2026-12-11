@@ -752,3 +752,11 @@ Dec 11 (Dan: option 2). test_mirrored_laning_game_is_even replaced by test_mirro
 test_mirrored_laning_game_basics (seed 0: tower-range limit, 100+ last hits, a buy, a recall, and every dip under
 the low line - 18% before 14:00, 30% after - ends in a recall or death within 20 s). Both pass.
 Remaining: test_skill_80_beats_70_on_average, test_focus_beats_spread, and the luck-based losing-lane test.
+Dec 11 (Dan: "yes", skill problem). 16 seeds, 80 vs 70 team (test Heroes, 10 min), with the 18% line off / on:
+  off: 80 team +2,991 souls (ahead 10/16), last hits +8.0, kills +1.7, deaths -1.7; last-hit attempts 107 vs 107,
+       landed 91% vs 86%; recalls 18.4 vs 17.6.
+  on:  80 team +91 souls (ahead 7/16), last hits -0.2, kills +0.7, deaths -0.7; attempts 114 vs 118, landed 91% vs
+       86%; recalls 15.9 vs 15.4; deaths up for both (A 8.6 -> 10.1).
+  The per-attempt last-hit edge is unchanged (5 points). The skill lead came from winning fights (+1.7 kills) and the
+  last-hit edge; with the 18% line both teams sit lower in lane, fights at low health are closer to coin flips, and
+  the weaker team gets more attempts, so the lead disappears. Even before, a 10-point gap was worth only ~9% souls.
