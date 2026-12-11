@@ -739,3 +739,11 @@ laning line. Then 3 still fail (+ the luck-based losing-lane test):
     18% line leads the game into a spot where an existing engine order tie (A resolves first) shows. Not fixed yet.
   - test_skill_80_beats_70_on_average: the 80-rated team is now behind on souls in 9 of 16 games (needs ahead in 9).
   - test_focus_beats_spread (fight lab at t=0, inside the laning phase): margins 16 vs 18 (needs a 5+ gap).
+Dec 11 (Dan: "yes", fix the mirrored game). Finding: mirrored games are not bit-exact mirrors from the first tick
+(Heroes 0.5 mm off the mirror position at 0.1 s, ~12 cm by 3:23; floating-point movement/pathing isn't computed as an
+exact rotation for team B). Eventually a near-tie flips (seed 0 at 3:28: a trooper picks a different target) and
+the game splits. Not caused by the 18% line; it only changed which game hits a flip. 16 mirrored 10-min games
+(test Heroes): 11 exactly even, A ahead in 2, B ahead in 3 (mean A-B +691 souls, sd 4,085): no team bias, but a
+single flip can swing a game a lot (seed 0: 47.3k vs 32.1k). Asked Dan: exact-mirror test vs no-bias-over-seeds test.
+Dan asked about walls for a planned wall-grapple ability: 32 wall segments (Sector walls, entrances as gaps); line
+of sight already tests line-vs-wall, and motion (dashes/pulls) exists.
