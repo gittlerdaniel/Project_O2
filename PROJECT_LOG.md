@@ -601,3 +601,16 @@ Applied to the engine (approved): trooper souls 180 / 240 (x1.5); camps health 1
 66/116/330, growth 0.80/1.39/3.96 a minute (x0.6 / x0.8 / x0.75); FARM_NEAR 25 m. Map Spec updated to match (camp souls,
 Stray health and damage, trooper wave value, the camp-souls decision).
 Open: Rev's farming (melee farmer in a duo lane) - a behaviour issue, not numbers.
+Dec 11 (Dan: "yes", measure why Rev leaves her wave). 30-min games, 3 seeds, souls by source per Hero (tools/o2_lanes.py,
+O2_MIN=30; brain now labels which branch decided each tick in state "why", measurement only):
+  Vaelos 20.5k (troopers 13.1k, kills 4.0k) | Lilith 18.3k (camps 15.0k) | Mara 16.4k (troopers 8.4k, kills 4.6k)
+  Rev 14.0k (troopers 8.4k, kills 2.3k) | Allegro 10.8k (troopers 6.4k) | Grimstag 7.9k (troopers 2.8k)
+CORRECTION: Claude's earlier claim (Rev's shortfall = melee lane presence) was wrong. Rev's trooper souls equal Mara's;
+the gap to Mara is kill souls. Both side farmers trail mid by ~4.7k troopers because the partner shares the wave
+(Allegro takes 6.4k, Grimstag 2.8k).
+Test O2_FARM_AFTER=600 (after 10:00 the partner leaves the wave to a farmer who is in lane, not on a job or at base):
+  Mara 19.0k (troopers 10.7k, +2.2k), Rev 12.1k (troopers 8.1k, no gain), Allegro 7.9k (troopers 3.9k, -2.6k).
+  The farm Allegro left was lost, not picked up by Rev: Rev does have a pickup problem, but it shows only when farm is left to her.
+Test + BEHIND melee 3.0 -> 0.5 m: Rev troopers 9.7k (+1.3k) but Mara and Vaelos also moved by 3-4k with no change aimed
+at them: 3-game noise is as big as the effect. Needs more games per test.
+Not changed in the engine: FARM_AFTER is a test switch (off by default); BEHIND unchanged.

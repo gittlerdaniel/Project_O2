@@ -49,6 +49,8 @@ TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
 FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farmer within this distance (Dec 11; was
                                # the farmer's attack range + 2 m)
+import os as _os
+FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
@@ -495,16 +497,23 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         w = self.w
         for m in w.units.values():
             if m.kind == "hero" and m.team == u.team and m.alive and m is not u and m.name in FARMERS and \
-                    self.lanes.get(m.uid) == self.lanes[u.uid] and dist(m.pos, v.pos) <= FARM_NEAR:
-                return True
+                    self.lanes.get(m.uid) == self.lanes[u.uid]:
+                if dist(m.pos, v.pos) <= FARM_NEAR:
+                    return True
+                ms = self.state[m.uid]
+                if FARM_AFTER is not None and w.t >= FARM_AFTER and m.mode != "recall" and \
+                        w.at_shop(m) != "base" and not any(ms.get(k) for k in ("task", "fight", "roam", "siege", "defend")):
+                    return True          # test: after laning the partner leaves the wave to a farmer who is in lane
         return False
 
     def _decide(self, u):
         w, st = self.w, self.state[u.uid]
         lane = self.lanes[u.uid]
         st["busy"] = False
+        st["why"] = None                                 # which branch decided (for measurement only)
         if not u.alive or u.mode == "recall" or getattr(u, "cast", None):
             st["busy"] = u.alive
+            st["why"] = "recall/cast"
             return
         self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
         # 1. in base: shop, and heal before leaving
@@ -512,6 +521,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             self.shop(u)
             if u.hp < BASE_HEAL_TO * u.max_hp:
                 st["busy"] = True
+                st["why"] = "base heal"
                 if u.mode not in ("idle", "hold"):
                     w.order_hold(u.uid)
                 return
@@ -532,33 +542,40 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         f = st.get("fight")
         if f and (f["call"] == "retreat" or hp >= LOW_HP) and self.fight_act(u):
             st["busy"] = True
+            st["why"] = "fight"
             return
         # 1a1. roaming to a fight elsewhere (6c-2)
         if st.get("roam") and hp >= LOW_HP and self.roam_act(u):
             st["busy"] = True
+            st["why"] = "roam"
             return
         # 1a1b. defending a structure, or sieging one (6d-1)
         if st.get("defend") and hp >= LOW_HP and self.defend_act(u):
             st["busy"] = True
+            st["why"] = "defend"
             return
         if st.get("siege") and hp >= LOW_HP and self.siege_act(u):
             st["busy"] = True
+            st["why"] = "siege"
             return
         # 1a2. the team plan wants it at an objective: only low health overrides that
         if st.get("task") and hp >= LOW_HP:
             st["busy"] = True
+            st["why"] = "task"
             return self.do_task(u, st["task"])
         # 1a3. outside a fight, never stay inside enemy structure range (e.g. after being pushed in)
         if self._under_enemy_tower(u.team, u.pos) and not st.get("fight") and \
                 self._protected(u.team, u.pos):
             self._goto(u, self._retreat_point(u))
             st["busy"] = True
+            st["why"] = "out of enemy tower"
             return
         # 1b. enemy troopers have turned on it: step back out of their reach
         aggro = [t for t in self._visible_enemies(u, "trooper", 20.0) if t.target == u.uid]
         if aggro and hp < 0.9:
             self._goto(u, _point_at(path, max(0.0, self._lane_s(u, path) - 8.0)))
             st["busy"] = True
+            st["why"] = "trooper aggro"
             return
         # 2. low health, or the enemy burst in reach could kill it: back off toward its own tower; escape if
         #    an enemy Hero is on top of it; recall only once no enemy Hero who could reach it is in sight
@@ -588,6 +605,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     return
             self._goto(u, _point_at(path, max(0.0, home_s - 8.0)))
             st["busy"] = True
+            st["why"] = "low health" if st.get("low") else "deadly enemy"
             return
         # 3. recall timing (Dan, Dec 10): shove the wave, then shop; a tempo recall when hurt with the wave
         #    pushed; a reset before the Behemoth or the Anomaly
@@ -619,6 +637,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             if ets and why in ("shop", "reset") and waited <= SHOVE_WAIT:
                 self._shove(u, ets)                       # clear the wave first, so leaving costs no farm
                 st["busy"] = True
+                st["why"] = "shove before shop"
                 return
             if not ets and self._can_recall(u) and w.order_recall(u.uid):
                 self.stats[u.uid]["recalls_" + why] = self.stats[u.uid].get("recalls_" + why, 0) + 1
@@ -632,6 +651,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                         self.stats[u.uid]["recalls_shop"] += 1
                         w.event("recall_why", name=u.name, team=u.team, why="shop", wave_pushed=False)
                 st["busy"] = True
+                st["why"] = "walk out to shop"
                 return
         # 3b. the team plan wants it at an objective
         if st.get("task"):
@@ -646,6 +666,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     st["trade_until"] = -1.0
                 else:
                     st["busy"] = True
+                    st["why"] = "trade"
                     return
             elif hp - foe.hp / foe.max_hp >= TRADE_LEAD and dist(u.pos, foe.pos) <= w.eff_range(u) + 1.0 and \
                     len(self._visible_enemies(u, "trooper", ACQUIRE)) <= 1:
@@ -669,10 +690,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # 6b. the small camp beside the lane, when the lane is quiet
         if self.laner_camp(u):
             st["busy"] = True
+            st["why"] = "lane camp"
             return
         # 7. stand behind the own wave, outside enemy structure range
         front = self._front(u, lane)
         s = home_s + 3.0 if front is None else front - BEHIND[self._melee(u)]
+        st["why"] = "held back (losing lane)" if (losing and s > safe) else "held back (structure)" if s > safe \
+            else "lane (no wave)" if front is None else "lane"
         s = max(0.0, min(s, safe))
         p = _point_at(path, s)
         q = _point_at(path, s + 1.0)
