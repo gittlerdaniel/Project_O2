@@ -182,6 +182,9 @@ class AbilityMixin:
         if self._has(u, "no_slow"):
             slow = 0.0                                                 # Rally's planted banner
         pct += self.perm_bonus(u, "move")                              # Ascendant Form's permanent bonus
+        if getattr(u, "side_hg", False):
+            from .brain import SIDE_HG
+            pct += SIDE_HG                                             # side-lane walk back from base (Dec 11 test)
         return max(0.0, (base + flat) * (1 + pct) * (1 - slow))
 
     def eff_attack_speed(self, u):

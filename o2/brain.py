@@ -53,7 +53,10 @@ import os as _os
 FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
 MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
 DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test switch: farm-first laners rotate on a good wave
-MEET_AHEAD = 15.0          # m: at most this far ahead of its own wave's front
+MEET_AHEAD = 15.0
+SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
+SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
+                           # after this many seconds          # m: at most this far ahead of its own wave's front
 FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Behemoth when it is this close to it
 FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
@@ -567,6 +570,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             st["why"] = "recall/cast"
             return
         self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
+        if SIDE_HG and lane in ("left", "right"):
+            if w.at_shop(u) == "base":
+                u.side_hg, st["hg_from"], st["hg_hp"] = True, w.t, u.hp
+            elif getattr(u, "side_hg", False) and (u.hp < st["hg_hp"] - 1e-6 or w.t - st["hg_from"] > SIDE_HG_MAX
+                                                   or self._visible_enemies(u, "trooper", 25.0)
+                                                   or self._visible_enemies(u, "hero", 25.0)):
+                u.side_hg = False
         # 1. in base: shop, and heal before leaving
         if w.at_shop(u) == "base":
             self.shop(u)

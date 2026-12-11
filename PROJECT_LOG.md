@@ -687,3 +687,12 @@ den (jungler alone otherwise). Den control measured (tools/o2_lanes.py: stack-mi
   teams); strict 4.4 dens (4.0 by laners), 30.7 stack-minutes. Strict = same farm as no rotation, ~70% more den control.
   Objective tests pass. Kept (strict on by default; O2_DEN_ROTATE=0 turns rotation off).
 Dec 11: Dan confirmed the laning phase ends at 14:00 (engine already 14:00); Map Spec updated (was 10:00).
+Dec 11: Dan considered Turncoat (Nadaar: target Hero's attacks/abilities forced onto its own team for a few seconds); parked for later. Open design questions if built: do heals/shields also go to Nadaar's team; who gets kill credit if it dies while turned. Engine has 283 team checks; plan = temporary team switch + exceptions (kill credit, AI jobs/recall, team buffs, vision, clean end) with tests.
+Dec 11 (Dan: side-lane speed bonus sized for 37 s -> 32 s, plus a 5th trooper in side lanes). Switches, off by default:
+O2_SIDE_FIFTH (side-lane waves 4 close + 1 ranged) and O2_SIDE_HG=0.16 (side laners +16% move speed from leaving
+base until near an enemy, hurt, or 45 s). 8 games each, souls at 30:00 (current / 5th trooper / 5th + boost):
+  Vaelos 35.6k / 34.3k / 29.6k | Lilith 20.4k / 20.0k / 21.5k | Mara 16.6k / 21.1k / 21.4k | Rev 14.7k / 16.7k / 17.4k
+  Grimstag 12.0k / 15.4k / 15.9k | Allegro 9.3k / 10.4k / 10.2k | six together 108.5k / 117.9k / 116.1k
+  Trooper souls by lane: mid 24.3k / 24.4k / 21.1k; Mara+Grimstag 14.9k / 19.0k / 18.5k; Rev+Allegro 15.6k / 16.8k / 16.0k
+  The boost cut side laners' far time ~1.5-3 points but added little farm; Vaelos fell 4.7k with it (unexplained,
+  over 2x the usual spread). The 5th trooper helps Mara's lane much more than Rev's (+27% vs +8% trooper souls).

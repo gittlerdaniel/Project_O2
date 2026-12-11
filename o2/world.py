@@ -41,6 +41,9 @@ UNIT = 0.021             # meters per League of Legends unit (Dan, Dec 8)
 WAVE_FIRST = 30.0
 WAVE_EVERY = 30.0
 WAVE_MAKEUP = ("close", "close", "close", "ranged")
+# Dec 11 test switch (Dan): side-lane waves get a 5th trooper, a close-range one
+SIDE_FIFTH = os.environ.get("O2_SIDE_FIFTH", "") not in ("", "0")
+WAVE_MAKEUP_SIDE = ("close", "close", "close", "close", "ranged")
 TROOPER_SPEED = 5.5      # m/s (Dan, Dec 8; in the Map Spec)
 TROOPER_GAP = 1.5        # spacing between troopers in a walking column (m)
 
@@ -303,7 +306,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         for team in ("A", "B"):
             for lane in LANES:
                 path = self.map.lane_paths[team][lane]
-                for k, role in enumerate(WAVE_MAKEUP):
+                makeup = WAVE_MAKEUP_SIDE if SIDE_FIFTH and lane != "mid" else WAVE_MAKEUP
+                for k, role in enumerate(makeup):
                     st = TROOPER[role]
                     u = self._new("trooper", team, "%s-%s-w%d-%d" % (team, lane, self.wave_n, k + 1),
                                   path[0], TROOPER_SPEED, lane=lane, role=role, sym=("t", self.wave_n, lane, k))
