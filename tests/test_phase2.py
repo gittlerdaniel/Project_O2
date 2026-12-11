@@ -245,7 +245,7 @@ def test_last_hits_pay_souls_and_nothing_else_does(gm, nav):
     for e in w.log:
         if e["e"] == "trooper_death":
             if e["by"] in names:
-                role = "ranged" if e["name"].endswith("-4") else "close"
+                role = "ranged" if e["name"].endswith("-4" if "-mid-" in e["name"] else "-5") else "close"  # side: 5th is ranged (Dec 11)
                 want = TROOPER[role]["souls"] * 1.03 ** int(e["t"] // 120)
                 assert e["last_hit"] and math.isclose(e["souls"], round(want, 1))
             else:

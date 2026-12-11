@@ -7,7 +7,7 @@ import pytest
 from o2.gamemap import GameMap
 from o2.geometry import dist, path_length, seg_seg_dist
 from o2.nav import Nav, CLEARANCE
-from o2.world import World, DT, WAVE_MAKEUP, TROOPER_SPEED, _physical_lane as _phys
+from o2.world import World, DT, WAVE_MAKEUP, TROOPER_SPEED, _physical_lane as _phys, WAVE_MAKEUP_SIDE
 
 
 @pytest.fixture(scope="module")
@@ -135,11 +135,13 @@ def test_waves_spawn_on_time():
     assert spawns == [30.0, 60.0, 90.0, 120.0]       # spec: first at 0:30, then every 30 s
     names = [u.name for u in w.units.values() if u.kind == "trooper"]
     names += [e["name"] for e in w.log if e["e"] == "trooper_death"]      # since Phase 2 troopers die
-    assert len(names) == len(set(names)) == 4 * 3 * 2 * len(WAVE_MAKEUP)
+    # mid: 3 close + 1 ranged; side lanes: 4 close + 1 ranged (Dan, Dec 11)
+    assert len(names) == len(set(names)) == 4 * 2 * (len(WAVE_MAKEUP) + 2 * len(WAVE_MAKEUP_SIDE))
     for team in "AB":
         for lane in ("left", "mid", "right"):
             mine = [n for n in names if n.startswith("%s-%s-" % (team, lane))]
-            assert sum(n.endswith("-4") for n in mine) == 4 and len(mine) == 16   # 3 close + 1 ranged per wave
+            last = len(WAVE_MAKEUP) if lane == "mid" else len(WAVE_MAKEUP_SIDE)
+            assert sum(n.endswith("-%d" % last) for n in mine) == 4 and len(mine) == 4 * last
 
 
 def test_first_waves_meet_at_the_river():

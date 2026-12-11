@@ -705,3 +705,4 @@ Rev+Allegro vs Rev+Allegro and Mara+Grimstag vs Mara+Grimstag), 8 games vs the s
   (Mara 13-15%), at base 16-17% (Mara 13-14%), kill souls 1.8-2.5k (Mara 5.7-7.3k).
   Vaelos dropped ~5k again with a change aimed elsewhere (also with the speed boost): his farm swings with side-lane
   changes for an unknown reason - open.
+Full suite with the 5th trooper standard: 198 passed, 2 failed (wave-count tests expected 4 troopers per wave everywhere); both updated (mid 3+1, sides 4+1; ranged is the last) and pass. test_losing_lane_plays_safe passed this run (it now passes or fails on luck - still open with Dan).
