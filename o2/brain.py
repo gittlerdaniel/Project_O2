@@ -52,6 +52,7 @@ FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farme
 import os as _os
 FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
 MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
+DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test switch: farm-first laners rotate on a good wave
 MEET_AHEAD = 15.0          # m: at most this far ahead of its own wave's front
 FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Behemoth when it is this close to it
 FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
@@ -522,14 +523,21 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
     def good_wave(self, h):
-        """Dan, Dec 11: a side laner rotates for a Copperhead den when its wave state is good. Claude's reading: the
-        enemy wave of its lane is dead or past the middle of the lane (on the enemy's half), and no enemy trooper
-        is within 25 m of it."""
+        """Dan, Dec 11: a laner rotates for a Copperhead den (or the Data Cache) when its wave state is good.
+        Claude's reading (second version, Dan "yes"): its own wave is pushing into an enemy structure (its front
+        trooper within that structure's range + 5 m), so the enemy has to stay and clear it, and no enemy trooper
+        is within 25 m of the laner."""
+        w = self.w
         lane = self.lanes.get(h.uid)
-        if lane in (None, "jungle") or self._visible_enemies(h, "trooper", 25.0):
+        if not DEN_ROTATE or lane in (None, "jungle") or self._visible_enemies(h, "trooper", 25.0):
             return False
-        en = self._enemy_front(h, lane)
-        return en is None or en >= 0.5 * _length(self.w.map.lane_paths[h.team][lane])
+        own = [t for t in w.units.values() if t.kind == "trooper" and t.alive and t.team == h.team
+               and t.lane == lane and t.progress >= 0]
+        if not own:
+            return False
+        lead = max(own, key=lambda t: (t.progress, t.sym))
+        from .world import STRUCT_RANGE
+        return any(s.alive and s.team != h.team and dist(s.pos, lead.pos) <= STRUCT_RANGE + 5.0 for s in w.structs)
 
     def _leave_to_farmer(self, u, v):
         """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive

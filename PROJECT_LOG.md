@@ -676,3 +676,13 @@ called at least once per team per game (rotation waits for the wave). Passes.
   Rev 14.3k / 15.4k / 14.7k / 15.4k | Grimstag 12.4k / 10.8k / 10.5k / 12.5k | Allegro 8.8k / 9.4k / 8.4k / 8.4k
   six together 99.5k / 110.4k / 100.2k / 100.7k. Den task time ~3-5% per laner (was 1-4%); Vaelos' wave time 33% -> 25%.
   Den rotations cost ~10k team souls by 30:00, in exchange for Copperhead stacks (not counted in souls).
+Dec 11 (Dan: "yes" to Claude's three changes). good_wave v2: own wave's front trooper within an enemy structure's
+range + 5 m (pushing into it) and no enemy trooper within 25 m of the laner; mid follows the same rule for the centre
+den (jungler alone otherwise). Den control measured (tools/o2_lanes.py: stack-minutes held, dens taken by whom).
+8 games, souls at 30:00 (base / no den rotation / loose good wave / strict good wave):
+  Vaelos 25.5k / 33.5k / 27.7k / 35.6k | Lilith 21.1k / 19.9k / 18.6k / 20.4k | Mara 17.4k / 18.6k / 18.0k / 16.6k
+  Rev 14.3k / 15.5k / 15.4k / 14.7k | Grimstag 12.4k / 11.1k / 12.5k / 12.0k | Allegro 8.8k / 9.1k / 8.4k / 9.3k
+  six together 99.5k / 107.9k / 100.7k / 108.5k
+  Copperheads: no rotation 2.9 dens taken a game (2.5 by laners after their spike), 18.1 stack-minutes held (both
+  teams); strict 4.4 dens (4.0 by laners), 30.7 stack-minutes. Strict = same farm as no rotation, ~70% more den control.
+  Objective tests pass. Kept (strict on by default; O2_DEN_ROTATE=0 turns rotation off).

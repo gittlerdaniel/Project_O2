@@ -53,9 +53,21 @@ def die(self, v, killer):
                     deaths[key]["out of reach"] += 1
     return _die(self, v, killer)
 W.World._die = die
+stack_s = Counter(); dens_by = Counter()
+_down = W.World._monster_down
+def monster_down(self, v, killer):
+    if v.role == "copperhead" and self.t < LIMIT:
+        b = ref.get("b")
+        dens_by[("jungler" if b and killer is not None and b.lanes.get(killer.uid) == "jungle" else
+                 "laner" if killer is not None and killer.kind == "hero" else "other")] += 1
+    return _down(self, v, killer)
+W.World._monster_down = monster_down
 def on_tick(w, b):
     if w.t >= LIMIT or int(round(w.t * 10)) % 10:
         return
+    for h in w.units.values():
+        if h.kind == "hero" and h.alive and h.stacks:
+            stack_s[h.team] += h.stacks
     for h in w.units.values():
         if h.kind != "hero" or b.lanes[h.uid] == "jungle":
             continue
@@ -102,7 +114,7 @@ lv = {}
 for h in w.units.values():
     if h.kind == "hero":
         lv.setdefault(h.name, []).append(h.level)
-print(json.dumps({"levels": lv, "souls_src": {k: {a: round(b) for a, b in v.most_common()} for k, v in src.items()},
+print(json.dumps({"stack_s": dict(stack_s), "dens_by": dict(dens_by), "levels": lv, "souls_src": {k: {a: round(b) for a, b in v.most_common()} for k, v in src.items()},
                   "why_off_wave": {k: dict(v.most_common()) for k, v in why.items()},
                   "why_at_wave": {k: dict(v.most_common()) for k, v in away_at.items()}, "where": {k: dict(v) for k, v in where.items()},
                   "gap_median": {k: round(S.median(v), 1) for k, v in gaps.items()},
