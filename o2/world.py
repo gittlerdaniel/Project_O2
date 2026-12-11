@@ -110,6 +110,10 @@ CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "chan
 ANOMALY = {"hp": 50000, "dps": 95, "spawn": 2100.0,   # 35:00 (Dan, Dec 10; was 22:00) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
            "resist": {6: 0.0, 5: 0.20, 4: 0.40}, "resist_else": 0.60, "headcount_radius": 20.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
+# Dec 11 (Dan: Anomaly buffs so large the holders force fights at all costs; numbers are Claude's picks, switch
+# O2_ANOMALY_V2): the holding team deals +25% damage (+50% more to structures), takes 20% less, executes under 20%
+ANOMALY_V2 = os.environ.get("O2_ANOMALY_V2", "1") not in ("", "0")   # standard (Dan, Dec 11)
+ANOMALY_BUFF = {"dmg": 0.25, "vs_structure": 0.50, "dr": 0.20, "execute": 0.20}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -621,7 +625,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                                and self.anomaly["team"] == e["src"].team), None)
                 if holder is not None:
                     v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
-                    if v.hp < ANOMALY["execute"] * v.max_hp:
+                    if v.hp < (ANOMALY_BUFF["execute"] if ANOMALY_V2 else ANOMALY["execute"]) * v.max_hp:
                         self.event("execute", name=v.name, team=v.team, by=holder.name)
                         v.hp, top = 0.0, holder
             if v.hp <= 1e-9:
@@ -1097,6 +1101,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     m *= 1 + BEHEMOTH["vs_trooper"]
             if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
                 m *= 1 + ITEMS["Hunter's Knife"]["npc_damage"]
+            if ANOMALY_V2 and self.anomaly["team"] == a.team:
+                m *= 1 + ANOMALY_BUFF["dmg"]
+                if v.kind == "structure":
+                    m *= 1 + ANOMALY_BUFF["vs_structure"]
+        if ANOMALY_V2 and v.kind == "hero" and self.anomaly["team"] == v.team:
+            m *= 1 - ANOMALY_BUFF["dr"]
         return m
 
     def _taken_mult(self, v):

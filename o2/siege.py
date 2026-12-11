@@ -42,6 +42,8 @@ CLOSE_MIN = 4             # ... send every free Hero above CLOSE_HP (at least th
 CLOSE_HP = 0.50
 CLOSE_AT = 1.0            # commit bar (the buff and revives aren't in the strength formula)
 CLOSE_LIMIT = 120.0       # s per structure
+HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_ANOMALY_V2, Claude's picks): Anomaly holders push down to 30% health ...
+HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -148,21 +150,23 @@ class SiegeMixin:
         if w.t < LANE_PHASE:
             return False
         mine = [h for h in w.units.values() if h.kind == "hero" and h.team == team and h.alive]
-        buffed = [h for h in mine if h.behemoth_until > w.t or h.revive_ready]
+        holder = self.holds_anomaly(team)
+        buffed = [h for h in mine if h.behemoth_until > w.t or h.revive_ready or holder]
         if len(buffed) < CLOSE_BUFFED:
             return False
+        close_hp, close_at = (HOLDER_CLOSE_HP, HOLDER_CLOSE_AT) if holder else (CLOSE_HP, CLOSE_AT)
         foe = "B" if team == "A" else "A"
         seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
-            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= CLOSE_HP * h.max_hp]
+            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= close_hp * h.max_hp]
             if len(group) < CLOSE_MIN:
                 continue
             walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
             arrive = walk[CLOSE_MIN - 1]
             near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
             ratio = self._side_strength(group) / max(1e-9, self._side_strength(near) + self._struct_strength(s))
-            if ratio >= CLOSE_AT and (best is None or (arrive, s.sym) < best[0]):
+            if ratio >= close_at and (best is None or (arrive, s.sym) < best[0]):
                 best = ((arrive, s.sym), s, group, ratio)
         if not best:
             return False

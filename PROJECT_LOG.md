@@ -791,3 +791,13 @@ at 32:00), taken by the team behind on souls in 4 of 8; no Anomaly taker won. St
 1-6 of 9; only 3 Batteries fell in 8 games; no Mainframe was ever hittable. First Pillar fell at 17-30 min.
 Kills 63-82 a game (target about 60). Behemoth 5-6 times a game. Structure numbers were never retuned to the O2
 Heroes' scale (Dan's "similar changes", Dec 10).
+Dec 11 (Dan: "AI should play giga aggressive with Anomaly and Anomaly buffs should be so large, buff havers should
+want to force fight at all costs"). ANOMALY_V2 (Claude's numbers): holders +25% damage, +50% more vs structures, 20%
+less damage taken, execute under 20% (was 15%), revive kept; holder AI: engage at 0.75 (normal 1.1), leave under 0.5
+(0.8), the buff counts in fight strength, closer push with 4+ at 0.6 of defenders down to 30% health, no farm-first,
+low line 15%. 8 full games (same seeds, cap 50): 4 ended (46.0, 48.8, 49.2, 49.6 min), every one won by the Anomaly
+holder; in 3 more the holder had destroyed both enemy Batteries (Mainframe open) by 45.7-47.8 but not finished; in
+all 8 the holder pushed hard after the take. Was 0 of 8. Made standard.
+Mismatch found: engine Anomaly spawns at 35:00 (Dan, Dec 10) but the Map Spec still says contestable from 22:00 and
+forced at 32:00; games end 46-50 min against the 25-35 min target (Dec 8).
+Full suite with ANOMALY_V2 standard: 201 passed. Dan heads-up (Dec 11): a planned character with a Rem-style Lil Helpers ability that empowers troopers; not built. Notes: trooper buffs are easy (statuses + _dealt_mult); interacts with good-wave rotations, meet positioning and tower % damage (decide whether tower % ignores the extra resist); the AI (where to send, enemy response) is the real work.

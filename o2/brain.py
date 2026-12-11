@@ -56,6 +56,7 @@ DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test swi
 EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 (standard; 20%, was 18%): during the laning phase a
                            # laner counts as low (backs off, recalls) only under this; 0 = off. Hurt (tempo) recalls
                            # are off during laning too (Claude's pick)
+HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
@@ -537,7 +538,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         farm-first laner skips team jobs: the Data Cache, the Copperhead dens, roams, sieges, and defending
         structures outside its own lane; it joins the Behemoth only when close to it, and the Anomaly always."""
         from .siege import LANE_PHASE
-        if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle"):
+        if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_anomaly(h.team):
             return False
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
@@ -663,7 +664,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # to 31% doesn't walk back into lane
         from .siege import LANE_PHASE
         early = EARLY_LOW > 0 and w.t < LANE_PHASE and not st.get("fight")   # the 18% line is for laning, not fights
-        if hp < (EARLY_LOW if early else LOW_HP):
+        if hp < (EARLY_LOW if early else HOLDER_LOW if self.holds_anomaly(u.team) else LOW_HP):
             st["low"] = True
         elif hp >= LOW_CLEAR or w.at_shop(u) == "base":
             st["low"] = False

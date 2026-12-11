@@ -26,6 +26,8 @@ FIGHT_EVERY = 0.5
 FIGHT_RADIUS = 20.0
 ENGAGE_AT = 1.10
 LEAVE_UNDER = 0.80
+HOLDER_ENGAGE_AT = 0.75     # Dec 11 (O2_ANOMALY_V2, Claude's picks): Anomaly holders start fights at this ...
+HOLDER_LEAVE_UNDER = 0.50   # ... and only pull out under this
 PICK_ALONE = 15.0
 PICK_REACH = 5.0
 CHASE_LIMIT = 25.0
@@ -83,7 +85,13 @@ class FightMixin:
         t = self.w.t
         return "early" if t < 14 * 60 else ("mid" if t < 25 * 60 else "late")
 
+    def holds_anomaly(self, team):
+        from .world import ANOMALY_V2
+        return ANOMALY_V2 and self.w.anomaly.get("team") == team
+
     def engage_at(self, u):
+        if self.holds_anomaly(u.team):
+            return HOLDER_ENGAGE_AT                      # Anomaly holders force fights (Dec 11)
         return ENGAGE_AT + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
 
     def _wave_strength(self, team, near):
@@ -106,7 +114,14 @@ class FightMixin:
                    any(_d(s.pos, h.pos) <= STRUCT_RANGE for h in heroes))
 
     def _side_strength(self, heroes):
-        return sum(self._ehp(h) * self._dps(h) for h in heroes)
+        from .world import ANOMALY_V2, ANOMALY_BUFF
+        tot = 0.0
+        for h in heroes:
+            x = self._ehp(h) * self._dps(h)
+            if ANOMALY_V2 and self.w.anomaly.get("team") == h.team:
+                x *= (1 + ANOMALY_BUFF["dmg"]) / (1 - ANOMALY_BUFF["dr"])   # the buff counts in fights (Dec 11)
+            tot += x
+        return tot
 
     def _protected(self, team, p, margin=0.0):
         """Is point p inside (or within `margin` of) the range of a live structure of the team that is NOT
@@ -345,6 +360,8 @@ class FightMixin:
             attacked = any(w.t - t <= 1.0 for x in g for f, t in x.hero_hits.items()
                            if w.units.get(f) is not None and w.units[f].alive)
             leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
+            if self.holds_anomaly(team):
+                leave = min(leave, HOLDER_LEAVE_UNDER)
             group_ratio = None
             if pick is not None and enemies:
                 group_ratio = self._side_strength(g) / max(1e-9, self._side_strength(enemies))
