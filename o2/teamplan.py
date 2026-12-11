@@ -173,10 +173,13 @@ class TeamPlanMixin:
         for key in ("anomaly", "behemoth"):
             ob = obs[key]
             group = [h for h in mine if h.uid not in taken]
+            if key == "behemoth":
+                from .brain import FARM_FIRST_NEAR
+                group = [h for h in group if not self.farm_first(h) or _d(h.pos, ob["pos"]) <= FARM_FIRST_NEAR]
             if group and self._soon(ob, group):
                 decide(ob, group)
         ob = obs["cache"]
-        free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle"]
+        free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle" and not self.farm_first(h)]
         if free and self._soon(ob, free):
             free.sort(key=lambda h: (_d(h.pos, ob["pos"]), h.sym))
             decide(ob, free[:2])
@@ -193,6 +196,7 @@ class TeamPlanMixin:
                 group = [h for h in mine if h.uid not in taken and self.lanes[h.uid] == lane]
             else:
                 continue                                 # the enemy team's den
+            group = [h for h in group if not self.farm_first(h)]
             if group and self._soon(o, group):
                 decide(o, group)
         self.plan[team] = calls

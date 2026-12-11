@@ -405,7 +405,8 @@ class FightMixin:
             h, st = w.units[uid], self.state[uid]
             lane = self.lanes[uid]
             if h.team != team or not h.alive or lane == "jungle" or st.get("fight") or st.get("task") or \
-                    st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp:
+                    st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp or \
+                    self.farm_first(h):
                 continue
             if self._visible_enemies(h, "trooper", 25.0):
                 continue                                 # its wave needs it

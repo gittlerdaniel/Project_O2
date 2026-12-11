@@ -50,6 +50,8 @@ BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (p
 FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farmer within this distance (Dec 11; was
                                # the farmer's attack range + 2 m)
 import os as _os
+FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "") not in ("", "0")   # test switch (Dec 11), see farm_first
+FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Behemoth when it is this close to it
 FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
@@ -487,6 +489,24 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         else:
             st["missed"].add(best.uid)
             w.event("lh_miss", name=u.name, team=u.team, trooper=best.name)
+
+    def spiked(self, h):
+        """Has this Hero hit its power spike (kits_o2.SPIKES)? Heroes without a spike count as spiked."""
+        from .kits_o2 import SPIKES
+        sp = SPIKES.get(h.name)
+        if sp is None:
+            return True
+        kind, n = sp
+        return h.level >= n if kind == "level" else len(h.items) >= n
+
+    def farm_first(self, h):
+        """Dan, Dec 11: farming is the core of the laning phase, and a laner farms until its power spike. A
+        farm-first laner skips team jobs: the Data Cache, the Copperhead dens, roams, sieges, and defending
+        structures outside its own lane; it joins the Behemoth only when close to it, and the Anomaly always."""
+        from .siege import LANE_PHASE
+        if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle"):
+            return False
+        return self.w.t < LANE_PHASE or not self.spiked(h)
 
     def _leave_to_farmer(self, u, v):
         """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive

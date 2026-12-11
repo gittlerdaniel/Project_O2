@@ -137,3 +137,9 @@ O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "
 # Dan, Dec 11: Mara + Grimstag and Rev + Allegro; Mara and Rev are their lanes' farmers.
 FARMERS = ("Mara", "Rev")
 O2_JUNGLER = "Lilith"
+
+# Power spikes (Dan, Dec 11: Rev and Vaelos late; Grimstag, Lilith and Mara early/mid; Allegro early). The marks are
+# Claude's picks: early = level 6 (ultimate), early/mid = 2 items, late = 3 items. Before its spike a laner farms
+# first (o2/brain.py farm_first).
+SPIKES = {"Allegro": ("level", 6), "Grimstag": ("items", 2), "Lilith": ("items", 2), "Mara": ("items", 2),
+          "Rev": ("items", 3), "Vaelos": ("items", 3)}

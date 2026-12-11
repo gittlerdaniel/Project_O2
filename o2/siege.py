@@ -68,7 +68,7 @@ class SiegeMixin:
         return [t for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team == team
                 and t.progress >= 0 and _d(t.pos, s.pos) <= STRUCT_RANGE + 6.0]
 
-    def _free_for(self, team, pos, reach, fights_ok=False):
+    def _free_for(self, team, pos, reach, fights_ok=False, lane=None):
         """Own Heroes not fighting, on a task, roaming or low, who can walk to pos within `reach` s (any distance
         when reach is None)."""
         w = self.w
@@ -81,9 +81,15 @@ class SiegeMixin:
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
                 continue
+            if self.farm_first(h) and (lane is None or self.lanes[uid] != lane):
+                continue                                 # farms first; defends only its own lane (Dec 11)
             if reach is None or _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
                 out.append(h)
         return out
+
+    def _lane_of_struct(self, team, s):
+        """The lane a Pillar or Bastion guards (None for Batteries and the Mainframe)."""
+        return getattr(s, "lane", None) if s.skind in ("pillar", "bastion") else None
 
     def _lead(self, team):
         """Own souls earned over the enemy's (1.0 = even)."""
@@ -307,7 +313,8 @@ class SiegeMixin:
             if not attackers:
                 continue
             behind = w.t >= LANE_PHASE and self._lead(team) <= 1.0 / LEAD_AT
-            group = self._free_for(team, s.pos, DEFEND_REACH_BEHIND if behind else DEFEND_REACH)
+            group = self._free_for(team, s.pos, DEFEND_REACH_BEHIND if behind else DEFEND_REACH,
+                                   lane=self._lane_of_struct(team, s))
             if not group:
                 continue
             ratio = (self._side_strength(group) + self._struct_strength(s)) / max(1e-9, self._side_strength(attackers))

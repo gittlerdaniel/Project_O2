@@ -642,3 +642,12 @@ per Hero per game: Grimstag 12, Mara 22, Vaelos 19, Allegro 24, Rev 12 (of ~220 
 Attempts land 89-96%. Reasons: attacking something else, recalling, a failed roll it never retries, partner rule,
 defend/siege. Finding: last-hit execution is not the problem; ~90% of lane troopers die with no laner in reach.
 The problem is time at the wave.
+Dec 11 (Dan: farming ties to power spikes; Rev and Vaelos late, Grimstag/Lilith/Mara early-mid, Allegro early).
+Spikes (Claude's picks): Allegro level 6; Grimstag, Lilith, Mara 2 items; Rev, Vaelos 3 items (kits_o2.SPIKES).
+Farm-first (switch O2_FARM_FIRST, off by default): a laner before LANE_PHASE (engine 14:00) or before its spike skips
+the Data Cache, Copperhead dens, roams, sieges and defending outside its own lane; joins the Behemoth only within 60 m;
+always the Anomaly. 8 games vs the same 8 seeds without it, souls at 30:00:
+  Vaelos 25.5k -> 27.7k | Lilith 21.1k -> 20.9k | Mara 17.4k -> 19.9k | Rev 14.3k -> 14.2k | Grimstag 12.4k -> 14.9k
+  Allegro 8.8k -> 9.6k | six together 99.5k -> 107.2k. Time on team jobs fell 5-8 points; time at the wave rose
+  for Vaelos (21 -> 30%) but only 1-2 points for the side laners: the freed time became "in lane, >25 m from the wave".
+Open: the engine's laning phase is 14:00 (Claude's, Dec 10) but the Map Spec says 10:00.
