@@ -47,35 +47,39 @@ def test_camps_first_spawn_on_time(gm, nav):
     assert len(strays) == 2 * (4 * 3 + 4 * 2 + 3 * 1)
 
 
-def test_jungle_pays_what_overdrive_did():
-    """Map Spec: fewer camps, each worth more, same souls per minute as OVERDRIVE (engine values:
-    8 camps x 3 Small at 44 +0.53/min every 2 min, 7 x 2 Medium at 88 +1.06 every 4, 6 x 1 Large at 220 +2.64 every 6)."""
+def test_jungle_pays_three_quarters_of_overdrive():
+    """Map Spec: fewer camps, each worth more; Dan, Dec 11: camp souls cut 25%, so a team's Sectors pay 0.75x
+    OVERDRIVE's souls per minute (OVERDRIVE: 8 camps x 3 Small at 44 +0.53/min every 2 min, 7 x 2 Medium at
+    88 +1.06 every 4, 6 x 1 Large at 220 +2.64 every 6)."""
     old = {"small": (24, 44, 0.53, 2), "medium": (14, 88, 1.06, 4), "large": (6, 220, 2.64, 6)}
     new = {"small": 4, "medium": 4, "large": 3}
     for k, (n, v, g, every) in old.items():
         st = STRAY[k]
         strays = new[k] * st["n"]
-        assert math.isclose(strays * st["souls"] / (st["every"] / 60), n * v / every)
-        assert math.isclose(strays * st["grow"] / (st["every"] / 60), n * g / every, rel_tol=0.01)
+        assert math.isclose(strays * st["souls"] / (st["every"] / 60), 0.75 * n * v / every, rel_tol=0.01)   # Medium 115.5 rounded to 116
+        assert math.isclose(strays * st["grow"] / (st["every"] / 60), 0.75 * n * g / every, rel_tol=0.01)
 
 
 def test_clearing_a_camp_pays_the_last_hit_and_restarts_its_timer(gm, nav):
-    """Dan: Stray souls go to the last hit (88 + 1.06 per minute for a Small Stray); the camp comes back
+    """Dan: Stray souls go to the last hit (Small Stray: 66 + 0.80 per minute since Dec 11); the camp comes back
     2 minutes after it is cleared."""
     w = World(gm, nav, waves=False)
     k = w.add_hero("A", "Krixx", pos=(82.5, 97.0))
     w.run_until(121.0)
     camp = next(c for c in w.camps if c["team"] == "A" and c["kind"] == "small" and c["pos"] == (82.5, 104.5))
     w.order_clear_camp(k.uid, camp["id"])
-    w.run_until(200.0)
+    low = k.hp
+    while w.t < 200.0:                                         # track his lowest health: weaker Strays (Dec 11)
+        w.run_until(w.t + 0.5)                                 # hit back less, so he can heal to full by 200 s
+        low = min(low, k.hp)
     deaths = [e for e in events(w, "stray_death") if e["name"].startswith(camp["id"])]
     assert len(deaths) == 3
     for e in deaths:
-        assert e["by"] == "Krixx" and math.isclose(e["souls"], round(88 + 1.06 * e["t"] / 60, 1), abs_tol=0.05)
-    assert math.isclose(k.souls_earned, sum(88 + 1.06 * e["t"] / 60 for e in deaths), abs_tol=0.2)
+        assert e["by"] == "Krixx" and math.isclose(e["souls"], round(STRAY["small"]["souls"] + STRAY["small"]["grow"] * e["t"] / 60, 1), abs_tol=0.05)
+    assert math.isclose(k.souls_earned, sum(STRAY["small"]["souls"] + STRAY["small"]["grow"] * e["t"] / 60 for e in deaths), abs_tol=0.2)
     cleared = next(e for e in events(w, "camp_cleared") if e["camp"] == camp["id"])
     assert cleared["back_at"] == round(cleared["t"] + 120, 1)
-    assert k.hp < k.max_hp                                     # the Strays hit back
+    assert low < k.max_hp                                      # the Strays hit back
     w.run_until(cleared["t"] + 121.0)
     again = [e for e in events(w, "camp_spawn") if e["camp"] == camp["id"]]
     assert [e["t"] for e in again][-1] == cleared["back_at"]

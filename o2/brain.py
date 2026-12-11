@@ -47,6 +47,8 @@ RESET_HP = 0.85                # "hurt" for that reset
 TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
+FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farmer within this distance (Dec 11; was
+                               # the farmer's attack range + 2 m)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
@@ -486,14 +488,14 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
 
     def _leave_to_farmer(self, u, v):
         """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive
-        and close enough to take it (within its attack range plus 2 m); it still takes what the farmer can't reach."""
+        and within FARM_NEAR of the trooper; it still takes what happens away from the farmer."""
         from .kits_o2 import FARMERS
         if u.name in FARMERS or self.lanes[u.uid] not in ("left", "right"):
             return False
         w = self.w
         for m in w.units.values():
             if m.kind == "hero" and m.team == u.team and m.alive and m is not u and m.name in FARMERS and \
-                    self.lanes.get(m.uid) == self.lanes[u.uid] and dist(m.pos, v.pos) <= w.eff_range(m) + 2.0:
+                    self.lanes.get(m.uid) == self.lanes[u.uid] and dist(m.pos, v.pos) <= FARM_NEAR:
                 return True
         return False
 

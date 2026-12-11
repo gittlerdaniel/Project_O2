@@ -591,3 +591,13 @@ Where the lane time goes (15 min): a base trip is ~55 s (recall 8 s, base heal t
 3-5 trips = 18-30% of the time; team jobs 20-29%. The "in lane, far" time is mostly the walk back.
 Farm capture: ~111 troopers reach each side lane per team in 15 min; the farmer gets ~20, its partner ~15 (~30%).
 Farmers at 35 min: Mara 13-14k, Rev 12-13k, Vaelos 19k souls, vs the Items doc's full build (24k) around 30:00.
+Dec 11 (Dan: "yes" to tuning trooper souls to the full-build-by-30:00 target). Tests at 30:00 (4 games each, camps at
+the test setting): troopers x1.5 -> Vaelos 21.8k, Mara 18.4k, Rev 12.5k, Grimstag 13.5k, Allegro 9.6k, Lilith 19.1k;
+x2 -> Vaelos 33.8k (over), Mara 22.2k, Rev 17.8k, Grimstag 16.6k, Allegro 13.4k, Lilith 18.5k. One number can't fit both:
+mid is solo, side farmers share. Stronger farm priority (FARM_NEAR 25 m: the partner leaves last hits to the farmer
+while it is within 25 m; was its range + 2) with x1.5: Vaelos 24.4k, Mara 18.5k, Rev 12.5k, Allegro 8.8k (his last hits
+20 -> 13, but Rev doesn't pick them up: she's at her wave 8-9% of the time vs Mara 14-17%, Vaelos 37-40%).
+Applied to the engine (approved): trooper souls 180 / 240 (x1.5); camps health 180/420/1080, damage 9.6/20/36, souls
+66/116/330, growth 0.80/1.39/3.96 a minute (x0.6 / x0.8 / x0.75); FARM_NEAR 25 m. Map Spec updated to match (camp souls,
+Stray health and damage, trooper wave value, the camp-souls decision).
+Open: Rev's farming (melee farmer in a duo lane) - a behaviour issue, not numbers.

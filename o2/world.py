@@ -45,8 +45,8 @@ TROOPER_SPEED = 5.5      # m/s (Dan, Dec 8; in the Map Spec)
 TROOPER_GAP = 1.5        # spacing between troopers in a walking column (m)
 
 TROOPER = {              # Map Spec placeholders; attack rate 1/s is Claude's placeholder (DPS kept)
-    "close":  {"hp": 500, "damage": 25.0, "attack_speed": 1.0, "range": 2.6,  "souls": 120},
-    "ranged": {"hp": 350, "damage": 30.0, "attack_speed": 1.0, "range": 11.5, "souls": 160},
+    "close":  {"hp": 500, "damage": 25.0, "attack_speed": 1.0, "range": 2.6,  "souls": 180},   # souls x1.5 (Dan, Dec 11)
+    "ranged": {"hp": 350, "damage": 30.0, "attack_speed": 1.0, "range": 11.5, "souls": 240},
 }
 TROOPER_SOUL_GROWTH = 0.03   # +3% every 2 minutes (Map Spec, kept from OVERDRIVE)
 ACQUIRE = 500 * UNIT          # League minion acquisition range, 500 units = 10.5 m
@@ -82,9 +82,11 @@ ASSIST = {1: (1.25, 0), 2: (.7906, .3594), 3: (.4447, .2021), 4: (.2962, .1346),
 
 # ---- jungle and objectives (Map Spec + Dan, Dec 8; HP/dps are placeholders) ----
 ROUND = 120.0                             # an OVERDRIVE round: round r starts at minute 2(r-1)
-STRAY = {"small":  {"hp": 300,  "dps": 12, "n": 3, "souls": 88,  "grow": 1.06, "first": 120, "every": 120},
-         "medium": {"hp": 700,  "dps": 25, "n": 2, "souls": 154, "grow": 1.85, "first": 240, "every": 240},
-         "large":  {"hp": 1800, "dps": 45, "n": 1, "souls": 440, "grow": 5.28, "first": 480, "every": 360}}   # Large first at 8:00 (Dan, Dec 9)
+# O2 Heroes' scale (Dan, Dec 11): health x0.6, damage x0.8, souls and growth x0.75 (was 300/700/1800 hp,
+# 12/25/45 dps, 88/154/440 souls, +1.06/1.85/5.28 a minute)
+STRAY = {"small":  {"hp": 180,  "dps": 9.6, "n": 3, "souls": 66,  "grow": 0.80, "first": 120, "every": 120},
+         "medium": {"hp": 420,  "dps": 20,  "n": 2, "souls": 116, "grow": 1.39, "first": 240, "every": 240},
+         "large":  {"hp": 1080, "dps": 36,  "n": 1, "souls": 330, "grow": 3.96, "first": 480, "every": 360}}   # Large first at 8:00 (Dan, Dec 9)
 STRAY_OFFSETS = {3: [(-1.5, 0.0), (1.5, 0.0), (0.0, 1.5)], 2: [(-1.0, 0.0), (1.0, 0.0)], 1: [(0.0, 0.0)]}
 NEUTRAL_REACH = 2.6                       # placeholder
 NEUTRAL_SPEED = 7.0                       # placeholder
