@@ -94,16 +94,17 @@ def test_jungler_takes_its_jungle(games):
 
 
 def test_every_objective_answered_on_time(games):
-    """Each team has made its call on every objective it is meant to answer by the time that objective appears:
-    the Data Cache, the Behemoth and the Anomaly for both teams; a Copperhead den for the team whose half it is on
-    (the centre den for both)."""
+    """The Behemoth and the Anomaly: each team has made its call by the time they appear. The Data Cache and the
+    Copperhead dens (Dan, Dec 11): laners farm first and rotate for these only with a good wave state, so a call
+    can wait or never come; each team still calls the Data Cache and at least one den of its own during the game."""
     for calls, spawns, dens, share, ry in games:
         for t, key in spawns:
-            if key.startswith("den-"):
-                p = dens[key]
-                teams = ["A", "B"] if abs(p[1] - ry) < 1.0 else (["A"] if p[1] < ry else ["B"])
-            else:
-                teams = ["A", "B"]
-            for team in teams:
+            if key.startswith("den-") or key == "cache":
+                continue
+            for team in ("A", "B"):
                 made = [c for c in calls if c[1] == team and c[2] == key and c[0] <= t + 2.0]
                 assert made, (key, team, t)
+        for team in ("A", "B"):
+            assert any(c[1] == team and c[2] == "cache" for c in calls), (team, "cache")
+            own = [k for k, p in dens.items() if abs(p[1] - ry) < 1.0 or ((p[1] < ry) == (team == "A"))]
+            assert any(c[1] == team and c[2] in own for c in calls), (team, "dens")

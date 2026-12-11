@@ -179,7 +179,8 @@ class TeamPlanMixin:
             if group and self._soon(ob, group):
                 decide(ob, group)
         ob = obs["cache"]
-        free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle" and not self.farm_first(h)]
+        free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle" and
+                (not self.farm_first(h) or self.good_wave(h) or self.state[h.uid].get("den_go") == "cache")]
         if free and self._soon(ob, free):
             free.sort(key=lambda h: (_d(h.pos, ob["pos"]), h.sym))
             decide(ob, free[:2])
@@ -196,7 +197,10 @@ class TeamPlanMixin:
                 group = [h for h in mine if h.uid not in taken and self.lanes[h.uid] == lane]
             else:
                 continue                                 # the enemy team's den
-            group = [h for h in group if not self.farm_first(h)]
+            # Dan, Dec 11: a farm-first laner rotates for its den when its wave state is good; once it has gone,
+            # it sees the den through
+            group = [h for h in group if not self.farm_first(h) or self.good_wave(h) or
+                     (self.state[h.uid].get("den_go") == o["key"])]
             if group and self._soon(o, group):
                 decide(o, group)
         self.plan[team] = calls
@@ -206,7 +210,13 @@ class TeamPlanMixin:
         for key, c in calls.items():
             if c["call"] in ("go", "wait"):
                 for uid in c["heroes"]:
+                    if c["call"] == "wait" and c["kind"] in ("den", "cache") and self.farm_first(w.units[uid]):
+                        continue                       # a farm-first laner doesn't stand off at a den (Dec 11)
                     self.state[uid]["task"] = dict(c, key=key)
+        for h in self._team(team):                     # remember a den rotation until that den call ends
+            t = self.state[h.uid].get("task")
+            self.state[h.uid]["den_go"] = t["key"] if t and t.get("kind") in ("den", "cache") and \
+                t.get("call") == "go" else None
         prev = self.calls_seen.get(team, {})
         for key, c in calls.items():
             if prev.get(key) != c["call"]:

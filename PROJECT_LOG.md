@@ -665,3 +665,14 @@ lane; passes. (2) test_every_objective_answered_on_time: den-0 not taken at 6:00
 off the dens in the laning phase - conflicts with Dan's Dec 9 den plan (side pairs take their half's dens); asked Dan.
 (3) test_losing_lane_plays_safe: 3 seeds now 55 on vs 50 off. 8 seeds: 129 on vs 134 off (Okafor + Zofia deaths) -
 with farm-first the safe-play rule barely changes deaths any more; test gate left as is, asked Dan.
+Dec 11 (Dan: "side laners should rotate for copperhead if they have a good wave state"). good_wave (Claude's reading):
+the enemy wave of its lane is dead or past the middle of the lane, and no enemy trooper within 25 m. A farm-first
+laner joins its den (and, Claude's pick, the Data Cache) only then; once gone it sees a "go" call through; it never
+stands off on a "wait" call. Good wave is true ~14-24% of the time for side laners (seed 0, 5-14 min).
+test_every_objective_answered_on_time rewritten: Behemoth/Anomaly on time as before; Data Cache and dens must each be
+called at least once per team per game (rotation waits for the wave). Passes.
+8 games, souls at 30:00 (base / farm-first+meet / + den rotation / + no stand-offs):
+  Vaelos 25.5k / 34.6k / 28.8k / 27.7k | Lilith 21.1k / 20.9k / 20.0k / 18.6k | Mara 17.4k / 19.3k / 17.8k / 18.0k
+  Rev 14.3k / 15.4k / 14.7k / 15.4k | Grimstag 12.4k / 10.8k / 10.5k / 12.5k | Allegro 8.8k / 9.4k / 8.4k / 8.4k
+  six together 99.5k / 110.4k / 100.2k / 100.7k. Den task time ~3-5% per laner (was 1-4%); Vaelos' wave time 33% -> 25%.
+  Den rotations cost ~10k team souls by 30:00, in exchange for Copperhead stacks (not counted in souls).

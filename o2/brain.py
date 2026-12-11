@@ -521,6 +521,16 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             return False
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
+    def good_wave(self, h):
+        """Dan, Dec 11: a side laner rotates for a Copperhead den when its wave state is good. Claude's reading: the
+        enemy wave of its lane is dead or past the middle of the lane (on the enemy's half), and no enemy trooper
+        is within 25 m of it."""
+        lane = self.lanes.get(h.uid)
+        if lane in (None, "jungle") or self._visible_enemies(h, "trooper", 25.0):
+            return False
+        en = self._enemy_front(h, lane)
+        return en is None or en >= 0.5 * _length(self.w.map.lane_paths[h.team][lane])
+
     def _leave_to_farmer(self, u, v):
         """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive
         and within FARM_NEAR of the trooper; it still takes what happens away from the farmer."""
