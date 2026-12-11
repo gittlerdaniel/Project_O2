@@ -48,6 +48,8 @@ TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
 BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (placeholder)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
+POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
+                               # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward")
@@ -691,9 +693,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 walk = max(0.0, dist(u.pos, v.pos) - w.eff_range(u)) / max(1.0, w.eff_speed(u))
                 if v.hp - self._hit(u, v) <= dps * (walk + 0.5) and v.uid not in st["missed"]:
                     soon.append(v)
-            if soon or self._melee(u) == "melee" or poke_r:
+            if soon or self._melee(u) == "melee" or (poke_r and hp < POKE_BACK_HP):
                 ets = soon
-        if not ets and poke_r:
+        if not ets and poke_r and hp < POKE_BACK_HP:
             # nothing to last hit and an enemy poke is ready: wait outside its reach, back along the lane
             back = s
             while back > 0 and any(dist(_point_at(path, back), f.pos) <= r for f, r in poke_r):

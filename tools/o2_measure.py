@@ -17,6 +17,8 @@ for k in W.STRAY:
 import o2.brain as B
 if os.environ.get("O2_TEMPO"):
     B.TEMPO_HP = float(os.environ["O2_TEMPO"])                # test setting
+if os.environ.get('O2_POKE_BACK'):
+    B.POKE_BACK_HP = float(os.environ['O2_POKE_BACK'])
 from phase6a import run_laning
 seed, mins = int(sys.argv[1]), float(sys.argv[2])
 fights, cur, jg = [], None, []

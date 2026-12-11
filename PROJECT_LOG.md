@@ -583,3 +583,11 @@ defend, dens, roams a few % each), at base/recalling 16-19%. Side-lane wave deat
 Suspects: the poke backoff (up to 20 m while an enemy poke that reaches is ready; every O2 Hero has ranged poke - Mara's
 median distance to her wave 28 m on 12 m range, Allegro 26-62 m), and the last-hit read (counts only trooper hits landing
 that tick).
+Dec 11 (Dan: "yes" to both lane tests): last-hit timing NOT changed - attacks land instantly, so judging the current tick
+is right; most in-reach misses are the last-hit skill roll (89.5% success at rating 75, Dan's Dec 9 curve). Poke
+backoff test (back off only under 70% health, POKE_BACK_HP; default left at 1.01 = old behaviour): no gain - at wave
+5-37% vs 8-40% before, last hits at 15:00 Mara 18, Rev 21, Vaelos 53; souls at 35 min unchanged within noise.
+Where the lane time goes (15 min): a base trip is ~55 s (recall 8 s, base heal to 95% at 5%/s ~11 s, walk 33-41 s);
+3-5 trips = 18-30% of the time; team jobs 20-29%. The "in lane, far" time is mostly the walk back.
+Farm capture: ~111 troopers reach each side lane per team in 15 min; the farmer gets ~20, its partner ~15 (~30%).
+Farmers at 35 min: Mara 13-14k, Rev 12-13k, Vaelos 19k souls, vs the Items doc's full build (24k) around 30:00.

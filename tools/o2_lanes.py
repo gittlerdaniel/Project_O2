@@ -13,6 +13,9 @@ import statistics as S
 import o2.world as W
 for k in W.STRAY:
     W.STRAY[k]["hp"] *= 0.6; W.STRAY[k]["dps"] *= 0.8; W.STRAY[k]["souls"] *= 0.75; W.STRAY[k]["grow"] *= 0.75
+import o2.brain as _B2
+if os.environ.get('O2_POKE_BACK'):
+    _B2.POKE_BACK_HP = float(os.environ['O2_POKE_BACK'])
 import phase6a
 from o2.geometry import dist
 PHYS = {"left": "right", "right": "left", "mid": "mid"}
