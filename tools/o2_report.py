@@ -16,3 +16,8 @@ for d in sys.argv[1:]:
         names = sorted({k[1:] for g in gs for k in g["souls"]})
         print("   souls at end (avg):", {n: round(S.mean([g["souls"][t + n] for g in gs for t in "AB"])) for n in names},
               "| items:", {n: round(S.mean([g["items"][t + n] for g in gs for t in "AB"]), 1) for n in names})
+    if all("at15" in g and g["at15"] for g in gs):
+        print("   at 15:00 (avg) last hits:", {n: round(S.mean([g["at15"][t + n]["lh"] for g in gs for t in "AB"])) for n in names},
+              "| deaths:", {n: round(S.mean([g["at15"][t + n]["deaths"] for g in gs for t in "AB"]), 1) for n in names},
+              "| souls:", {n: round(S.mean([g["at15"][t + n]["souls"] for g in gs for t in "AB"])) for n in names},
+              "| tempo recalls/game:", round(S.mean([g["tempo"] for g in gs]), 1))

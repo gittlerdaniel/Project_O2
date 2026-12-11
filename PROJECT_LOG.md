@@ -563,3 +563,15 @@ teamfights ~7.5 s, no game ended; end souls Lilith 25-27k, Vaelos 20-26k, Mara 1
 10k. At 15 min farmers have 12-23 last hits, mid 37-53. Trooper deaths in 15 min (2 games): 670 each; Hero last hits
 216-229; no Hero within 15 m for 298-306 (45%); a Hero near but no last hit 110-116. Laners use the 60% tempo recall
 2-4 times per 15 min. Asked Dan about the tempo threshold.
+Dec 11 (Dan: "do test A", then "yes"): health (tempo) recall 60% -> 40% (TEMPO_HP 0.40). Play-safe rule reworked
+(Claude's proposal, Dan approved): a lane counts as losing only after a death or a lost trade (35% max health lost in
+10 s with an enemy Hero near; retreat calls no longer count), with the enemy reading 25% stronger (was 10%), for at most
+60 s; while losing, the laner stays near its tower only while an enemy Hero who could punish it is in range.
+Gate test (test Heroes, 10 min): the old rule made lane deaths worse (seed 0: 14 with vs 9 without); new rule over
+seeds 0-2: Okafor+Zofia deaths 31 with vs 37 without (-16%), all lane deaths 36 vs 44. The test still asks for a cut of
+a third, written when the baseline was 24 deaths (now ~12): asked Dan.
+Farm (O2, 4 games x 35 min, camps test): 40% recall cut tempo recalls 41 -> 12 per game; last hits at 15:00 Mara 20->26,
+Rev 20->22. With the new play-safe rule: Mara 17, Rev 24, Vaelos 52, Grimstag 13, Allegro 20 - within noise; lane farm
+stays ~1.5 last hits per minute. Unattended wave deaths in 15 min (diagnostic): ~half while the lane's Heroes were in
+play-safe mode, ~40% while they were walking, the rest on tasks, at base or clearing the lane camp.
+Full suite after these changes: 199 pass, 1 fail (the play-safe gate's one-third target); the seed-61 objective test passes again.

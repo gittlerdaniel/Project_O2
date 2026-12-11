@@ -14,6 +14,9 @@ for it in I.ITEMS.values():
 for k in W.STRAY:
     W.STRAY[k]["hp"] *= float(os.environ.get("O2_CAMP_HP", 1)); W.STRAY[k]["dps"] *= float(os.environ.get("O2_CAMP_DPS", 1))
     W.STRAY[k]["souls"] *= float(os.environ.get("O2_CAMP_SOULS", 1)); W.STRAY[k]["grow"] *= float(os.environ.get("O2_CAMP_SOULS", 1))
+import o2.brain as B
+if os.environ.get("O2_TEMPO"):
+    B.TEMPO_HP = float(os.environ["O2_TEMPO"])                # test setting
 from phase6a import run_laning
 seed, mins = int(sys.argv[1]), float(sys.argv[2])
 fights, cur, jg = [], None, []
@@ -46,9 +49,14 @@ def event(self, _k, **kw):
     return _ev(self, _k, **kw)
 W.World.event = event
 
+at15 = {}
 def on_tick(w, b):
     if cur and w.t - cur["last"] > 3.0:
         close()
+    if not at15 and w.t >= 900:
+        for h in w.units.values():
+            if h.kind == "hero":
+                at15[h.team + h.name] = {"lh": h.last_hits, "deaths": h.deaths, "souls": round(h.souls_earned)}
     if int(round(w.t * 10)) % 6000 == 0 and w.t > 0:
         for t in "AB":
             hs = [h for h in w.units.values() if h.kind == "hero" and h.team == t]
@@ -62,4 +70,5 @@ print(json.dumps({"seed": seed, "winner": w.winner, "end": round(w.t / 60, 1), "
                   "fights": fights, "downs": [(round(e["t"] / 60, 1), e["name"]) for e in w.log if e["e"] == "structure_down"],
                   "jg": jg, "levels": sorted(h.level for h in hs),
                   "souls": {h.team + h.name: round(h.souls_earned) for h in hs},
-                  "items": {h.team + h.name: len(h.items) for h in hs}}))
+                  "items": {h.team + h.name: len(h.items) for h in hs}, "at15": at15,
+                  "tempo": sum(1 for e in w.log if e["e"] == "recall_why" and e["why"] == "tempo")}))

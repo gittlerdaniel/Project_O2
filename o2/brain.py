@@ -41,7 +41,7 @@ SAFE_MARGIN = 2.0              # m outside an enemy structure's range
 LOW_HP = 0.30                  # back under 30% (Phase 6 plan)
 LOW_CLEAR = 0.50               # ...and stays backing until healed to this (Dec 10)
 SHOVE_WAIT = 20.0              # s a laner who can afford its item spends pushing the wave before it recalls (Dan)
-TEMPO_HP = 0.60                # recall under this health when its wave is pushed (Dan, Dec 10)
+TEMPO_HP = 0.40                # recall under this health when its wave is pushed (Dan, Dec 10; 0.60 -> 0.40 Dec 11)
 RESET_BEFORE = (60.0, 75.0)    # s before a Behemoth or Anomaly spawn: hurt Heroes reset (Dan, Dec 10)
 RESET_HP = 0.85                # "hurt" for that reset
 TRADE_LEAD = 0.10
@@ -99,8 +99,10 @@ def danger_factor(positioning):
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
-LOSING_AT = 1.10           # 6c-3: a lane is lost for now when the enemies there would start a fight (their 1.1)...
-BEATEN_FOR = 90.0          # ...and it has been beaten there recently: died, or its group called a retreat, in 90 s
+LOSING_AT = 1.25           # a lane is lost for now when the enemies there read 25% stronger (Dan, Dec 11; was 1.1)...
+BEATEN_FOR = 60.0          # ...and it was beaten there in the last 60 s: died, or lost a trade (Dec 11; was 90 s and
+LOST_TRADE = 0.35          #    any retreat call). Lost trade = 35% of max health gone in 10 s with an enemy Hero near
+LOSING_MAX = 60.0          # s: a losing lane re-checks after this long (Dec 11)
 LOSING_HOLD = 15.0         # s the lane stays "losing" after the enemies were last seen
 SAFE_AHEAD = 6.0           # m a laner on a losing lane may stand ahead of its own outermost structure
 
@@ -282,9 +284,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         enemies = [w.units[i] for i in ids if i in w.units and w.units[i].alive]
         if not enemies:
             return False
-        f = st.get("fight")
-        if f and f["call"] == "retreat":
-            st["beaten_at"] = w.t
+        if foes and self._lost_recently(u) >= LOST_TRADE * u.max_hp:
+            st["beaten_at"] = w.t                         # a clearly lost trade (Dec 11: retreat calls no longer count)
         if u.deaths != st.get("deaths_seen", 0):
             st["deaths_seen"] = u.deaths
             st["beaten_at"] = w.t
@@ -296,7 +297,12 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         spread = judge_spread(u.skills["positioning"])
         ratio *= 1.0 + (w.roll("lane_read", u.name, int(w.t // 10)) * 2.0 - 1.0) * spread
         was = st.get("losing", False)
-        now = ratio >= (LOSING_AT if not was else 1.0)    # once losing, stays so until it's back under even
+        now = ratio >= (LOSING_AT if not was else 1.0)    # once losing, stays so until it's back under even...
+        if was and now and w.t - st.get("losing_since", w.t) > LOSING_MAX:
+            now = False                                   # ...or for at most 60 s, then it needs a new beating
+            st["beaten_at"] = -1e9
+        if now and not was:
+            st["losing_since"] = w.t
         if now != was:
             w.event("lane_losing" if now else "lane_even", name=u.name, team=u.team, ratio=round(ratio, 2))
         st["losing"] = now
@@ -515,8 +521,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         safe = self._safe_s(u, lane)
         home_s = min(self._own_tower_s(u, lane), safe)
         losing = self._lane_losing(u, foes)
-        if losing:                                       # 6c-3: play near its own structure until help comes
-            safe = min(safe, home_s + SAFE_AHEAD)
+        if losing and self._danger(u, foes)[0]:          # 6c-3: play near its own structure while an enemy Hero
+            safe = min(safe, home_s + SAFE_AHEAD)        # who could punish it is in range; else farm (Dec 11)
         # 1a. its group's fight call (6c-1; at a contested objective it fights first, 6c-2); a Hero under 30%
         #     health in a fight looks after itself (rule 2)
         f = st.get("fight")
