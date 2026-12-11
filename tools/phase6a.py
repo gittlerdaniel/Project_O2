@@ -38,7 +38,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     tower_ticks = {uid: 0 for uid in lanes}
     dive_ticks = {uid: 0 for uid in lanes}
     last_fight = {}
-    low_samples = []                                          # (uid, t) when a Hero first dips under 30%
+    low_samples = []                                          # (uid, t) when a Hero first dips under its low line
     was_low = {uid: False for uid in lanes}
     end = minutes * 60.0
     while w.t + 1e-9 < end and not w.winner:
@@ -59,7 +59,10 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                     dive_ticks[uid] += 1                 # an allowed dive (6c-1 rules) and the walk out after it
                 else:
                     tower_ticks[uid] += 1
-            low = u.hp < 0.30 * u.max_hp
+            import o2.brain as _B
+            from o2.siege import LANE_PHASE as _LP
+            line = _B.EARLY_LOW if (_B.EARLY_LOW > 0 and w.t < _LP and not b.state[uid].get("fight")) else _B.LOW_HP
+            low = u.hp < line * u.max_hp                              # the low line in effect (Dec 11: 18% in laning)
             if low and not was_low[uid]:
                 low_samples.append((uid, w.t))
             was_low[uid] = low

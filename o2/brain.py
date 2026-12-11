@@ -53,6 +53,9 @@ import os as _os
 FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
 MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
 DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test switch: farm-first laners rotate on a good wave
+EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.18") or 0)   # Dan, Dec 11 (standard): during the laning phase a
+                           # laner counts as low (backs off, recalls) only under this; 0 = off. Hurt (tempo) recalls
+                           # are off during laning too (Claude's pick)
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
@@ -645,7 +648,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             deadly = False          # on a team task the team's contest check has already weighed the enemy
         # (Dec 10) once under 30% it stays "low" until healed to half or back at base: a Hero who regenerates
         # to 31% doesn't walk back into lane
-        if hp < LOW_HP:
+        from .siege import LANE_PHASE
+        early = EARLY_LOW > 0 and w.t < LANE_PHASE and not st.get("fight")   # the 18% line is for laning, not fights
+        if hp < (EARLY_LOW if early else LOW_HP):
             st["low"] = True
         elif hp >= LOW_CLEAR or w.at_shop(u) == "base":
             st["low"] = False
@@ -683,7 +688,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         why = None
         if afford:
             why = "shop"
-        elif hp < TEMPO_HP and not ets:
+        elif hp < TEMPO_HP and not ets and not early:
             why = "tempo"
         else:
             for ob in self.objectives():

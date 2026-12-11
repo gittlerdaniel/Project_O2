@@ -75,14 +75,14 @@ def test_low_health_recalls_or_retreats(arena):
     w = arena
     me = hero(w, "A", "Manzo", (45.5, 150.0))
     b = Brain(w, {me.uid: "left"})
-    me.hp = 0.25 * me.max_hp
+    me.hp = 0.15 * me.max_hp                         # under the laning-phase low line (18%, Dan, Dec 11)
     w.update_vision(force=True)
     b._decide(me)
     assert me.mode == "recall"
     me2 = hero(w, "A", "Cyrus", (60.0, 150.0))
     foe = hero(w, "B", "Zofia", (60.0, 160.0))
     b2 = Brain(w, {me2.uid: "left"})
-    me2.hp = 0.25 * me2.max_hp
+    me2.hp = 0.15 * me2.max_hp
     w.update_vision(force=True)
     b2._decide(me2)
     assert me2.mode == "move"                        # enemy Hero in sight within 20 m: walk away first
@@ -124,7 +124,7 @@ def test_mirrored_laning_game_is_even():
                (o.last_hits, o.kills, o.deaths, o.level, round(o.souls_earned), o.items), name
     assert sum(u.last_hits for u in by.values()) > 100
     assert any(e["e"] == "buy" for e in w.log) and any(e["e"] == "recall_done" for e in w.log)
-    # every dip under 30% health ends in a recall or a death within 20 s
+    # every dip under the low line (18% in laning, 30% after; Dan, Dec 11) ends in a recall or a death within 20 s
     for uid, t in extra["low"]:
         u = w.units[uid]
         nxt = [e for e in w.log if e["t"] >= t - 0.05 and e.get("team") == u.team and e.get("name") == u.name

@@ -724,3 +724,18 @@ time (8 games, per Hero per game, low-health recalls / shop recalls / deaths):
   1,213; 20-30 min 46 s, 1,540.
   In the laning phase side laners almost never die but go home hurt ~5 times each, ~1 minute a trip; an early death
   costs less time (11-26 s respawn + walk) than a low-health trip. The AI plays early lanes as if death were costly.
+Dec 11 (Dan: "recall below 18% for laning and 30% after"). EARLY_LOW 0.18: before LANE_PHASE (14:00) a laner counts
+as low (backs off, recalls) only under 18%; tempo (hurt) recalls off during laning (Claude's pick). 8 games vs the
+current version, souls at 30:00: Vaelos 34.3k -> 33.5k | Lilith 20.0k -> 22.9k | Mara 21.1k -> 25.2k | Rev 16.7k ->
+20.5k | Grimstag 15.4k -> 12.8k | Allegro 10.4k -> 9.3k | six together 117.9k -> 124.2k. Laning low-health trips:
+Mara 4.6 -> 3.3, Grimstag 5.6 -> 4.8, Rev 5.6 -> 3.6, Allegro 4.2 -> 2.4; laning deaths about the same (0.2-1.2).
+Made standard (Claude's pick after the check: Dan set the numbers).
+Full suite with the 18% laning line: first 7 failed. Bug found and fixed: the 18% line also applied in fights, so a
+Hero at 18-30% in a fight was neither fighting nor backing off (it wandered off to farm mid-fight); now the 18% line
+applies only out of fights. Low-health test and the mirrored game's "dip under the low line" check updated to the
+laning line. Then 3 still fail (+ the luck-based losing-lane test):
+  - test_mirrored_laning_game_is_even: A and B split at 3:30 (seed 0) - both Cyruses decide identically, then in a
+    fight A's Cyrus lands a last hit B's doesn't in the same tick. With EARLY_LOW=0 the game stays symmetric, so the
+    18% line leads the game into a spot where an existing engine order tie (A resolves first) shows. Not fixed yet.
+  - test_skill_80_beats_70_on_average: the 80-rated team is now behind on souls in 9 of 16 games (needs ahead in 9).
+  - test_focus_beats_spread (fight lab at t=0, inside the laning phase): margins 16 vs 18 (needs a 5+ gap).
