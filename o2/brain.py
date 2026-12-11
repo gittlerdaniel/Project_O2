@@ -465,6 +465,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         best = best[1] if best else None
         if best is None:
             return
+        if self._leave_to_farmer(u, best):
+            return
         s = self.stats[u.uid]
         s["lh_tries"] += 1
         if w.roll("lh", u.name, self.lanes[u.uid], best.sym, round(w.t, 1)) < lh_chance(u.skills["last_hit"]):
@@ -473,6 +475,19 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         else:
             st["missed"].add(best.uid)
             w.event("lh_miss", name=u.name, team=u.team, trooper=best.name)
+
+    def _leave_to_farmer(self, u, v):
+        """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive
+        and close enough to take it (within its attack range plus 2 m); it still takes what the farmer can't reach."""
+        from .kits_o2 import FARMERS
+        if u.name in FARMERS or self.lanes[u.uid] not in ("left", "right"):
+            return False
+        w = self.w
+        for m in w.units.values():
+            if m.kind == "hero" and m.team == u.team and m.alive and m is not u and m.name in FARMERS and \
+                    self.lanes.get(m.uid) == self.lanes[u.uid] and dist(m.pos, v.pos) <= w.eff_range(m) + 2.0:
+                return True
+        return False
 
     def _decide(self, u):
         w, st = self.w, self.state[u.uid]

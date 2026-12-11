@@ -553,3 +553,13 @@ Dec 11 (Dan: "go ahead and adjust numbers, then go on w camps and items"):
   Grimstag 9-15k, Allegro 7-11k; Lilith, Mara, Vaelos near full builds. Asked Dan about Rev's lane and jungle payouts
   before item power.
 Tools: tools/o2_measure.py, o2_report.py, o2_jungle.py.
+Dec 11 (Dan): lanes are now Mara + Grimstag (left) and Rev + Allegro (right), Vaelos mid, Lilith jungle; Mara and Rev
+are their lanes' farmers. Farm priority (o2/brain.py _leave_to_farmer): a lane partner leaves a last hit to its lane's
+farmer when the farmer is alive and within its attack range + 2 m of the trooper; it still takes what the farmer
+can't reach. Camp payouts: test -25% (Dan: "sure"). Items 16-25 of each tier: only in the Items doc; Phase 5's
+commit built the first 30 and the log has no entry on the rest (Dan asked what happened).
+New lanes + farm priority + camp payouts -25% (test), 4 games x 35 min each, items x1 / x2-x2.5: kills 29-30 per 30 min,
+teamfights ~7.5 s, no game ended; end souls Lilith 25-27k, Vaelos 20-26k, Mara 18k, Rev 11k, Grimstag 10-12k, Allegro
+10k. At 15 min farmers have 12-23 last hits, mid 37-53. Trooper deaths in 15 min (2 games): 670 each; Hero last hits
+216-229; no Hero within 15 m for 298-306 (45%); a Hero near but no last hit 110-116. Laners use the 60% tempo recall
+2-4 times per 15 min. Asked Dan about the tempo threshold.

@@ -133,5 +133,7 @@ BUILDS_O2 = {
                "Resilience"],                               # AD jungle assassin
 }
 
-O2_LANES = [("Grimstag", "left"), ("Rev", "left"), ("Vaelos", "mid"), ("Mara", "right"), ("Allegro", "right")]
+O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
+# Dan, Dec 11: Mara + Grimstag and Rev + Allegro; Mara and Rev are their lanes' farmers.
+FARMERS = ("Mara", "Rev")
 O2_JUNGLER = "Lilith"

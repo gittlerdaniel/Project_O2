@@ -13,6 +13,7 @@ for it in I.ITEMS.values():
     if "spirit" in it: it["spirit"] = round(it["spirit"] * fs)
 for k in W.STRAY:
     W.STRAY[k]["hp"] *= float(os.environ.get("O2_CAMP_HP", 1)); W.STRAY[k]["dps"] *= float(os.environ.get("O2_CAMP_DPS", 1))
+    W.STRAY[k]["souls"] *= float(os.environ.get("O2_CAMP_SOULS", 1)); W.STRAY[k]["grow"] *= float(os.environ.get("O2_CAMP_SOULS", 1))
 from phase6a import run_laning
 seed, mins = int(sys.argv[1]), float(sys.argv[2])
 fights, cur, jg = [], None, []
@@ -59,4 +60,6 @@ close()
 hs = [h for h in w.units.values() if h.kind == "hero"]
 print(json.dumps({"seed": seed, "winner": w.winner, "end": round(w.t / 60, 1), "kills": sum(h.kills for h in hs),
                   "fights": fights, "downs": [(round(e["t"] / 60, 1), e["name"]) for e in w.log if e["e"] == "structure_down"],
-                  "jg": jg, "levels": sorted(h.level for h in hs)}))
+                  "jg": jg, "levels": sorted(h.level for h in hs),
+                  "souls": {h.team + h.name: round(h.souls_earned) for h in hs},
+                  "items": {h.team + h.name: len(h.items) for h in hs}}))
