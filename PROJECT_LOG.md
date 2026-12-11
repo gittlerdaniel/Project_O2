@@ -801,3 +801,9 @@ all 8 the holder pushed hard after the take. Was 0 of 8. Made standard.
 Mismatch found: engine Anomaly spawns at 35:00 (Dan, Dec 10) but the Map Spec still says contestable from 22:00 and
 forced at 32:00; games end 46-50 min against the 25-35 min target (Dec 8).
 Full suite with ANOMALY_V2 standard: 201 passed. Dan heads-up (Dec 11): a planned character with a Rem-style Lil Helpers ability that empowers troopers; not built. Notes: trooper buffs are easy (statuses + _dealt_mult); interacts with good-wave rotations, meet positioning and tower % damage (decide whether tower % ignores the extra resist); the AI (where to send, enemy response) is the real work.
+Dec 11 (Dan: rescale the structures first). Structures like the camps: health x0.6 (Pillar 3,600, Bastion 5,400,
+Battery 7,200, Mainframe 10,800), damage x0.8 (96 / 128 / 160 / 208 a shot); O2_STRUCT_OLD=1 restores the old ones.
+8 full games (same seeds, cap 50): all 8 ended, at 38.4-45.8 min (median about 42), every one won by the Anomaly
+holder (Anomaly at 35.8-38.9 min; closing took 1.0-8.9 min). First structure falls at 16.9-21.8 min. Kills 51-71.
+Before the rescale: 4 of 8 ended at 46-50 min.
+Full suite with the structure rescale: 201 passed. Map Spec structure health and damage updated. Dan (Dec 11): target game length is now 30-40 minutes (was 25-35, Dec 8); Build Plan updated, plus a 'Games end' paragraph.

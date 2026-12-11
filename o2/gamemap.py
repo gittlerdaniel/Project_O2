@@ -12,7 +12,10 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_FILE = os.path.join(ROOT, "map", "map.json")
 
 # Structure health from the map spec (placeholders to tune).
-STRUCTURE_HP = {"pillar": 6000, "bastion": 9000, "battery": 12000, "mainframe": 18000}
+STRUCTURE_HP = {"pillar": 3600, "bastion": 5400, "battery": 7200, "mainframe": 10800}
+# Dan, Dec 11: rescaled to the O2 Heroes like the camps (health x0.6; was 6,000 / 9,000 / 12,000 / 18,000)
+if os.environ.get("O2_STRUCT_OLD"):           # test switch: the old numbers
+    STRUCTURE_HP = {"pillar": 6000, "bastion": 9000, "battery": 12000, "mainframe": 18000}
 LANES = ("left", "mid", "right")   # named as Team A sees them
 
 

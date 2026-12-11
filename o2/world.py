@@ -63,7 +63,9 @@ AGGRO_MEMORY = 2.0            # s an enemy Hero stays "attacking our Hero" after
 # ---- structures (Map Spec) ----
 STRUCT_RANGE = 750 * UNIT     # 15.75 m (League turret 750 units)
 STRUCT_RADIUS = 3.0           # m, added to an attacker's reach (placeholder)
-STRUCT_DAMAGE = {"pillar": 120, "bastion": 160, "battery": 200, "mainframe": 260}
+STRUCT_DAMAGE = {"pillar": 96, "bastion": 128, "battery": 160, "mainframe": 208}   # Dan, Dec 11: x0.8 (was 120/160/200/260)
+if os.environ.get("O2_STRUCT_OLD"):           # test switch: the old numbers
+    STRUCT_DAMAGE = {"pillar": 120, "bastion": 160, "battery": 200, "mainframe": 260}
 STRUCT_ATTACK_SPEED = 1.0
 HEAT = {"step": 0.40, "max": 1.20, "reset": 3.0}   # structures heat up on Heroes (Dan, Dec 9; League's rule)
 # Structure base damage is PRELIMINARY: it is set with the Project O2 characters (Dan, Dec 9).
