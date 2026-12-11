@@ -513,3 +513,8 @@ Terms (Dan, Dec 10): SD = Spell Damage (was Spirit Damage); its resist is SD Res
 Rules doc term row, every "Spell Resist" in the Hero Roster (11 places), the Glossary (2) and the kits.py note.
 Rules doc cleanup: 19 suggestions laid (OVERDRIVE-only wording marked or replaced to match how the six O2 Heroes
 are built); waiting on Dan's accept/reject and on title/wish, personality length, Monk scale, Drive backups.
+Rules doc cleanup done (Dan, Dec 10: "We're going on new rules"): all 19 suggestions accepted; title dropped and
+motive replaces the wish; personality has no set length and skin tone is in plain words (Claude's calls, Dan:
+"I don't care enough"); backups = GitHub pushes (Drive was OVERDRIVE's). Dan is under the weather and asked Claude
+to carry the build: lanes approved (Grimstag + Rev, Mara + Allegro, Vaelos mid, Lilith jungle); Claude picks item
+builds, skill orders, job tags and the two open kit readings, and reports each.

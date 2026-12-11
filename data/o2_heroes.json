@@ -1,0 +1,21 @@
+{
+  "_source": "Project O2: Hero Roster doc, rev 139 (Dec 10). Base stats exactly as written there. attack_speed_per_level is a fraction (+1% = 0.01). Resists are percentages as fractions.",
+  "Grimstag": {"role": "Frontline", "attack_type": "melee", "health": 706, "health_per_level": 83, "health_regen": 2.0,
+               "move_speed": 6.8, "attack_damage": 64, "attack_damage_per_level": 5, "attack_speed": 0.625,
+               "attack_speed_per_level": 0.01, "attack_range": 3.5, "ad_resist": 0.135, "sd_resist": 0.12},
+  "Rev": {"role": "Bruiser", "attack_type": "melee", "health": 728, "health_per_level": 63, "health_regen": 2.0,
+          "move_speed": 6.7, "attack_damage": 50, "attack_damage_per_level": 2.5, "attack_speed": 0.625,
+          "attack_speed_per_level": 0.015, "attack_range": 3.5, "ad_resist": 0.103, "sd_resist": 0.09},
+  "Vaelos": {"role": "Caster", "attack_type": "ranged", "health": 639, "health_per_level": 72, "health_regen": 1.2,
+             "move_speed": 6.7, "attack_damage": 54, "attack_damage_per_level": 2.9, "attack_speed": 0.66,
+             "attack_speed_per_level": 0.02, "attack_range": 11.0, "ad_resist": 0.10, "sd_resist": 0.115},
+  "Mara": {"role": "Marksman", "attack_type": "ranged", "health": 675, "health_per_level": 71, "health_regen": 1.1,
+           "move_speed": 6.4, "attack_damage": 59, "attack_damage_per_level": 3, "attack_speed": 0.66,
+           "attack_speed_per_level": 0.03, "attack_range": 12.0, "ad_resist": 0.103, "sd_resist": 0.124},
+  "Allegro": {"role": "Support", "attack_type": "ranged", "health": 605, "health_per_level": 59, "health_regen": 1.5,
+              "move_speed": 6.9, "attack_damage": 48, "attack_damage_per_level": 3.2, "attack_speed": 0.625,
+              "attack_speed_per_level": 0.03, "attack_range": 10.5, "ad_resist": 0.103, "sd_resist": 0.115},
+  "Lilith": {"role": "Assassin", "attack_type": "melee", "health": 669, "health_per_level": 67, "health_regen": 1.75,
+             "move_speed": 7.55, "attack_damage": 60, "attack_damage_per_level": 3.1, "attack_speed": 0.67,
+             "attack_speed_per_level": 0.027, "attack_range": 2.5, "ad_resist": 0.121, "sd_resist": 0.121}
+}

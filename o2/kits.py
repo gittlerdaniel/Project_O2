@@ -147,3 +147,10 @@ JOBS = {
     "Cyrus": {"Pressure Relief": ("Poke", ("Waveclear",)), "Radiation Throb": ("Team buff", ("Area",)),
               "Revel": ("Team buff", ()), "Solar Flare": ("Area", ("Peel",))},
 }
+
+
+# Dan's six baseline O2 Heroes (Dec 10) join the tables; the test Heroes stay for the existing tests.
+from .kits_o2 import KITS_O2, JOBS_O2, SKILL_ORDER_O2      # noqa: E402
+KITS.update(KITS_O2)
+JOBS.update(JOBS_O2)
+SKILL_ORDER.update(SKILL_ORDER_O2)

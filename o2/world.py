@@ -25,6 +25,7 @@ import random
 import numpy as np
 
 from .abilities import AbilityMixin
+from .abilities_o2 import O2AbilityMixin
 from .itemsys import ItemMixin
 from .vision import VisionMixin
 from .abilities import SKILLS
@@ -187,7 +188,7 @@ class Unit:
         self.heat, self.heat_at = 0, -1e9             # structures: consecutive shots on Heroes
 
 
-class World(AbilityMixin, ItemMixin, VisionMixin):
+class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def __init__(self, gmap=None, nav=None, waves=True, structures=True, jungle=True, seed=0):
         self.map = gmap or GameMap()
         self.nav = nav or Nav(self.map)
@@ -201,6 +202,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
         self.wave_n = 0
         self.winner = None
         self.heroes_data = json.load(open(os.path.join(ROOT, "data", "test_heroes.json")))
+        o2 = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))         # Dan's six baseline Heroes
+        self.heroes_data.update({k: v for k, v in o2.items() if not k.startswith("_")})
         self.structs = []
         if structures:
             for s in self.map.structures:
@@ -421,7 +424,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
                 continue
             u.cd = u.cd - DT if u.cd > 0 else 0.0    # only time that ran out mid-tick carries over
             tgt = self.units.get(u.target) if u.target is not None else None
-            if tgt is not None and (not tgt.alive or tgt.uid not in idx or (tgt.kind == "trap" and not tgt.revealed)):
+            if tgt is not None and (not tgt.alive or tgt.uid not in idx or (tgt.kind == "trap" and not tgt.revealed)
+                                    or (tgt.team != u.team and tgt.kind == "hero" and self.invisible(tgt))):
                 tgt, u.target = None, None
             in_range = tgt is not None and D[idx[u.uid], idx[tgt.uid]] <= self._reach(u, tgt) + 1e-9
             if in_range and self.can_attack(u):
@@ -807,6 +811,7 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
                 lost.append("Behemoth buff")
             v.stacks, v.behemoth_until, v.burn_until = 0, -1.0, -1.0
             v.st, v.barriers, v.bleeds, v.motion, v.cast, v.channel = {}, [], [], None, None, None
+            v.dots, v.invis, v.banner_run = [], None, None
             credit = self._kill_credit(v, killer)
             self.event("hero_death", uid=v.uid, name=v.name, team=v.team, by=killer.name if killer else None,
                        respawn_at=round(v.respawn_at, 1), lost=lost, **credit)
@@ -849,6 +854,8 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
         total = base + bounty
         ks, as_ = ASSIST[min(6, 1 + len(helpers))]
         k.kills += 1
+        for h in [k] + helpers:                     # Hailfire's refund on kills and assists
+            self.on_takedown(h)
         paid = {k.uid: total * ks}
         self._give(k, total * ks)
         for h in helpers:
@@ -1040,7 +1047,7 @@ class World(AbilityMixin, ItemMixin, VisionMixin):
             self.event("monster_reset", name=u.name)
 
     def _dealt_mult(self, a, v):
-        m = 1.0
+        m = self.weaken_mult(a)                     # Heckle
         if a.kind == "hero":
             m *= 1 + COPPER["dmg"] * a.stacks
             if self.t < a.behemoth_until:

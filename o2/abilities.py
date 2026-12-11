@@ -15,7 +15,7 @@ from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL, SKILL_ORD
 
 DT = 0.1
 CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed")
-MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink")        # abilities a root or tether blocks
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -74,7 +74,9 @@ class AbilityMixin:
         self._spend_points(u)
 
     def spirit(self, u):
-        return SPIRIT_PER_LEVEL * (u.level - 1) + self.item_total(u, "spirit") if u.kind == "hero" else 0.0
+        if u.kind != "hero":
+            return 0.0
+        return (SPIRIT_PER_LEVEL * (u.level - 1) + self.item_total(u, "spirit")) * (1 + self.perm_bonus(u, "spell"))
 
     def set_kit(self, u, tiers):
         """Tests and scripts: set every ability directly. tiers: list of 4 values, None = locked, 0-3 = tier."""
@@ -177,13 +179,17 @@ class AbilityMixin:
                 v = v * max(0.0, (t1 - self.t) / (t1 - t0))
             pct += v
         slow = max([s[0] for s in self._st(u, "slow")] or [0.0])        # strongest slow only (League)
+        if self._has(u, "no_slow"):
+            slow = 0.0                                                 # Rally's planted banner
+        pct += self.perm_bonus(u, "move")                              # Ascendant Form's permanent bonus
         return max(0.0, (base + flat) * (1 + pct) * (1 - slow))
 
     def eff_attack_speed(self, u):
         return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed"))
 
     def eff_range(self, u):
-        return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range"))
+        return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
+            sum(s[0] for s in self._st(u, "range_flat"))              # Vow Bind, Hailfire
 
     def anomaly_resist(self, team):
         """Dan, Dec 9: the Anomaly's resist depends on how many living Heroes of the attacking team are within
@@ -204,6 +210,9 @@ class AbilityMixin:
         keep = 1.0
         if u.kind == "neutral" and u.role == "anomaly" and src_team is not None:
             keep *= 1 - self.anomaly_resist(src_team)
+        if u.kind == "hero":                                           # O2 Heroes' base resists (a source)
+            keep *= 1 - u.data.get(dtype + "_resist", 0.0)
+            keep *= 1 - self.perm_bonus(u, dtype + "_resist")           # Ascendant Form's permanent bonus
         for _ in range(u.stacks if u.kind == "hero" else 0):          # Copperhead stack: +3% AD and SD each
             keep *= 1 - 0.03
         for v, _, _, ex in self._st(u, "resist"):
@@ -258,6 +267,7 @@ class AbilityMixin:
 
     def cc(self, tgt, kind, value, dur, src=None, extra=None):
         if tgt is not None and tgt.alive:
+            dur = self.cc_duration(src, tgt, kind, dur)                # Ascendant Form
             self.cc_q.append((tgt, kind, value, dur, src, extra or {}))
 
     def _apply_cc(self):
@@ -397,6 +407,11 @@ class AbilityMixin:
         if ("charges" in a and ab["charges"] <= 0) or ("charges" not in a and self.t + 1e-9 < ab["cd_until"]):
             return self._fail(u, slot, "on cooldown")
         tier = ab["tier"]
+        from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+        if a["kind"] in TARGET_KINDS + ALLY_KINDS:
+            why = self.o2_check_target(u, a, tier, target)
+            if why:
+                return self._fail(u, slot, why)
         if a["kind"] == "kick":
             tu = self.units.get(target)
             if tu is None or not tu.alive or tu.kind != "hero" or tu.team == u.team or \
@@ -411,9 +426,12 @@ class AbilityMixin:
         else:
             ab["cd_until"] = round(self.t + cd, 6)
         delay = stat(a, "delay", tier) if a["kind"] in ("spin", "chill_cone") else \
-            stat(a, "windup", tier) if a["kind"] == "kick" else 0.0
+            stat(a, "windup", tier) if a["kind"] == "kick" else stat(a, "cast", tier) if "cast" in a else 0.0
+        if self.invisible(u):
+            self.reveal(u, "cast")                                       # casting ends Vanish
         u.cast = {"slot": slot, "name": a["name"], "fire_at": round(self.t + delay, 6), "point": point,
-                  "target": target, "tier": tier, "roots": delay > 0, "unint": a["kind"] == "kick"}
+                  "target": target, "tier": tier, "roots": delay > 0 and a["kind"] != "strike",
+                  "unint": a["kind"] in ("kick", "strike")}
         if point is not None:
             u.facing = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1]))
         elif target is not None and target in self.units:
@@ -422,6 +440,10 @@ class AbilityMixin:
         self.event("cast", name=u.name, team=u.team, ability=a["name"], tier=tier,
                    point=None if point is None else (round(point[0], 2), round(point[1], 2)),
                    target=self.units[target].name if target in self.units else None)
+        if a["kind"] == "strike":                                 # Lilith dashes in during the cast
+            tu = self.units[target]
+            d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
+            self._start_motion(u, _add(tu.pos, d, -1.0), max(0.1, delay), kind="strike_dash")
         if a["kind"] == "kick":                                   # Nyra closes on the target during the wind-up
             tu = self.units[target]
             d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
@@ -434,6 +456,10 @@ class AbilityMixin:
 
     def _recast(self, u, slot):
         a = u.kit[slot]
+        if a["kind"] == "banner":
+            if self.o2_recast(u, slot):
+                self.event("recast", name=u.name, ability=a["name"])
+                return True
         if a["kind"] == "aura":
             for z in self.auras:
                 if z["owner"] == u.uid and z["slot"] == slot:
@@ -472,6 +498,7 @@ class AbilityMixin:
             if getattr(u, "channel", None):
                 self._channel_tick(u)
         self._auras_tick()
+        self.o2_tick()
         self._projectiles_tick()
         self._zones_tick()
         self._traps_tick()
@@ -807,6 +834,7 @@ class AbilityMixin:
     def _on_basic_hit(self, a, v, entry):
         """Hooks on a Hero's basic attack: Forward March's bonus damage, Staggering Blow's stun, items."""
         self._item_basic_hit(a, v, entry)
+        self.o2_basic_hit(a, v, entry)
         for val, until, src, ex in self._st(a, "bonus_hit"):
             entry["amt"] += val + ex.get("ad", 0.0) * a.damage
         if v.kind == "hero":

@@ -84,6 +84,8 @@ class VisionMixin:
 
     def sees(self, team, v):
         """Does `team` see unit v right now? Structures are always known; own units are always seen."""
+        if v.team != team and v.kind == "hero" and self.invisible(v):
+            return False                            # Vanish
         return v.team == team or v.kind == "structure" or v.uid in self.vis[team]
 
     # ---------------- recall ----------------

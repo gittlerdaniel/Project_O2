@@ -53,6 +53,7 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally")
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether")
 LEAP_KINDS = ("leap_slam", "launch")
 
+from .kits_o2 import BUILDS_O2      # noqa: E402
 BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
     "Manzo": ["Hearty Charm", "Chainmail", "Titan Carapace", "Resilience", "Guardian Banner", "Spirit Bulwark",
               "Duelist's Sash"],
@@ -67,6 +68,7 @@ BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
     "Nyra": ["Hunter's Knife", "Squire's Sword", "Wound Fester", "Giant's Blade", "Blink", "Bloodthirst",
              "Resilience"],
 }
+BUILDS.update(BUILDS_O2)
 
 
 LH_CURVE = [(45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)]     # Dan, Dec 9 (straight lines between points)

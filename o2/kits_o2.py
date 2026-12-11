@@ -1,0 +1,137 @@
+"""Dan's six baseline O2 Heroes (Dec 10): Grimstag, Rev, Vaelos, Mara, Allegro, Lilith.
+
+Source: Project O2: Hero Roster doc, rev 139. Every number is the Roster's own, written as (Base, T1, T2, T3) values
+after that many tiers (a tier that doesn't change a stat repeats the previous value), like kits.py.
+Ranges and radii are metres on O2's scale. "ad" = share of the Hero's AD; "sd" = per point of spell power.
+
+Numbers NOT in the Roster are marked PICK (Claude's, Dan Dec 10: "You got this"):
+- Rough Estimate: the slow and the speed last 5 s (as the shred); "worth more in souls" adds +2 points at every tier.
+- Hook Drag: the pull takes 0.25 s.
+- Ascendant Form: the longer crowd control is Rev's own (as in the 5e Elder Champion it is built from).
+"""
+
+T = lambda *v: tuple(v) if len(v) == 4 else (v[0],) * 4
+
+KITS_O2 = {
+    "Grimstag": [
+        {"name": "Rough Estimate", "kind": "appraise", "range": T(9), "cd": T(12, 12, 8, 8),
+         "damage": T(90, 90, 135, 135), "ad": T(0.6), "shred": T(0.10, 0.10, 0.10, 0.30),
+         "shred_rich": T(0.02), "shred_time": T(5), "slow": T(0, 0.10, 0.10, 0.10),
+         "self_move": T(0, 0.10, 0.10, 0.10), "move_time": T(5)},                # shred_rich, move_time: PICK
+        {"name": "Hook Drag", "kind": "hook", "range": T(9, 9, 12, 12), "width": T(1.5), "cast": T(0.3),
+         "cd": T(16, 16, 16, 11), "damage": T(100, 180, 180, 180), "ad": T(0.8), "pull_to": T(1.5),
+         "pull_time": T(0.25)},                                                   # pull_time: PICK
+        {"name": "Spiked Sweep", "kind": "sweep", "range": T(5), "angle": T(120), "cast": T(0.25),
+         "cd": T(10, 7, 7, 7), "damage": T(80, 80, 125, 125), "ad": T(0.5), "trooper_bonus": T(0.5),
+         "slow": T(0, 0, 0, 0.40), "slow_time": T(1.2)},
+        {"name": "Rally", "kind": "banner", "ult": True, "cast": T(0.8), "cd": T(130, 110, 110, 110),
+         "run": T(6), "self_move": T(0.25), "trail_width": T(4), "trail_life": T(4), "ally_move": T(0.20),
+         "keep": T(2), "damage": T(160), "ad": T(0.7), "radius": T(20, 20, 20, 24), "banner_time": T(8, 8, 8, 10),
+         "dmg_resist": T(0, 0, 0.10, 0.10)},
+    ],
+    "Rev": [
+        {"name": "Vow Bind", "kind": "empower", "reach": T(4.5), "window": T(4), "cd": T(14, 11, 11, 11),
+         "damage": T(70, 105, 105, 105), "sd": T(0.6, 0.6, 0.6, 1.1), "root": T(1.2, 1.2, 2.0, 2.0)},
+        {"name": "Argent Pillar", "kind": "ground_zone", "range": T(9), "cast": T(0.3), "land": T(0),
+         "cd": T(18, 18, 13, 13), "radius": T(4), "duration": T(5, 5, 5, 7), "dps": T(40, 60, 60, 60),
+         "sd": T(0.3), "trooper_bonus": T(0, 0.40, 0.40, 0.40)},
+        {"name": "Warden's Veil", "kind": "ward", "cd": T(20, 15, 15, 15), "radius": T(8), "duration": T(4, 4, 6, 6),
+         "sd_resist": T(0.20, 0.20, 0.30, 0.30), "move_pct": T(0, 0, 0, 0.15), "move_time": T(3)},
+        {"name": "Ascendant Form", "kind": "ascend", "ult": True, "cd": T(120, 120, 120, 90),
+         "duration": T(10, 10, 15, 15), "regen": T(20, 20, 25, 25), "sd": T(0.2), "recover": T(0.5),
+         "cc_ext": T(0.3), "cc_radius": T(8), "dispel": T(0, 1, 1, 1),
+         "perm_move": T(0, 0.10, 0.10, 0.10), "perm_sd_resist": T(0, 0, 0.10, 0.10), "perm_spell": T(0, 0, 0, 0.10)},
+    ],
+    "Vaelos": [
+        {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(4, 5, 5, 5),
+         "cast": T(0.4), "land": T(0.6), "cd": T(12, 12, 10, 10), "damage": T(110, 110, 180, 180), "sd": T(0.9),
+         "second": T(0, 0, 0, 0.8), "second_delay": T(1.0)},
+        {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
+         "jumps": T(4, 6, 6, 6), "cd": T(8), "damage": T(50, 50, 50, 80), "sd": T(0.5, 0.5, 0.95, 0.95),
+         "stun": T(0, 0, 0.5, 0.5)},
+        {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
+         "cd": T(16, 16, 13, 13), "damage": T(80, 80, 80, 140), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
+         "slow_time": T(1.5, 2.5, 2.5, 2.5)},
+        {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
+         "cd": T(120, 120, 100, 100), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
+         "dps": T(90, 90, 110, 110), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.005)},
+    ],
+    "Mara": [
+        {"name": "Splitshot", "kind": "sweep", "range": T(10, 10, 10, 13), "angle": T(70), "cast": T(0.25),
+         "cd": T(10, 8, 8, 8), "damage": T(70, 70, 95, 95), "ad": T(0.70, 0.70, 0.95, 0.95)},
+        {"name": "Quarry", "kind": "mark", "range": T(13, 17, 17, 17), "cd": T(15, 15, 15, 12), "duration": T(6),
+         "bonus": T(20, 20, 30, 30), "ad": T(0.3, 0.3, 0.3, 0.5)},
+        {"name": "Slip Roll", "kind": "roll", "distance": T(6, 8, 8, 8), "dash_time": T(0.3), "cd": T(18, 18, 18, 12),
+         "attack_speed": T(0, 0, 0.25, 0.25), "as_time": T(2)},
+        {"name": "Hailfire", "kind": "hailfire", "ult": True, "cd": T(135, 135, 95, 95), "duration": T(7, 9, 9, 9),
+         "attack_speed": T(0.80), "range_flat": T(3), "refund": T(0, 0, 0, 10)},
+    ],
+    "Allegro": [
+        {"name": "Heckle", "kind": "heckle", "range": T(12, 16, 16, 16), "cast": T(0.25), "cd": T(10, 10, 8, 8),
+         "damage": T(60, 60, 60, 90), "sd": T(0.5), "weaken": T(0.15), "weaken_time": T(3, 3, 4, 4),
+         "slow": T(0, 0, 0, 0.30), "slow_time": T(1)},
+        {"name": "Fanfare", "kind": "inspire", "range": T(14, 17, 17, 17), "cast": T(0.25), "cd": T(14, 12, 12, 12),
+         "duration": T(6), "bonus": T(15, 15, 25, 25), "sd": T(0.2, 0.2, 0.3, 0.3), "move_pct": T(0, 0, 0, 0.15),
+         "move_time": T(2)},
+        {"name": "Lullaby", "kind": "ally_heal", "range": T(14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
+         "heal": T(80, 110, 110, 110), "sd": T(0.6, 0.6, 1.0, 1.0), "self_share": T(0, 0, 0, 0.5)},
+        {"name": "Fan Favorite", "kind": "fan", "ult": True, "radius": T(9, 12, 12, 12), "cast": T(0.5), "cd": T(115),
+         "heal": T(120, 120, 200, 200), "sd": T(0.8, 0.8, 1.25, 1.25), "ad_pct": T(0.20, 0.20, 0.20, 0.25),
+         "move_pct": T(0.10, 0.10, 0.10, 0.15), "duration": T(6, 6, 6, 7)},
+    ],
+    "Lilith": [
+        {"name": "Ambush", "kind": "strike", "range": T(8, 8, 8, 10), "cast": T(0.25), "cd": T(10, 10, 7, 7),
+         "damage": T(70, 115, 115, 115), "ad": T(0.8), "isolated": T(0.5, 0.5, 0.5, 1.0), "iso_radius": T(6)},
+        {"name": "Infect", "kind": "dot", "range": T(6, 8, 8, 8), "cd": T(12, 10, 10, 10), "duration": T(5),
+         "dps": T(12, 12, 20, 20), "ad": T(0.15, 0.15, 0.25, 0.25), "bounce": T(0, 0, 0, 3)},
+        {"name": "Vanish", "kind": "vanish", "distance": T(6, 8, 8, 8), "dash_time": T(0.25), "cd": T(18, 18, 18, 14),
+         "invisible": T(2, 3, 3, 3), "attack_speed": T(0, 0, 0.40, 0.40), "as_time": T(3)},
+        {"name": "Assassinate", "kind": "strike", "ult": True, "range": T(6, 6, 9, 9), "cast": T(0.4),
+         "cd": T(110, 90, 90, 90), "damage": T(200, 200, 250, 250), "ad": T(1.5, 1.5, 1.5, 1.8), "missing": T(0.25)},
+    ],
+}
+
+# Skill order (PICK): which basic ability unlocks first and gets maxed first.
+SKILL_ORDER_O2 = {
+    "Grimstag": [2, 1, 0],   # Spiked Sweep (wave clear), Hook Drag, Rough Estimate
+    "Rev": [1, 0, 2],        # Argent Pillar (her main damage), Vow Bind, Warden's Veil
+    "Vaelos": [0, 1, 2],     # Cinder Burst, Chain Lightning, Cold Cone
+    "Mara": [0, 1, 2],       # Splitshot, Quarry, Slip Roll
+    "Allegro": [0, 2, 1],    # Heckle, Lullaby, Fanfare
+    "Lilith": [1, 0, 2],     # Infect (camp clear), Ambush, Vanish
+}
+
+# Job tags (PICK; Glossary words): ability -> (primary, secondaries).
+JOBS_O2 = {
+    "Grimstag": {"Rough Estimate": ("Burst", ("Self-defence",)), "Hook Drag": ("Engage", ("Peel",)),
+                 "Spiked Sweep": ("Area", ("Waveclear",)), "Rally": ("Team buff", ("Engage", "Area"))},
+    "Rev": {"Vow Bind": ("Lock-down", ("Peel",)), "Argent Pillar": ("Area", ("Zone", "Waveclear")),
+            "Warden's Veil": ("Team buff", ("Self-defence",)), "Ascendant Form": ("Self-defence", ("Area",))},
+    "Vaelos": {"Cinder Burst": ("Poke", ("Area", "Finisher")), "Chain Lightning": ("Area", ("Waveclear", "Poke")),
+               "Cold Cone": ("Peel", ("Area",)), "Skyfall": ("Area", ("Zone",))},
+    "Mara": {"Splitshot": ("Poke", ("Waveclear", "Area")), "Quarry": ("Burst", ("Finisher",)),
+             "Slip Roll": ("Escape", ()), "Hailfire": ("Burst", ("Area",))},
+    "Allegro": {"Heckle": ("Poke", ("Burst",)), "Fanfare": ("Team buff", ()), "Lullaby": ("Team buff", ()),
+                "Fan Favorite": ("Team buff", ("Area",))},
+    "Lilith": {"Ambush": ("Burst", ("Engage",)), "Infect": ("Poke", ("Waveclear",)), "Vanish": ("Escape", ()),
+               "Assassinate": ("Finisher", ("Burst",))},
+}
+
+# Item builds (PICK, from the current item list; bought in order, 5 slots).
+BUILDS_O2 = {
+    "Grimstag": ["Hearty Charm", "Magic Talisman", "Titan Carapace", "Spirit Bulwark", "Guardian Banner",
+                 "Resilience", "Duelist's Sash"],          # AD tank who needs his SD Resist from items
+    "Rev": ["Crystal Essence", "Hearty Charm", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
+            "Echo Stone"],                                  # late SD tank carry
+    "Vaelos": ["Crystal Essence", "Focus Charm", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
+               "Soul Drinker"],                             # hard-scaling SD caster
+    "Mara": ["Hip Dagger", "Squire's Sword", "Storm Gauntlet", "Giant's Blade", "Bloodthirst", "Wound Fester",
+             "Resilience"],                                 # attack-speed marksman
+    "Allegro": ["Focus Charm", "Magic Talisman", "Guardian Banner", "Echo Stone", "Archmage's Orb",
+                "Titan Carapace", "Last Stand"],            # support
+    "Lilith": ["Hunter's Knife", "Squire's Sword", "Giant's Blade", "Wound Fester", "Blink", "Bloodthirst",
+               "Resilience"],                               # AD jungle assassin
+}
+
+O2_LANES = [("Grimstag", "left"), ("Rev", "left"), ("Vaelos", "mid"), ("Mara", "right"), ("Allegro", "right")]
+O2_JUNGLER = "Lilith"

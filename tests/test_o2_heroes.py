@@ -1,0 +1,376 @@
+"""Dan's six baseline O2 Heroes (Dec 10): stats and every ability against the Project O2: Hero Roster (rev 139).
+Positions are on the river (y = 220), which has no walls. Damage checks divide out the target's resist."""
+import pytest
+
+from o2.gamemap import GameMap
+from o2.nav import Nav
+from o2.world import World
+from tests.test_phase4 import arena, hero, trooper, lost, ev, run, level
+
+
+@pytest.fixture(scope="module")
+def gm():
+    return GameMap()
+
+
+@pytest.fixture(scope="module")
+def nav(gm):
+    return Nav(gm)
+
+
+def keep(w, v, dtype):
+    return 1 - w.resist(v, dtype)
+
+
+def cast(w, u, slot, **kw):
+    assert w.order_cast(u.uid, slot, **kw), [e for e in w.log if e["e"] == "cast_fail"][-1:]
+
+
+# ======================= stats =======================
+
+def test_base_stats_match_roster(gm, nav):
+    w = arena(gm, nav)
+    want = {"Grimstag": (706, 83, 64, 5, 0.625, 0.01, 3.5, 0.135, 0.12),
+            "Rev": (728, 63, 50, 2.5, 0.625, 0.015, 3.5, 0.103, 0.09),
+            "Vaelos": (639, 72, 54, 2.9, 0.66, 0.02, 11.0, 0.10, 0.115),
+            "Mara": (675, 71, 59, 3, 0.66, 0.03, 12.0, 0.103, 0.124),
+            "Allegro": (605, 59, 48, 3.2, 0.625, 0.03, 10.5, 0.103, 0.115),
+            "Lilith": (669, 67, 60, 3.1, 0.67, 0.027, 2.5, 0.121, 0.121)}
+    for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
+        u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
+        assert (u.max_hp, u.damage, u.attack_speed, u.range) == (hp, ad, as_, rng)
+        assert abs(w.resist(u, "ad") - adr) < 1e-9 and abs(w.resist(u, "sd") - sdr) < 1e-9
+        level(w, u, 16)
+        assert abs(u.max_hp - (hp + 15 * hpl)) < 1e-6
+        assert abs(u.base_damage - (ad + 15 * adl)) < 1e-6
+        assert abs(u.attack_speed - as_ * (1 + 15 * asl)) < 1e-9
+
+
+# ======================= Grimstag =======================
+
+def test_rough_estimate_damage_shred_and_steal(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Mara", (108.0, 220.0), dummy=True)
+    k = keep(w, v, "ad")
+    cast(w, g, 0, target=v.uid)
+    run(w, 0.2)
+    assert abs(lost(v) - (90 + 0.6 * 64) * k) < 0.5
+    assert abs(w.resist(v, "ad") - (0.103 * 0 + (1 - (1 - 0.103)) - 0.10)) < 1e-6     # 10.3% - 10 points
+    assert abs(w.resist(g, "ad") - (1 - (1 - 0.135) * (1 - 0.10))) < 1e-6                # he gains it
+    run(w, 5.1)
+    assert abs(w.resist(v, "ad") - 0.103) < 1e-6                                         # 5 s
+
+
+def test_rough_estimate_full_tier_and_out_of_range(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(3, None, None, None))
+    far = hero(w, "B", "Mara", (110.0, 220.0), dummy=True)                 # 10 m: out of 9 m range
+    assert not w.order_cast(g.uid, 0, target=far.uid)
+    far.pos = (108.0, 220.0)
+    cast(w, g, 0, target=far.uid)
+    run(w, 0.2)
+    assert abs(w.resist(far, "ad") - (0.103 - 0.30)) < 1e-6             # 30% at full tier
+    assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 8) < 0.3
+
+
+def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, 0, None, None))
+    on = hero(w, "B", "Mara", (108.0, 220.0), dummy=True)
+    off = hero(w, "B", "Vaelos", (106.0, 223.0), dummy=True)               # 3 m off the 1.5 m line
+    k = keep(w, on, "ad")
+    cast(w, g, 1, point=(120.0, 220.0))
+    run(w, 0.8)
+    assert abs(lost(on) - (100 + 0.8 * 64) * k) < 0.5 and lost(off) == 0
+    assert abs(on.pos[0] - 101.5) < 0.3                                    # to 1.5 m in front of him
+
+
+def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Mara", (104.0, 220.0), dummy=True)
+    t = trooper(w, "B", (103.0, 222.0))
+    behind = hero(w, "B", "Vaelos", (97.0, 220.0), dummy=True)
+    cast(w, g, 2, point=(110.0, 220.0))
+    run(w, 0.5)
+    dmg = 80 + 0.5 * 64
+    assert abs(lost(v) - dmg * keep(w, v, "ad")) < 0.5
+    assert abs(lost(t) - dmg * 1.5) < 0.5 and lost(behind) == 0
+
+
+def test_rally_trail_recast_slam_and_banner(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, None, None, 2))
+    ally = hero(w, "A", "Mara", (100.0, 222.0), dummy=True)
+    foe = hero(w, "B", "Vaelos", (112.0, 220.0), dummy=True)
+    s0 = w.eff_speed(g)
+    cast(w, g, 3)
+    run(w, 1.0)
+    assert abs(w.eff_speed(g) - s0 * 1.25) < 1e-6                          # +25% while running
+    assert abs(w.eff_speed(ally) - ally.speed * 1.20) < 1e-6               # ally on the trail: +20%
+    assert abs(w.resist(ally, "ad") - (1 - (1 - 0.103) * 0.9)) < 1e-6     # T2: 10% damage resist
+    assert w.order_cast(g.uid, 3, recast=True)
+    run(w, 0.2)
+    assert abs(lost(foe) - (160 + 0.7 * 64) * keep(w, foe, "ad")) < 1.0    # slam, 20 m radius
+    w.cc(ally, "slow", 0.5, 2.0)
+    run(w, 0.2)
+    assert w.eff_speed(ally) >= ally.speed                                 # can't be slowed inside the banner
+    run(w, 8.5)
+    assert not w.banners
+
+
+def test_rally_without_recast_expires_with_no_slam(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, None, None, 0))
+    foe = hero(w, "B", "Vaelos", (105.0, 220.0), dummy=True)
+    cast(w, g, 3)
+    run(w, 7.5)
+    assert lost(foe) == 0 and ev(w, "banner_expired") and not ev(w, "banner_slam")
+
+
+# ======================= Rev =======================
+
+def test_vow_bind_next_hit_roots_with_spell_damage(gm, nav):
+    w = arena(gm, nav)
+    r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Mara", (104.2, 220.0), dummy=True)                   # 4.2 m: only reachable while empowered
+    cast(w, r, 0)
+    w.order_attack(r.uid, v.uid)
+    run(w, 1.0)                                                            # one basic attack (0.625/s)
+    assert ev(w, "vow_bind") and ev(w, "root")
+    expect = 50 * keep(w, v, "ad") + 70 * keep(w, v, "sd")               # basic + 70 (+60% SD, 0 SD at level 1)
+    assert abs(lost(v) - expect) < 1.0
+    assert abs([e for e in w.log if e["e"] == "root"][0]["time"] - 1.2) < 1e-6
+
+
+def test_argent_pillar_damage_over_time(gm, nav):
+    w = arena(gm, nav)
+    r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Mara", (108.0, 220.0), dummy=True)
+    cast(w, r, 1, point=(108.0, 220.0))
+    run(w, 6.0)
+    assert abs(lost(v) - 40 * 5 * keep(w, v, "sd")) < 2.0                  # up to 200
+
+
+def test_wardens_veil_spell_resist_for_allies_in_range(gm, nav):
+    w = arena(gm, nav)
+    r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(None, None, 3, None))
+    near = hero(w, "A", "Mara", (106.0, 220.0), dummy=True)
+    far = hero(w, "A", "Vaelos", (110.0, 220.0), dummy=True)
+    cast(w, r, 2)
+    run(w, 0.3)
+    assert abs(w.resist(near, "sd") - (1 - (1 - 0.124) * (1 - 0.30))) < 1e-6
+    assert abs(w.resist(far, "sd") - 0.115) < 1e-6
+    assert abs(w.eff_speed(near) - near.speed * 1.15) < 1e-6               # T3 speed
+    run(w, 6.2)
+    assert abs(w.resist(near, "sd") - 0.124) < 1e-6
+
+
+def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
+    w = arena(gm, nav)
+    r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, 0, 0, 3))
+    assert abs(w.eff_speed(r) - 6.7 * 1.10) < 1e-6                        # T1: +10% speed, always
+    assert abs(w.resist(r, "sd") - (1 - (1 - 0.09) * 0.9)) < 1e-6           # T2: +10% SD Resist, always
+    level(w, r, 6)
+    assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
+    r.hp = 500
+    w.cc(r, "slow", 0.4, 5.0)
+    cast(w, r, 1, point=(105.0, 220.0))                                   # Argent Pillar on its 18 s cooldown
+    run(w, 0.4)
+    cast(w, r, 3)
+    run(w, 0.2)
+    assert not w._has(r, "slow")                                           # dispelled on cast
+    run(w, 4.9)
+    assert r.hp > 500 + 25 * 4.5                                           # 25/s (+20% SD)
+    assert abs((r.ab[1]["cd_until"] - w.t) - (18 - 5.5 - 4.9 * 0.5)) < 0.25    # 18 s, recovering 50% faster
+
+
+def test_ascendant_form_longer_crowd_control_near_her(gm, nav):
+    w = arena(gm, nav)
+    r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, None, None, 0))
+    v = hero(w, "B", "Mara", (104.2, 220.0), dummy=True)
+    cast(w, r, 3)
+    run(w, 0.2)
+    cast(w, r, 0)
+    w.order_attack(r.uid, v.uid)
+    run(w, 1.7)
+    assert abs([e for e in w.log if e["e"] == "root"][0]["time"] - 1.2 * 1.3) < 1e-6
+
+
+# ======================= Vaelos =======================
+
+def test_cinder_burst_lands_late_and_second_burst(gm, nav):
+    w = arena(gm, nav)
+    vl = hero(w, "A", "Vaelos", (100.0, 220.0), tiers=(3, None, None, None))
+    v = hero(w, "B", "Mara", (112.0, 220.0), dummy=True)
+    cast(w, vl, 0, point=(112.0, 220.0))
+    run(w, 0.9)
+    assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
+    run(w, 0.3)
+    k = keep(w, v, "sd")
+    assert abs(lost(v) - 180 * k) < 0.5
+    run(w, 1.1)
+    assert abs(lost(v) - 180 * 1.8 * k) < 0.5                             # explodes again at 80%
+
+
+def test_chain_lightning_bounces_without_repeats(gm, nav):
+    w = arena(gm, nav)
+    vl = hero(w, "A", "Vaelos", (100.0, 220.0), tiers=(None, 0, None, None))
+    foes = [hero(w, "B", n, (108.0 + 4 * i, 220.0), dummy=True) for i, n in enumerate(["Mara", "Rev", "Lilith"])]
+    ts = [trooper(w, "B", (120.0 + 4 * i, 220.0)) for i in range(4)]
+    cast(w, vl, 1, target=foes[0].uid)
+    run(w, 2.0)
+    hit = [u for u in foes + ts if lost(u) > 0]
+    assert len(hit) == 5                                                   # 4 jumps: 5 targets
+    assert all(abs(lost(u) - 50 * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
+
+
+def test_cold_cone_damage_and_slow(gm, nav):
+    w = arena(gm, nav)
+    vl = hero(w, "A", "Vaelos", (100.0, 220.0), tiers=(None, None, 1, None))
+    v = hero(w, "B", "Mara", (106.0, 222.0), dummy=True)
+    cast(w, vl, 2, point=(110.0, 220.0))
+    run(w, 0.6)
+    assert abs(lost(v) - 80 * keep(w, v, "sd")) < 0.5
+    assert abs(w.eff_speed(v) - v.speed * 0.75) < 1e-6                    # T1: 25%
+
+
+def test_skyfall_damage_per_second(gm, nav):
+    w = arena(gm, nav)
+    vl = hero(w, "A", "Vaelos", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Grimstag", (115.0, 220.0), dummy=True)
+    cast(w, vl, 3, point=(115.0, 220.0))
+    run(w, 6.0)
+    assert abs(lost(v) - 90 * 4 * keep(w, v, "sd")) < 3.0                 # up to 360
+
+
+# ======================= Mara =======================
+
+def test_quarry_bonus_only_on_her_hits(gm, nav):
+    w = arena(gm, nav)
+    m = hero(w, "A", "Mara", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Grimstag", (110.0, 220.0), dummy=True)
+    cast(w, m, 1, target=v.uid)
+    w.order_attack(m.uid, v.uid)
+    run(w, 1.0)                                                            # one hit lands at t = 0
+    assert abs(lost(v) - (59 + 20 + 0.3 * 59) * keep(w, v, "ad")) < 0.5
+
+
+def test_slip_roll_and_hailfire(gm, nav):
+    w = arena(gm, nav)
+    m = hero(w, "A", "Mara", (100.0, 220.0), tiers=(None, None, 2, 0))
+    cast(w, m, 2, point=(90.0, 220.0))
+    run(w, 0.5)
+    assert abs(m.pos[0] - 92.0) < 0.1                                      # 8 m (T1)
+    assert abs(w.eff_attack_speed(m) - 0.66 * 1.25) < 1e-6                # T2: +25% after the roll
+    run(w, 2.0)
+    cast(w, m, 3)
+    run(w, 0.2)
+    assert abs(w.eff_attack_speed(m) - 0.66 * 1.80) < 1e-6 and abs(w.eff_range(m) - 15.0) < 1e-6
+    run(w, 7.0)
+    assert abs(w.eff_range(m) - 12.0) < 1e-6
+
+
+def test_hailfire_refund_on_takedown(gm, nav):
+    w = arena(gm, nav)
+    m = hero(w, "A", "Mara", (100.0, 220.0), tiers=(None, None, None, 3))
+    v = hero(w, "B", "Lilith", (110.0, 220.0), dummy=True)
+    cast(w, m, 3)
+    left = m.ab[3]["cd_until"] - w.t
+    v.hp = 30
+    w.order_attack(m.uid, v.uid)
+    run(w, 1.0)
+    assert not v.alive and abs((m.ab[3]["cd_until"] - w.t) - (left - 1.0 - 10)) < 0.2
+
+
+# ======================= Allegro =======================
+
+def test_heckle_weakens(gm, nav):
+    w = arena(gm, nav)
+    a = hero(w, "A", "Allegro", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Grimstag", (110.0, 220.0))
+    ally = hero(w, "A", "Mara", (112.0, 220.0), dummy=True)
+    cast(w, a, 0, target=v.uid)
+    run(w, 0.4)
+    assert abs(lost(v) - 60 * keep(w, v, "sd")) < 0.5
+    w.order_attack(v.uid, ally.uid)
+    run(w, 0.3)
+    assert abs(lost(ally) - 64 * 0.85 * keep(w, ally, "ad")) < 0.5         # 15% less damage
+
+
+def test_fanfare_lullaby_and_fan_favorite(gm, nav):
+    w = arena(gm, nav)
+    a = hero(w, "A", "Allegro", (100.0, 220.0), tiers=(None, 0, 3, 0))
+    m = hero(w, "A", "Mara", (106.0, 220.0))
+    v = hero(w, "B", "Grimstag", (116.0, 220.0), dummy=True)
+    cast(w, a, 1, target=m.uid)
+    run(w, 0.4)
+    w.order_attack(m.uid, v.uid)
+    run(w, 0.3)
+    assert abs(lost(v) - (59 * keep(w, v, "ad") + 15 * keep(w, v, "sd"))) < 0.5   # +15 SD per hit
+    assert not w.order_cast(a.uid, 2, target=a.uid)                        # never on himself
+    m.hp, a.hp = 300, 300
+    cast(w, a, 2, target=m.uid)
+    run(w, 0.4)
+    assert abs(m.hp - (300 + 110)) < 1.0 and abs(a.hp - (300 + 55)) < 1.5  # T3: he heals half
+    m.hp = 300
+    cast(w, a, 3)
+    run(w, 0.7)
+    assert m.hp >= 300 + 120 - 1 and abs(m.damage - m.base_damage * 1.2) < 1e-6
+    run(w, 6.5)
+    assert abs(m.damage - m.base_damage) < 1e-6
+
+
+# ======================= Lilith =======================
+
+def test_ambush_isolated_bonus(gm, nav):
+    w = arena(gm, nav)
+    l1 = hero(w, "A", "Lilith", (100.0, 220.0), tiers=(0, None, None, None))
+    alone = hero(w, "B", "Mara", (107.0, 220.0), dummy=True)
+    cast(w, l1, 0, target=alone.uid)
+    run(w, 0.4)
+    assert abs(lost(alone) - (70 + 0.8 * 60) * 1.5 * keep(w, alone, "ad")) < 0.5
+    w2 = arena(gm, nav)
+    l2 = hero(w2, "A", "Lilith", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w2, "B", "Mara", (107.0, 220.0), dummy=True)
+    hero(w2, "B", "Allegro", (110.0, 220.0), dummy=True)                   # a friend within 6 m
+    cast(w2, l2, 0, target=v.uid)
+    run(w2, 0.4)
+    assert abs(lost(v) - (70 + 0.8 * 60) * keep(w2, v, "ad")) < 0.5
+
+
+def test_infect_refreshes_never_stacks(gm, nav):
+    w = arena(gm, nav)
+    l1 = hero(w, "A", "Lilith", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Mara", (105.0, 220.0), dummy=True)
+    cast(w, l1, 1, target=v.uid)
+    run(w, 5.5)
+    assert abs(lost(v) - (12 + 0.15 * 60) * 5 * keep(w, v, "ad")) < 1.0
+    assert len(getattr(v, "dots", [])) == 0
+
+
+def test_vanish_hides_and_attacking_reveals(gm, nav):
+    w = arena(gm, nav)
+    l1 = hero(w, "A", "Lilith", (100.0, 220.0), tiers=(None, None, 2, None))
+    v = hero(w, "B", "Mara", (106.0, 220.0))
+    w.order_attack(v.uid, l1.uid)
+    cast(w, l1, 2, point=(100.0, 230.0))
+    run(w, 0.5)
+    assert w.invisible(l1) and not w.sees("B", l1)
+    hp = l1.hp
+    run(w, 1.0)
+    assert l1.hp == hp                                                      # untargetable while invisible
+    w.order_attack(l1.uid, v.uid)
+    run(w, 2.0)
+    assert not w.invisible(l1) and abs(w.eff_attack_speed(l1) - 0.67 * 1.40) < 1e-6
+
+
+def test_assassinate_missing_health(gm, nav):
+    w = arena(gm, nav)
+    l1 = hero(w, "A", "Lilith", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Grimstag", (105.0, 220.0), dummy=True)
+    v.hp = 406                                                              # 300 missing
+    cast(w, l1, 3, target=v.uid)
+    run(w, 0.6)
+    assert abs((406 - v.hp) - (200 + 1.5 * 60 + 0.25 * 300) * keep(w, v, "ad")) < 0.5

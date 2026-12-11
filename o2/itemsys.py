@@ -63,8 +63,15 @@ class ItemMixin:
         d = u.data
         lv = u.level
         u.max_hp = float(d.get("health", 0) + d.get("health_per_level", 0) * (lv - 1)) + self.item_total(u, "health")
-        u.damage = d.get("attack_damage", 0.0) * (1 + d.get("attack_growth_pct", 0.0) / 100.0 * (lv - 1)) \
-            + self.item_total(u, "ad")
+        u.base_damage = d.get("attack_damage", 0.0) * (1 + d.get("attack_growth_pct", 0.0) / 100.0 * (lv - 1)) \
+            + d.get("attack_damage_per_level", 0.0) * (lv - 1) + self.item_total(u, "ad")     # O2: flat per level
+        u.damage = u.base_damage * (1 + self.ad_pct(u))
+        if "attack_speed_per_level" in d:                       # O2 Heroes: attack speed grows by a % per level
+            u.attack_speed = d.get("attack_speed", 1.0) * (1 + d["attack_speed_per_level"] * (lv - 1))
+
+    def ad_pct(self, u):
+        """Bonus AD as a share of AD (Fan Favorite)."""
+        return sum(v for v, *_ in self._st(u, "ad_pct")) if getattr(u, "st", None) is not None else 0.0
 
     def cdr(self, u):
         return min(CDR_CAP, self.item_total(u, "cdr"))   # adds up, capped at 40% (Dan, Dec 9)
