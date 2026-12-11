@@ -614,3 +614,12 @@ Test O2_FARM_AFTER=600 (after 10:00 the partner leaves the wave to a farmer who 
 Test + BEHIND melee 3.0 -> 0.5 m: Rev troopers 9.7k (+1.3k) but Mara and Vaelos also moved by 3-4k with no change aimed
 at them: 3-game noise is as big as the effect. Needs more games per test.
 Not changed in the engine: FARM_AFTER is a test switch (off by default); BEHIND unchanged.
+Dec 11 (Dan: "yes"). Rev trace, seed 4, 10:00-20:00 (tools/o2_rev_trace.py): Rev last-hit 29 of 80 enemy troopers in her
+lane (Mara 10 of 77); her misses were team jobs 24, walking back 12, base/recall 7, near the wave 7. Rev has no
+farming problem: the "at the wave" share undercounts melee Heroes (reach + 3 m). The gap to Mara is kill souls.
+8-game check (seeds 11-18, 30 min), baseline vs O2_FARM_AFTER=600, mean souls at 30:00 (total / troopers):
+  Vaelos 25.5k/16.5k -> 25.4k/16.3k | Lilith 21.1k -> 20.2k | Mara 17.4k/10.0k -> 17.1k/10.0k
+  Rev 14.3k/9.2k -> 15.1k/9.9k | Grimstag 12.4k/5.3k -> 10.4k/3.7k | Allegro 8.8k/4.5k -> 7.3k/3.3k (sd of totals 1-3k)
+  The partners lose ~2.8k of trooper souls, the farmers gain ~0.7k: most farm left to the farmer dies unfarmed.
+  The earlier 3-game Mara +2.2k was noise. Not adopted; switch stays off.
+  Timing: 16 games, 4 at once on 2 cores, took 14 min.
