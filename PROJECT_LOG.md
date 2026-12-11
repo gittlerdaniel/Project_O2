@@ -747,3 +747,8 @@ the game splits. Not caused by the 18% line; it only changed which game hits a f
 single flip can swing a game a lot (seed 0: 47.3k vs 32.1k). Asked Dan: exact-mirror test vs no-bias-over-seeds test.
 Dan asked about walls for a planned wall-grapple ability: 32 wall segments (Sector walls, entrances as gaps); line
 of sight already tests line-vs-wall, and motion (dashes/pulls) exists.
+Dec 11 (Dan: option 2). test_mirrored_laning_game_is_even replaced by test_mirrored_laning_games_have_no_team_bias
+(8 mirrored seeds; neither team ahead on souls in more than 3 more games than the other) and
+test_mirrored_laning_game_basics (seed 0: tower-range limit, 100+ last hits, a buy, a recall, and every dip under
+the low line - 18% before 14:00, 30% after - ends in a recall or death within 20 s). Both pass.
+Remaining: test_skill_80_beats_70_on_average, test_focus_beats_spread, and the luck-based losing-lane test.

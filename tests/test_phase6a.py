@@ -110,18 +110,30 @@ def test_shop_follows_build_and_sells_cheapest_tier1(arena):
     assert "Hip Dagger" not in me.items and "Resilience" in me.items
 
 
-def test_mirrored_laning_game_is_even():
+def _mirror_game(seed):
+    w, b, extra = run_laning(seed=seed)
+    a = sum(u.souls_earned for u in w.units.values() if u.kind == "hero" and u.team == "A")
+    o = sum(u.souls_earned for u in w.units.values() if u.kind == "hero" and u.team == "B")
+    return a - o
+
+
+def test_mirrored_laning_games_have_no_team_bias():
+    """Dan, Dec 11 (option 2): mirrored games are not bit-exact mirrors (floating-point drift from the first tick
+    eventually flips a near-tie), so instead of one exactly even game, 8 mirrored games must show no team bias:
+    neither team ahead on souls in more than 3 more games than the other (16 games on Dec 11: 11 even, 2 vs 3)."""
+    from multiprocessing import Pool
+    with Pool(2) as pool:
+        d = pool.map(_mirror_game, range(8))
+    ahead_a, ahead_b = sum(x > 1e-6 for x in d), sum(x < -1e-6 for x in d)
+    assert abs(ahead_a - ahead_b) <= 3, d
+
+
+def test_mirrored_laning_game_basics():
     w, b, extra = run_laning(seed=0)
     # outside a fight a laner never chooses to stand in enemy structure range (allowed dives are counted apart,
     # 6c-1); up to 0.5 s per game is allowed for being pushed in by an enemy ability (one 0.5 s decision)
     assert sum(extra["tower_ticks"].values()) <= 5, "a laner stood inside an enemy structure's range"
     by = {(w.units[u].team, w.units[u].name): w.units[u] for u in b.lanes}
-    for (team, name), a in by.items():
-        if team != "A":
-            continue
-        o = by[("B", name)]
-        assert (a.last_hits, a.kills, a.deaths, a.level, round(a.souls_earned), a.items) == \
-               (o.last_hits, o.kills, o.deaths, o.level, round(o.souls_earned), o.items), name
     assert sum(u.last_hits for u in by.values()) > 100
     assert any(e["e"] == "buy" for e in w.log) and any(e["e"] == "recall_done" for e in w.log)
     # every dip under the low line (18% in laning, 30% after; Dan, Dec 11) ends in a recall or a death within 20 s

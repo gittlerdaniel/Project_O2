@@ -61,7 +61,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                     tower_ticks[uid] += 1
             import o2.brain as _B
             from o2.siege import LANE_PHASE as _LP
-            line = _B.EARLY_LOW if (_B.EARLY_LOW > 0 and w.t < _LP and not b.state[uid].get("fight")) else _B.LOW_HP
+            line = _B.EARLY_LOW if (_B.EARLY_LOW > 0 and w.t < _LP) else _B.LOW_HP   # Dan's rule: 18% laning, 30% after
             low = u.hp < line * u.max_hp                              # the low line in effect (Dec 11: 18% in laning)
             if low and not was_low[uid]:
                 low_samples.append((uid, w.t))
