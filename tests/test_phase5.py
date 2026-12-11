@@ -90,7 +90,7 @@ def test_bought_health_is_added_to_current_health(gm, nav):
     u = hero(w, "A", "Manzo", (176.0, 220.0))
     u.hp = 500.0
     w.buy(u.uid, "Hearty Charm", anywhere=True)
-    assert u.max_hp == 797 + 250 and u.hp == 750.0
+    assert u.max_hp == 797 + 150 and u.hp == 650.0      # Hearty Charm +150 (Items doc)
 
 
 def test_cooldown_reduction_adds_and_caps(gm, nav):
@@ -115,7 +115,7 @@ def test_levels_keep_item_stats(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Squire's Sword", "Hearty Charm"))
     w._give(u, LEVEL_SOULS[4])
-    assert math.isclose(u.damage, 84.8 * (1 + 0.0225 * 4) + 14) and u.max_hp == 797 + 48 * 4 + 250
+    assert math.isclose(u.damage, 84.8 * (1 + 0.0225 * 4) + 14) and u.max_hp == 797 + 48 * 4 + 150
 
 
 # ======================= stat items =======================
@@ -124,7 +124,7 @@ def test_levels_keep_item_stats(gm, nav):
     ("Squire's Sword", lambda w, u, b: math.isclose(u.damage, b["damage"] + 14)),
     ("Hip Dagger", lambda w, u, b: math.isclose(w.eff_attack_speed(u), b["as"] * 1.18 / 1.0)),
     ("Crystal Essence", lambda w, u, b: w.spirit(u) == 16),
-    ("Hearty Charm", lambda w, u, b: u.max_hp == b["max_hp"] + 250),
+    ("Hearty Charm", lambda w, u, b: u.max_hp == b["max_hp"] + 150),
     ("Chainmail", lambda w, u, b: math.isclose(w.resist(u, "ad"), 0.12) and w.resist(u, "sd") == 0),
     ("Magic Talisman", lambda w, u, b: math.isclose(w.resist(u, "sd"), 0.12) and w.resist(u, "ad") == 0),
     ("Flowing Cape", lambda w, u, b: math.isclose(w.eff_speed(u), b["speed"] + 0.75)),
@@ -132,9 +132,9 @@ def test_levels_keep_item_stats(gm, nav):
     ("Focus Charm", lambda w, u, b: math.isclose(w.cdr(u), 0.10)),
     ("Storm Gauntlet", lambda w, u, b: math.isclose(w.eff_attack_speed(u), b["as"] * 1.35) and math.isclose(u.damage, b["damage"] + 10)),
     ("Archmage's Orb", lambda w, u, b: w.spirit(u) == 40),
-    ("Titan Carapace", lambda w, u, b: u.max_hp == b["max_hp"] + 600),
+    ("Titan Carapace", lambda w, u, b: u.max_hp == b["max_hp"] + 450),
     ("Resilience", lambda w, u, b: math.isclose(w.resist(u, "ad"), 0.25) and u.max_hp == b["max_hp"] + 200),
-    ("Spirit Bulwark", lambda w, u, b: math.isclose(w.resist(u, "sd"), 0.25)),
+    ("Warded Bulwark", lambda w, u, b: math.isclose(w.resist(u, "sd"), 0.25)),
     ("Bloodthirst", lambda w, u, b: math.isclose(u.damage, b["damage"] + 22)),
     ("Soul Drinker", lambda w, u, b: w.spirit(u) == 28),
     ("Wound Fester", lambda w, u, b: math.isclose(u.damage, b["damage"] + 20)),
@@ -172,7 +172,7 @@ def test_regen_items(gm, nav):
 # ======================= effects =======================
 
 def test_lifesteal_items(gm, nav):
-    """Leech Fang heals 10% of AD damage dealt; Spirit Siphon 10% of SD damage."""
+    """Leech Fang heals 10% of AD damage dealt; Spell Siphon 10% of SD damage."""
     w = arena(gm, nav)
     z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Leech Fang",))
     z.data = dict(z.data, health_regen=0.0)
@@ -182,7 +182,7 @@ def test_lifesteal_items(gm, nav):
     run(w, 0.1)
     assert math.isclose(z.hp, 300.0 + 0.10 * z.damage)
     w2 = arena(gm, nav)
-    k = hero(w2, "A", "Krixx", (176.0, 220.0), items=("Spirit Siphon",))
+    k = hero(w2, "A", "Krixx", (176.0, 220.0), items=("Spell Siphon",))
     k.data = dict(k.data, health_regen=0.0)
     k.hp = 300.0
     v = hero(w2, "B", "Manzo", (196.0, 220.0), dummy=True)
@@ -250,7 +250,7 @@ def test_giants_blade_every_third_attack(gm, nav):
 def test_spirit_bulwark(gm, nav):
     """Below 30% health: a 300 barrier for 5 s, once per 60 s."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Spirit Bulwark",))
+    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Warded Bulwark",))
     w.deal(None, u, 0.75 * u.max_hp, "pure")
     w._resolve({})
     assert u.barriers and u.barriers[0][0] == 300

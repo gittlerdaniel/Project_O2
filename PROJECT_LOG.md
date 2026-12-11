@@ -536,3 +536,20 @@ Scale decision (Dan, Dec 11): option A - keep the O2 Heroes' numbers and retune 
 more power ("helps define power spikes more"); camps and structures get similar changes. The Heroes' per-level growth
 is adjusted for the engine's 16 levels (Roster numbers assume 18); the numbers may be revisited later. Not started
 yet (Dan: talk first).
+Dec 11 (Dan: "go ahead and adjust numbers, then go on w camps and items"):
+- Growth: Hero Roster and data/o2_heroes.json per-level growth x17/15 (health whole numbers, AD and attack speed to
+  0.1): Grimstag 94/5.7/1.1%, Rev 71/2.8/1.7%, Vaelos 82/3.3/2.3%, Mara 80/3.4/3.4%, Allegro 67/3.6/3.4%,
+  Lilith 76/3.5/3.1%. Tests updated; 25 pass.
+- Items: the engine had the old 30-item draft. Synced to "Project O2: Items" (the current doc): Spell Siphon, Warded
+  Bulwark renames; Hearty Charm 150 health, Titan Carapace 450. Items 16-25 of each tier (20 items, approved Dec 9)
+  were never built - flagged to Dan. Item tests updated (43 pass).
+- Jungler shop recall: junglers now go back to buy between camps when they can afford their next item and no enemy is
+  near (the Dec 10 shop rule; a Lilith had 12,485 souls unspent). Phase 3 and 6b tests pass.
+- Camps (test setting only, not applied): health x0.6, damage x0.8 -> clears ~5.5 / 11 / 12 s; jungler level with
+  laners at 10 min, but +5 levels by 30 min and the richest Hero (27-34k souls).
+- Item power (test settings only): x1, AD x2 / spell x2.5, AD x2.5 / spell x3 over 4 games each (35 min, camps
+  x0.6/0.8): kills 33-35 per 30 min, teamfights ~8 s median, no game ended - no measurable change, because half the
+  Heroes barely have items: Rev 5-11k souls at 30 min (shares the left lane with Grimstag; two melee on one wave),
+  Grimstag 9-15k, Allegro 7-11k; Lilith, Mara, Vaelos near full builds. Asked Dan about Rev's lane and jungle payouts
+  before item power.
+Tools: tools/o2_measure.py, o2_report.py, o2_jungle.py.

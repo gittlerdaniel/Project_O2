@@ -155,13 +155,13 @@ class ItemMixin:
             self.cc(v, "shred", it["shred"], it["duration"], a, {"type": "sd", "from": "spellshred"})
 
     def _item_low_health(self, v):
-        """Spirit Bulwark: dropping below 30% health gives a 300 barrier for 5 s (60 s cooldown)."""
-        if v.kind == "hero" and v.alive and self.has_item(v, "Spirit Bulwark"):
-            it = ITEMS["Spirit Bulwark"]
-            if v.hp < it["below"] * v.max_hp and self.t + 1e-9 >= v.item_cd.get("Spirit Bulwark", 0.0):
-                v.item_cd["Spirit Bulwark"] = round(self.t + it["cd"], 6)
+        """Warded Bulwark: dropping below 30% health gives a 300 barrier for 5 s (60 s cooldown)."""
+        if v.kind == "hero" and v.alive and self.has_item(v, "Warded Bulwark"):
+            it = ITEMS["Warded Bulwark"]
+            if v.hp < it["below"] * v.max_hp and self.t + 1e-9 >= v.item_cd.get("Warded Bulwark", 0.0):
+                v.item_cd["Warded Bulwark"] = round(self.t + it["cd"], 6)
                 v.barriers.append([it["barrier"], self.t + it["duration"], 0.0])
-                self.event("item_trigger", name=v.name, team=v.team, item="Spirit Bulwark")
+                self.event("item_trigger", name=v.name, team=v.team, item="Warded Bulwark")
 
     def _cap_cracker(self, v):
         """Armor Cracker stacks up to 3 times: keep the 3 newest stacks from each source."""

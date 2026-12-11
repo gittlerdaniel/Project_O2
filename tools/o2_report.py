@@ -1,0 +1,14 @@
+"""Summarise tools/o2_measure.py outputs: o2_report.py dir [dir...]"""
+import sys, json, glob, os, statistics as S
+for d in sys.argv[1:]:
+    gs = [json.load(open(p)) for p in sorted(glob.glob(d + "/g_*.json")) if os.path.getsize(p)]
+    if not gs:
+        continue
+    fl = [f["len"] for g in gs for f in g["fights"] if f["t0"] >= 600]
+    kills = [g["kills"] for g in gs]
+    per30 = [g["kills"] * 30 / g["end"] for g in gs]
+    jg = {m: round(S.mean([v for g in gs for mm, v in g["jg"] if mm == m]), 1) for m in (10, 20, 30)
+          if any(mm == m for g in gs for mm, _ in g["jg"])}
+    print(f"{d}: {len(gs)} games | ended {sum(1 for g in gs if g['winner'])} | kills {kills} (per 30 min {round(S.mean(per30))}) | "
+          f"teamfights after 10:00 {len(fl)}, median {S.median(fl) if fl else '-'} s | structures/game "
+          f"{sorted(len(g['downs']) for g in gs)} | jungler - laners {jg}")

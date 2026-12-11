@@ -1,6 +1,6 @@
 """Project O2 items: the starting set of 15 Tier 1 and 15 Tier 2 items (Dan, Dec 9; names are Dan's).
 
-Source of truth: the doc "Project O2: Items (draft)". Costs and rules (Dan, Dec 8-9): Tier 1 2,400 souls,
+Source of truth: the doc "Project O2: Items" (items 1-15 of each tier are built; 16-25 not yet). Costs and rules (Dan, Dec 8-9): Tier 1 2,400 souls,
 Tier 2 4,800; at most 5 items; no duplicates; sell for half; no upgrade path; cooldown reduction adds up,
 capped at 40%; no limit on items with an active.
 
@@ -19,11 +19,11 @@ ITEMS = {
     "Squire's Sword":   {"tier": 1, "ad": 14},
     "Hip Dagger":       {"tier": 1, "attack_speed": 0.18},
     "Crystal Essence":  {"tier": 1, "spirit": 16},
-    "Hearty Charm":     {"tier": 1, "health": 250},
+    "Hearty Charm":     {"tier": 1, "health": 150},
     "Chainmail":        {"tier": 1, "ad_resist": 0.12},
     "Magic Talisman":   {"tier": 1, "sd_resist": 0.12},
     "Leech Fang":       {"tier": 1, "ad_lifesteal": 0.10},
-    "Spirit Siphon":    {"tier": 1, "sd_lifesteal": 0.10},
+    "Spell Siphon":    {"tier": 1, "sd_lifesteal": 0.10},
     "Flowing Cape":     {"tier": 1, "move": 0.75},
     "Long Sight":       {"tier": 1, "range": 0.10},
     "Focus Charm":      {"tier": 1, "cdr": 0.10},
@@ -35,9 +35,9 @@ ITEMS = {
     "Giant's Blade":    {"tier": 2, "ad": 30, "effect": "giant", "every": 3, "bonus_ad": 0.50},
     "Storm Gauntlet":   {"tier": 2, "attack_speed": 0.35, "ad": 10},
     "Archmage's Orb":   {"tier": 2, "spirit": 40},
-    "Titan Carapace":   {"tier": 2, "health": 600, "regen": 3.0},
+    "Titan Carapace":   {"tier": 2, "health": 450, "regen": 3.0},
     "Resilience":       {"tier": 2, "ad_resist": 0.25, "health": 200},
-    "Spirit Bulwark":   {"tier": 2, "sd_resist": 0.25, "effect": "bulwark", "below": 0.30, "barrier": 300,
+    "Warded Bulwark":   {"tier": 2, "sd_resist": 0.25, "effect": "bulwark", "below": 0.30, "barrier": 300,
                          "duration": 5.0, "cd": 60.0},
     "Bloodthirst":      {"tier": 2, "ad": 22, "ad_lifesteal": 0.18},
     "Soul Drinker":     {"tier": 2, "spirit": 28, "sd_lifesteal": 0.18},

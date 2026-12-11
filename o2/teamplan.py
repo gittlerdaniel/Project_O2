@@ -349,6 +349,12 @@ class TeamPlanMixin:
         if u.mode == "camp" and w._group(u.goal):
             self._camp_casts(u)
             return
+        cost = self._next_cost(u)                        # Dec 10 shop recall, for junglers too (Dec 11):
+        if cost is not None and u.souls >= cost and not threats and self._can_recall(u) and \
+                w.at_shop(u) != "base" and w.order_recall(u.uid):    # between camps, it goes back to buy
+            self.stats[u.uid]["recalls_shop"] = self.stats[u.uid].get("recalls_shop", 0) + 1
+            w.event("recall_why", name=u.name, team=u.team, why="shop", wave_pushed=False)
+            return
         camp = self._pick_camp(u)
         if camp is None:
             return

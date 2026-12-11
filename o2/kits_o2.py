@@ -119,7 +119,7 @@ JOBS_O2 = {
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
 BUILDS_O2 = {
-    "Grimstag": ["Hearty Charm", "Magic Talisman", "Titan Carapace", "Spirit Bulwark", "Guardian Banner",
+    "Grimstag": ["Hearty Charm", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
                  "Resilience", "Duelist's Sash"],          # AD tank who needs his SD Resist from items
     "Rev": ["Crystal Essence", "Hearty Charm", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
             "Echo Stone"],                                  # late SD tank carry

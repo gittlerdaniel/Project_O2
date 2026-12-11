@@ -58,7 +58,7 @@ LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
 BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
-    "Manzo": ["Hearty Charm", "Chainmail", "Titan Carapace", "Resilience", "Guardian Banner", "Spirit Bulwark",
+    "Manzo": ["Hearty Charm", "Chainmail", "Titan Carapace", "Resilience", "Guardian Banner", "Warded Bulwark",
               "Duelist's Sash"],
     "Cyrus": ["Focus Charm", "Magic Talisman", "Guardian Banner", "Echo Stone", "Titan Carapace", "Archmage's Orb",
               "Last Stand"],
@@ -66,7 +66,7 @@ BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
               "Last Stand"],
     "Zofia": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Bloodthirst", "Wound Fester",
               "Resilience"],
-    "Okafor": ["Hearty Charm", "Crystal Essence", "Spirit Bulwark", "Soul Drinker", "Duelist's Sash",
+    "Okafor": ["Hearty Charm", "Crystal Essence", "Warded Bulwark", "Soul Drinker", "Duelist's Sash",
                "Titan Carapace", "Resilience"],
     "Nyra": ["Hunter's Knife", "Squire's Sword", "Wound Fester", "Giant's Blade", "Blink", "Bloodthirst",
              "Resilience"],
