@@ -686,3 +686,4 @@ den (jungler alone otherwise). Den control measured (tools/o2_lanes.py: stack-mi
   Copperheads: no rotation 2.9 dens taken a game (2.5 by laners after their spike), 18.1 stack-minutes held (both
   teams); strict 4.4 dens (4.0 by laners), 30.7 stack-minutes. Strict = same farm as no rotation, ~70% more den control.
   Objective tests pass. Kept (strict on by default; O2_DEN_ROTATE=0 turns rotation off).
+Dec 11: Dan confirmed the laning phase ends at 14:00 (engine already 14:00); Map Spec updated (was 10:00).
