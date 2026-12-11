@@ -706,3 +706,12 @@ Rev+Allegro vs Rev+Allegro and Mara+Grimstag vs Mara+Grimstag), 8 games vs the s
   Vaelos dropped ~5k again with a change aimed elsewhere (also with the speed boost): his farm swings with side-lane
   changes for an unknown reason - open.
 Full suite with the 5th trooper standard: 198 passed, 2 failed (wave-count tests expected 4 troopers per wave everywhere); both updated (mid 3+1, sides 4+1; ranged is the last) and pass. test_losing_lane_plays_safe passed this run (it now passes or fails on luck - still open with Dan).
+Dec 11 (Dan: "yes"). Trips home by reason (tools/o2_trips.py, seeds 11-18, 30 min, per Hero per game; health is at
+the moment the recall was ordered):
+  Vaelos   6.6 recalls + 2.4 deaths: shop 3.7 (93% health), low 2.6, tempo 0.3
+  Mara    11.2 recalls + 3.2 deaths: low 6.6 (21%), shop 3.7 (71%), tempo 0.9
+  Grimstag 12.2 recalls + 2.1 deaths: low 8.9, shop 2.6, tempo 0.5
+  Rev     12.9 recalls + 3.6 deaths: low 8.8, shop 2.7, tempo 1.4
+  Allegro 10.6 recalls + 4.0 deaths: low 7.1, shop 2.3, tempo 1.2
+  Low-health trips heal ~16 s at base (from ~20%); shop trips 3-7 s. Side laners make 14-17 trips back a game
+  (Vaelos 9); the difference is almost all low-health recalls. Health is the driver, not shopping.
