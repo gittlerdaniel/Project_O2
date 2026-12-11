@@ -636,3 +636,9 @@ measurement hook lacked the new argument; fixed and rerun). Souls / level at 30:
   Allegro        8.8k L 8.8 |     9.6k L14.1 |      10.7k L 9.8   (sd of souls 1-3k, of levels 0.5-1.5)
 Soul share: worse (moves souls from farmers to partners). XP share: clear change on levels (every Hero 14-16 by
 30:00, a gap of 2 levels instead of 6.6), souls about the same (within noise except Grimstag). Not adopted yet.
+Dec 11 (Dan: XP/soul sharing won't fix it, "back to the drawing board"). Last-hit miss breakdown (tools/o2_lh_why.py,
+seeds 11-14, 30 min): troopers that died without a Hero's last hit while a laner was alive and within reach + 1 m,
+per Hero per game: Grimstag 12, Mara 22, Vaelos 19, Allegro 24, Rev 12 (of ~220 enemy trooper deaths per lane).
+Attempts land 89-96%. Reasons: attacking something else, recalling, a failed roll it never retries, partner rule,
+defend/siege. Finding: last-hit execution is not the problem; ~90% of lane troopers die with no laner in reach.
+The problem is time at the wave.
