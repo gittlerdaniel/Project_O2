@@ -532,3 +532,7 @@ First games (20 min, seeds 7-8, both rosters): O2 roster 7-10 kills vs 26-32, so
 12-16, no structures. Cause measured: Dan's Heroes are on League's scale (level-1 basic DPS avg 36 vs 62 for the test
 Heroes; health growth ~69/level vs ~45), while camps, items and the fight numbers were tuned around the test Heroes.
 Asked Dan which side to scale.
+Scale decision (Dan, Dec 11): option A - keep the O2 Heroes' numbers and retune the world around them. Items get
+more power ("helps define power spikes more"); camps and structures get similar changes. The Heroes' per-level growth
+is adjusted for the engine's 16 levels (Roster numbers assume 18); the numbers may be revisited later. Not started
+yet (Dan: talk first).
