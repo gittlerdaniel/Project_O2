@@ -696,3 +696,12 @@ base until near an enemy, hurt, or 45 s). 8 games each, souls at 30:00 (current 
   Trooper souls by lane: mid 24.3k / 24.4k / 21.1k; Mara+Grimstag 14.9k / 19.0k / 18.5k; Rev+Allegro 15.6k / 16.8k / 16.0k
   The boost cut side laners' far time ~1.5-3 points but added little farm; Vaelos fell 4.7k with it (unexplained,
   over 2x the usual spread). The 5th trooper helps Mara's lane much more than Rev's (+27% vs +8% trooper souls).
+Dec 11 (Dan): 5th trooper in side lanes is standard (O2_SIDE_FIFTH default on); Map Spec updated (side wave 4 close +
+1 ranged, worth 960 at the start). Lane-swap test (O2_SWAP_B: team B's side pairs swap, so each side lane is a mirror,
+Rev+Allegro vs Rev+Allegro and Mara+Grimstag vs Mara+Grimstag), 8 games vs the same 8 unswapped, souls at 30:00:
+  Vaelos 34.3k -> 28.9k | Lilith 20.0k -> 20.0k | Mara 21.1k -> 23.9k | Rev 16.7k -> 17.1k | Grimstag 15.4k -> 10.5k
+  Allegro 10.4k -> 9.5k. Lane trooper souls: Mara+Grimstag 19.0k -> 18.3k, Rev+Allegro 16.8k -> 17.0k.
+  The matchup is not Rev's problem: her duo collects ~2k less of its lane whoever it faces. Rev: at the wave 8-9%
+  (Mara 13-15%), at base 16-17% (Mara 13-14%), kill souls 1.8-2.5k (Mara 5.7-7.3k).
+  Vaelos dropped ~5k again with a change aimed elsewhere (also with the speed boost): his farm swings with side-lane
+  changes for an unknown reason - open.

@@ -100,7 +100,8 @@ def on_tick(w, b):
             why[key][r] += 1
         else:
             away_at[key][st.get("why") or "attack/poke"] += 1
-w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=LIMIT / 60, jungle=True, roster="o2", on_tick=on_tick)
+w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=LIMIT / 60, jungle=True, roster="o2", on_tick=on_tick,
+                              swap_b=bool(os.environ.get("O2_SWAP_B")))
 walk = {}
 for h in w.units.values():
     if h.kind == "hero" and b.lanes[h.uid] != "jungle" and h.team == "A":

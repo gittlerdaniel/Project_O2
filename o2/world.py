@@ -42,7 +42,7 @@ WAVE_FIRST = 30.0
 WAVE_EVERY = 30.0
 WAVE_MAKEUP = ("close", "close", "close", "ranged")
 # Dec 11 test switch (Dan): side-lane waves get a 5th trooper, a close-range one
-SIDE_FIFTH = os.environ.get("O2_SIDE_FIFTH", "") not in ("", "0")
+SIDE_FIFTH = os.environ.get("O2_SIDE_FIFTH", "1") not in ("", "0")   # standard (Dan, Dec 11)
 WAVE_MAKEUP_SIDE = ("close", "close", "close", "close", "ranged")
 TROOPER_SPEED = 5.5      # m/s (Dan, Dec 8; in the Map Spec)
 TROOPER_GAP = 1.5        # spacing between troopers in a walking column (m)
