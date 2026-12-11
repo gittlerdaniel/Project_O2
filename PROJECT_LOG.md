@@ -651,3 +651,17 @@ always the Anomaly. 8 games vs the same 8 seeds without it, souls at 30:00:
   Allegro 8.8k -> 9.6k | six together 99.5k -> 107.2k. Time on team jobs fell 5-8 points; time at the wave rose
   for Vaelos (21 -> 30%) but only 1-2 points for the side laners: the freed time became "in lane, >25 m from the wave".
 Open: the engine's laning phase is 14:00 (Claude's, Dec 10) but the Map Spec says 10:00.
+Dec 11 (Dan: "Yes! Progress!"). Farm-first turned on by default (Claude's pick). Meet positioning (MEET, on by default,
+Claude's pick): a laner waits halfway between its wave's front and the enemy wave's front (at most 15 m ahead of
+its own wave) instead of behind its wave as it walks up. 8 games, farm-first on in both, souls at 30:00:
+  Vaelos 27.7k -> 34.6k (troopers 19.2k -> 25.6k) | Lilith 20.9k -> 20.9k | Mara 19.9k -> 19.3k | Rev 14.2k -> 15.4k
+  Grimstag 14.9k -> 10.8k | Allegro 9.6k -> 9.4k | six together 107.2k -> 110.4k (base without either 99.5k).
+Side laners' far-from-wave time (~16%) is walking back to a wave that meets ~200 m from their base, ~35-40 s a trip,
+after base trips and jobs (2-game breakdown, tools/o2_lanes.py "lane far" labels). Vaelos now overshoots 24k: the
+trooper x1.5 payout will need to come down once the side lanes are fixed.
+Full suite with farm-first + meet on: 3 failed, 197 passed. (1) test_mirrored_laning_game_is_even: laners stood in
+enemy structure range 6 ticks (limit 5) -> fixed: meet never goes inside enemy structure range, and not on a losing
+lane; passes. (2) test_every_objective_answered_on_time: den-0 not taken at 6:00 because farm-first keeps side laners
+off the dens in the laning phase - conflicts with Dan's Dec 9 den plan (side pairs take their half's dens); asked Dan.
+(3) test_losing_lane_plays_safe: 3 seeds now 55 on vs 50 off. 8 seeds: 129 on vs 134 off (Okafor + Zofia deaths) -
+with farm-first the safe-play rule barely changes deaths any more; test gate left as is, asked Dan.

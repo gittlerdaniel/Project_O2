@@ -50,7 +50,9 @@ BEHIND = {"melee": 3.0, "ranged": 6.0}   # m behind the front of the own wave (p
 FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farmer within this distance (Dec 11; was
                                # the farmer's attack range + 2 m)
 import os as _os
-FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "") not in ("", "0")   # test switch (Dec 11), see farm_first
+FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
+MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
+MEET_AHEAD = 15.0          # m: at most this far ahead of its own wave's front
 FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Behemoth when it is this close to it
 FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
@@ -193,6 +195,17 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         ps = [t.progress for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team == u.team
               and t.lane == lane and t.progress >= 0]
         return max(ps) if ps else None
+
+    def _enemy_front(self, u, lane):
+        """How far along this Hero's lane path the nearest seen enemy trooper of this lane is (None if none)."""
+        w = self.w
+        phys = {"left": "right", "right": "left", "mid": "mid"}[lane]
+        ts = [t for t in w.units.values() if t.kind == "trooper" and t.alive and t.team != u.team
+              and t.lane == phys and t.progress >= 0 and w.sees(u.team, t)]
+        if not ts:
+            return None
+        lead = max(ts, key=lambda t: (t.progress, t.sym))      # the furthest-advanced one is its front
+        return self._lane_s(lead, w.map.lane_paths[u.team][lane])
 
     def _own_tower_s(self, u, lane):
         """Distance along the lane of the Hero's own outermost live structure in that lane (0 if none)."""
@@ -715,6 +728,16 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # 7. stand behind the own wave, outside enemy structure range
         front = self._front(u, lane)
         s = home_s + 3.0 if front is None else front - BEHIND[self._melee(u)]
+        if MEET and front is not None and not losing:
+            # (Dec 11) the waves walk toward each other at the same speed, so they meet halfway between the two
+            # fronts: wait there instead of behind its own wave as it walks up. Not on a losing lane (it stays
+            # behind its wave there), and never inside an enemy structure's range.
+            en = self._enemy_front(u, lane)
+            if en is not None and en > front:
+                base_s = s
+                s = min((front + en) / 2.0, front + MEET_AHEAD) - BEHIND[self._melee(u)]
+                while s > base_s and self._under_enemy_tower(u.team, _point_at(path, s)):
+                    s = max(base_s, s - 2.0)
         st["why"] = "held back (losing lane)" if (losing and s > safe) else "held back (structure)" if s > safe \
             else "lane (no wave)" if front is None else "lane"
         s = max(0.0, min(s, safe))

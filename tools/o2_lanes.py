@@ -82,7 +82,9 @@ def on_tick(w, b):
         if s != "at the wave":                                       # what the brain was doing while off the wave
             r = st.get("why") or ("attack/poke" if h.alive else "dead")
             if r == "lane" and s.startswith("far"):
-                r = "lane: walking to wave"
+                fr, en = b._front(h, b.lanes[h.uid]), b._enemy_front(h, b.lanes[h.uid])
+                r = "lane far: " + ("no own wave" if fr is None else "enemy wave unseen" if en is None else
+                                    "enemy wave behind own front" if en <= fr else "gap %d m" % (min(4, int((en - fr) // 25)) * 25))
             why[key][r] += 1
         else:
             away_at[key][st.get("why") or "attack/poke"] += 1
