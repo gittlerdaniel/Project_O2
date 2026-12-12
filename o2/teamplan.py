@@ -45,6 +45,7 @@ STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
 MUST_CONTEST = os.environ.get("O2_MUST_CONTEST", "1") not in ("", "0")   # Dan, Dec 12: no free Anomaly / Behemoth
 BEHIND_SOULS = 0.85             # Behemoth: a team down 15%+ on souls may let it go (Claude's pick of "down a decent amount")
 BEHIND_ALIVE = 2                # ... or with 2+ fewer Heroes alive
+MUST_LOCK = os.environ.get("O2_MUST_LOCK", "") not in ("", "0")   # Dec 12 test: a Behemoth contest, once on, holds
 MUST_STAKES = {"anomaly": 0.5, "behemoth": 0.7}   # strength a team fights at once it must contest (Claude's picks)
 STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
@@ -151,6 +152,25 @@ class TeamPlanMixin:
         amount (15%+ souls or 2+ fewer Heroes alive) or its base is open (both Batteries down)."""
         if not MUST_CONTEST or kind not in ("anomaly", "behemoth"):
             return False
+        w = self.w
+        lock = getattr(self, "must_lock", {})
+        if MUST_LOCK and kind == "behemoth" and lock.get(team) is not None:
+            # (Dec 12) once a team has committed to contest this Behemoth it sees it through, unless it falls 3+
+            # Heroes behind: no flip-flopping between going and giving up every 2 s
+            b = w.behemoth
+            if lock[team] == b["uid"] and b["uid"] is not None:
+                al = lambda tm: sum(1 for h in w.units.values() if h.kind == "hero" and h.team == tm and h.alive)
+                foe = "B" if team == "A" else "A"
+                if al(team) > 0 and al(foe) - al(team) < BEHIND_ALIVE + 1:
+                    return True
+            lock[team] = None
+        ok = self._must_now(team, kind)
+        if ok and kind == "behemoth" and w.behemoth["uid"] is not None:
+            self.must_lock = lock
+            lock[team] = w.behemoth["uid"]
+        return ok
+
+    def _must_now(self, team, kind):
         w = self.w
         alive = lambda tm: sum(1 for h in w.units.values() if h.kind == "hero" and h.team == tm and h.alive)
         foe = "B" if team == "A" else "A"
