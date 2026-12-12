@@ -815,3 +815,9 @@ Map Spec updated: Anomaly spawns at 30:00; its buff text now has the Dec 11 hold
 Dec 11 (Dan: "tighten closing a tiny bit"; 6 of 8 inside 30-40 is enough). Anomaly holders' bonus vs structures
 +50% -> +65%. 8 games: all ended at 34.3-43.6 min (median 37.7), 7 of 8 inside 30-40 (only seed 12 at 43.6), every
 one won by the Anomaly holder; kills 40-69. Full suite: 201 passed. Map Spec and Build Plan updated.
+Dec 11 (Dan: "im ready"). Rev check, 8 games each, souls at 30:00 (now / no tower penalty / 18% line):
+  Vaelos 35.4k / 33.4k / 34.2k | Lilith 21.9k / 20.8k / 21.5k | Mara 20.9k / 20.1k / 20.5k | Rev 18.7k / 17.9k / 17.1k
+  Grimstag 15.0k / 15.0k / 15.6k | Allegro 12.3k / 10.8k / 12.0k | six 124.3k / 117.9k / 120.9k (Rev sd 2.0-3.2k)
+  Neither the tower penalty nor the 20% line costs Rev: switching either back doesn't raise her. Her earlier 20.5k
+  (18% line, no tower penalty, before the structure rescale) was within the normal swing. Side farmers now sit at
+  ~19-21k against mid's ~35k.
