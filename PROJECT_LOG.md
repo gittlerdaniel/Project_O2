@@ -882,3 +882,7 @@ Dec 12 (Dan: "yes"). Lane swap with all three carries farming after laning (O2_S
 (sd 1.8k) | Grimstag 10.9k / 9.2k | Allegro 9.6k / 9.2k | Lilith 18.6k / 18.8k. Rev's trooper souls after 14:00
 10.0k -> 14.4k. Confirmed: Rev's low farm is the matchup (melee late carry farming against the ranged Mara).
 Note: in a mirror, both teams swapping cancel out (same matchups); a lane-swap rule needs one side to choose.
+Dec 12 (Dan: "yes", all three carries farm as standard + full-game check). 8 full games with Mara, Rev and Vaelos
+soaking after laning: all 8 ended at 34.1-47.7 min (median 38.8; 4 of 8 inside 30-40), every one won by the Anomaly
+holder, but kills fell to 14-37 a game (mean 27; was 54, target about 60). Soaking left back off (switch) pending Dan.
+Lane-swap rule built behind O2_LANE_SWAP (not yet tested).

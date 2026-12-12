@@ -59,12 +59,13 @@ EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 
 HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
 ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): farm-first no longer blocks roams
 MID_PRIO = _os.environ.get("O2_MID_PRIO", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): see 2b in _decide
-SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)
+SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)   # off: all-three soaking halved kills in full games (Dec 12)
 SOAK_GROUP = tuple(x for x in _os.environ.get("O2_SOAK_GROUP", "").split(",") if x)   # soakers who still join sieges,
                            # defending and objective plays (Dec 12 middle ground, e.g. "Vaelos")
 SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 12 test: after laning, teammates leave
                            # last hits to a late-spike carry who hasn't spiked yet   # Dec 12 test: Heroes who
                            # stay farm-first all game (e.g. "Mara,Rev")
+LANE_SWAP = _os.environ.get("O2_LANE_SWAP", "") not in ("", "0")   # Dec 12 test: see lane_swaps
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
@@ -474,9 +475,46 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 return
 
     # ---------------- per tick ----------------
+    def lane_swaps(self):
+        """Dan, Dec 12 (test switch O2_LANE_SWAP): when laning ends, a melee late-spike carry facing a ranged carry
+        swaps side lanes with its team's other side carry - but only one team swaps: the team whose melee carry
+        would gain more (enemy carry's souls minus its own, a seeded coin on a tie) decides first, then the other
+        re-checks against the new lanes."""
+        import json as _json, os as _o
+        from .kits_o2 import SPIKES, FARMERS
+        w = self.w
+        stats = _json.load(open(_o.path.join(_o.path.dirname(_o.path.dirname(__file__)), "data", "o2_heroes.json")))
+        melee = lambda h: stats.get(h.name, {}).get("attack_type", "").lower().startswith("melee")
+        phys = {"left": "right", "right": "left"}
+        def carries(team):
+            return {self.lanes[u]: w.units[u] for u in self.lanes
+                    if w.units[u].team == team and w.units[u].name in FARMERS and self.lanes[u] in ("left", "right")}
+        def gain(team):
+            mine, theirs = carries(team), carries("B" if team == "A" else "A")
+            for lane, h in mine.items():
+                foe = theirs.get(phys[lane])
+                if foe is not None and melee(h) and SPIKES.get(h.name) == ("items", 3) and not melee(foe):
+                    return foe.souls_earned - h.souls_earned, lane
+            return None
+        order = sorted(("A", "B"), key=lambda t: (-(gain(t) or (-1e18,))[0], w.roll("laneswap", t)))
+        for team in order:
+            g = gain(team)
+            if g is None:
+                continue
+            mine = carries(team)
+            if len(mine) == 2:
+                a, b = mine["left"], mine["right"]
+                self.lanes[a.uid], self.lanes[b.uid] = "right", "left"
+                w.event("lane_swap", team=team, names=[a.name, b.name])
+
     def tick(self):
         """Call once before every World.step()."""
         w = self.w
+        if LANE_SWAP and not getattr(self, "_swapped", False):
+            from .siege import LANE_PHASE as _LP
+            if w.t >= _LP:
+                self._swapped = True
+                self.lane_swaps()
         if w.t + 1e-9 >= self.next_plan:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
             for team in ("A", "B"):
