@@ -59,6 +59,8 @@ EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 
 HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
 ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): farm-first no longer blocks roams
 MID_PRIO = _os.environ.get("O2_MID_PRIO", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): see 2b in _decide
+SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)   # Dec 12 test: Heroes who
+                           # stay farm-first all game (e.g. "Mara,Rev")
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
@@ -555,6 +557,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         from .siege import LANE_PHASE
         if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_anomaly(h.team):
             return False
+        if h.name in SOAKERS:
+            return True              # Dec 12 test: the carries keep farming after laning (big objectives excepted)
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
     def good_wave(self, h):

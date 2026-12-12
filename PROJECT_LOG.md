@@ -861,3 +861,10 @@ with the losing-lane rule and 3.46 without (sd 2.3-2.7; games with none 3 vs 2).
 with the rule off and meet positioning off too: 26 in 8 games. Rule retired (LOSING_RULE False) and its test removed.
 test_enemy_taking_an_objective_draws_a_fight changed from "seed 61 has a contest" to "seeds 61-64 together have at
 least 6" (about 14 expected; these have 11: 4, 0, 7, 0). Fight tests pass.
+Dec 12 (Dan: "yes", post-laning farming). Switch O2_SOAKERS: listed Heroes stay farm-first all game (skip sieges,
+roams, dens, Data Cache and defending outside their lane; join the Behemoth within 60 m, the Anomaly always, closer
+pushes and fights that reach them). 8 games, souls at 30:00 (roaming now / Mara+Rev soak / Mara+Rev+Vaelos soak):
+  Vaelos 21.9k / 23.0k / 28.7k | Mara 24.6k / 31.7k / 30.4k | Rev 17.4k / 19.2k / 18.5k | Grimstag 14.3k / 11.8k /
+  10.9k | Allegro 10.3k / 9.3k / 9.6k | Lilith 22.4k / 21.4k / 18.6k | six 111.0k / 116.4k / 116.7k
+  Income 14-30 min (all six): now kills 34%, troopers 32%, camps 17%, objectives 11%, structures 6% | side soak
+  troopers 52%, kills 19% | all three soak troopers 63%, kills 10%. Rev barely gains from soaking (+1.8k).
