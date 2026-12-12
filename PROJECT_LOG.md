@@ -901,3 +901,7 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Built: from 25:00 the five laners share one lane, the one where their wave is furthest up (moves only if another is 10% of the lane further); jungler keeps jungling.
 - 8 full games (seeds 11-18), grouping + curve vs current: kills 57.6 vs 54.6; fights 25-35 min with 4+ deaths 13% (was 5%), 5+ 8% (0%); after 35 min 4+ 12% (3%), 5+ 7% (0%); traded fights 12-18% (5%); 1-death fights 55-62% (71-72%). Ends 35.9-46.5, median 42.2 (was 40.9), 3 of 8 in 30-40. Wins A 4 / B 4.
 - Who still dies alone (4 games, after 25:00): 88 of 156 deaths had 0-1 allies within 40 m. Doing: in a fight 40 (chasing or diving ahead of the group), walking out low or recalling 36.
+
+## Dec 12 - chase leash test (O2_LEASH, off), on top of grouping + curve
+- Built: from 25:00 a Hero doesn't chase a target out of its reach with no teammate within 20 m (unless the target is under 25%); it falls back to the nearest teammate.
+- 8 full games (seeds 11-18) vs grouping + curve: worse or equal. 4+ death fights 10%/8% (was 13%/12%), 5+ 6%/3% (8%/7%), kills 54.8 (57.6), median end 44.1 (42.2), seed 15 not ended at 50:00. Leash stays off.

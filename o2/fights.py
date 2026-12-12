@@ -31,6 +31,12 @@ COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "") not in ("", "0")   # Dec 12 tes
 COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
 
 
+LEASH = _os0.environ.get("O2_LEASH", "") not in ("", "0")   # Dec 12 test (Dan): late fights stay one fight
+LEASH_FROM = 25 * 60                 # from 25:00
+LEASH_M = 20.0                       # no chasing with no teammate within 20 m ...
+LEASH_FINISH = 0.25                  # ... unless the target is under 25% health
+
+
 def commit_curve(t):
     """(group pull-out line, single Hero's fight health line) at game time t; (0.80, 0.30) all game when off."""
     if not COMMIT_CURVE:
@@ -623,6 +629,17 @@ class FightMixin:
         # an attacker caught out (its engage missed, or it is alone among enemies and hurt) gets out on its own
         foes = [x for x in w.units.values() if x.kind == "hero" and x.team != u.team and x.alive and w.sees(u.team, x)]
         mates = [x for x in w.units.values() if x.kind == "hero" and x.team == u.team and x.alive]
+        # chase leash (Dan, Dec 12, test switch O2_LEASH): late game a Hero doesn't run on alone after a target
+        # that is out of its reach - with no teammate within LEASH_M it falls back toward the nearest one,
+        # unless the target is nearly dead; a target in reach it still hits
+        if LEASH and w.t >= LEASH_FROM and tgt.hp >= LEASH_FINISH * tgt.max_hp and \
+                _d(tgt.pos, u.pos) > w.eff_range(u) + 1.0:
+            others_alive = [m for m in mates if m is not u]
+            if others_alive and min(_d(m.pos, u.pos) for m in others_alive) > LEASH_M:
+                m = min(others_alive, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
+                self._goto(u, m.pos)
+                st["leashed"] = st.get("leashed", 0) + 1
+                return True
         if self.exposed(u, foes, mates) and (self.missed_engage(u) or u.hp < 0.5 * u.max_hp) and f["ratio"] < 1.5:
             back = self._retreat_point(u)
             used = self._escape(u, min(foes, key=lambda x: (_d(x.pos, u.pos), x.sym)), back)
