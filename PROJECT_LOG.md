@@ -868,3 +868,12 @@ pushes and fights that reach them). 8 games, souls at 30:00 (roaming now / Mara+
   10.9k | Allegro 10.3k / 9.3k / 9.6k | Lilith 22.4k / 21.4k / 18.6k | six 111.0k / 116.4k / 116.7k
   Income 14-30 min (all six): now kills 34%, troopers 32%, camps 17%, objectives 11%, structures 6% | side soak
   troopers 52%, kills 19% | all three soak troopers 63%, kills 10%. Rev barely gains from soaking (+1.8k).
+Dec 12 (Dan: middle ground; Rev and Lilith more farm; farm priority by power spike / composition). Switches
+O2_SOAK_GROUP (soakers who still join sieges, defending and objective plays) and O2_SPIKE_PRIO (after laning,
+teammates leave last hits near an unspiked 3-item carry to them). 8 games, souls at 30:00 (all three soak / middle
+ground with Vaelos grouping / + spike priority): Vaelos 28.7k / 21.1k / 21.0k | Mara 30.4k / 32.4k / 31.8k | Rev
+18.5k / 19.4k / 19.5k | Grimstag 10.9k / 11.9k / 11.5k | Allegro 9.6k / 8.8k / 8.7k | Lilith 18.6k / 19.4k / 19.4k.
+After-14 income, middle ground: troopers 54%, kills 17%, camps 17%. Spike priority changes nothing: teammates rarely
+take Rev's farm. Lilith's drop with soaking is kill income (3.8k -> 1.0k after 14:00); her camps stay ~11k.
+Hypothesis: after laning Rev (melee) and Mara (ranged) soak the same physical lane against each other (both side
+lanes are Mara+Grimstag vs Rev+Allegro), and Mara wins the wave, pushing Rev under her tower.

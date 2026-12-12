@@ -59,7 +59,11 @@ EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 
 HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
 ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): farm-first no longer blocks roams
 MID_PRIO = _os.environ.get("O2_MID_PRIO", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): see 2b in _decide
-SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)   # Dec 12 test: Heroes who
+SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)
+SOAK_GROUP = tuple(x for x in _os.environ.get("O2_SOAK_GROUP", "").split(",") if x)   # soakers who still join sieges,
+                           # defending and objective plays (Dec 12 middle ground, e.g. "Vaelos")
+SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 12 test: after laning, teammates leave
+                           # last hits to a late-spike carry who hasn't spiked yet   # Dec 12 test: Heroes who
                            # stay farm-first all game (e.g. "Mara,Rev")
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
@@ -578,13 +582,29 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         from .world import STRUCT_RANGE
         return any(s.alive and s.team != h.team and dist(s.pos, lead.pos) <= STRUCT_RANGE + 5.0 for s in w.structs)
 
+    def joins_team_plays(self, h):
+        """Not farm-first, or a soaker who still joins sieges, defending and objective plays (SOAK_GROUP)."""
+        return not self.farm_first(h) or h.name in SOAK_GROUP
+
+    def priority_farmer(self, h):
+        """After laning, a late-spike carry (3-item spike) that hasn't spiked yet has the team's farm priority."""
+        from .kits_o2 import SPIKES
+        from .siege import LANE_PHASE
+        sp = SPIKES.get(h.name)
+        return SPIKE_PRIORITY and self.w.t >= LANE_PHASE and sp == ("items", 3) and not self.spiked(h)
+
     def _leave_to_farmer(self, u, v):
         """Farm priority (Dan, Dec 11): a lane partner leaves a last hit to its lane's farmer when the farmer is alive
         and within FARM_NEAR of the trooper; it still takes what happens away from the farmer."""
         from .kits_o2 import FARMERS
+        w = self.w
+        if not self.priority_farmer(u):                  # spike priority (Dec 12): any teammate defers to a
+            for m in w.units.values():                   # late-spike carry that hasn't spiked, near the trooper
+                if m.kind == "hero" and m.team == u.team and m.alive and m is not u and self.priority_farmer(m) \
+                        and dist(m.pos, v.pos) <= FARM_NEAR:
+                    return True
         if u.name in FARMERS or self.lanes[u.uid] not in ("left", "right"):
             return False
-        w = self.w
         for m in w.units.values():
             if m.kind == "hero" and m.team == u.team and m.alive and m is not u and m.name in FARMERS and \
                     self.lanes.get(m.uid) == self.lanes[u.uid]:

@@ -83,7 +83,7 @@ class SiegeMixin:
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
                 continue
-            if self.farm_first(h) and (lane is None or self.lanes[uid] != lane):
+            if not self.joins_team_plays(h) and (lane is None or self.lanes[uid] != lane):
                 continue                                 # farms first; defends only its own lane (Dec 11)
             if reach is None or _d(h.pos, pos) / max(1.0, w.eff_speed(h)) <= reach:
                 out.append(h)
