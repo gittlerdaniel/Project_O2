@@ -121,7 +121,7 @@ class ItemMixin:
             for v in self.allies_near(u, u.pos, it["radius"]) if self._start else \
                     [x for x in self.units.values() if x.kind == "hero" and x.team == u.team and x.alive
                      and dist(x.pos, u.pos) <= it["radius"] + 1e-9]:
-                v.barriers.append([it["barrier"], self.t + it["duration"], 0.0])
+                v.barriers.append([it["barrier"] + it.get("barrier_pct", 0.0) * v.max_hp, self.t + it["duration"], 0.0])
         self.event("item_active", name=u.name, team=u.team, item=name)
         return True
 
@@ -160,7 +160,7 @@ class ItemMixin:
             it = ITEMS["Warded Bulwark"]
             if v.hp < it["below"] * v.max_hp and self.t + 1e-9 >= v.item_cd.get("Warded Bulwark", 0.0):
                 v.item_cd["Warded Bulwark"] = round(self.t + it["cd"], 6)
-                v.barriers.append([it["barrier"], self.t + it["duration"], 0.0])
+                v.barriers.append([it["barrier"] + it.get("barrier_pct", 0.0) * v.max_hp, self.t + it["duration"], 0.0])
                 self.event("item_trigger", name=v.name, team=v.team, item="Warded Bulwark")
 
     def _cap_cracker(self, v):

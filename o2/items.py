@@ -53,6 +53,46 @@ ITEMS = {
                          "radius": 10.0, "barrier": 250, "duration": 4.0, "cd": 60.0},
 }
 
+# Dec 12 item rework (Dan: Tier 1 worth about 60% of a finished League item, Tier 2 about 120-125%; a main stat plus
+# a few smaller ones). Proposed in the Items doc as suggestions; test switch O2_ITEMS_V2 until Dan accepts them.
+ITEMS_V2 = {
+    "Squire's Sword":   {"ad": 35, "health": 200},
+    "Hip Dagger":       {"attack_speed": 0.35, "ad": 15, "move": 0.5},
+    "Crystal Essence":  {"spirit": 60, "health": 150, "cdr": 0.05},
+    "Hearty Charm":     {"health": 450, "regen": 2.0, "ad_resist": 0.05, "sd_resist": 0.05},
+    "Chainmail":        {"ad_resist": 0.18, "health": 300, "regen": 2.0},
+    "Magic Talisman":   {"sd_resist": 0.18, "health": 300, "regen": 3.0},
+    "Leech Fang":       {"ad_lifesteal": 0.12, "ad": 20, "health": 150},
+    "Spell Siphon":     {"sd_lifesteal": 0.12, "spirit": 35, "health": 150},
+    "Flowing Cape":     {"move": 1.0, "health": 300},
+    "Long Sight":       {"range": 0.12, "attack_speed": 0.20, "ad": 15, "move": 0.3},
+    "Focus Charm":      {"cdr": 0.15, "spirit": 25, "health": 150},
+    "Mender's Band":    {"regen": 6.0, "health": 350, "ad_resist": 0.06, "sd_resist": 0.06},
+    "Hunter's Knife":   {"ad": 15, "health": 150},
+    "Blessed Boots":    {"move": 0.5, "ad": 12, "health": 200},
+    "Armor Cracker":    {"ad": 20, "attack_speed": 0.10, "health": 150},
+    "Giant's Blade":    {"ad": 55, "attack_speed": 0.20, "health": 250},
+    "Storm Gauntlet":   {"attack_speed": 0.45, "ad": 40, "health": 300, "move": 0.5},
+    "Archmage's Orb":   {"spirit": 110, "health": 300, "cdr": 0.10},
+    "Titan Carapace":   {"health": 1000, "regen": 6.0, "ad_resist": 0.08, "sd_resist": 0.08},
+    "Resilience":       {"ad_resist": 0.30, "health": 450, "regen": 4.0, "cdr": 0.10},
+    "Warded Bulwark":   {"sd_resist": 0.30, "health": 400, "regen": 4.0, "cdr": 0.05, "barrier": 0, "barrier_pct": 0.15},
+    "Bloodthirst":      {"ad": 50, "ad_lifesteal": 0.15, "health": 300, "attack_speed": 0.10},
+    "Soul Drinker":     {"spirit": 80, "sd_lifesteal": 0.15, "health": 350, "cdr": 0.05},
+    "Wound Fester":     {"ad": 45, "attack_speed": 0.20, "health": 300, "move": 0.3},
+    "Echo Stone":       {"spirit": 80, "cdr": 0.20, "health": 250},
+    "Duelist's Sash":   {"attack_speed": 0.30, "ad": 25, "health": 400},
+    "Blink":            {"move": 1.0, "ad": 25, "health": 300, "cdr": 0.05},
+    "Spellshredder":    {"spirit": 80, "health": 300, "cdr": 0.05, "shred": 0.15},
+    "Last Stand":       {"spirit": 75, "ad_resist": 0.18, "health": 150},
+    "Guardian Banner":  {"health": 450, "ad_resist": 0.12, "sd_resist": 0.12, "cdr": 0.10, "regen": 3.0,
+                         "barrier": 0, "barrier_pct": 0.10},
+}
+import os as _os
+if _os.environ.get("O2_ITEMS_V2", "") not in ("", "0"):
+    for _n, _v in ITEMS_V2.items():
+        ITEMS[_n].update(_v)
+
 for _n, _it in ITEMS.items():
     _it["cost"] = TIER_COST[_it["tier"]]
 
