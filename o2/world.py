@@ -108,7 +108,9 @@ BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.
             "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
 if os.environ.get("O2_BEHEMOTH_V2", "1") not in ("", "0"):   # standard (Dan, Dec 12: buff a tiny bit stronger and longer)
     BEHEMOTH.update({"buff": 420.0, "vs_structure": 0.35, "vs_trooper": 0.20})   # Claude's picks; was 360 s, +25%, +15%
-CACHE = {"times": (720.0, 1080.0, 1440.0), "radius": 3.0, "contest": 10.0, "channel": 5.0,
+CACHE = {"times": tuple(720.0 + 360.0 * i for i in range(10)) if os.environ.get("O2_CACHE_ALL", "1") not in ("", "0")
+         else (720.0, 1080.0, 1440.0),   # every 6 min from 12:00 all game (Dan, Dec 12; was 12/18/24 only)
+         "radius": 3.0, "contest": 10.0, "channel": 5.0,
          "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
                                                        # (3,200 for a full team, every time); x1.2 if behind
 ANOMALY = {"hp": 50000, "dps": 95, "spawn": float(os.environ.get("O2_ANOMALY_AT", "2100")),   # 35:00 (Dan, Dec 12)   # 30:00 (Dan, Dec 11; was 35:00 from Dec 10, 22:00 before) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)

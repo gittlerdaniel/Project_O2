@@ -306,7 +306,8 @@ class FightMixin:
             if a is None or a.team == team or a.kind != "hero":
                 continue
             if any(_d(x.pos, ob["pos"]) <= CONTEST_NEAR + 10.0 for x in g):
-                v = STAKES.get(ob["kind"], 1.0)
+                from .teamplan import MUST_STAKES
+                v = MUST_STAKES[ob["kind"]] if self.must_contest(team, ob["kind"]) else STAKES.get(ob["kind"], 1.0)
                 best = v if best is None else min(best, v)
         return best
 

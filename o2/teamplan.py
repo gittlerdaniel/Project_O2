@@ -22,10 +22,12 @@ abilities; recalls under 35% health; ganks an enemy laner that is under 50% heal
 allied laner is within 15 m of it; invades enemy camps when the enemy jungler was last seen on the far side.
 Laners take the small camp beside their lane when no enemy trooper is near and no enemy Hero is close.
 """
+import os
 from .kits import stat
 from .world import COPPER, CACHE, BEHEMOTH, ANOMALY, DT
 
 PLAN_EVERY = 2.0
+LANE_PHASE_T = 14 * 60       # = siege.LANE_PHASE (no import cycle)
 REACH_TIME = 15.0            # s: Heroes that can get there in this time count toward a side's strength
 GO_AT, CONCEDE_UNDER = 0.90, 0.75
 KILL_TIME, KILL_HP_SHARE = 60.0, 0.5
@@ -40,6 +42,10 @@ STAGE_RADIUS = 8
 STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
 PRIORITY_AT = 1.0              # strength at the objective that gives a team priority after a stand-off
 STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
+MUST_CONTEST = os.environ.get("O2_MUST_CONTEST", "1") not in ("", "0")   # Dan, Dec 12: no free Anomaly / Behemoth
+BEHIND_SOULS = 0.85             # Behemoth: a team down 15%+ on souls may let it go (Claude's pick of "down a decent amount")
+BEHIND_ALIVE = 2                # ... or with 2+ fewer Heroes alive
+MUST_STAKES = {"anomaly": 0.5, "behemoth": 0.7}   # strength a team fights at once it must contest (Claude's picks)
 STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
 
@@ -140,6 +146,24 @@ class TeamPlanMixin:
         travel = max([_d(h.pos, ob["pos"]) * 1.3 / max(1.0, w.eff_speed(h)) for h in heroes] or [0.0])
         return ob["at"] - w.t <= travel + ARRIVE_EARLY
 
+    def must_contest(self, team, kind):
+        """Dan, Dec 12: the Anomaly is never given up; the Behemoth is contested unless the team is down a decent
+        amount (15%+ souls or 2+ fewer Heroes alive) or its base is open (both Batteries down)."""
+        if not MUST_CONTEST or kind not in ("anomaly", "behemoth"):
+            return False
+        w = self.w
+        alive = lambda tm: sum(1 for h in w.units.values() if h.kind == "hero" and h.team == tm and h.alive)
+        foe = "B" if team == "A" else "A"
+        if alive(team) == 0:
+            return False
+        if kind == "anomaly":
+            return True
+        if self._lead(team) < BEHIND_SOULS or alive(foe) - alive(team) >= BEHIND_ALIVE:
+            return False
+        if not any(s.alive for s in w.structs if s.team == team and s.skind == "battery"):
+            return False
+        return True
+
     def plan_team(self, team):
         """Decide this team's calls. Returns {objective key: {"call", "heroes", "ratio"}} and sets tasks."""
         w = self.w
@@ -149,6 +173,17 @@ class TeamPlanMixin:
         prev = self.calls_seen.get(team, {})
 
         def decide(ob, group):
+            must = self.must_contest(team, ob["kind"])
+            if must:                                    # Dan, Dec 12: the whole team goes; never conceded
+                ours, theirs = self.strength(team, team, ob["pos"]), self.strength(team, foe, ob["pos"])
+                ratio = ours / theirs if theirs > 0 else float("inf")
+                ok = not ob.get("hp") or self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"],
+                                                       ob["kind"])
+                call = "go" if ok and ratio >= GO_AT else "wait"
+                calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
+                                    "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"], "must": True}
+                taken.update(h.uid for h in group)
+                return
             if self.conceded.get((team, ob["key"]), -1.0) > w.t:
                 calls[ob["key"]] = {"call": "concede", "heroes": [h.uid for h in group], "ratio": 0.0,
                                     "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"]}
@@ -173,7 +208,7 @@ class TeamPlanMixin:
         for key in ("anomaly", "behemoth"):
             ob = obs[key]
             group = [h for h in mine if h.uid not in taken]
-            if key == "behemoth":
+            if key == "behemoth" and not (self.must_contest(team, "behemoth") and w.t >= LANE_PHASE_T):
                 from .brain import FARM_FIRST_NEAR
                 group = [h for h in group if self.joins_team_plays(h) or _d(h.pos, ob["pos"]) <= FARM_FIRST_NEAR]
             if group and self._soon(ob, group):
@@ -252,11 +287,13 @@ class TeamPlanMixin:
             # fight first, take after (unless it's nearly dead); a stand-off ends after STANDOFF s (Dan, Dec 9)
             start = so.setdefault(task["key"], w.t)
             ratio = task.get("ratio", 1.0)
-            if theirs and ratio < STAKES.get(task["kind"], 1.0):
+            if task.get("must"):
+                pass                                     # must contest (Dan, Dec 12): no leaving
+            elif theirs and ratio < STAKES.get(task["kind"], 1.0):
                 self._concede(u.team, task, "enemy took it and we can't stop it")
                 return
             if w.t - start >= STANDOFF and m is not None and m.alive:
-                if ratio < STANDOFF_LEAVE:
+                if ratio < STANDOFF_LEAVE and not task.get("must"):
                     self._concede(u.team, task, "stand-off lost")
                     return
                 if ratio >= PRIORITY_AT:
