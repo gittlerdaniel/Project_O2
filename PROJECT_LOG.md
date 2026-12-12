@@ -905,3 +905,8 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 ## Dec 12 - chase leash test (O2_LEASH, off), on top of grouping + curve
 - Built: from 25:00 a Hero doesn't chase a target out of its reach with no teammate within 20 m (unless the target is under 25%); it falls back to the nearest teammate.
 - 8 full games (seeds 11-18) vs grouping + curve: worse or equal. 4+ death fights 10%/8% (was 13%/12%), 5+ 6%/3% (8%/7%), kills 54.8 (57.6), median end 44.1 (42.2), seed 15 not ended at 50:00. Leash stays off.
+
+## Dec 12 - item rework proposed (Items doc suggestions, not in the engine)
+- Dan: engine stays as is for now; items next. Targets "worth about": Tier 1 ~60% of a finished League item, Tier 2 ~120-125% (5 slots, no boots). Rework into a main stat plus a few smaller ones it normally wouldn't have, not a flat multiply.
+- Measured first: current items are 8-19% (Tier 1) and 10-59% (Tier 2) of a League item, priced with League's gold value per stat (AD 35, spell 20, health ~2.67, attack speed 25/1%) against ~3,000 gold. O2 spell ratios (0.5-0.95) and base damage are on League's scale.
+- 55 suggestion cards laid in "Project O2: Items" for all 50 items plus intro text; flat barriers/heals proposed as % of max health; lifesteal kept at League level (15% on Tier 2). Waiting on Dan's accept/reject. No tests until all items are settled (Dan).
