@@ -877,3 +877,8 @@ After-14 income, middle ground: troopers 54%, kills 17%, camps 17%. Spike priori
 take Rev's farm. Lilith's drop with soaking is kill income (3.8k -> 1.0k after 14:00); her camps stay ~11k.
 Hypothesis: after laning Rev (melee) and Mara (ranged) soak the same physical lane against each other (both side
 lanes are Mara+Grimstag vs Rev+Allegro), and Mara wins the wave, pushing Rev under her tower.
+Dec 12 (Dan: "yes"). Lane swap with all three carries farming after laning (O2_SOAKERS=Mara,Rev,Vaelos, O2_SWAP_B=1),
+8 games, souls at 30:00 (Rev vs Mara / Rev vs Rev): Vaelos 28.7k / 29.5k | Mara 30.4k / 29.2k | Rev 18.5k / 23.6k
+(sd 1.8k) | Grimstag 10.9k / 9.2k | Allegro 9.6k / 9.2k | Lilith 18.6k / 18.8k. Rev's trooper souls after 14:00
+10.0k -> 14.4k. Confirmed: Rev's low farm is the matchup (melee late carry farming against the ranged Mara).
+Note: in a mirror, both teams swapping cancel out (same matchups); a lane-swap rule needs one side to choose.
