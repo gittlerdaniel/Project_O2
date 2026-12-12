@@ -836,3 +836,10 @@ worth a roam only when pushed up: our half, far from his tower, or under 60%). 8
 roams + 60 s cooldown + pushed-up rule: roams 20.6 a game (13.8 to mid), roam kills 1.1, kills before 14:00 6.2,
 Vaelos deaths 0.2; souls at 14:00 Vaelos 9.1k | Mara 8.7k | Rev 6.5k | Grimstag 3.7k | Allegro 5.0k | Lilith 5.1k;
 team souls 38.1k (no roams 46.3k: zoned farm mostly dies untouched).
+Dec 12 (Dan: build step 2). Switch O2_MID_PRIO: in the laning phase, with the enemy mid laner dead or seen 45 m+
+away (pushed off, roaming or home), the mid laner shoves the wave into the enemy tower (keeps the last hits it gets).
+8 games, first 14 minutes, partner roams + 60 s cooldown + pushed-up rule + mid priority: roams 23.0 (15.6 to mid),
+roam kills 1.1, kills before 14:00 7.1, Vaelos deaths 0.4; souls at 14:00 Vaelos 9.2k | Mara 8.9k | Rev 7.0k |
+Grimstag 4.7k | Allegro 4.5k | Lilith 5.3k; team 39.6k (38.1k without step 2); structure damage by 14:00 about
+1,700 a team. Carries all within 7-9.2k with Vaelos just ahead (Dan's target). Dan's notes for later: Grimstag
+about 5k and Allegro 3.5-4k; Rev 7-7.5k+; a wider jungle spread (gank-heavy and poorer vs fed).

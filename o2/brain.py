@@ -58,6 +58,7 @@ EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 
                            # are off during laning too (Claude's pick)
 HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
 ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "") not in ("", "0")   # test (Dec 12): farm-first no longer blocks roams
+MID_PRIO = _os.environ.get("O2_MID_PRIO", "") not in ("", "0")   # test (Dec 12): see 2b in _decide
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
@@ -345,6 +346,16 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             w.event("lane_losing" if now else "lane_even", name=u.name, team=u.team, ratio=round(ratio, 2))
         st["losing"] = now
         return now
+
+    def _enemy_mid_away(self, u):
+        """The enemy mid laner is dead, or seen at least 45 m away from this Hero (pushed off, roaming or home)."""
+        w = self.w
+        for h in w.units.values():
+            if h.kind == "hero" and h.team != u.team and self.lanes.get(h.uid) == "mid":
+                if not h.alive:
+                    return True
+                return w.sees(u.team, h) and dist(h.pos, u.pos) >= 45.0
+        return False
 
     def _shove(self, u, ets):
         """Push the wave before leaving: hit the nearest enemy trooper and use Waveclear-tagged abilities."""
@@ -688,6 +699,16 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             st["busy"] = True
             st["why"] = "low health" if st.get("low") else "deadly enemy"
             return
+        # 2b. mid priority (Dan, Dec 12, test switch O2_MID_PRIO): with the enemy mid laner off his lane (pushed
+        #     off by a roam, gone home or dead), the mid laner shoves the wave into the enemy tower
+        if MID_PRIO and lane == "mid" and not st.get("low") and self._enemy_mid_away(u):
+            from .siege import LANE_PHASE as _LP
+            pets = self._visible_enemies(u, "trooper", 30.0) if w.t < _LP else []
+            if pets:
+                self._shove(u, pets)
+                st["busy"] = True
+                st["why"] = "shove (priority)"
+                return
         # 3. recall timing (Dan, Dec 10): shove the wave, then shop; a tempo recall when hurt with the wave
         #    pushed; a reset before the Behemoth or the Anomaly
         cost = self._next_cost(u)
