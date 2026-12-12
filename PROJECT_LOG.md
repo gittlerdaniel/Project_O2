@@ -891,3 +891,8 @@ the last death and 40 m of any death in it). 8 full games, current setup: 40 fig
 all single deaths; 14-30 min: 18.9 a game, 1 death 72%, 2: 19%, 3: 7%, 4+: 2%, average 1.4, one team only 94%;
 30+ min: 16.1 a game, 1 death 73%, 2: 17%, 3: 6%, 4: 4%, average 1.4, one team only 95%. With carries soaking: 24.5
 fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) are 1-5% of fights: fights are picks.
+
+## Dec 12 - commitment curve test (O2_COMMIT, off)
+- Built: group pull-out line by game time 0.80/0.65/0.50/0.35 (14/25/35 min); single Hero's fight line 30/27/24/20% (Dan's numbers).
+- 8 full games (seeds 11-18) vs current: no real change. 4+ death fights late 2-5% both ways; 1-death fights 61-81% both ways; kills 50.6 vs 54.6; median end 38.2 vs 40.9; B won 7/8 (current 4/4, likely noise at 8 games).
+- Why (probe, seeds 11-12, deaths after 25:00): victims had 0-1 allies within 40 m in 85-83% of deaths, against 2-4 enemies. Fight calls late are mostly vs 1 enemy (59-65%); retreat calls happen at ratios 0.01-0.4, far under any leave line. Fights are picks on lone Heroes, not groups pulling out. The leave line is not the cause; teams not grouping late is.

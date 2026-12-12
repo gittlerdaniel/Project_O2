@@ -532,7 +532,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
                         h = w.units[uid]
                         if h.team == team and h.alive and self.state[uid].get("fight") and \
-                                (self.state[uid]["fight"]["call"] == "retreat" or h.hp >= LOW_HP * h.max_hp):
+                                (self.state[uid]["fight"]["call"] == "retreat" or
+                                 h.hp >= __import__("o2.fights", fromlist=["x"]).commit_curve(w.t)[1] * h.max_hp):
                             self.fight_act(h)
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
@@ -695,7 +696,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # 1a. its group's fight call (6c-1; at a contested objective it fights first, 6c-2); a Hero under 30%
         #     health in a fight looks after itself (rule 2)
         f = st.get("fight")
-        if f and (f["call"] == "retreat" or hp >= LOW_HP) and self.fight_act(u):
+        from .fights import commit_curve
+        if f and (f["call"] == "retreat" or hp >= commit_curve(w.t)[1]) and self.fight_act(u):
             st["busy"] = True
             st["why"] = "fight"
             return

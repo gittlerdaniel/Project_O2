@@ -26,6 +26,19 @@ FIGHT_EVERY = 0.5
 FIGHT_RADIUS = 20.0
 ENGAGE_AT = 1.10
 LEAVE_UNDER = 0.80
+import os as _os0
+COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "") not in ("", "0")   # Dec 12 test (Dan: late fights commit harder)
+COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
+
+
+def commit_curve(t):
+    """(group pull-out line, single Hero's fight health line) at game time t; (0.80, 0.30) all game when off."""
+    if not COMMIT_CURVE:
+        return 0.80, 0.30
+    for until, leave, low in COMMIT_STEPS:
+        if t < until:
+            return leave, low
+    return COMMIT_STEPS[-1][1], COMMIT_STEPS[-1][2]
 HOLDER_ENGAGE_AT = 0.75     # Dec 11 (O2_ANOMALY_V2, Claude's picks): Anomaly holders start fights at this ...
 HOLDER_LEAVE_UNDER = 0.50   # ... and only pull out under this
 PICK_ALONE = 15.0
@@ -369,6 +382,7 @@ class FightMixin:
             attacked = any(w.t - t <= 1.0 for x in g for f, t in x.hero_hits.items()
                            if w.units.get(f) is not None and w.units[f].alive)
             leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
+            leave = min(leave, commit_curve(w.t)[0])           # later fights commit harder (Dan, Dec 12)
             if self.holds_anomaly(team):
                 leave = min(leave, HOLDER_LEAVE_UNDER)
             group_ratio = None
