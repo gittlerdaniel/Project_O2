@@ -65,7 +65,7 @@ SOAK_GROUP = tuple(x for x in _os.environ.get("O2_SOAK_GROUP", "").split(",") if
 SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 12 test: after laning, teammates leave
                            # last hits to a late-spike carry who hasn't spiked yet   # Dec 12 test: Heroes who
                            # stay farm-first all game (e.g. "Mara,Rev")
-GROUP_LATE = _os.environ.get("O2_GROUP", "") not in ("", "0")   # Dec 12 test (Dan): late game the team groups up
+GROUP_LATE = _os.environ.get("O2_GROUP", "1") not in ("", "0")   # standard (Dan, Dec 12): late game the team groups up
 GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
 GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
 LANE_SWAP = _os.environ.get("O2_LANE_SWAP", "") not in ("", "0")   # Dec 12 test: see lane_swaps

@@ -27,7 +27,7 @@ FIGHT_RADIUS = 20.0
 ENGAGE_AT = 1.10
 LEAVE_UNDER = 0.80
 import os as _os0
-COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "") not in ("", "0")   # Dec 12 test (Dan: late fights commit harder)
+COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "1") not in ("", "0")   # standard (Dan, Dec 12: late fights commit harder)
 COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
 
 
