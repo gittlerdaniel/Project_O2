@@ -886,3 +886,8 @@ Dec 12 (Dan: "yes", all three carries farm as standard + full-game check). 8 ful
 soaking after laning: all 8 ended at 34.1-47.7 min (median 38.8; 4 of 8 inside 30-40), every one won by the Anomaly
 holder, but kills fell to 14-37 a game (mean 27; was 54, target about 60). Soaking left back off (switch) pending Dan.
 Lane-swap rule built behind O2_LANE_SWAP (not yet tested).
+Dec 12 (Dan: what are the outcomes of most fights?). tools/o2_fights_out.py groups deaths into fights (within 12 s of
+the last death and 40 m of any death in it). 8 full games, current setup: 40 fights a game; 0-14 min: 5.1 a game,
+all single deaths; 14-30 min: 18.9 a game, 1 death 72%, 2: 19%, 3: 7%, 4+: 2%, average 1.4, one team only 94%;
+30+ min: 16.1 a game, 1 death 73%, 2: 17%, 3: 6%, 4: 4%, average 1.4, one team only 95%. With carries soaking: 24.5
+fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) are 1-5% of fights: fights are picks.
