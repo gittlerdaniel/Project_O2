@@ -61,8 +61,8 @@ BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
 import os as _os
-ROAM_COOLDOWN = float(_os.environ.get("O2_ROAM_CD", "0") or 0)   # s after a roam ends before the next (Dec 12 test)
-ROAM_PUSHED_ONLY = _os.environ.get("O2_ROAM_PUSHED", "") not in ("", "0")   # mid worth only when pushed up (test)
+ROAM_COOLDOWN = float(_os.environ.get("O2_ROAM_CD", "60") or 0)   # standard 60 s (Dan, Dec 12)   # s after a roam ends before the next (Dec 12 test)
+ROAM_PUSHED_ONLY = _os.environ.get("O2_ROAM_PUSHED", "1") not in ("", "0")   # standard (Dan, Dec 12)   # mid worth only when pushed up (test)
 ROAM_TIME_LANING = 30.0     # s: laning-phase partner roams may walk this long (O2_ROAM_LANING test, Dec 12)
 ROAM_LIMIT = 25.0           # s: a roam ends this long after it started if nothing came of it               # a group this big needs an engage tool ready to start a fight (6c-2)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",

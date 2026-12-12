@@ -843,3 +843,12 @@ roam kills 1.1, kills before 14:00 7.1, Vaelos deaths 0.4; souls at 14:00 Vaelos
 Grimstag 4.7k | Allegro 4.5k | Lilith 5.3k; team 39.6k (38.1k without step 2); structure damage by 14:00 about
 1,700 a team. Carries all within 7-9.2k with Vaelos just ahead (Dan's target). Dan's notes for later: Grimstag
 about 5k and Allegro 3.5-4k; Rev 7-7.5k+; a wider jungle spread (gank-heavy and poorer vs fed).
+Dec 12 (Dan: "yes"): roaming package standard (partner-only laning roams, 60 s cooldown, pushed-up rule, mid
+priority). 8 full games (cap 50): all 8 ended at 32.8-42.6 min (median 39.8; 5 of 8 inside 30-40, was 7), every one
+won by the Anomaly holder, kills 36-72 (mean 54, unchanged). Souls at 30:00 (8 games; before -> now): Vaelos 35.4k ->
+21.9k | Mara 20.9k -> 24.6k | Rev 18.7k -> 17.4k | Grimstag 15.0k -> 14.3k | Allegro 12.3k -> 10.3k | Lilith 21.9k ->
+22.4k | six 124.3k -> 111.0k. Mara overtakes Vaelos after laning; team farm down 13k (zoned farm dies untouched).
+Full suite with the roaming package: 199 passed, 2 failed. Fixed: the mid priority shove chased the wave into enemy
+structure range (skill test's tower-range check); it now only goes after troopers outside enemy structure range;
+the 14 lane tests (6a) pass. test_losing_lane_plays_safe: 3 seeds 39 on vs 18 off; 8 seeds 112 on vs 114 off - the
+rule makes no difference (luck-based test); recommended to Dan to retire it.
