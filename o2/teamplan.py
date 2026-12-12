@@ -45,8 +45,10 @@ STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
 MUST_CONTEST = os.environ.get("O2_MUST_CONTEST", "1") not in ("", "0")   # Dan, Dec 12: no free Anomaly / Behemoth
 BEHIND_SOULS = float(os.environ.get("O2_BEHIND_SOULS", "0.85"))             # Behemoth: a team down 15%+ on souls may let it go (Claude's pick of "down a decent amount")
 BEHIND_ALIVE = int(os.environ.get("O2_BEHIND_ALIVE", "2"))                # ... or with 2+ fewer Heroes alive
+AWARE = os.environ.get("O2_AWARE", "") not in ("", "0")   # Dec 12 test: Behemoth contests need awareness
+AWARE_SETUP, AWARE_SEE, AWARE_NEAR = 45.0, 30.0, 60.0          # s before spawn / m (Claude's picks)
 MUST_LOCK = os.environ.get("O2_MUST_LOCK", "") not in ("", "0")   # Dec 12 test: a Behemoth contest, once on, holds
-MUST_STAKES = {"anomaly": 0.5, "behemoth": 0.7}   # strength a team fights at once it must contest (Claude's picks)
+MUST_STAKES = {"anomaly": 0.5, "behemoth": float(os.environ.get("O2_BEH_STAKE", "0.7"))}   # strength a team fights at once it must contest (Claude's picks)
 STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
 
@@ -165,10 +167,31 @@ class TeamPlanMixin:
                     return True
             lock[team] = None
         ok = self._must_now(team, kind)
+        if ok and kind == "behemoth" and AWARE and not self._aware_of_behemoth(team):
+            ok = False
         if ok and kind == "behemoth" and w.behemoth["uid"] is not None:
             self.must_lock = lock
             lock[team] = w.behemoth["uid"]
         return ok
+
+    def _aware_of_behemoth(self, team):
+        """Dan, Dec 12 ("if you are aware of the Behemoth and you can contest it"): before it spawns both teams
+        know the timer (setting up from AWARE_SETUP s before); once up, a team knows it is being taken only if it
+        sees an enemy Hero within AWARE_SEE m of it, sees the Behemoth hurt, or has a Hero within AWARE_NEAR m."""
+        w = self.w
+        b = w.behemoth
+        p = w.map.objectives["behemoth"]
+        if b["uid"] is None:
+            return b["next"] is not None and b["next"] - w.t <= AWARE_SETUP
+        m = w.units.get(b["uid"])
+        if m is None or not m.alive:
+            return False
+        if any(h.kind == "hero" and h.team == team and h.alive and _d(h.pos, p) <= AWARE_NEAR for h in w.units.values()):
+            return True
+        if w.sees(team, m) and m.hp < m.max_hp - 1e-6:
+            return True
+        return any(h.kind == "hero" and h.team != team and h.alive and _d(h.pos, p) <= AWARE_SEE and w.sees(team, h)
+                   for h in w.units.values())
 
     def _must_now(self, team, kind):
         w = self.w
