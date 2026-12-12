@@ -57,6 +57,7 @@ EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 
                            # laner counts as low (backs off, recalls) only under this; 0 = off. Hurt (tempo) recalls
                            # are off during laning too (Claude's pick)
 HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
+ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "") not in ("", "0")   # test (Dec 12): farm-first no longer blocks roams
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or

@@ -25,6 +25,7 @@ _give = W.World._give
 def give(self, h, value, **kw):
     f = sys._getframe(1)
     src[h.name][f"{f.f_code.co_name}:{f.f_lineno}"] += value
+    src[h.name + ("|lane" if self.t < 840 else "|after")][f"{f.f_code.co_name}:{f.f_lineno}"] += value
     return _give(self, h, value, **kw)
 W.World._give = give
 PHYS = {"left": "right", "right": "left", "mid": "mid"}

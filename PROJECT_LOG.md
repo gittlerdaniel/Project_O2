@@ -821,3 +821,12 @@ Dec 11 (Dan: "im ready"). Rev check, 8 games each, souls at 30:00 (now / no towe
   Neither the tower penalty nor the 20% line costs Rev: switching either back doesn't raise her. Her earlier 20.5k
   (18% line, no tower penalty, before the structure rescale) was within the normal swing. Side farmers now sit at
   ~19-21k against mid's ~35k.
+Dec 12 (Dan: mid is too safe and sterile; roams are core to O2 and the first 14 minutes should have lots of roaming
+and kills; only the support / flex roam, the side carries stay; the jungler ganks as part of jungling). Found: with
+farm-first, laners never roamed before 14:00 (0 roams a game); unblocked for everyone, 12.8 roams a game but almost
+none to mid (a side lane to mid is ~24 s by the roam rule, the cap was 15-20 s) and 0.2 kills from them.
+Switch O2_ROAM_LANING (off by default): in the laning phase only the side partners (Grimstag, Allegro) roam, the
+enemy mid laner is always a worthwhile target, walking cap 30 s. 8 games, first 14 minutes (blocked / partners roam):
+  roams 0 / 39.2 a game (to Vaelos 20 a game), kills from roams 0 / 1.8, all kills 5.5 / 6.6, jungler ganks 5.1
+  souls at 14:00: Vaelos 17.7k / 8.4k | Mara 7.3k / 9.0k | Rev 6.4k / 6.8k | Grimstag 4.2k / 3.7k | Allegro 5.9k / 4.2k
+  | Lilith 4.8k / 5.1k. Vaelos deaths 0.0 / 0.1: roams zone him off his wave but almost never kill him.

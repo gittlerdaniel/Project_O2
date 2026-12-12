@@ -60,6 +60,7 @@ KITE_STEP = 2.0           # m it steps between basic attacks (Dec 10: was 3.5)
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
+ROAM_TIME_LANING = 30.0     # s: laning-phase partner roams may walk this long (O2_ROAM_LANING test, Dec 12)
 ROAM_LIMIT = 25.0           # s: a roam ends this long after it started if nothing came of it               # a group this big needs an engage tool ready to start a fight (6c-2)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                "pulse", "slam", "global_pulse", "tether", "leap_slam", "launch", "bolt", "orb", "net",
@@ -71,6 +72,11 @@ FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally"
 def _d(a, b):
     from .brain import dist
     return dist(a, b)
+
+
+def _roam_laning():
+    from .brain import ROAM_IN_LANING
+    return ROAM_IN_LANING
 
 
 class FightMixin:
@@ -421,15 +427,25 @@ class FightMixin:
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
             h, st = w.units[uid], self.state[uid]
             lane = self.lanes[uid]
+            from .siege import LANE_PHASE
+            laning = _roam_laning() and w.t < LANE_PHASE
+            if laning:
+                # Dan, Dec 12: in the laning phase only the side-lane partners (support / flex) roam; the carries
+                # and mid stay, and the carry gets the lane to itself while its partner is away
+                from .kits_o2 import FARMERS
+                if lane == "mid" or h.name in FARMERS:
+                    continue
             if h.team != team or not h.alive or lane == "jungle" or st.get("fight") or st.get("task") or \
                     st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp or \
-                    self.farm_first(h):
+                    (self.farm_first(h) and not laning):
                 continue
             if self._visible_enemies(h, "trooper", 25.0):
                 continue                                 # its wave needs it
             if self._lane_threatened(h, lane, foes):
                 continue
             limit = ROAM_TIME.get(getattr(h, "role", None), ROAM_DEFAULT)
+            if laning:
+                limit = max(limit, ROAM_TIME_LANING)        # a side lane to mid is ~24 s by this estimate
             best = None
             for f in sorted(foes, key=lambda x: x.sym):
                 d = _d(h.pos, f.pos)
@@ -441,7 +457,8 @@ class FightMixin:
                          and m is not h and _d(m.pos, f.pos) <= 25.0]
                 if not mates:
                     continue                             # nobody there to fight alongside
-                worth = f.hp < 0.6 * f.max_hp or self._own_half(team, f.pos) or self._far_from_tower(f)
+                worth = f.hp < 0.6 * f.max_hp or self._own_half(team, f.pos) or self._far_from_tower(f) or \
+                    (laning and self.lanes.get(f.uid) == "mid")    # the enemy mid laner is always worth it (Dec 12)
                 if not worth:
                     continue
                 theirs = [x for x in foes if _d(x.pos, f.pos) <= 25.0]
