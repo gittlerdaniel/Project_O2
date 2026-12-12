@@ -127,6 +127,7 @@ def danger_factor(positioning):
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
+LOSING_RULE = True         # Dec 12: kept for now - retiring it cut objective contest fights (18 vs 30 in 8 games); Dan to decide
 LOSING_AT = 1.25           # a lane is lost for now when the enemies there read 25% stronger (Dan, Dec 11; was 1.1)...
 BEATEN_FOR = 60.0          # ...and it was beaten there in the last 60 s: died, or lost a trade (Dec 11; was 90 s and
 LOST_TRADE = 0.35          #    any retreat call). Lost trade = 35% of max health gone in 10 s with an enemy Hero near
@@ -311,6 +312,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return near, burst >= u.hp * danger_factor(u.skills["positioning"])
 
     def _lane_losing(self, u, foes):
+        if not LOSING_RULE:
+            return False                                 # retired (Dan, Dec 12): made no difference in 8 games
         """6c-3 (Dan, Dec 10): is this laner's lane lost for now? The enemy Heroes near it (seen in the last 15 s)
         would start a fight on it and its lane mates (their strength 1.1+ of ours), read through the Positioning
         skill (the same spread as the Fighting skill's read of a fight). Then it plays near its own structure."""

@@ -852,3 +852,7 @@ Full suite with the roaming package: 199 passed, 2 failed. Fixed: the mid priori
 structure range (skill test's tower-range check); it now only goes after troopers outside enemy structure range;
 the 14 lane tests (6a) pass. test_losing_lane_plays_safe: 3 seeds 39 on vs 18 off; 8 seeds 112 on vs 114 off - the
 rule makes no difference (luck-based test); recommended to Dan to retire it.
+Dec 12 (Dan: "yes", retire the losing-lane rule). Retired, then the full suite failed test_enemy_taking_an_objective_
+draws_a_fight (seed 61: no contest fight without the rule). 8 games (seeds 61-68, 30 min): contest fights 18 without
+the rule (2 games with none) vs 30 with it. The rule doesn't change lane deaths but does change objective contests,
+so it was put back (LOSING_RULE switch, on) and its test restored until Dan decides. Mechanism not yet understood.
