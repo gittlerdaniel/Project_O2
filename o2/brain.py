@@ -65,6 +65,9 @@ SOAK_GROUP = tuple(x for x in _os.environ.get("O2_SOAK_GROUP", "").split(",") if
 SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 12 test: after laning, teammates leave
                            # last hits to a late-spike carry who hasn't spiked yet   # Dec 12 test: Heroes who
                            # stay farm-first all game (e.g. "Mara,Rev")
+GROUP_LATE = _os.environ.get("O2_GROUP", "") not in ("", "0")   # Dec 12 test (Dan): late game the team groups up
+GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
+GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
 LANE_SWAP = _os.environ.get("O2_LANE_SWAP", "") not in ("", "0")   # Dec 12 test: see lane_swaps
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
@@ -507,6 +510,34 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 self.lanes[a.uid], self.lanes[b.uid] = "right", "left"
                 w.event("lane_swap", team=team, names=[a.name, b.name])
 
+    def group_pass(self, team):
+        """Dan, Dec 12 (test switch O2_GROUP): from GROUP_FROM the team's five laners all take the lane where
+        their own wave is furthest up (share of the lane walked), and move to another lane only when its wave is
+        GROUP_SWITCH further up. Everything else (farming, last-hit priority, waiting behind the wave, sieges,
+        fights) then runs as before, now with the whole team in one place."""
+        from .geometry import dist as _dd
+        w = self.w
+        paths = w.map.lane_paths[team]
+        def share(lane):
+            ps = [t.progress for t in w.units.values() if t.kind == "trooper" and t.alive and t.team == team
+                  and t.lane == lane and t.progress >= 0]
+            if not ps:
+                return -1.0
+            P = paths[lane]
+            L = sum(_dd(P[i], P[i + 1]) for i in range(len(P) - 1)) or 1.0
+            return max(ps) / L
+        cur = getattr(self, "group_lane", {}).get(team)
+        scores = {ln: share(ln) for ln in ("mid", "left", "right")}
+        best = max(("mid", "left", "right"), key=lambda ln: scores[ln])    # ties: mid, then left
+        if cur is None or (best != cur and scores[best] >= scores[cur] + GROUP_SWITCH):
+            self.group_lane = getattr(self, "group_lane", {})
+            self.group_lane[team] = best
+            w.event("group_lane", team=team, lane=best, scores={k: round(v, 2) for k, v in scores.items()})
+        lane = self.group_lane[team]
+        for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+            if w.units[uid].team == team and self.lanes[uid] != "jungle":
+                self.lanes[uid] = lane
+
     def tick(self):
         """Call once before every World.step()."""
         w = self.w
@@ -519,6 +550,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             self.next_plan = round(w.t + PLAN_EVERY, 6)
             for team in ("A", "B"):
                 if any(w.units[u].team == team for u in self.lanes):
+                    if GROUP_LATE and w.t >= GROUP_FROM:
+                        self.group_pass(team)
                     if w.jungle_on:
                         self.plan_team(team)
                     if w.structs:                        # 6d-1: defend first, then push
