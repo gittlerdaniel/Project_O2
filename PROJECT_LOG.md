@@ -856,3 +856,8 @@ Dec 12 (Dan: "yes", retire the losing-lane rule). Retired, then the full suite f
 draws_a_fight (seed 61: no contest fight without the rule). 8 games (seeds 61-68, 30 min): contest fights 18 without
 the rule (2 games with none) vs 30 with it. The rule doesn't change lane deaths but does change objective contests,
 so it was put back (LOSING_RULE switch, on) and its test restored until Dan decides. Mechanism not yet understood.
+Dec 12 (Dan: dig into why). 24 games each way (seeds 61-84, 30 min): objective contest fights average 3.46 a game
+with the losing-lane rule and 3.46 without (sd 2.3-2.7; games with none 3 vs 2). The earlier 30 vs 18 was noise;
+with the rule off and meet positioning off too: 26 in 8 games. Rule retired (LOSING_RULE False) and its test removed.
+test_enemy_taking_an_objective_draws_a_fight changed from "seed 61 has a contest" to "seeds 61-64 together have at
+least 6" (about 14 expected; these have 11: 4, 0, 7, 0). Fight tests pass.

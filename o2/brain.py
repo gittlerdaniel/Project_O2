@@ -127,7 +127,7 @@ def danger_factor(positioning):
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 
-LOSING_RULE = True         # Dec 12: kept for now - retiring it cut objective contest fights (18 vs 30 in 8 games); Dan to decide
+LOSING_RULE = False        # "losing lane plays safe" retired (Dan, Dec 12): no effect on lane deaths (112 vs 114, 8 games) or contests (3.46 vs 3.46 a game, 24 games)
 LOSING_AT = 1.25           # a lane is lost for now when the enemies there read 25% stronger (Dan, Dec 11; was 1.1)...
 BEATEN_FOR = 60.0          # ...and it was beaten there in the last 60 s: died, or lost a trade (Dec 11; was 90 s and
 LOST_TRADE = 0.35          #    any retreat call). Lost trade = 35% of max health gone in 10 s with an enemy Hero near

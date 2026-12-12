@@ -78,6 +78,18 @@ def test_roams_happen_end_and_some_pay_off(game61):
     assert all(e["secs"] <= ROAM_LIMIT + 0.6 for e in ends), max(e["secs"] for e in ends)
 
 
+def _contests(seed):
+    from phase6a import run_laning
+    w, b, x = run_laning(seed, minutes=30, jungle=True, swap_b=True)
+    return sum(1 for e in w.log if e["e"] == "fight_call" and e.get("kind") == "contest")
+
+
 def test_enemy_taking_an_objective_draws_a_fight(game61):
+    """Dec 12: contest fights over objectives average about 3.5 a game (24 games), but about 1 game in 10 has none,
+    so one game can't be the check: seeds 61-64 together must have at least 6 (about 14 expected)."""
     w, _ = game61
-    assert any(e["e"] == "fight_call" and e.get("kind") == "contest" for e in w.log)
+    from multiprocessing import Pool
+    with Pool(2) as pool:
+        n = pool.map(_contests, [62, 63, 64])
+    n.append(sum(1 for e in w.log if e["e"] == "fight_call" and e.get("kind") == "contest"))
+    assert sum(n) >= 6, n

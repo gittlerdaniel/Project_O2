@@ -32,24 +32,3 @@ def test_skarn_inkjet_is_kept_for_escaping():
     assert "ready" not in jobs
 
 
-def test_losing_lane_plays_safe():
-    """Dan, Dec 10: a laner whose lane is lost for now plays near its own structure. Gate changed Dec 11 (Dan OK):
-    over 3 seeds of 10 minutes, the lane it protects (Okafor + Zofia) must lose fewer Heroes with the rule than
-    without it. (The old "cut by a third" was set when that lane lost 24 Heroes in 10 minutes; it now loses ~12.)"""
-    import o2.brain as B
-    from phase6a import run_laning
-
-    def deaths():
-        n = 0
-        for seed in (0, 1, 2):
-            w, b, x = run_laning(seed, minutes=10, jungle=True)
-            n += sum(1 for e in w.log if e["e"] == "hero_death" and e["name"] in ("Okafor", "Zofia"))
-        return n
-    on = deaths()
-    keep = B.LOSING_AT
-    B.LOSING_AT = 99.0
-    try:
-        off = deaths()
-    finally:
-        B.LOSING_AT = keep
-    assert on < off, (on, off)
