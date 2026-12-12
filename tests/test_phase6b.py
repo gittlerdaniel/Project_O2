@@ -31,16 +31,20 @@ def _teams(gm, nav, n_a=6, n_b=6, near_a=None, near_b=None):
     return w, b
 
 
-def test_contest_when_stronger_concede_when_weaker(gm, nav):
+def test_contest_when_stronger_concede_when_weaker(gm, nav, monkeypatch):
+    """The strength rule (still used for dens, the Data Cache, and a Behemoth a team may give up)."""
+    import o2.teamplan as tp
+    monkeypatch.setattr(tp, "MUST_CONTEST", False)
     w, b = _teams(gm, nav, near_a=6, near_b=2)            # 6 of A by the Behemoth, 2 of B
     ca, cb = b.plan_team("A")["behemoth"], b.plan_team("B")["behemoth"]
     assert ca["call"] == "go" and ca["ratio"] >= 0.9
     assert cb["call"] == "concede" and cb["ratio"] < 0.75
 
 
-def test_wait_between_75_and_90_percent(gm, nav):
+def test_wait_between_75_and_90_percent(gm, nav, monkeypatch):
     w, b = _teams(gm, nav, near_a=6, near_b=6)
     import o2.teamplan as tp
+    monkeypatch.setattr(tp, "MUST_CONTEST", False)
     orig = b.strength
     b.strength = lambda team, side, pos: 82.0 if side == team else 100.0   # 82% of the enemy's strength
     assert b.plan_team("A")["behemoth"]["call"] == "wait"
@@ -51,6 +55,13 @@ def test_wait_between_75_and_90_percent(gm, nav):
     b.strength = lambda team, side, pos: 70.0 if side == team else 100.0
     assert b.plan_team("A")["behemoth"]["call"] == "concede"
     b.strength = orig
+
+
+def test_behemoth_is_contested_not_given_up(gm, nav):
+    """Dan, Dec 12: a team that isn't clearly behind contests the Behemoth instead of giving it up."""
+    w, b = _teams(gm, nav, near_a=6, near_b=2)
+    cb = b.plan_team("B")["behemoth"]
+    assert cb["call"] in ("go", "wait") and cb.get("must")
 
 
 def test_anomaly_needs_the_whole_team(gm, nav):

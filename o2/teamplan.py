@@ -47,7 +47,7 @@ BEHIND_SOULS = float(os.environ.get("O2_BEHIND_SOULS", "0.85"))             # Be
 BEHIND_ALIVE = int(os.environ.get("O2_BEHIND_ALIVE", "2"))                # ... or with 2+ fewer Heroes alive
 AWARE = os.environ.get("O2_AWARE", "") not in ("", "0")   # Dec 12 test: Behemoth contests need awareness
 AWARE_SETUP, AWARE_SEE, AWARE_NEAR = 45.0, 30.0, 60.0          # s before spawn / m (Claude's picks)
-MUST_LOCK = os.environ.get("O2_MUST_LOCK", "") not in ("", "0")   # Dec 12 test: a Behemoth contest, once on, holds
+MUST_LOCK = os.environ.get("O2_MUST_LOCK", "1") not in ("", "0")   # standard (Dan, Dec 12, "for now"): a Behemoth contest, once on, holds
 MUST_STAKES = {"anomaly": 0.5, "behemoth": float(os.environ.get("O2_BEH_STAKE", "0.7"))}   # strength a team fights at once it must contest (Claude's picks)
 STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
