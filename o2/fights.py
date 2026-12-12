@@ -60,6 +60,9 @@ KITE_STEP = 2.0           # m it steps between basic attacks (Dec 10: was 3.5)
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
+import os as _os
+ROAM_COOLDOWN = float(_os.environ.get("O2_ROAM_CD", "0") or 0)   # s after a roam ends before the next (Dec 12 test)
+ROAM_PUSHED_ONLY = _os.environ.get("O2_ROAM_PUSHED", "") not in ("", "0")   # mid worth only when pushed up (test)
 ROAM_TIME_LANING = 30.0     # s: laning-phase partner roams may walk this long (O2_ROAM_LANING test, Dec 12)
 ROAM_LIMIT = 25.0           # s: a roam ends this long after it started if nothing came of it               # a group this big needs an engage tool ready to start a fight (6c-2)
 FIGHT_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
@@ -446,6 +449,8 @@ class FightMixin:
             limit = ROAM_TIME.get(getattr(h, "role", None), ROAM_DEFAULT)
             if laning:
                 limit = max(limit, ROAM_TIME_LANING)        # a side lane to mid is ~24 s by this estimate
+                if w.t < st.get("roam_ready", 0.0):
+                    continue                                 # roam cooldown (Dec 12)
             best = None
             for f in sorted(foes, key=lambda x: x.sym):
                 d = _d(h.pos, f.pos)
@@ -458,7 +463,7 @@ class FightMixin:
                 if not mates:
                     continue                             # nobody there to fight alongside
                 worth = f.hp < 0.6 * f.max_hp or self._own_half(team, f.pos) or self._far_from_tower(f) or \
-                    (laning and self.lanes.get(f.uid) == "mid")    # the enemy mid laner is always worth it (Dec 12)
+                    (laning and not ROAM_PUSHED_ONLY and self.lanes.get(f.uid) == "mid")   # (Dec 12)
                 if not worth:
                     continue
                 theirs = [x for x in foes if _d(x.pos, f.pos) <= 25.0]
@@ -498,6 +503,7 @@ class FightMixin:
             w.event("roam_end", name=u.name, team=u.team, secs=round(w.t - r["start"], 1),
                     kills=u.kills - r["kills0"], assists=u.assists - r["assists0"])
             st["roam"] = None
+            st["roam_ready"] = w.t + ROAM_COOLDOWN
         return over
 
     def roam_act(self, u):

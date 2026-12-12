@@ -830,3 +830,9 @@ enemy mid laner is always a worthwhile target, walking cap 30 s. 8 games, first 
   roams 0 / 39.2 a game (to Vaelos 20 a game), kills from roams 0 / 1.8, all kills 5.5 / 6.6, jungler ganks 5.1
   souls at 14:00: Vaelos 17.7k / 8.4k | Mara 7.3k / 9.0k | Rev 6.4k / 6.8k | Grimstag 4.2k / 3.7k | Allegro 5.9k / 4.2k
   | Lilith 4.8k / 5.1k. Vaelos deaths 0.0 / 0.1: roams zone him off his wave but almost never kill him.
+Dec 12 (Dan: 39 roams too many; wants carries 7-9k at 14:00, Vaelos usually richest but close, Rev a bit higher;
+roams impactful rather than lethal). Switches O2_ROAM_CD (cooldown after a roam ends) and O2_ROAM_PUSHED (enemy mid
+worth a roam only when pushed up: our half, far from his tower, or under 60%). 8 games, first 14 minutes, partner
+roams + 60 s cooldown + pushed-up rule: roams 20.6 a game (13.8 to mid), roam kills 1.1, kills before 14:00 6.2,
+Vaelos deaths 0.2; souls at 14:00 Vaelos 9.1k | Mara 8.7k | Rev 6.5k | Grimstag 3.7k | Allegro 5.0k | Lilith 5.1k;
+team souls 38.1k (no roams 46.3k: zoned farm mostly dies untouched).
