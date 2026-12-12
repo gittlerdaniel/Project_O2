@@ -54,7 +54,7 @@ ITEMS = {
 }
 
 # Dec 12 item rework (Dan: Tier 1 worth about 60% of a finished League item, Tier 2 about 120-125%; a main stat plus
-# a few smaller ones). Proposed in the Items doc as suggestions; test switch O2_ITEMS_V2 until Dan accepts them.
+# a few smaller ones). Standard (Dan, Dec 12); O2_ITEMS_V2=0 restores the old numbers.
 ITEMS_V2 = {
     "Squire's Sword":   {"ad": 35, "health": 200},
     "Hip Dagger":       {"attack_speed": 0.35, "ad": 15, "move": 0.5},
@@ -89,7 +89,7 @@ ITEMS_V2 = {
                          "barrier": 0, "barrier_pct": 0.10},
 }
 import os as _os
-if _os.environ.get("O2_ITEMS_V2", "") not in ("", "0"):
+if _os.environ.get("O2_ITEMS_V2", "1") not in ("", "0"):   # standard (Dan, Dec 12)
     for _n, _v in ITEMS_V2.items():
         ITEMS[_n].update(_v)
 

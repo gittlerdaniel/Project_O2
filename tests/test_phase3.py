@@ -195,7 +195,8 @@ def test_data_cache_contested_interrupted_and_behind_bonus(gm, nav):
 
 def test_behemoth(gm, nav):
     """Map Spec / OVERDRIVE: first at 14:00; 3,000 + 100 per round split six ways; every allied Hero alive
-    gets +25% damage to structures and +15% to troopers for 6 minutes, lost on death; back 6-10 min later."""
+    gets +35% damage to structures and +20% to troopers for 7 minutes (Dan, Dec 12; was +25% / +15% / 6 min), lost
+    on death; back 6-10 min later."""
     w = World(gm, nav, waves=False)
     jump(w, BEHEMOTH["first"])
     w.step()
@@ -213,12 +214,12 @@ def test_behemoth(gm, nav):
     assert math.isclose(a.souls_earned, 3800 / 6) and math.isclose(dead.souls_earned, 3800 / 6)
     assert round(d["back_at"] - d["t"], 1) in (360.0, 480.0, 600.0)
     pil = next(s for s in w.structs if s.name == "B-pillar-mid")
-    assert math.isclose(w._dealt_mult(a, pil), 1.25)
+    assert math.isclose(w._dealt_mult(a, pil), 1.35)
     w._spawn_wave()
     tr = next(u for u in w.units.values() if u.kind == "trooper")
-    assert math.isclose(w._dealt_mult(a, tr), 1.15) and math.isclose(w._dealt_mult(dead, tr), 1.0)
+    assert math.isclose(w._dealt_mult(a, tr), 1.20) and math.isclose(w._dealt_mult(dead, tr), 1.0)
     end = a.behemoth_until
-    assert math.isclose(end - d["t"], 360.0, abs_tol=0.11)
+    assert math.isclose(end - d["t"], 420.0, abs_tol=0.11)
     jump(w, end + DT)
     w.step()
     assert any(e["e"] == "behemoth_buff_end" for e in w.log) and w._dealt_mult(a, pil) == 1.0
