@@ -115,7 +115,7 @@ ANOMALY = {"hp": 50000, "dps": 95, "spawn": 1800.0,   # 30:00 (Dan, Dec 11; was 
 # Dec 11 (Dan: Anomaly buffs so large the holders force fights at all costs; numbers are Claude's picks, switch
 # O2_ANOMALY_V2): the holding team deals +25% damage (+50% more to structures), takes 20% less, executes under 20%
 ANOMALY_V2 = os.environ.get("O2_ANOMALY_V2", "1") not in ("", "0")   # standard (Dan, Dec 11)
-ANOMALY_BUFF = {"dmg": 0.25, "vs_structure": 0.50, "dr": 0.20, "execute": 0.20}
+ANOMALY_BUFF = {"dmg": 0.25, "vs_structure": 0.65, "dr": 0.20, "execute": 0.20}   # vs_structure 0.65 (Dan, Dec 11: tighten closing a tiny bit; was 0.50)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

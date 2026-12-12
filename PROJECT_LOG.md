@@ -812,3 +812,6 @@ ended at 34.2-44.6 min (median 39.3; 5 of 8 inside 30-40: 34.2, 35.6, 37.6, 38.6
 every one won by the Anomaly holder (taken 30.9-33.9 min); closing took 3.4-11.8 min (longer than with a 35:00
 Anomaly, since teams are less built). Kills 49-71. Was: 38.4-45.8, median 41.8. Phase 3 and 6b tests pass (19).
 Map Spec updated: Anomaly spawns at 30:00; its buff text now has the Dec 11 holder buff.
+Dec 11 (Dan: "tighten closing a tiny bit"; 6 of 8 inside 30-40 is enough). Anomaly holders' bonus vs structures
++50% -> +65%. 8 games: all ended at 34.3-43.6 min (median 37.7), 7 of 8 inside 30-40 (only seed 12 at 43.6), every
+one won by the Anomaly holder; kills 40-69. Full suite: 201 passed. Map Spec and Build Plan updated.
