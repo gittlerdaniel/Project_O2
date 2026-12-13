@@ -952,3 +952,5 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
   - No Behemoth (O2_NO_BEH): A 7 / B 9.
   - Decision order alternating every tick (O2_ALT_ORDER, off): A 9 / B 7; Behemoth takes 25 / 23. Every plan, fight and Hero decision ran team A first, then B; B reacted to A's same-tick choices.
   - Read: decision order is the likeliest cause. One 16-game set; worth a second set before calling it.
+- Confirmation (16 new seeds 37-52, alternating order): A 8 / B 8; Behemoth takes 24 / 22; median end 37.75, 10 of 16 in 30-40; kills 64.2; Behemoth contested 72%. Across both sets: A 17 / B 15.
+- Dec 12 (Dan: "Yes"): alternating decision order (O2_ALT_ORDER) is standard. Full suite: 208 passed.
