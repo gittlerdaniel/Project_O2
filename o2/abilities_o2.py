@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -209,6 +209,8 @@ class O2AbilityMixin:
         self._dominions_tick()
         self._balls_tick()
         self._magnets_tick()
+        self._stars_tick()
+        self._qadir_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1832,6 +1834,184 @@ class O2AbilityMixin:
                 v.motion = {"from": v.pos, "to": v.pos, "t0": self.t, "t1": round(self.t + 2 * DT, 6), "forced": False,
                             "can_act": True, "airborne": False, "on_end": None, "src": u, "wall_stun": 0.0,
                             "kind": "magnet"}
+
+    # ---- Qadir (phase 2, Dec 13) ----
+    def _blessed(self, u):
+        """Celestial Blessing: consume the empowerment for this cast (None if not empowered)."""
+        b = getattr(u, "blessing", None)
+        if b and self.t <= b["until"] + 1e-9:
+            u.blessing = None
+            self.event("blessing_used", name=u.name)
+            return b
+        return None
+
+    def _fire_blessing(self, u, a, c):                                   # Celestial Blessing
+        tier = c["tier"]
+        win = stat(a, "window", tier)
+        u.blessing = {"a": a, "tier": tier, "until": self.t + win, "slot": c.get("slot", 3)}
+        if stat(a, "sd_pct", tier):
+            self.refresh_status(u, "sd_pct", stat(a, "sd_pct", tier), win, u, a["name"])
+        self.event("blessing", name=u.name)
+
+    def _qadir_tick(self):
+        for u in self.units.values():
+            if u.kind != "hero" or not u.alive or not u.kit:
+                continue
+            b = getattr(u, "blessing", None)
+            if b and self.t > b["until"] + 1e-9:                         # lapsed: half the cooldown back
+                u.blessing = None
+                i = next(k for k, x in enumerate(u.kit) if x["kind"] == "blessing")
+                ab = u.ab[i]
+                left = ab["cd_until"] - self.t
+                if left > 0:
+                    ab["cd_until"] = round(ab["cd_until"] - stat(b["a"], "refund", b["tier"]) * stat(b["a"], "cd", b["tier"])
+                                           * (1 - self.cdr(u)), 6)
+                self.event("blessing_lapsed", name=u.name)
+            for i, x in enumerate(u.kit):                                # Starlit Chalice passive
+                if x["kind"] == "chalice" and u.ab[i]["unlocked"] and u.hp < stat(x, "passive_below", u.ab[i]["tier"]) * u.max_hp:
+                    self.refresh_status(u, "pct_regen", stat(x, "passive_regen", u.ab[i]["tier"]), DT * 1.5, u, x["name"])
+
+    def _fire_stars(self, u, a, c):                                      # Shooting Stars
+        tier = c["tier"]
+        b = self._blessed(u)
+        d0 = self._aim_dir(u, c)
+        n_stars = int(stat(a, "stars", tier))
+        arrows, cap = 1, None
+        if b:
+            arrows = int(stat(b["a"], "arrows", b["tier"]))
+            n_stars += int(stat(b["a"], "extra_stars", b["tier"]))
+            cap = {"max": int(stat(b["a"], "hit_cap", b["tier"])), "n": {}}
+        fan = math.radians(stat(b["a"], "fan", b["tier"])) if b else 0.0
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        base = math.atan2(d0[1], d0[0])
+        for k in range(arrows):
+            ang = base + (fan * (k / (arrows - 1) - 0.5) if arrows > 1 else 0.0)
+            d = (math.cos(ang), math.sin(ang))
+
+            def burst(where, hit_v, u=u, a=a, tier=tier, d=d, cap=cap):
+                th = math.atan2(d[1], d[0])
+                for j in range(n_stars):                                 # scattered evenly around the burst point
+                    sa = th + 2 * math.pi * (j + 0.5) / n_stars
+                    self.star_bits.append({"owner": u.uid, "team": u.team, "pos": where,
+                                           "dir": (math.cos(sa), math.sin(sa)), "left": stat(a, "star_travel", tier),
+                                           "bounces": int(stat(a, "bounces", tier)), "dmg": dmg, "speed": stat(a, "star_speed", tier),
+                                           "skip": hit_v.uid if hit_v is not None else None, "cap": cap, "name": a["name"]})
+
+            def on_hit(p, v, where, burst=burst, cap=cap):
+                if self._star_hit_ok(cap, v):
+                    self.deal(u, v, dmg, "sd", a["name"])
+                burst(where, v)
+
+            def on_end(p, where, burst=burst):
+                burst(where, None)
+            self._o2_lists()
+            self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "stars", "pos": u.pos, "dir": d,
+                                     "t0": self.t, "speed": stat(a, "speed", tier), "left": stat(a, "range", tier),
+                                     "hits": "all", "on_hit": on_hit, "on_end": on_end})
+        self.event("stars", name=u.name, arrows=arrows, empowered=bool(b))
+
+    def _star_hit_ok(self, cap, v):
+        if cap is None:
+            return True
+        n = cap["n"].get(v.uid, 0)
+        if n >= cap["max"]:
+            return False
+        cap["n"][v.uid] = n + 1
+        return True
+
+    def _stars_tick(self):
+        """Stars travel 5 m each, bouncing off walls up to 2 times; each stops on the first enemy it touches.
+        A star can't hit the enemy the arrow burst on until it has bounced (PICK: in open ground they spread thin)."""
+        from .kits import PROJECTILE_HIT_RADIUS
+        for s in list(self.star_bits):
+            u = self.units.get(s["owner"])
+            step = min(s["left"], s["speed"] * DT)
+            a = s["pos"]
+            b, hit_wall = self._clip(a, _add(a, s["dir"], step))
+            best = None
+            for v in self.units.values():
+                if not v.alive or v.team == s["team"] or v.kind not in ("hero", "trooper", "neutral") or v.uid == s["skip"]:
+                    continue
+                if v.kind == "trooper" and v.progress < 0:
+                    continue
+                q = self._start.get(v.uid, v.pos)
+                if point_seg_dist(q, a, b) <= PROJECTILE_HIT_RADIUS + 1e-9:
+                    key = (round(dist(a, q), 6), v.sym)
+                    if best is None or key < best[0]:
+                        best = (key, v)
+            if best is not None:
+                if u is not None and self._star_hit_ok(s["cap"], best[1]):
+                    self.deal(u, best[1], s["dmg"], "sd", s["name"])
+                self.star_bits.remove(s)
+                continue
+            moved = dist(a, b)
+            s["pos"], s["left"] = b, s["left"] - (moved if hit_wall else step)
+            if hit_wall:
+                if s["bounces"] <= 0:
+                    self.star_bits.remove(s)
+                    continue
+                s["bounces"] -= 1
+                s["skip"] = None
+                dx, dy = s["dir"]                                        # reflect off the wall's axis
+                fx = dist(b, self._clip(b, _add(b, (-dx, dy), 1.0))[0])
+                fy = dist(b, self._clip(b, _add(b, (dx, -dy), 1.0))[0])
+                s["dir"] = (-dx, dy) if fx >= fy else (dx, -dy)
+            if s["left"] <= 1e-9:
+                self.star_bits.remove(s)
+
+    def _fire_chalice(self, u, a, c):                                    # Starlit Chalice
+        tier = c["tier"]
+        b = self._blessed(u)
+        self.full_dispel(u)
+        self.heal(u, stat(a, "heal", tier) + stat(a, "sd", tier) * self.spirit(u), u)
+        if b:
+            self.refresh_status(u, "immune", 1, stat(b["a"], "immune", b["tier"]), u, "Celestial Blessing")
+        self.event("chalice", name=u.name, empowered=bool(b))
+
+    def _fire_breath(self, u, a, c):                                     # Starfire Breath
+        tier = c["tier"]
+        b = self._blessed(u)
+        dur = stat(b["a"], "breath_time", b["tier"]) if b else stat(a, "duration", tier)
+        length = stat(b["a"], "breath_length", b["tier"]) if b else stat(a, "length", tier)
+        half = stat(a, "angle", tier) / 2                                # degrees
+        dps = stat(a, "dps", tier)
+        last = {}
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, a["name"])
+
+        def tick(u, d, a=a, tier=tier, last=last):
+            foes = [f for f in self.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                    and dist(f.pos, u.pos) <= length + 3.0 and self.sees(u.team, f)]
+            if foes:                                                     # he turns freely: toward the nearest Hero
+                f = min(foes, key=lambda f: (round(dist(f.pos, u.pos), 4), f.sym))
+                d = self._dir(u, (f.pos[0] - u.pos[0], f.pos[1] - u.pos[1]))
+                u.channel["dir"] = d
+                u.facing = d
+            per = (dps + stat(a, "sd", tier) * self.spirit(u)) * DT
+            inside = self.in_cone_units(u, u.pos, d, length, half_angle=half)
+            for v in inside:
+                last[v.uid] = self.t
+                self.deal(u, v, per, "sd", a["name"])
+            ids = {v.uid for v in inside}
+            for vid, t0 in list(last.items()):                           # the burn lingers after they step out
+                v = self.units.get(vid)
+                if vid in ids or v is None or not v.alive:
+                    continue
+                if self.t - t0 <= stat(a, "linger", tier) + 1e-9:
+                    self.deal(u, v, per, "sd", a["name"])
+
+        def end(u, a=a):
+            u.st["move_pct"] = [s for s in u.st.get("move_pct", []) if s[3].get("from") != a["name"]]
+        u.channel = {"name": a["name"], "until": self.t + dur, "next": self.t, "tick": DT, "dir": self._aim_dir(u, c),
+                     "target": None, "fn": tick, "end": end, "no_attack": True, "lingers": last}
+        self._channel_tick(u)
+        self.event("breath", name=u.name, empowered=bool(b))
+
+    def breath_recast(self, u, slot):
+        ch = getattr(u, "channel", None)
+        if ch and ch["name"] == u.kit[slot]["name"]:
+            self._end_channel(u)
+            return True
+        return False
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

@@ -82,7 +82,8 @@ class AbilityMixin:
     def spirit(self, u):
         if u.kind != "hero":
             return 0.0
-        return (SPIRIT_PER_LEVEL * (u.level - 1) + self.item_total(u, "spirit")) * (1 + self.perm_bonus(u, "spell"))
+        return (SPIRIT_PER_LEVEL * (u.level - 1) + self.item_total(u, "spirit")) * (1 + self.perm_bonus(u, "spell")
+                                                                                + sum(s[0] for s in self._st(u, "sd_pct")))
 
     def set_kit(self, u, tiers):
         """Tests and scripts: set every ability directly. tiers: list of 4 values, None = locked, 0-3 = tier."""
@@ -578,6 +579,9 @@ class AbilityMixin:
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "hexfall" and self.hexfall_release(u, slot, point):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "breath" and self.breath_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "vault" and self.vault_recast(u, slot):

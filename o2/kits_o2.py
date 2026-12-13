@@ -270,6 +270,19 @@ KITS_O2 = {
         {"name": "Magnet Pull", "kind": "magnet", "ult": True, "range": T(10), "duration": T(3, 4, 4, 4), "pull": T(3),
          "break": T(14, 14, 14, 21), "dps": T(45), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(120, 120, 95, 95)},
     ],
+    "Qadir": [
+        {"name": "Shooting Stars", "kind": "stars", "range": T(12, 12, 16, 16), "cast": T(0.25), "speed": T(30),
+         "stars": T(4, 4, 4, 6), "star_travel": T(5), "bounces": T(2), "star_speed": T(20), "damage": T(20, 20, 30, 30),
+         "sd": T(0.15), "cd": T(9, 7, 7, 7)},
+        {"name": "Starlit Chalice", "kind": "chalice", "passive_regen": T(0.004, 0.004, 0.004, 0.012), "passive_below": T(0.5),
+         "heal": T(80, 105, 105, 105), "sd": T(0.30, 0.40, 0.40, 0.40), "cd": T(24, 24, 16, 16)},
+        {"name": "Starfire Breath", "kind": "breath", "duration": T(3), "length": T(7), "angle": T(60),
+         "move_pct": T(-0.40, -0.40, -0.40, -0.10), "dps": T(25, 35, 35, 35), "sd": T(0.15), "linger": T(1, 1, 3, 3),
+         "cd": T(14, 14, 14, 12)},
+        {"name": "Celestial Blessing", "kind": "blessing", "ult": True, "window": T(10, 12, 12, 12), "refund": T(0.5),
+         "sd_pct": T(0, 0, 0.10, 0.10), "arrows": T(3, 3, 3, 5), "fan": T(20), "extra_stars": T(2), "hit_cap": T(12),
+         "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(10), "cd": T(90, 80, 80, 80)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -299,6 +312,7 @@ SKILL_ORDER_O2 = {
     "Rhomir": [0, 1, 2],     # Grand Salvo, Forcecage, Shove Off (Roster)
     "Nadaar": [0, 2, 1],     # Iron Scales, Quelling Roar, Warding Bond (Roster)
     "Ormund": [1, 2, 0],     # Thunderclap, Ball Lightning, Overcharge (Roster)
+    "Qadir": [0, 2, 1],      # Shooting Stars, Starfire Breath, Starlit Chalice (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -343,6 +357,8 @@ JOBS_O2 = {
                "Quelling Roar": ("Peel", ("Area",)), "Draconic Dominion": ("Lock-down", ())},
     "Ormund": {"Overcharge": ("Self-buff", ("Sustain",)), "Thunderclap": ("Lock-down", ("Peel", "Area")),
                "Ball Lightning": ("Zone", ("Lock-down", "Poke")), "Magnet Pull": ("Lock-down", ("Engage",))},
+    "Qadir": {"Shooting Stars": ("Poke", ("Burst", "Waveclear")), "Starlit Chalice": ("Self-defence", ("Sustain",)),
+              "Starfire Breath": ("Zone", ("Area", "Waveclear")), "Celestial Blessing": ("Burst", ("Self-defence", "Zone"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -408,6 +424,8 @@ BUILDS_O2.update({
                "Guardian Banner"],
     "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Echo Stone", "Resilience", "Guardian Banner",
                "Warded Bulwark"],
+    "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
+              "Last Stand"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

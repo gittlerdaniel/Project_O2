@@ -81,11 +81,11 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
-              "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball")   # + O2 Heroes (Poke-tagged, Dec 13)
+              "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
-                             "trailblazer", "tonic", "whet", "shell", "warding", "roar")
+                             "trailblazer", "tonic", "whet", "shell", "warding", "roar", "chalice", "blessing")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
               "shove", "roar", "thunderclap")
@@ -425,6 +425,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
                 if a["kind"] in ("appraise", "mark", "heckle", "strike", "dominion", "magnet") and v.kind != "hero":
                     ok = False
+            elif a["kind"] in ("chalice", "blessing"):
+                continue                                          # o2_upkeep decides these
+            elif a["kind"] == "breath":
+                ok, kw = d <= stat(a, "length", t), {"point": v.pos}
             elif a["kind"] == "warding":
                 ok = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u
                          and dist(m.pos, u.pos) <= stat(a, "radius", t) and dist(m.pos, v.pos) <= 12.0

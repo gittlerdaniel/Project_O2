@@ -27,7 +27,7 @@ VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffst
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
-                  "scales", "warding", "roar", "overcharge")
+                  "scales", "warding", "roar", "overcharge", "chalice", "blessing")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -39,7 +39,7 @@ SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
                 "still_point", "deflect", "typhoon", "sentinels", "shove", "scales", "warding", "roar",
-                "overcharge", "thunderclap")
+                "overcharge", "thunderclap", "breath")
 
 
 def _d(a, b):
@@ -98,6 +98,10 @@ class JobsMixin:
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
                  "still_point", "deflect", "typhoon", "sentinels", "scales", "overcharge"):
             return True, {}
+        if k == "breath":                                  # Qadir: breathe on a Hero within the cone's reach
+            return d <= stat(a, "length", t), {"point": v.pos}
+        if k in ("chalice", "blessing"):
+            return False, {}                               # o2_upkeep decides these (PICK)
         if k == "warding":                                 # Nadaar: only with an allied Hero inside the bond (PICK)
             w = self.w
             r = stat(a, "radius", t)
@@ -517,6 +521,7 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        self._qadir_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -627,3 +632,31 @@ class JobsMixin:
                 pick, job = min(prey + pickoff, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, job)
+
+    def _qadir_upkeep(self, u):
+        """Qadir (PICKs, Dec 13). Starlit Chalice: when a hard crowd control or 2+ debuffs are on him, or he is under
+        35% with an enemy Hero within 12 m. Celestial Blessing: Chalice-empowered when the Chalice is ready and he
+        is under 30% with an enemy Hero close; Stars-empowered when Shooting Stars is ready and an enemy Hero within
+        its range is under 40% or 2+ enemy Heroes stand within 6 m of each other in range."""
+        w = self.w
+        kinds = [a["kind"] for a in (u.kit or [])]
+        if "chalice" not in kinds or getattr(u, "cast", None):
+            return
+        ic, ib, i_s = kinds.index("chalice"), kinds.index("blessing"), kinds.index("stars")
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        close = any(_d(f.pos, u.pos) <= 12.0 for f in foes)
+        hard = any(w._st(u, k) and any(s_[2] != u.uid for s_ in w._st(u, k)) for k in HARD_CC + ("silence", "taunt"))
+        debuffs = sum(1 for k in ("slow", "weaken", "shred", "heal_cut", "disarm", "as_slow") if w._st(u, k))
+        if self._ready(u, ib) and u.ab[ib]["unlocked"] and getattr(u, "blessing", None) is None:
+            if self._ready(u, ic) and u.hp < 0.30 * u.max_hp and close:
+                w.order_cast(u.uid, ib)
+            elif self._ready(u, i_s) and u.ab[i_s]["unlocked"]:
+                r = stat(u.kit[i_s], "range", u.ab[i_s]["tier"])
+                inr = [f for f in foes if _d(f.pos, u.pos) <= r]
+                if any(f.hp < 0.40 * f.max_hp for f in inr) or \
+                        any(sum(1 for g in inr if _d(g.pos, f.pos) <= 6.0) >= 2 for f in inr):
+                    w.order_cast(u.uid, ib)
+        if self._ready(u, ic) and u.ab[ic]["unlocked"] and (hard or debuffs >= 2 or (u.hp < 0.35 * u.max_hp and close)):
+            if w.order_cast(u.uid, ic):
+                self._job_note(u, u.kit[ic], "Self-defence")
+
