@@ -68,6 +68,7 @@ SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 1
 GROUP_LATE = _os.environ.get("O2_GROUP", "1") not in ("", "0")   # standard (Dan, Dec 12): late game the team groups up
 GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
 GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
+ALT_ORDER = _os.environ.get("O2_ALT_ORDER", "") not in ("", "0")
 LANE_SWAP = _os.environ.get("O2_LANE_SWAP", "") not in ("", "0")   # Dec 12 test: see lane_swaps
 MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
@@ -546,9 +547,11 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             if w.t >= _LP:
                 self._swapped = True
                 self.lane_swaps()
+        # side-bias trace (Dec 12, test switch O2_ALT_ORDER): which team decides first alternates every tick
+        order = ("A", "B") if not ALT_ORDER or int(round(w.t / DT)) % 2 == 0 else ("B", "A")
         if w.t + 1e-9 >= self.next_plan:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
-            for team in ("A", "B"):
+            for team in order:
                 if any(w.units[u].team == team for u in self.lanes):
                     if GROUP_LATE and w.t >= GROUP_FROM:
                         self.group_pass(team)
@@ -559,10 +562,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                         self.siege_pass(team)
         hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
         if w.t + 1e-9 < self.next_decide:
-            for team in sorted(hot):
+            for team in [t for t in order if t in hot]:
                 if any(w.units[u].team == team for u in self.lanes):
                     self.fight_pass(team)
-                    for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+                    for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
                         h = w.units[uid]
                         if h.team == team and h.alive and self.state[uid].get("fight") and \
                                 (self.state[uid]["fight"]["call"] == "retreat" or
@@ -571,13 +574,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         if w.t + 1e-9 >= self.next_decide:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
             self.track_hp()
-            for team in ("A", "B"):
+            for team in order:
                 if any(w.units[u].team == team for u in self.lanes):
                     self.fight_pass(team)
                     self.roam_pass(team)
-            for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+            for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
                 self._decide(w.units[uid])
-        for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
+        for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
             self._last_hit(w.units[uid])
 
     def _last_hit(self, u):

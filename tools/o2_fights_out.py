@@ -25,7 +25,10 @@ def event(self, e, **kw):
         deaths.append((self.t, tuple(u.pos), u.team))
     return _event(self, e, **kw)
 W.World.event = event
-w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster="o2")
+if os.environ.get("O2_NO_BEH"):                      # test: no Behemoth at all (side-bias trace, Dec 12)
+    W.BEHEMOTH["first"] = 1e9
+w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster="o2",
+                             swap_b=bool(os.environ.get("O2_SWAP_B")))
 fights = []
 for t, p, team in sorted(deaths, key=lambda d: d[0]):
     f = fights[-1] if fights else None

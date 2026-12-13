@@ -947,3 +947,8 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 
 ## Dec 12 - ability catalogue started (Hero Roster, Hero profiles tab, read in full)
 - Kits written so far: the original six (in the engine) plus Uma, Nadaar, Maelyn, Ghasha. Ormund and Yago have stats but no kit; the other 16 named Heroes have no profile entry yet; slots 9 and 22 are empty.
+- Side-bias trace, 16 games each on seeds 21-36 (baseline A 4 / B 12):
+  - Team B's side lanes swapped (O2_SWAP_B, so the same duo faces the Behemoth on both sides): A 5 / B 11. Not the lane matchup.
+  - No Behemoth (O2_NO_BEH): A 7 / B 9.
+  - Decision order alternating every tick (O2_ALT_ORDER, off): A 9 / B 7; Behemoth takes 25 / 23. Every plan, fight and Hero decision ran team A first, then B; B reacted to A's same-tick choices.
+  - Read: decision order is the likeliest cause. One 16-game set; worth a second set before calling it.
