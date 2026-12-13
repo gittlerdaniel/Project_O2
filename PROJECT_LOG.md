@@ -941,3 +941,9 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Higher Behemoth fight line (O2_BEH_STAKE=0.85, with the lock): identical games to the lock alone (83%) - the stake never decides these fights.
 - Read: the contest rate comes from grouping plus must-contest, not from any give-up or fight line. Defaults unchanged.
 - Dec 12 (Dan: "for now"): the Behemoth contest commit (O2_MUST_LOCK) is standard; the Behemoth stays at ~80% contested until the Coach AI can decide when one isn't worth it. Tests: two phase 6b tests of the strength rule now run with must-contest off (the rule still applies to dens, the Data Cache and a Behemoth a team may give up); new test that a Behemoth isn't given up. Full suite: 208 passed.
+
+## Dec 12 - side-bias check (current standard)
+- 16 new games (seeds 21-36): team A won 4, B 12. With seeds 11-18 on the same standard: A 6 of 24 (two-sided binomial p ~0.02). Same roster on both sides and a mirrored map, so this is an engine asymmetry, not chance. Not traced yet; it matters before any balance or ability numbers are read from games.
+
+## Dec 12 - ability catalogue started (Hero Roster, Hero profiles tab, read in full)
+- Kits written so far: the original six (in the engine) plus Uma, Nadaar, Maelyn, Ghasha. Ormund and Yago have stats but no kit; the other 16 named Heroes have no profile entry yet; slots 9 and 22 are empty.
