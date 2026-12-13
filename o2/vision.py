@@ -47,7 +47,8 @@ class VisionMixin:
             return
         self.next_vision = round(self.t + VISION_EVERY, 6)
         for team in ("A", "B"):
-            srcs = [(u.pos, SIGHT[u.kind]) for u in self.units.values() if u.alive and u.team == team
+            srcs = [(u.pos, min(SIGHT[u.kind], self.eff_range(u)) if u.kind == "hero" and self.nearsighted(u)
+                     else SIGHT[u.kind]) for u in self.units.values() if u.alive and u.team == team
                     and u.kind in SIGHT and (u.kind != "trooper" or u.progress >= 0)]
             seen = set()
             for v in self.units.values():
@@ -91,7 +92,7 @@ class VisionMixin:
     # ---------------- recall ----------------
     def order_recall(self, uid):
         u = self.units[uid]
-        if not u.alive or self.stunned(u) or self.untouchable(u):
+        if not u.alive or self.stunned(u) or self.untouchable(u) or self.taunter(u) is not None:
             return False
         u.mode, u.target, u.path, u.anchor = "recall", None, [], None
         u.recall = {"start": self.t, "until": round(self.t + RECALL_TIME, 6)}

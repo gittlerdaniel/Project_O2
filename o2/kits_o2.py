@@ -89,6 +89,20 @@ KITS_O2 = {
         {"name": "Assassinate", "kind": "strike", "ult": True, "range": T(6, 6, 9, 9), "cast": T(0.4),
          "cd": T(110, 90, 90, 90), "damage": T(200, 200, 250, 250), "ad": T(1.5, 1.5, 1.5, 1.8), "missing": T(0.25)},
     ],
+    # ---- Phase 1 (Dec 13), from the Hero Roster export (data/dragnarok_heroes.json) ----
+    "Yago": [
+        {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(14, 14, 10, 10),
+         "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "hits": T(3), "window": T(5),
+         "bonus": T(30, 30, 30, 40), "ad": T(0.2, 0.2, 0.2, 0.3)},
+        {"name": "Cask Bomb", "kind": "cask", "range": T(6, 8, 8, 8), "cast": T(0.25), "cd": T(12, 12, 12, 9),
+         "speed": T(25), "damage": T(40, 65, 65, 65), "ad": T(0.40, 0.40, 0.40, 0.55), "radius": T(2, 2, 3, 3),
+         "silence": T(1.5, 1.5, 2.0, 2.0)},                                     # speed: PICK
+        {"name": "Stumble Sway", "kind": "roll", "distance": T(6, 8, 8, 8), "dash_time": T(0.5),
+         "cd": T(16, 16, 10, 10), "attack_speed": T(0), "as_time": T(0)},      # the weave is look only (Plan)
+        {"name": "Shared Round", "kind": "shared_round", "ult": True, "radius": T(4), "cast": T(0.5),
+         "cd": T(90, 75, 75, 75), "stun": T(3, 3, 3, 4), "dps": T(40, 80, 80, 80), "ad_ps": T(0.30, 0.30, 0.30, 0.50),
+         "regen": T(0, 0, 10, 10), "regen_time": T(6)},          # per second: the Roster's per-0.5 s tick x 2
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -99,6 +113,7 @@ SKILL_ORDER_O2 = {
     "Mara": [0, 1, 2],       # Splitshot, Quarry, Slip Roll
     "Allegro": [2, 1, 0],    # Lullaby, Fanfare, Heckle (Roster, Dec 13)
     "Lilith": [1, 0, 2],     # Infect (camp clear), Ambush, Vanish
+    "Yago": [1, 0, 2],       # Cask Bomb, Liquid Courage, Stumble Sway (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -115,6 +130,8 @@ JOBS_O2 = {
                 "Fan Favorite": ("Team buff", ("Area",))},
     "Lilith": {"Ambush": ("Burst", ("Engage",)), "Infect": ("Poke", ("Waveclear",)), "Vanish": ("Escape", ()),
                "Assassinate": ("Finisher", ("Burst",))},
+    "Yago": {"Liquid Courage": ("Self-defence", ()), "Cask Bomb": ("Poke", ("Area",)),
+             "Stumble Sway": ("Engage", ("Escape",)), "Shared Round": ("Lock-down", ())},     # Roster job tags
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -151,6 +168,11 @@ BUILDS16 = {
 import os as _os
 if _os.environ.get("O2_BUILDS16", "1") not in ("", "0"):
     BUILDS_O2.update(BUILDS16)
+# New Heroes' builds come from the Hero Roster (start, core, finish), bought in that order.
+BUILDS_O2.update({
+    "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
+             "Warded Bulwark"],
+})
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
 # Dan, Dec 11: Mara + Grimstag and Rev + Allegro; Mara and Rev are their lanes' farmers.

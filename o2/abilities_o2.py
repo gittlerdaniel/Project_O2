@@ -75,8 +75,20 @@ class O2AbilityMixin:
             return dur * (1 + stat(a, "cc_ext", t))
         return dur
 
-    def on_takedown(self, h):
-        """A kill or assist by Hero h: Hailfire's T3 cooldown refund."""
+    def on_takedown(self, h, victim=None):
+        """A kill or assist by Hero h: Hailfire's T3 cooldown refund, and cooldown resets on takedowns (phase 1, Dec 13):
+        an ability with "takedown_reset" resets when h takes part in a kill. Its value is a window in seconds - h must
+        have damaged the victim within it (Ivar's Gloaming: 5 s) - or 0 for any kill or assist (Thalia's Wild Gallop)."""
+        for i, a in enumerate(getattr(h, "kit", None) or []):
+            if "takedown_reset" not in a or not h.ab[i]["unlocked"]:
+                continue
+            win = stat(a, "takedown_reset", h.ab[i]["tier"])
+            hit_at = victim.hero_hits.get(h.uid) if victim is not None else None
+            if win and (hit_at is None or self.t - hit_at > win + 1e-9):
+                continue
+            if h.ab[i]["cd_until"] > self.t:
+                h.ab[i]["cd_until"] = round(self.t, 6)
+                self.event("cd_reset", name=h.name, ability=a["name"])
         for i, a in enumerate(getattr(h, "kit", None) or []):
             if a["kind"] == "hailfire" and h.ab[i]["unlocked"]:
                 r = stat(a, "refund", h.ab[i]["tier"])
@@ -102,6 +114,13 @@ class O2AbilityMixin:
                 entry["amt"] += ex["bonus"] + ex["ad"] * a.damage
         for val, until, src, ex in self._st(a, "bonus_hit_sd"):
             self.deal(a, v, val, "sd", "Fanfare")
+        ch = self._st(a, "charged")                             # Liquid Courage: the next 3 auto attacks within 5 s
+        if ch and ch[0][3]["left"] > 0:
+            ex = ch[0][3]
+            entry["amt"] += ch[0][0] + ex["ad"] * a.damage
+            ex["left"] -= 1
+            if ex["left"] <= 0:
+                a.st["charged"] = []
 
     # =============== per tick ===============
     def o2_tick(self):
@@ -368,10 +387,7 @@ class O2AbilityMixin:
         tier = c["tier"]
         self.add_status(u, "ascend", 1, stat(a, "duration", tier), u)
         if stat(a, "dispel", tier):
-            for k in DISPEL:
-                u.st[k] = []
-            u.bleeds, u.dots = [], []
-            self.event("dispel", name=u.name)
+            self.full_dispel(u)                           # Roster: full dispel on cast (non-ultimate debuffs)
         self.event("ascend", name=u.name, team=u.team, tier=tier)
 
     # ---- Vaelos ----
@@ -504,6 +520,51 @@ class O2AbilityMixin:
             dmg += stat(a, "missing", tier) * (v.max_hp - v.hp)
         self.deal(u, v, dmg, "ad", a["name"])
         self.event("strike", name=u.name, ability=a["name"], target=v.name)
+
+    # ---- Yago (phase 1, Dec 13) ----
+    def _fire_chug(self, u, a, c):                                       # Liquid Courage
+        tier = c["tier"]
+        self.refresh_status(u, "resist", stat(a, "dr", tier), stat(a, "dr_time", tier), u, a["name"])
+        u.st["resist"][-1][3]["type"] = "both"                # damage reduction: both damage types
+        u.st["charged"] = [(stat(a, "bonus", tier), round(self.t + stat(a, "window", tier), 6), u.uid,
+                            {"left": int(stat(a, "hits", tier)), "ad": stat(a, "ad", tier), "from": a["name"],
+                             "type": "both"})]
+        self.event("chug", name=u.name, team=u.team)
+
+    def _fire_cask(self, u, a, c):                                       # Cask Bomb
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def burst(p, where, direct=None, u=u, a=a, tier=tier):
+            dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+            hit = self.enemies_near(u, where, stat(a, "radius", tier))
+            for v in hit:
+                self.deal(u, v, dmg, "ad", a["name"])
+                if v.kind == "hero":
+                    self.cc(v, "silence", 1, stat(a, "silence", tier), u)
+            self.event("cask_burst", name=u.name, pos=(round(where[0], 2), round(where[1], 2)), hit=[v.name for v in hit])
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "cask", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": lambda p, v, where: burst(p, where, v), "on_end": burst})
+        # PICK: a cask that reaches its range without hitting anyone bursts there (as Broadside Blast does)
+
+    def _fire_shared_round(self, u, a, c):                               # Shared Round
+        tier = c["tier"]
+        foes = [v for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True, pos={})]
+        if not foes:
+            return self.event("shared_round_missed", name=u.name)
+        v = foes[0]
+        dur = stat(a, "stun", tier)
+        self.cc(v, "stun", 1, dur, u)
+        self.add_status(u, "stun", 1, dur, u, {"self": True})    # Yago stuns himself too (not crowd control on him)
+        dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
+        dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": stat(a, "ad_ps", tier),
+                     "type": "ad", "until": self.t + dur, "ult": True})
+        v.dots = dots
+        if stat(a, "regen", tier):
+            self.later.append(lambda u=u, a=a, tier=tier, dur=dur: self.add_status(
+                u, "regen", stat(a, "regen", tier), stat(a, "regen_time", tier) + dur, u, {"from": a["name"]}))
+        self.event("shared_round", name=u.name, target=v.name)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

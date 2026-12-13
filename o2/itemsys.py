@@ -7,7 +7,7 @@ from .items import ITEMS, MAX_ITEMS, CDR_CAP, SELL_SHARE, PEN_CAP, TENACITY_KIND
 
 # Crowd-control dispel (Duelist's Sash, Shepherd's Crook): crowd control only (Hero Roster conventions, Dec 13); slows,
 # damage over time and shreds stay (only a full dispel removes those).
-CC_KINDS = ("stun", "root", "disarm", "knockup", "tethered", "silence")
+CC_KINDS = ("stun", "root", "disarm", "knockup", "tethered", "silence", "taunt", "ground", "nearsight")
 
 
 class ItemMixin:
@@ -175,6 +175,8 @@ class ItemMixin:
             return self._item_fail(u, name, "untouchable")
         if kind != "cleanse" and self.stunned(u):        # only Duelist's Sash works while stunned
             return self._item_fail(u, name, "stunned")
+        if kind == "blink" and self.grounded(u):          # grounding: no dashes, blinks or leaps
+            return self._item_fail(u, name, "grounded")
         u.item_cd[name] = round(self.t + it["cd"], 6)
         if kind == "haste":
             self.add_status(u, "move_pct", it["move_pct"], it["duration"], u)

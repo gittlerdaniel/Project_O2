@@ -603,7 +603,8 @@ def test_every_ability_has_a_test():
     from o2.kits_o2 import KITS_O2               # Dan's six O2 Heroes are tested in test_o2_heroes.py
     names = {a["name"] for n, kit in KITS.items() if n not in KITS_O2 for a in kit}
     assert len(names) == 24
-    assert len({a["name"] for kit in KITS_O2.values() for a in kit}) == 24
+    six = ("Grimstag", "Rev", "Vaelos", "Mara", "Allegro", "Lilith")      # newer Heroes have their own test files
+    assert len({a["name"] for n, kit in KITS_O2.items() if n in six for a in kit}) == 24
 
 
 def test_mirrored_teamfight_stays_mirrored(gm, nav):

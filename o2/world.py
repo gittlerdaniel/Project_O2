@@ -340,6 +340,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     # ---------------- orders (Heroes) ----------------
     def order_move(self, uid, goal):
+        if self.taunter(self.units[uid]) is not None:
+            return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor = "move", None, None
         u.goal = (float(goal[0]), float(goal[1]))
@@ -350,6 +352,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def order_attack_move(self, uid, spot):
         """Walk to `spot`; attack the nearest enemy that comes within reach, never chasing further than
         HERO_LEASH from the spot. A stand-in for Phase 5 decisions."""
+        if self.taunter(self.units[uid]) is not None:
+            return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target = "attack_move", None
         u.anchor = (float(spot[0]), float(spot[1]))
@@ -358,18 +362,24 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self.event("order_attack_move", uid=uid, name=u.name, to=_r(spot))
 
     def order_attack(self, uid, target_uid):
+        if self.taunter(self.units[uid]) is not None:
+            return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor = "attack", target_uid, None
         self.event("order_attack", uid=uid, name=u.name, target=self.units[target_uid].name)
 
     def order_clear_camp(self, uid, camp_id):
         """Attack the camp's Strays one by one until it is cleared (a stand-in for Phase 5 decisions)."""
+        if self.taunter(self.units[uid]) is not None:
+            return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor, u.path = "camp", None, None, []
         u.goal = camp_id
         self.event("order_clear_camp", uid=uid, name=u.name, camp=camp_id)
 
     def order_hold(self, uid):
+        if self.taunter(self.units[uid]) is not None:
+            return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor, u.path = "hold", None, None, []
         self.event("order_hold", uid=uid, name=u.name)
@@ -433,6 +443,11 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self.update_vision()                      # fog of war, every 0.5 s on start-of-tick positions
 
         # ---- 1. decide targets (state at tick start) ----
+        for u in live:                            # taunt: forced to basic-attack the taunter, walking to it
+            if u.kind == "hero" and u.st.get("taunt"):
+                tt = self.taunter(u)
+                if tt is not None and tt.uid in idx:
+                    u.mode, u.target, u.anchor, u.path = "attack", tt.uid, None, []
         prev = {u.uid: u.target for u in live}
         for u in live:
             if u.kind == "trooper":
@@ -517,6 +532,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             if u.kind == "hero" and u.alive and self.t <= u.burn_until + 1e-9:
                 u.hp -= ANOMALY["burn"] * u.max_hp * DT
                 u.damaged_at = self.t
+                self.floor_hp(u)
                 if u.hp <= 1e-9:
                     self._die(u, self.units.get(u.burn_by))
         for u in list(self.units.values()):          # bleeds (Fig Leaf Trap)
@@ -526,6 +542,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                         bl["next"] = round(bl["next"] + bl["every"], 6)
                         u.hp -= bl["pct"] * u.max_hp * (1 - self.resist(u, bl["type"]))
                         u.damaged_at = self.t
+                        self.floor_hp(u)
                         if u.hp <= 1e-9:
                             self._die(u, self.units.get(bl["src"]))
                             break
@@ -634,9 +651,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                                and self.anomaly["team"] == e["src"].team), None)
                 if holder is not None:
                     v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
-                    if v.hp < (ANOMALY_BUFF["execute"] if ANOMALY_V2 else ANOMALY["execute"]) * v.max_hp:
+                    if v.hp < (ANOMALY_BUFF["execute"] if ANOMALY_V2 else ANOMALY["execute"]) * v.max_hp \
+                            and not self.cant_die(v):
                         self.event("execute", name=v.name, team=v.team, by=holder.name)
                         v.hp, top = 0.0, holder
+            if v.hp <= 1e-9 and self.floor_hp(v):
+                pass                                # can't die (phase 1 status)
             if v.hp <= 1e-9:
                 deaths.append((v, top if top else lst[0]["src"]))
             else:
@@ -751,6 +771,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             return
         row = D[idx[u.uid]]
         reach = u.range if u.mode == "hold" else max(u.range, ACQUIRE)
+        if self.nearsighted(u):
+            reach = self.eff_range(u)               # nearsight: nothing beyond its own attack range
         cur = self.units.get(u.target) if u.target is not None else None
         if cur is not None and cur.alive and cur.uid in idx and hit_ok.get(cur.uid, True) \
                 and row[idx[cur.uid]] <= reach + (STRUCT_RADIUS if cur.kind == "structure" else 0) \
@@ -907,8 +929,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         total = base + bounty
         ks, as_ = ASSIST[min(6, 1 + len(helpers))]
         k.kills += 1
-        for h in [k] + helpers:                     # Hailfire's refund on kills and assists
-            self.on_takedown(h)
+        for h in [k] + helpers:                     # Hailfire's refund on kills and assists; takedown resets
+            self.on_takedown(h, v)
             self.item_takedown(h)                   # Reaper's Scythe
         paid = {k.uid: total * ks}
         self._give(k, total * ks)

@@ -81,10 +81,10 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
-SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward")
+SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner")       # self-cast ultimates (only when asked for by kind)
-NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether")
+NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round")
 LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402

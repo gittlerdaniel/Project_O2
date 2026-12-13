@@ -14,7 +14,12 @@ from .geometry import dist
 from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL, SKILL_ORDER
 
 DT = 0.1
-CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed")
+CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed",
+      "silence", "taunt", "ground", "nearsight", "as_slow")                   # phase 1 statuses (Dec 13)
+# Debuffs a full dispel removes when an enemy put them on and they didn't come from an ultimate (Hero Roster conventions:
+# "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
+DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
+           "silence", "taunt", "ground", "nearsight", "as_slow")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
@@ -145,6 +150,48 @@ class AbilityMixin:
     def unstoppable(self, u):
         return self._has(u, "unstoppable")
 
+    # ---- phase 1 shared statuses (Dan, Dec 13; Ability Build Plan) ----
+    def silenced(self, u):
+        """Silence: can't cast abilities; can still walk, attack and use items."""
+        return self._has(u, "silence")
+
+    def grounded(self, u):
+        """Grounding: can walk and cast, but no dashes, blinks or leaps (movement abilities and Blink)."""
+        return self._has(u, "ground")
+
+    def nearsighted(self, u):
+        """Nearsight: sees and targets nothing beyond its own basic attack range."""
+        return self._has(u, "nearsight")
+
+    def taunter(self, u):
+        """Taunt: forced to basic-attack the taunter (walking to it) and can't cast. The newest taunt wins."""
+        live = [s for s in self._st(u, "taunt") if s[2] in self.units and self.units[s[2]].alive]
+        return self.units[max(live, key=lambda s: s[1])[2]] if live else None
+
+    def cant_die(self, u):
+        return self._has(u, "no_die")
+
+    def floor_hp(self, u):
+        """Can't die: health can't drop below 1 while the status lasts. Returns True if it saved the unit."""
+        if u.hp < 1.0 and self.cant_die(u):
+            u.hp = 1.0
+            return True
+        return False
+
+    def full_dispel(self, u):
+        """Removes every non-ultimate debuff an enemy put on u: crowd control, slows, weakens, shreds, healing cuts,
+        damage over time and bleeds (Hero Roster conventions). Debuffs from ultimates stay."""
+        def keep(s):
+            src = self.units.get(s[2])
+            return (src is not None and src.team == u.team) or s[3].get("ult")
+        for k in DEBUFFS:
+            u.st[k] = [s_ for s_ in u.st.get(k, []) if keep(s_)]
+        u.bleeds = [b for b in u.bleeds if b.get("ult")]
+        u.dots = [d for d in getattr(u, "dots", []) if d.get("ult")]
+        if u.motion and u.motion.get("forced"):
+            u.motion = None
+        self.event("dispel", name=u.name, team=u.team)
+
     def stunned(self, u):
         return self._has(u, "stun") or self._has(u, "knockup") or (u.motion and u.motion.get("forced"))
 
@@ -188,7 +235,9 @@ class AbilityMixin:
         return max(0.0, (base + flat) * (1 + pct) * (1 - slow))
 
     def eff_attack_speed(self, u):
-        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed"))
+        slow = max([s[0] for s in self._st(u, "as_slow")] or [0.0])          # strongest only, like move slows
+        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed")) \
+            * (1 - slow)
 
     def eff_range(self, u):
         return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
@@ -281,6 +330,8 @@ class AbilityMixin:
 
     def cc(self, tgt, kind, value, dur, src=None, extra=None):
         if tgt is not None and tgt.alive:
+            if getattr(self, "_ult_ctx", False):
+                extra = dict(extra or {}, ult=True)                    # from an ultimate: a full dispel leaves it
             dur = self.cc_duration(src, tgt, kind, dur)                # Ascendant Form
             dur = self.tenacity_duration(tgt, kind, dur)               # Iron Will
             self.cc_q.append((tgt, kind, value, dur, src, extra or {}))
@@ -300,17 +351,20 @@ class AbilityMixin:
                 continue
             if kind == "bleed":
                 tgt.bleeds.append({"src": src.uid if src else None, "pct": value, "every": extra["every"],
-                                   "next": self.t + extra["every"], "until": self.t + dur, "type": extra.get("type", "ad")})
+                                   "next": self.t + extra["every"], "until": self.t + dur, "type": extra.get("type", "ad"),
+                                   "ult": bool(extra.get("ult"))})
                 continue
             self.add_status(tgt, kind, value, dur, src, extra)
             if kind == "shred" and extra.get("from") == "cracker":
                 self._cap_cracker(tgt)
             if kind in ("stun", "root", "disarm", "knockup"):
                 self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
-            if kind in ("stun", "knockup") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
+            if kind in ("silence", "taunt", "ground", "nearsight"):
+                self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
+            if kind in ("stun", "knockup", "silence", "taunt") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
                 self.event("cast_interrupted", name=tgt.name, ability=tgt.cast["name"])
-                tgt.cast = None
-            if kind in ("stun", "knockup") and getattr(tgt, "channel", None):
+                tgt.cast = None                               # silence and taunt stop casting too (PICK, like League)
+            if kind in ("stun", "knockup", "silence", "taunt") and getattr(tgt, "channel", None):
                 self._end_channel(tgt, interrupted=True)
         self.cc_q = []
 
@@ -415,10 +469,20 @@ class AbilityMixin:
             return self._fail(u, slot, "untouchable")
         if self.stunned(u) or (u.motion is not None and not u.motion.get("can_act")):
             return self._fail(u, slot, "stunned or moving")
+        if self.silenced(u):
+            return self._fail(u, slot, "silenced")
+        if self.taunter(u) is not None:
+            return self._fail(u, slot, "taunted")
         if getattr(u, "cast", None):
             return self._fail(u, slot, "already casting")
         if a["kind"] in MOVEMENT_KINDS and (self._has(u, "root") or self._has(u, "tethered")):
             return self._fail(u, slot, "rooted")
+        if a["kind"] in MOVEMENT_KINDS and self.grounded(u):
+            return self._fail(u, slot, "grounded")
+        if target is not None and self.nearsighted(u) and target in self.units:
+            tv = self.units[target]
+            if tv.team != u.team and dist(u.pos, tv.pos) > self.eff_range(u) + 1e-9:
+                return self._fail(u, slot, "nearsighted")
         if ("charges" in a and ab["charges"] <= 0) or ("charges" not in a and self.t + 1e-9 < ab["cd_until"]):
             return self._fail(u, slot, "on cooldown")
         tier = ab["tier"]
@@ -509,7 +573,15 @@ class AbilityMixin:
             if c and self.t + 1e-9 >= c["fire_at"]:
                 u.cast = None
                 handler = getattr(self, "_fire_" + u.kit[c["slot"]]["kind"])
-                handler(u, u.kit[c["slot"]], c)
+                self._ult_ctx = c["slot"] == 3                # debuffs an ultimate puts on now are tagged "ult"
+                n_proj = len(self.projectiles)
+                try:
+                    handler(u, u.kit[c["slot"]], c)
+                finally:
+                    if self._ult_ctx:
+                        for p in self.projectiles[n_proj:]:
+                            p["ult"] = True                   # its hits later are the ultimate's too
+                    self._ult_ctx = False
             if getattr(u, "channel", None):
                 self._channel_tick(u)
         self._auras_tick()
@@ -559,7 +631,9 @@ class AbilityMixin:
         for p in list(self.projectiles):
             u = self.units.get(p["owner"])
             if p.get("detonate"):
+                self._ult_ctx = bool(p.get("ult"))
                 p["on_end"](p, p["pos"])
+                self._ult_ctx = False
                 self.projectiles.remove(p)
                 continue
             step = min(p["speed"] * DT, p["left"])
@@ -594,13 +668,17 @@ class AbilityMixin:
                         p.setdefault("dodged", set()).add(v.uid)
                         hit = None
             if hit:
+                self._ult_ctx = bool(p.get("ult"))
                 p["on_hit"](p, hit[1], hit[2])
+                self._ult_ctx = False
                 self.projectiles.remove(p)
                 continue
             p["pos"], p["left"] = b, p["left"] - step
             if p["left"] <= 1e-9:
                 if p.get("on_end"):
+                    self._ult_ctx = bool(p.get("ult"))
                     p["on_end"](p, b)
+                    self._ult_ctx = False
                 self.projectiles.remove(p)
 
     def _area_dodge(self, u, v, centre, radius, window, ability):
