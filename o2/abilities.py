@@ -20,7 +20,8 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
-MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault")        # abilities a root or tether blocks
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
+                  "soulrend")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -481,7 +482,7 @@ class AbilityMixin:
             u.mode = "idle"                                   # casting cancels a recall
         ab, a = u.ab[slot], u.kit[slot]
         if recast:
-            return self._recast(u, slot)
+            return self._recast(u, slot, point)
         if not ab["unlocked"]:
             return self._fail(u, slot, "locked")
         if self.untouchable(u):
@@ -571,8 +572,14 @@ class AbilityMixin:
         self.event("cast_fail", name=u.name, team=u.team, slot=slot, why=why)
         return False
 
-    def _recast(self, u, slot):
+    def _recast(self, u, slot, point=None):
         a = u.kit[slot]
+        if a["kind"] == "soulrend" and self.soulrend_recast(u, slot, point):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "hexfall" and self.hexfall_release(u, slot, point):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "vault" and self.vault_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True

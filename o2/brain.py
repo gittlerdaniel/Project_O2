@@ -85,7 +85,7 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally",
               "vessel", "gloaming", "still_point", "deflect")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell")
-O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon")       # self-cast ultimates (only when asked for by kind)
+O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl")
 LEAP_KINDS = ("leap_slam", "launch")
 

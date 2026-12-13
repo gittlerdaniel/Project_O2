@@ -221,6 +221,20 @@ KITS_O2 = {
          "knockup": T(0.75, 1.25, 1.25, 1.25), "dps": T(60, 60, 80, 80), "ad_ps": T(0.25), "dr": T(0.25, 0.25, 0.35, 0.35),
          "move_pct": T(0, 0, 0, 0.65)},
     ],
+    "Syrelle": [
+        {"name": "Binding Curse", "kind": "curse", "range": T(11), "width": T(1, 2, 2, 2), "cast": T(0.25),
+         "cd": T(14, 12, 12, 12), "speed": T(30), "damage": T(50, 50, 90, 90), "sd": T(0.35, 0.35, 0.35, 0.65),
+         "silence": T(1.25, 1.25, 1.25, 1.75)},                                   # speed: PICK
+        {"name": "Soulrend", "kind": "soulrend", "distance": T(3, 5, 5, 5), "lunges": T(3), "window": T(2),
+         "dash_time": T(0.15), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.45), "same": T(0.25),
+         "cd": T(15, 15, 10, 10)},                                                # dash_time: PICK
+        {"name": "Soul Sentinels", "kind": "sentinels", "count": T(2, 2, 2, 3), "duration": T(6, 6, 9, 9),
+         "damage": T(6, 6, 6, 15), "sd": T(0.10), "cd": T(20, 16, 16, 16)},
+        {"name": "Hexfall", "kind": "hexfall", "ult": True, "charge": T(3), "charge_move": T(0.60),
+         "range_min": T(8), "range_max": T(14), "width_min": T(1.5, 1.5, 1.5, 3.0), "width_max": T(3, 3, 3, 4.5),
+         "dmg_min": T(100, 125, 125, 125), "dmg_max": T(250, 280, 280, 280), "sd_min": T(0.4), "sd_max": T(0.9),
+         "execute": T(0.12, 0.12, 0.12, 0.20), "cd": T(120, 120, 100, 100)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -246,6 +260,7 @@ SKILL_ORDER_O2 = {
     "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
     "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
     "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
+    "Syrelle": [1, 0, 2],    # Soulrend, Binding Curse, Soul Sentinels (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -282,6 +297,8 @@ JOBS_O2 = {
                "Longhaul": ("Engage", ("Lock-down",)), "Warpath": ("Area", ("Self-defence",))},
     "Jiao": {"Still Point": ("Lock-down", ("Finisher",)), "Crane Vault": ("Engage", ("Burst",)),
              "Deflection": ("Self-defence", ()), "Typhoon": ("Engage", ("Area", "Self-defence"))},
+    "Syrelle": {"Binding Curse": ("Lock-down", ("Poke",)), "Soulrend": ("Engage", ("Burst", "Escape")),
+                "Soul Sentinels": ("Burst", ("Self-buff",)), "Hexfall": ("Burst", ("Finisher", "Area"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -339,6 +356,8 @@ BUILDS_O2.update({
     "Torvar": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Pit Fighter's Belt",
                "Reaper's Scythe"],                        # Roster: one starter
     "Jiao": ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink", "Duelist's Sash"],
+    "Syrelle": ["Hunter's Knife", "Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb",
+                "Spellshredder", "Last Stand"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

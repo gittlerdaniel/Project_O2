@@ -37,7 +37,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
-                "still_point", "deflect", "typhoon")
+                "still_point", "deflect", "typhoon", "sentinels")
 
 
 def _d(a, b):
@@ -94,8 +94,12 @@ class JobsMixin:
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
-                 "still_point", "deflect", "typhoon"):
+                 "still_point", "deflect", "typhoon", "sentinels"):
             return True, {}
+        if k == "soulrend":                                # Syrelle: the first lunge toward the target (3 in all)
+            return d <= stat(a, "distance", t) * stat(a, "lunges", t), {"point": v.pos}
+        if k == "hexfall":                                 # Syrelle: start charging at a Hero within full reach
+            return d <= stat(a, "range_max", t), {"point": v.pos}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
                 return False, {}
@@ -331,7 +335,7 @@ class JobsMixin:
             if rooted and a["kind"] in MOVEMENT_KINDS:
                 continue
             t, k, kw = u.ab[i]["tier"], a["kind"], {}
-            if k in ("leap_slam", "launch", "roll", "vanish", "shelter"):
+            if k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net"):                      # Krixx's jet and Zofia's net push the caster backwards
@@ -437,6 +441,28 @@ class JobsMixin:
                     w.sees(u.team, f) and _d(f.pos, u.pos) <= r]
             if len(near) >= AREA_MIN or br["until"] - w.t <= 0.6:
                 w.order_cast(u.uid, br["slot"], recast=True)
+        rs = getattr(u, "soulrend", None)                  # Syrelle's Soulrend (PICK): keep lunging at the Hero she hit
+        if rs and rs["left"] > 0 and w.t + 1e-9 < rs["until"] and u.motion is None:
+            tgt = None
+            if rs["hits"]:
+                tgt = w.units.get(max(rs["hits"], key=lambda k: (rs["hits"][k], k)))
+            if tgt is None or not tgt.alive:
+                near = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                        and w.sees(u.team, f) and _d(f.pos, u.pos) <= 8.0]
+                tgt = min(near, key=lambda f: (round(_d(f.pos, u.pos), 3), f.sym)) if near else None
+            if tgt is not None:
+                w.order_cast(u.uid, rs["slot"], recast=True, point=tgt.pos)
+        hf = getattr(u, "hexfall", None)                   # Hexfall (PICK): release early to finish a low Hero in reach
+        if hf:
+            a, t = hf["a"], hf["tier"]
+            f = max(0.0, min(1.0, (w.t - hf["t0"]) / stat(a, "charge", t)))
+            reach = stat(a, "range_min", t) + (stat(a, "range_max", t) - stat(a, "range_min", t)) * f
+            dmg = stat(a, "dmg_min", t) + (stat(a, "dmg_max", t) - stat(a, "dmg_min", t)) * f
+            for fo in w.units.values():
+                if fo.kind == "hero" and fo.alive and fo.team != u.team and w.sees(u.team, fo) and \
+                        _d(fo.pos, u.pos) <= reach and fo.hp - dmg * (1 - w.resist(fo, "sd")) < stat(a, "execute", t) * fo.max_hp:
+                    w.order_cast(u.uid, hf["slot"], recast=True, point=fo.pos)
+                    break
         vt = getattr(u, "vault", None)                     # Jiao's Crane Vault (PICK): dash in as soon as the recast opens
         if vt and w.t + 1e-9 < vt["until"]:
             w.order_cast(u.uid, vt["slot"], recast=True)

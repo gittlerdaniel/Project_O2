@@ -200,6 +200,7 @@ class O2AbilityMixin:
         self._bonds_tick()
         self._chains_tick()
         self._typhoons_tick()
+        self._hexfall_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1370,6 +1371,155 @@ class O2AbilityMixin:
                     self.cc(v, "knockup", 1, stat(a, "knockup", tier), u)      # the first time it touches each enemy
                 self.deal(u, v, (stat(a, "dps", tier) + stat(a, "ad_ps", tier) * u.damage) * DT, "ad", a["name"])
             self._ult_ctx = False
+
+    # ---- Syrelle (phase 2, Dec 13) ----
+    def sentinels_strike(self, u, v):
+        """Soul Sentinels: each sentinel strikes an enemy her ability just hit."""
+        sn = self._st(u, "sentinels")
+        if not sn or v is None or not v.alive:
+            return
+        n, ex = int(sn[0][0]), sn[0][3]
+        for _ in range(n):
+            self.deal(u, v, ex["damage"] + ex["sd"] * self.spirit(u), "sd", "Soul Sentinels")
+
+    def _fire_curse(self, u, a, c):                                      # Binding Curse
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def hit(p, v, where, u=u, a=a, tier=tier):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            if v.kind == "hero":
+                self.cc(v, "silence", 1, stat(a, "silence", tier), u)
+            self.sentinels_strike(u, v)
+            self.event("curse", name=u.name, target=v.name)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "curse", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": hit})
+
+    def _lunge(self, u, a, tier, d):
+        """One Soulrend lunge: dash up to its distance, stopping at the first enemy in the way and striking it."""
+        L = stat(a, "distance", tier)
+        end = _add(u.pos, d, L)
+        first = None
+        for v in self.enemies_near(u, u.pos, L + 1.0, pos={}):
+            if point_seg_dist(v.pos, u.pos, end) <= 1.0 + 1e-9:
+                along = (v.pos[0] - u.pos[0]) * d[0] + (v.pos[1] - u.pos[1]) * d[1]
+                if along >= -0.5 and (first is None or along < first[0]):
+                    first = (along, v)
+        rs = u.soulrend
+        if first:
+            along, v = first
+            to = _add(u.pos, d, max(0.0, along - 1.0))
+
+            def strike(u=u, v=v, a=a, tier=tier, rs=rs):
+                if not v.alive:
+                    return
+                n = rs["hits"].get(v.uid, 0)
+                self.deal(u, v, (stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)) *
+                          (1 + stat(a, "same", tier) * n), "sd", a["name"])
+                rs["hits"][v.uid] = n + 1
+                self.sentinels_strike(u, v)
+                self.event("soulrend_hit", name=u.name, target=v.name, n=n + 1)
+            self._start_motion(u, to, stat(a, "dash_time", tier), on_end=strike, kind="dash")
+        else:
+            self._start_motion(u, end, stat(a, "dash_time", tier), kind="dash")
+
+    def _fire_soulrend(self, u, a, c):                                   # Soulrend (first lunge)
+        tier, slot = c["tier"], c["slot"]
+        u.ab[slot]["cd_until"] = float("inf")                # the cooldown starts after the third lunge or the window
+        u.soulrend = {"slot": slot, "a": a, "tier": tier, "left": int(stat(a, "lunges", tier)) - 1, "hits": {},
+                      "until": round(self.t + stat(a, "window", tier), 6), "cd": stat(a, "cd", tier) * (1 - self.cdr(u))}
+        self._lunge(u, a, tier, self._aim_dir(u, c))
+        if u.soulrend["left"] <= 0:
+            self._end_soulrend(u)
+
+    def _end_soulrend(self, u):
+        rs = getattr(u, "soulrend", None)
+        if rs:
+            u.ab[rs["slot"]]["cd_until"] = round(self.t + rs["cd"], 6)
+            u.soulrend = None
+
+    def soulrend_recast(self, u, slot, point=None):
+        rs = getattr(u, "soulrend", None)
+        if not rs or rs["slot"] != slot or self.t + 1e-9 >= rs["until"] or rs["left"] <= 0 or self.stunned(u) \
+                or self._has(u, "root") or self.grounded(u) or u.motion is not None or self.silenced(u):
+            return False
+        pt = point or _add(u.pos, u.facing, 1.0)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        u.facing = d
+        rs["left"] -= 1
+        rs["until"] = round(self.t + stat(rs["a"], "window", rs["tier"]), 6)
+        self._lunge(u, rs["a"], rs["tier"], d)
+        if rs["left"] <= 0:
+            self._end_soulrend(u)
+        return True
+
+    def _fire_sentinels(self, u, a, c):                                  # Soul Sentinels
+        tier = c["tier"]
+        self.refresh_status(u, "sentinels", stat(a, "count", tier), stat(a, "duration", tier), u, a["name"])
+        u.st["sentinels"][-1][3].update(damage=stat(a, "damage", tier), sd=stat(a, "sd", tier))
+        self.event("sentinels", name=u.name, n=int(stat(a, "count", tier)))
+
+    def _fire_hexfall(self, u, a, c):                                    # Hexfall: start charging
+        tier, slot = c["tier"], c["slot"]
+        full = stat(a, "charge", tier)
+        u.hexfall = {"slot": slot, "a": a, "tier": tier, "t0": self.t, "full": round(self.t + full, 6), "aim": c.get("point")}
+        self.refresh_status(u, "slow", stat(a, "charge_move", tier), full, u, a["name"])
+        self.event("hexfall_charge", name=u.name)
+
+    def _hexfall_tick(self):
+        for u in [x for x in self.units.values() if getattr(x, "soulrend", None)]:
+            if self.t + 1e-9 >= u.soulrend["until"]:
+                self._end_soulrend(u)                         # the window ran out: the cooldown starts
+        for u in [x for x in self.units.values() if getattr(x, "hexfall", None)]:
+            hf = u.hexfall
+            if not u.alive or self.stunned(u) or self.silenced(u):
+                u.hexfall = None                              # interrupted: lost (PICK)
+                u.st["slow"] = [s for s in u.st.get("slow", []) if s[3].get("from") != "Hexfall"]
+                continue
+            if self.t + 1e-9 >= hf["full"]:                   # releases on its own at full charge, at the nearest
+                a, tier = hf["a"], hf["tier"]                 # enemy Hero in reach if there is one (PICK)
+                foes = [v for v in self.enemies_near(u, u.pos, stat(a, "range_max", tier), heroes_only=True, pos={})
+                        if not self.invisible(v)]
+                self.hexfall_release(u, hf["slot"], foes[0].pos if foes else hf.get("aim"))
+
+    def hexfall_release(self, u, slot, point=None):
+        hf = getattr(u, "hexfall", None)
+        if not hf or hf["slot"] != slot:
+            return False
+        a, tier = hf["a"], hf["tier"]
+        u.hexfall = None
+        u.st["slow"] = [s for s in u.st.get("slow", []) if s[3].get("from") != "Hexfall"]
+        f = max(0.0, min(1.0, (self.t - hf["t0"]) / stat(a, "charge", tier)))
+        lerp = lambda k: stat(a, k + "_min", tier) + (stat(a, k + "_max", tier) - stat(a, k + "_min", tier)) * f
+        L, half = lerp("range"), lerp("width") / 2
+        pt = point or hf.get("aim") or _add(u.pos, u.facing, L)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        end = _add(u.pos, d, L)
+        got = sorted([v for v in self.enemies_near(u, u.pos, L + half, pos={})
+                      if point_seg_dist(v.pos, u.pos, end) <= half + 1e-9],
+                     key=lambda v: (round(dist(u.pos, v.pos), 6), v.sym))
+        dmg = lerp("dmg") + lerp("sd") * self.spirit(u)
+        thr = stat(a, "execute", tier)
+
+        def blast(u=u, got=got, dmg=dmg, a=a):                # lands on the next tick (a recast comes between ticks)
+            self._ult_ctx = True
+            for v in got:
+                self.deal(u, v, dmg, "sd", a["name"])
+            self._ult_ctx = False
+            if got:
+                self.sentinels_strike(u, got[0])              # once per cast, on the first enemy hit
+            self.after(DT, execute)                           # after the hit has landed
+
+        def execute(u=u, got=got, thr=thr):
+            for v in got:
+                if v.alive and v.kind == "hero" and v.hp < thr * v.max_hp and not self.cant_die(v):
+                    self.event("execute", name=v.name, team=v.team, by=u.name)
+                    v.hp = 0.0
+                    self._die(v, u)
+        self.later.append(blast)
+        self.event("hexfall", name=u.name, charge=round(f, 2), hit=[v.name for v in got])
+        return True
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

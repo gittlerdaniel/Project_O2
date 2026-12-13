@@ -1,0 +1,125 @@
+"""Syrelle (phase 2, Dec 13): stats and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+import collections
+import math
+
+import pytest
+
+from o2.gamemap import GameMap
+from o2.nav import Nav
+from tests.test_phase4 import arena, hero, trooper, lost, run, level
+
+
+@pytest.fixture(scope="module")
+def gm():
+    return GameMap()
+
+
+@pytest.fixture(scope="module")
+def nav(gm):
+    return Nav(gm)
+
+
+def cast(w, u, slot, **kw):
+    assert w.order_cast(u.uid, slot, **kw), [e for e in w.log if e["e"] == "cast_fail"][-1:]
+
+
+def keep(w, v):
+    return 1 - w.resist(v, "sd")
+
+
+def test_syrelle_stats_match_roster(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None,) * 4)
+    assert (s.max_hp, s.damage, s.attack_speed, s.range) == (610, 59, 0.64, 3.2)
+    level(w, s, 16)
+    assert math.isclose(s.max_hp, 610 + 15 * 89)
+
+
+def test_binding_curse_stops_on_the_first_enemy_and_silences(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    behind = hero(w, "B", "Zofia", (109.0, 220.0), dummy=True)
+    cast(w, s, 0, point=(110.0, 220.0))
+    run(w, 0.6)
+    assert math.isclose(lost(v), (50 + 0.35 * w.spirit(s)) * keep(w, v)) and lost(behind) == 0
+    assert w.silenced(v)
+
+
+def test_soulrend_three_lunges_same_target_bonus_and_cooldown_after(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Manzo", (102.5, 220.0), dummy=True)
+    v.hp = v.max_hp = 10 ** 5
+    base = (20 + 0.25 * w.spirit(s)) * keep(w, v)
+    cast(w, s, 1, point=(110.0, 220.0))
+    run(w, 0.5)
+    assert math.isclose(lost(v), base)
+    assert s.ab[1]["cd_until"] == float("inf")
+    assert w.order_cast(s.uid, 1, recast=True, point=v.pos)
+    run(w, 0.5)
+    assert w.order_cast(s.uid, 1, recast=True, point=v.pos)
+    run(w, 0.5)
+    assert math.isclose(lost(v), base * (1 + 1.25 + 1.5))             # 100%, 125%, 150%
+    assert math.isclose(s.ab[1]["cd_until"] - w.t, 15 - 0.5, abs_tol=0.11)
+    assert not w.order_cast(s.uid, 1, recast=True, point=v.pos)       # only three
+
+
+def test_soulrend_window_runs_out(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, 0, None, None))
+    cast(w, s, 1, point=(110.0, 220.0))
+    run(w, 2.3)
+    assert s.ab[1]["cd_until"] < float("inf") and not w.order_cast(s.uid, 1, recast=True, point=(120.0, 220.0))
+
+
+def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(0, None, 0, None))
+    v = hero(w, "B", "Manzo", (102.5, 220.0), dummy=True)
+    v.hp = v.max_hp = 10 ** 5
+    cast(w, s, 2)
+    run(w, 0.1)
+    w.order_attack(s.uid, v.uid)
+    run(w, 1.6)
+    stats = lambda name: w.dmg_stats.get((s.uid, name, "hero"), 0.0)
+    assert stats("basic attack") > 0 and stats("Soul Sentinels") == 0      # basic attacks don't call them
+    cast(w, s, 0, point=v.pos)
+    run(w, 0.5)
+    curse = (50 + 0.35 * w.spirit(s)) * keep(w, v)
+    sentinel = (6 + 0.1 * w.spirit(s)) * keep(w, v)
+    assert math.isclose(stats("Binding Curse"), curse) and math.isclose(stats("Soul Sentinels"), 2 * sentinel)
+
+
+def test_hexfall_charges_while_slowed_grows_and_executes(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Krixx", (107.0, 220.0), dummy=True)
+    cast(w, s, 3, point=(107.0, 220.0))
+    run(w, 0.1)
+    assert math.isclose(w.eff_speed(s), s.speed * 0.40)              # -60% while charging
+    run(w, 1.4)
+    f = (w.t - s.hexfall["t0"]) / 3.0
+    assert w.order_cast(s.uid, 3, recast=True, point=v.pos)
+    run(w, 0.2)
+    dmg = (100 + 150 * f) + (0.4 + 0.5 * f) * w.spirit(s)
+    assert math.isclose(lost(v), dmg * keep(w, v), rel_tol=1e-6)
+    w2 = arena(gm, nav)
+    s2 = hero(w2, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
+    v2 = hero(w2, "B", "Krixx", (107.0, 220.0), dummy=True)
+    v2.hp = 0.20 * v2.max_hp                                          # the hit leaves it under 12%: executed
+    cast(w2, s2, 3, point=(107.0, 220.0))
+    run(w2, 0.2)
+    assert w2.order_cast(s2.uid, 3, recast=True, point=v2.pos)
+    run(w2, 0.3)
+    assert not v2.alive
+
+
+def test_hexfall_releases_itself_at_full_charge(gm, nav):
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Manzo", (112.0, 220.0), dummy=True)            # in full-charge reach (14 m)
+    v.hp = v.max_hp = 10 ** 5
+    cast(w, s, 3, point=(112.0, 220.0))
+    run(w, 3.4)
+    assert s.hexfall is None and math.isclose(lost(v), (250 + 0.9 * w.spirit(s)) * keep(w, v), rel_tol=1e-6)
