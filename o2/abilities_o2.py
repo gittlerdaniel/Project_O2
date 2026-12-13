@@ -15,12 +15,12 @@ DT = 0.1
 CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its cast
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
-DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken")
-TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap")   # aimed at one enemy
+DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken", "leash")
+TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
 ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
-HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap")
+HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion")
 
 
 def _norm(v):
@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -202,6 +202,8 @@ class O2AbilityMixin:
         self._typhoons_tick()
         self._hexfall_tick()
         self._cages_tick()
+        self._wardings_tick()
+        self._dominions_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1601,6 +1603,141 @@ class O2AbilityMixin:
         taken = sum(x for t0, x in getattr(u, "taken", []) if self.t - t0 <= stat(a, "taken_window", tier) + 1e-9)
         self.heal(u, stat(a, "heal", tier) + stat(a, "heal_taken", tier) * taken, u)
         self.event("swap", name=u.name, with_=v.name, taken=round(taken, 1))
+
+    # ---- Nadaar (phase 2, Dec 13) ----
+    def _fire_scales(self, u, a, c):                                     # Iron Scales
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.grant_barrier(u, stat(a, "barrier", tier) + stat(a, "sd", tier) * self.spirit(u), self.t + dur, u)
+        self.refresh_status(u, "scales", stat(a, "thorns", tier), dur, u, a["name"])
+        u.st["scales"][-1][3]["ad"] = stat(a, "ad", tier)
+        self.event("scales", name=u.name)
+
+    def scales_thorns(self, v, e):
+        """Every enemy Hero that basic-attacks him takes 20 + AD share back (AD damage, PICK), barrier or not."""
+        a = e["src"]
+        if not (e["basic"] and a is not None and a.kind == "hero" and v.kind == "hero" and a.team != v.team
+                and v.st.get("scales") and self._has(v, "scales")):
+            return
+        s = self._st(v, "scales")[0]
+        self.carry.append({"src": v, "tgt": a, "amt": s[0] + s[3]["ad"] * v.damage, "type": "ad", "basic": False,
+                           "ability": "Iron Scales", "heal_frac": 0.0})
+
+    def _fire_warding(self, u, a, c):                                    # Warding Bond
+        tier = c["tier"]
+        self._o2_lists()
+        dur = stat(a, "duration", tier)
+        u.warding = {"a": a, "tier": tier, "until": self.t + dur, "stored": 0.0}
+        self.wardings = [z for z in self.wardings if z is not u.uid] + [u.uid]
+        if stat(a, "resist", tier):
+            self.refresh_status(u, "resist", stat(a, "resist", tier), dur, u, a["name"])
+            u.st["resist"][-1][3]["type"] = "both"
+        self.event("warding", name=u.name)
+
+    def warder_for(self, v):
+        """The Nadaar sharing v's hits (an allied Hero within his radius, not himself): (unit, share) or None."""
+        best = None
+        for uid in self.wardings:
+            n = self.units.get(uid)
+            if n is None or n is v or not n.alive or n.team != v.team or not getattr(n, "warding", None):
+                continue
+            wd = n.warding
+            if self.t > wd["until"] + 1e-9 or dist(n.pos, v.pos) > stat(wd["a"], "radius", wd["tier"]) + 1e-9:
+                continue
+            sh = stat(wd["a"], "share", wd["tier"])
+            if best is None or sh > best[1]:
+                best = (n, sh)
+        return best
+
+    def _wardings_tick(self):
+        for uid in list(self.wardings):
+            n = self.units.get(uid)
+            wd = getattr(n, "warding", None) if n is not None else None
+            if wd is None or not n.alive:
+                self.wardings.remove(uid)
+                if n is not None:
+                    n.warding = None
+                continue
+            if self.t + 1e-9 < wd["until"] + 0.05:                     # the burst comes once the last hit has landed
+                continue
+            self.wardings.remove(uid)
+            n.warding = None
+            a, tier = wd["a"], wd["tier"]
+            amt = stat(a, "burst", tier) + stat(a, "burst_sd", tier) * self.spirit(n) + \
+                stat(a, "stored", tier) * min(wd["stored"], stat(a, "stored_cap", tier))
+            got = self.enemies_near(n, n.pos, stat(a, "burst_radius", tier), pos={})
+            for v in got:
+                self.deal(n, v, amt, "sd", a["name"])
+            self.event("warding_burst", name=n.name, stored=round(wd["stored"], 1), hit=[v.name for v in got])
+
+    def _fire_roar(self, u, a, c):                                       # Quelling Roar
+        tier = c["tier"]
+        got = self.enemies_near(u, u.pos, stat(a, "radius", tier), heroes_only=True, pos={})
+        for v in got:
+            v.st["weaken"] = [s for s in v.st.get("weaken", []) if s[3].get("from") != a["name"]]
+            self.cc(v, "weaken", stat(a, "weaken", tier), stat(a, "weaken_time", tier), u, {"from": a["name"]})
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+        self.event("roar", name=u.name, hit=[v.name for v in got])
+
+    def _fire_dominion(self, u, a, c):                                   # Draconic Dominion
+        tier, v = c["tier"], self.units.get(c.get("target"))
+        if v is None or not v.alive or dist(u.pos, v.pos) > stat(a, "range", tier) + 3.0:
+            return self.event("dominion_missed", name=u.name)
+        self._o2_lists()
+        dur, key = stat(a, "duration", tier), a["name"]
+        st = stat(a, "steal", tier)
+        self.cc(v, "leash", 1, dur, u, {"from": key})
+        self.refresh_status(v, "ad_pct", -st, dur, u, key)              # what he takes...
+        self.refresh_status(v, "attack_speed", -st, dur, u, key)
+        self.refresh_status(u, "ad_flat", st * v.damage, dur, u, key)   # ...he gains, as the same amounts
+        self.refresh_status(u, "attack_speed", st * v.attack_speed / max(u.attack_speed, 1e-9), dur, u, key)
+        for dt in ("ad", "sd"):
+            take = min(stat(a, "steal_resist", tier), max(0.0, self.resist(v, dt)))   # can't go below 0%
+            if take > 0:
+                v.st.setdefault("shred", []).append((take, self.t + dur, u.uid, {"from": key, "type": dt}))
+                u.st.setdefault("shred", []).append((-take, self.t + dur, u.uid, {"from": key, "type": dt}))
+        if stat(a, "steal_move", tier):
+            mv = stat(a, "steal_move", tier)
+            self.refresh_status(v, "move_pct", -mv, dur, u, key)
+            self.refresh_status(u, "move_flat", mv * v.speed, dur, u, key)
+        self.dominions.append({"owner": u.uid, "target": v.uid, "until": self.t + dur, "leash": stat(a, "leash", tier),
+                               "key": key})
+        self.event("dominion", name=u.name, target=v.name)
+
+    def _end_dominion(self, z):
+        key = z["key"]
+        for uid in (z["owner"], z["target"]):
+            m = self.units.get(uid)
+            if m is None:
+                continue
+            for k in ("ad_pct", "attack_speed", "ad_flat", "shred", "move_pct", "move_flat", "leash"):
+                if m.st.get(k):
+                    m.st[k] = [s for s in m.st[k] if s[3].get("from") != key]
+        if z in self.dominions:
+            self.dominions.remove(z)
+        self.event("dominion_end", owner=z["owner"])
+
+    def _dominions_tick(self):
+        """Ends early if he or the target dies (Roster); a cleansed leash ends the steal too (PICK)."""
+        for z in list(self.dominions):
+            u, v = self.units.get(z["owner"]), self.units.get(z["target"])
+            if self.t + 1e-9 >= z["until"] or u is None or v is None or not u.alive or not v.alive \
+                    or (z.get("seen") is not None and not self._has(v, "leash")):
+                self._end_dominion(z)
+            elif self._has(v, "leash"):
+                z["seen"] = self.t
+
+    def _leash_clamp(self):
+        for z in self.dominions:
+            u, v = self.units.get(z["owner"]), self.units.get(z["target"])
+            if u is None or v is None or not u.alive or not v.alive:
+                continue
+            d = dist(u.pos, v.pos)
+            if d > z["leash"]:
+                k = z["leash"] / d
+                v.pos = (u.pos[0] + (v.pos[0] - u.pos[0]) * k, u.pos[1] + (v.pos[1] - u.pos[1]) * k)
+                if v.motion is not None and not v.motion.get("forced"):
+                    v.motion = None                                     # a dash that would break it stops at the edge
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

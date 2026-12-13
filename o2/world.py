@@ -526,6 +526,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         for u in live:                                   # monsters with nothing to fight walk home and reset
             if u.kind == "neutral" and u.alive and u.target is None and u.aggro is None and self.can_move(u):
                 self._neutral_home(u)                   # (a monster hit this tick already has aggro: no reset)
+        if getattr(self, "dominions", None):
+            self._leash_clamp()                         # Draconic Dominion: the target can't get far from him
 
         # ---- 5. burn, regen and base healing ----
         for u in list(self.units.values()):
@@ -600,6 +602,14 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 x *= self._dealt_mult(a, v)
                 if e["ability"]:
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
+            if v.kind == "hero" and not e.get("shared") and getattr(self, "wardings", None):
+                w_ = self.warder_for(v)                                 # Warding Bond: he takes a share of the hit
+                if w_ is not None:
+                    part = e["amt"] * w_[1]
+                    e = dict(e, amt=e["amt"] - part)
+                    x *= 1 - w_[1]
+                    self.dmg_q.append(dict(e, tgt=w_[0], amt=part, basic=False, shared=True, heal_frac=0.0,
+                                           ability=e["ability"] or "basic attack (shared)"))
             x *= 1 - self.resist(v, e["type"], src_team=a.team if a is not None else None, src=a)
             e["final"] = x
             by_v.setdefault(v.uid, []).append(e)
@@ -617,6 +627,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     self.event("reflect", name=v.name, at=e["src"].name, amt=round(e["amt"], 1))
             for e in lst:                   # Barbed Gauntlet: thorns on Heroes that basic-attack the holder
                 self.item_thorns(v, e)
+                self.scales_thorns(v, e)    # Iron Scales
+            if getattr(v, "warding", None) and self.t <= v.warding["until"] + 1e-9:
+                v.warding["stored"] += total                            # Warding Bond: everything he takes
             left = total
             for b in live_b:
                 take = min(b[0], left)

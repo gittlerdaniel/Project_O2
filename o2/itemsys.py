@@ -7,7 +7,7 @@ from .items import ITEMS, MAX_ITEMS, CDR_CAP, SELL_SHARE, PEN_CAP, TENACITY_KIND
 
 # Crowd-control dispel (Duelist's Sash, Shepherd's Crook): crowd control only (Hero Roster conventions, Dec 13); slows,
 # damage over time and shreds stay (only a full dispel removes those).
-CC_KINDS = ("stun", "root", "disarm", "knockup", "tethered", "silence", "taunt", "ground", "nearsight")
+CC_KINDS = ("stun", "root", "disarm", "knockup", "tethered", "silence", "taunt", "ground", "nearsight", "leash")
 
 
 class ItemMixin:

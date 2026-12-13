@@ -26,7 +26,8 @@ HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
-                  "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner")
+                  "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
+                  "scales", "warding", "roar")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -37,7 +38,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
-                "still_point", "deflect", "typhoon", "sentinels", "shove")
+                "still_point", "deflect", "typhoon", "sentinels", "shove", "scales", "warding", "roar")
 
 
 def _d(a, b):
@@ -94,18 +95,23 @@ class JobsMixin:
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
-                 "still_point", "deflect", "typhoon", "sentinels"):
+                 "still_point", "deflect", "typhoon", "sentinels", "scales"):
             return True, {}
+        if k == "warding":                                 # Nadaar: only with an allied Hero inside the bond (PICK)
+            w = self.w
+            r = stat(a, "radius", t)
+            return any(m.kind == "hero" and m.alive and m.team == u.team and m is not u and _d(m.pos, u.pos) <= r
+                       and _d(m.pos, v.pos) <= 12.0 for m in w.units.values()), {}
         if k == "soulrend":                                # Syrelle: the first lunge toward the target (3 in all)
             return d <= stat(a, "distance", t) * stat(a, "lunges", t), {"point": v.pos}
         if k == "hexfall":                                 # Syrelle: start charging at a Hero within full reach
             return d <= stat(a, "range_max", t), {"point": v.pos}
         if k in TARGET_KINDS:
-            if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
+            if k in ("appraise", "mark", "heckle", "strike", "dominion") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
         if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
-                 "shove"):
+                 "shove", "roar"):
             return d <= stat(a, "radius", t), {}
         if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
             L = d or 1.0

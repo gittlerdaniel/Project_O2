@@ -18,7 +18,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
       "silence", "taunt", "ground", "nearsight", "as_slow")                   # phase 1 statuses (Dec 13)
 # Debuffs a full dispel removes when an enemy put them on and they didn't come from an ultimate (Hero Roster conventions:
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
-DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
+DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
                   "soulrend")        # abilities a root or tether blocks

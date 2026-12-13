@@ -80,14 +80,14 @@ POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an en
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
-              "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
+              "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo")          # + O2 Heroes
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
-              "vessel", "gloaming", "still_point", "deflect")
+              "vessel", "gloaming", "still_point", "deflect", "scales")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
-                             "trailblazer", "tonic", "whet", "shell")
+                             "trailblazer", "tonic", "whet", "shell", "warding", "roar")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
-              "shove")
+              "shove", "roar")
 LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
@@ -422,8 +422,12 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok = True
             elif a["kind"] in TARGET_KINDS:
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
-                if a["kind"] in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
+                if a["kind"] in ("appraise", "mark", "heckle", "strike", "dominion") and v.kind != "hero":
                     ok = False
+            elif a["kind"] == "warding":
+                ok = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u
+                         and dist(m.pos, u.pos) <= stat(a, "radius", t) and dist(m.pos, v.pos) <= 12.0
+                         for m in self.w.units.values())
             elif a["kind"] in NEAR_KINDS:
                 ok = d <= stat(a, "radius", t)
             elif a["kind"] in LEAP_KINDS:

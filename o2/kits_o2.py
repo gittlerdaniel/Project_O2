@@ -247,6 +247,18 @@ KITS_O2 = {
          "lock": T(1), "damage": T(70, 70, 100, 100), "sd": T(0.25, 0.25, 0.35, 0.35), "heal": T(120, 180, 180, 180),
          "heal_taken": T(0.30), "taken_window": T(4), "cd": T(130, 130, 130, 85)},
     ],
+    "Nadaar": [
+        {"name": "Iron Scales", "kind": "scales", "cast": T(0.25), "duration": T(5, 7, 7, 7), "barrier": T(80, 80, 125, 125),
+         "sd": T(0.50, 0.50, 0.50, 0.75), "thorns": T(20), "ad": T(0.25, 0.25, 0.25, 0.40), "cd": T(16, 16, 12, 12)},
+        {"name": "Warding Bond", "kind": "warding", "cast": T(0.25), "radius": T(8, 8, 10, 10), "duration": T(4),
+         "share": T(0.30, 0.30, 0.30, 0.45), "resist": T(0, 0.15, 0.15, 0.15), "burst": T(60), "burst_sd": T(0.40),
+         "burst_radius": T(5), "stored": T(0.30, 0.30, 0.30, 0.50), "stored_cap": T(500), "cd": T(22, 22, 16, 16)},
+        {"name": "Quelling Roar", "kind": "roar", "cast": T(0.3), "radius": T(6), "weaken": T(0.12),
+         "weaken_time": T(3, 3, 3, 5), "slow": T(0.20, 0.30, 0.30, 0.30), "slow_time": T(2, 2, 2, 3), "cd": T(16, 16, 13, 13)},
+        {"name": "Draconic Dominion", "kind": "dominion", "ult": True, "range": T(10), "cast": T(0.5), "leash": T(7),
+         "duration": T(5, 7, 7, 7), "steal": T(0.15), "steal_resist": T(0.15), "steal_move": T(0, 0, 0, 0.15),
+         "cd": T(130, 130, 90, 90)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -274,6 +286,7 @@ SKILL_ORDER_O2 = {
     "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
     "Syrelle": [1, 0, 2],    # Soulrend, Binding Curse, Soul Sentinels (Roster)
     "Rhomir": [0, 1, 2],     # Grand Salvo, Forcecage, Shove Off (Roster)
+    "Nadaar": [0, 2, 1],     # Iron Scales, Quelling Roar, Warding Bond (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -314,6 +327,8 @@ JOBS_O2 = {
                 "Soul Sentinels": ("Burst", ("Self-buff",)), "Hexfall": ("Burst", ("Finisher", "Area"))},
     "Rhomir": {"Grand Salvo": ("Burst", ("Poke",)), "Forcecage": ("Zone", ("Lock-down",)),
                "Shove Off": ("Self-defence", ("Peel", "Area")), "Change of Scenery": ("Engage", ("Escape", "Self-defence"))},
+    "Nadaar": {"Iron Scales": ("Self-defence", ()), "Warding Bond": ("Peel", ("Area",)),
+               "Quelling Roar": ("Peel", ("Area",)), "Draconic Dominion": ("Lock-down", ())},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -375,6 +390,8 @@ BUILDS_O2.update({
                 "Spellshredder", "Last Stand"],
     "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
                "Soul Drinker"],
+    "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
+               "Guardian Banner"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
