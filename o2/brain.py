@@ -80,7 +80,8 @@ POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an en
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
-              "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo")          # + O2 Heroes
+              "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
+              "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
               "vessel", "gloaming", "still_point", "deflect", "scales")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
