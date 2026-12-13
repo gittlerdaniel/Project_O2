@@ -395,6 +395,11 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         if "Blink" in u.items and w.t + 1e-9 >= u.item_cd.get("Blink", 0.0):
             if w.order_item(u.uid, "Blink", away):
                 return "Blink"
+        from .jobs import ITEM_ACTIVES
+        if ITEM_ACTIVES:                                 # Dec 13 test: escape items (PICK order)
+            for n in ("Shadow Cloak", "Warhorn of Marching", "Blessed Boots"):
+                if n in u.items and w.t + 1e-9 >= u.item_cd.get(n, 0.0) and w.order_item(u.uid, n):
+                    return n
         return None
 
     def _cast_at(self, u, v, kinds):
@@ -701,6 +706,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             st["why"] = "recall/cast"
             return
         self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
+        self.item_actives(u)                             # item actives (Dec 13 test switch O2_ITEM_ACTIVES)
         if SIDE_HG and lane in ("left", "right"):
             if w.at_shop(u) == "base":
                 u.side_hg, st["hg_from"], st["hg_hp"] = True, w.t, u.hp

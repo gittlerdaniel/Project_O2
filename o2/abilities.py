@@ -205,9 +205,10 @@ class AbilityMixin:
                 and dist(h.pos, a.pos) <= ANOMALY["headcount_radius"] + 1e-9)
         return ANOMALY["resist"].get(n, ANOMALY["resist_else"])
 
-    def resist(self, u, dtype, src_team=None):
+    def resist(self, u, dtype, src_team=None, src=None):
         """Dan, Dec 9: percentage resists; different sources multiply together; shreds subtract after that
-        and can take a target below 0%. src_team: the attacker's team (the Anomaly's resist depends on it)."""
+        and can take a target below 0%. src_team: the attacker's team (the Anomaly's resist depends on it).
+        src: the attacking unit; its penetration items (Stiletto etc.) ignore a share of the resist before shreds."""
         if dtype == "pure":
             return 0.0
         keep = 1.0
@@ -227,7 +228,8 @@ class AbilityMixin:
             if r:
                 keep *= 1 - r
         shred = sum(v for v, _, _, ex in self._st(u, "shred") if ex.get("type") in (dtype, "both"))
-        return (1 - keep) - shred
+        pen = self.penetration(src, dtype) if src is not None else 0.0
+        return (1 - keep) * (1 - pen) - shred
 
     # =============== damage, heals, cc queues ===============
     # ---------- dodging (Dan, Dec 9) ----------
@@ -264,13 +266,23 @@ class AbilityMixin:
         self.dmg_q.append({"src": src, "tgt": tgt, "amt": float(amount), "type": dtype, "basic": False,
                            "ability": ability, "heal_frac": heal_frac})
 
-    def heal(self, tgt, amount, src=None):
+    def heal(self, tgt, amount, src=None, power=True):
+        """power: the healer's healing power (Healer's Charm, Saint's Reliquary) applies; False for lifesteal."""
         if tgt is not None and tgt.alive and amount > 0:
+            if power and src is not None:
+                amount *= 1 + self.heal_power(src)
             self.heal_q.append((tgt, float(amount)))
+
+    def grant_barrier(self, v, amount, until, src=None, reflect=0.0, power=True):
+        """A barrier on v; its granter's healing and barrier power raises it (power=False for passive items)."""
+        if power and src is not None:
+            amount *= 1 + self.heal_power(src)
+        v.barriers.append([amount, until, reflect])
 
     def cc(self, tgt, kind, value, dur, src=None, extra=None):
         if tgt is not None and tgt.alive:
             dur = self.cc_duration(src, tgt, kind, dur)                # Ascendant Form
+            dur = self.tenacity_duration(tgt, kind, dur)               # Iron Will
             self.cc_q.append((tgt, kind, value, dur, src, extra or {}))
 
     def _apply_cc(self):
@@ -662,7 +674,7 @@ class AbilityMixin:
     def _fire_self_barrier(self, u, a, c):                               # Discipline
         tier = c["tier"]
         dur = stat(a, "duration", tier)
-        u.barriers.append([stat(a, "barrier", tier) + stat(a, "sd", tier) * self.spirit(u), self.t + dur, 0.0])
+        self.grant_barrier(u, stat(a, "barrier", tier) + stat(a, "sd", tier) * self.spirit(u), self.t + dur, u)
         self.add_status(u, "move_pct", stat(a, "move_pct", tier), dur, u)
         if stat(a, "attack_speed", tier):
             self.add_status(u, "attack_speed", stat(a, "attack_speed", tier), dur, u)
@@ -772,8 +784,8 @@ class AbilityMixin:
 
     def _fire_reflect_barrier(self, u, a, c):                            # Diplomatic Immunity
         tier = c["tier"]
-        u.barriers.append([stat(a, "barrier_pct", tier) * u.max_hp, self.t + stat(a, "duration", tier),
-                           stat(a, "return", tier)])
+        self.grant_barrier(u, stat(a, "barrier_pct", tier) * u.max_hp, self.t + stat(a, "duration", tier), u,
+                           stat(a, "return", tier))
         if stat(a, "move_decay", tier):
             self.add_status(u, "move_pct", stat(a, "move_decay", tier), stat(a, "decay_time", tier), u,
                             {"decay": (self.t, self.t + stat(a, "decay_time", tier))})
@@ -977,7 +989,7 @@ class AbilityMixin:
         dur = stat(a, "duration", tier)
         amt = stat(a, "temp_hp", tier) + stat(a, "sd", tier) * self.spirit(u)
         for v in self.allies_near(u, u.pos, stat(a, "radius", tier)):
-            v.barriers.append([amt, self.t + dur, 0.0])
+            self.grant_barrier(v, amt, self.t + dur, u)
             self.add_status(v, "move_pct", stat(a, "move_pct", tier), dur, u)
 
     def _fire_slam(self, u, a, c):                                       # Solar Flare

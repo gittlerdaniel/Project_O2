@@ -66,9 +66,9 @@ def lost(u):
 
 # ======================= rules =======================
 
-def test_the_set_is_15_and_15_at_the_right_costs():
-    assert sum(1 for i in ITEMS.values() if i["tier"] == 1 and i["cost"] == 2400) == 15
-    assert sum(1 for i in ITEMS.values() if i["tier"] == 2 and i["cost"] == 4800) == 15
+def test_the_set_is_25_and_25_at_the_right_costs():
+    assert sum(1 for i in ITEMS.values() if i["tier"] == 1 and i["cost"] == 2400) == 25
+    assert sum(1 for i in ITEMS.values() if i["tier"] == 2 and i["cost"] == 4800) == 25
 
 
 def test_buying_rules(gm, nav):

@@ -11,6 +11,7 @@ old way: the moment it is ready and something is in reach (e.g. opening a fight 
 """
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
+from .items import ITEMS
 
 JOB_MODE = "light"     # Dan, Dec 10: "light" until the engine rewards holding (only escapes held, ultimates wait
                        # for 2+ enemies or a kill, everything else fires when ready); "full" = every job rule
@@ -40,6 +41,13 @@ def _d(a, b):
 def right_chance(u):
     f = skill(u, "fighting")
     return RIGHT_AT_45 + (RIGHT_AT_98 - RIGHT_AT_45) * min(1.0, max(0.0, (f - 45.0) / 53.0))
+
+
+import os as _os
+# Dec 13: item actives. Before this only Blink was ever used by the AI (Guardian Banner, Duelist's Sash, Last Stand and
+# Blessed Boots were bought and never pressed). These rules are Claude's picks; O2_ITEM_ACTIVES=0 turns them off.
+ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "0") not in ("", "0")      # test switch; off until Dan decides
+HARD_CC = ("stun", "root", "knockup", "tethered")
 
 
 class JobsMixin:
@@ -320,6 +328,57 @@ class JobsMixin:
         return None
 
     # ---------------- O2 upkeep (every decision pass) ----------------
+    def _hard_cc_left(self, u):
+        """Longest time left on hard crowd control an enemy put on u (0 if none)."""
+        w = self.w
+        left = [s_[1] - w.t for k in HARD_CC for s_ in w._st(u, k) if s_[2] != u.uid]
+        if u.motion and u.motion.get("forced"):
+            left.append(0.5)
+        return max(left or [0.0])
+
+    def item_actives(self, u):
+        """Item actives (PICK, Dec 13):
+        Duelist's Sash: under 0.5 s+ of hard crowd control with an enemy Hero within 15 m.
+        Last Stand: under 25% health and hit by an enemy Hero in the last second.
+        Guardian Banner: 2+ allied Heroes (self included) within 10 m and one of them hit by a Hero in the last second.
+        Saint's Reliquary: allies within 10 m (self included): 2+ under 70% health, or one under 40%.
+        Shepherd's Crook: an ally within 12 m under 0.5 s+ of hard crowd control.
+        Blessed Boots, Shadow Cloak and Warhorn of Marching are used to escape (_escape)."""
+        if not ITEM_ACTIVES or not u.alive or not u.items:
+            return
+        w = self.w
+
+        def ready(n):
+            return n in u.items and w.t + 1e-9 >= u.item_cd.get(n, 0.0)
+
+        def hit_recently(h):
+            return w.t - max(h.hero_hits.values(), default=-1e9) <= 1.0
+
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive]
+        if ready("Duelist's Sash") and self._hard_cc_left(u) >= 0.5 and \
+                any(_d(f.pos, u.pos) <= 15.0 for f in foes):
+            w.order_item(u.uid, "Duelist's Sash")
+        if ready("Last Stand") and u.hp < 0.25 * u.max_hp and hit_recently(u):
+            w.order_item(u.uid, "Last Stand")
+            return
+        mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive]
+        if ready("Guardian Banner"):
+            r = ITEMS["Guardian Banner"]["radius"]
+            near = [m for m in mates if _d(m.pos, u.pos) <= r]
+            if len(near) >= 2 and any(hit_recently(m) for m in near):
+                w.order_item(u.uid, "Guardian Banner")
+        if ready("Saint's Reliquary"):
+            r = ITEMS["Saint's Reliquary"]["radius"]
+            near = [m for m in mates if _d(m.pos, u.pos) <= r]
+            if sum(1 for m in near if m.hp < 0.70 * m.max_hp) >= 2 or any(m.hp < 0.40 * m.max_hp for m in near):
+                w.order_item(u.uid, "Saint's Reliquary")
+        if ready("Shepherd's Crook"):
+            r = ITEMS["Shepherd's Crook"]["reach"]
+            held = [m for m in mates if m is not u and _d(m.pos, u.pos) <= r and self._hard_cc_left(m) >= 0.5]
+            if held:
+                m = max(held, key=lambda x: (round(self._hard_cc_left(x), 3), x.sym))
+                w.order_item(u.uid, "Shepherd's Crook", target=m.uid)
+
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
         ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""

@@ -133,6 +133,25 @@ BUILDS_O2 = {
                "Resilience"],                               # AD jungle assassin
 }
 
+# Dec 13 test (PICK): builds that use items 16-25. O2_BUILDS16=1 swaps them in; off until Dan decides.
+BUILDS16 = {
+    "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
+                 "Resilience", "Duelist's Sash"],          # thorns against his lane's marksman
+    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
+            "Echo Stone"],
+    "Vaelos": ["Crystal Essence", "Witchbane Needle", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
+               "Soul Drinker"],
+    "Mara": ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet", "Longbow of the Marches", "Giant's Blade",
+             "Trollhunter's Edge", "Bloodthirst"],
+    "Allegro": ["Beggar's Purse", "Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook",
+                "Echo Stone", "Warhorn of Marching"],     # the Items doc's support path
+    "Lilith": ["Hunter's Knife", "Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink",
+               "Wound Fester"],
+}
+import os as _os
+if _os.environ.get("O2_BUILDS16", "0") not in ("", "0"):
+    BUILDS_O2.update(BUILDS16)
+
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
 # Dan, Dec 11: Mara + Grimstag and Rev + Allegro; Mara and Rev are their lanes' farmers.
 FARMERS = ("Mara", "Rev")

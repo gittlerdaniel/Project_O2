@@ -530,6 +530,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                             self._die(u, self.units.get(bl["src"]))
                             break
                 u.bleeds = [bl for bl in u.bleeds if bl["until"] > self.t + 1e-9]
+        self.item_upkeep_tick()                     # Beggar's Purse souls, Field Rations' ally regen
         for u in self.units.values():
             if u.kind == "hero" and u.alive:
                 heal = (u.data.get("health_regen", 0.0) + self.item_total(u, "regen")) * DT
@@ -579,7 +580,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 x *= self._dealt_mult(a, v)
                 if e["ability"]:
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
-            x *= 1 - self.resist(v, e["type"], src_team=a.team if a is not None else None)
+            x *= 1 - self.resist(v, e["type"], src_team=a.team if a is not None else None, src=a)
             e["final"] = x
             by_v.setdefault(v.uid, []).append(e)
         self.dmg_q = []
@@ -594,6 +595,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     self.carry.append({"src": v, "tgt": e["src"], "amt": e["amt"], "type": "ad", "basic": False,
                                        "ability": "Diplomatic Immunity", "heal_frac": 0.0})
                     self.event("reflect", name=v.name, at=e["src"].name, amt=round(e["amt"], 1))
+            for e in lst:                   # Barbed Gauntlet: thorns on Heroes that basic-attack the holder
+                self.item_thorns(v, e)
             left = total
             for b in live_b:
                 take = min(b[0], left)
@@ -621,8 +624,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     ls += self.item_total(a, e["type"] + "_lifesteal")
                 if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
                     ls += ITEMS["Hunter's Knife"]["npc_heal"]
-                if ls > 0:
-                    self.heal(a, ls * e["final"], a)
+                if ls > 0 and not e.get("item"):
+                    self.heal(a, ls * e["final"], a, power=False)      # lifesteal: no healing power
                 self._item_after_damage(a, v, e)
             heroes = [(e["final"], e["src"].sym, e["src"]) for e in lst if e["src"] is not None and e["src"].kind == "hero"]
             top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
@@ -906,6 +909,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         k.kills += 1
         for h in [k] + helpers:                     # Hailfire's refund on kills and assists
             self.on_takedown(h)
+            self.item_takedown(h)                   # Reaper's Scythe
         paid = {k.uid: total * ks}
         self._give(k, total * ks)
         for h in helpers:
@@ -1013,6 +1017,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def _monster_down(self, v, killer):
         team = killer.team if killer is not None else None
+        if killer is not None:
+            self.item_monster_kill(killer)          # Beastbane Harness
         if v.role in STRAY:
             value = 0.0
             if killer is not None:
@@ -1107,6 +1113,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     m *= 1 + BEHEMOTH["vs_trooper"]
             if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
                 m *= 1 + ITEMS["Hunter's Knife"]["npc_damage"]
+            if a.items:
+                m *= self.item_dealt_mult(a, v)          # items 16-25 (Finisher's Edge, Kobold Cleaver, ...)
             if ANOMALY_V2 and self.anomaly["team"] == a.team:
                 m *= 1 + ANOMALY_BUFF["dmg"]
                 if v.kind == "structure":

@@ -1,6 +1,6 @@
-"""Project O2 items: the starting set of 15 Tier 1 and 15 Tier 2 items (Dan, Dec 9; names are Dan's).
+"""Dragnarok items: 25 Tier 1 and 25 Tier 2 items (Dan, Dec 9; names are Dan's).
 
-Source of truth: the doc "Project O2: Items" (items 1-15 of each tier are built; 16-25 not yet). Costs and rules (Dan, Dec 8-9): Tier 1 2,400 souls,
+Source of truth: the doc "Dragnarok: Items" (all 25 of each tier are built; 16-25 added Dec 13). Costs and rules (Dan, Dec 8-9): Tier 1 2,400 souls,
 Tier 2 4,800; at most 5 items; no duplicates; sell for half; no upgrade path; cooldown reduction adds up,
 capped at 40%; no limit on items with an active.
 
@@ -93,8 +93,67 @@ if _os.environ.get("O2_ITEMS_V2", "1") not in ("", "0"):   # standard (Dan, Dec 
     for _n, _v in ITEMS_V2.items():
         ITEMS[_n].update(_v)
 
+# Items 16-25 of each tier (drafted Dec 9 for the Support, Assassin, Marksman, Bruiser and jungle gaps; Dan approved
+# building them and their rules Dec 9 and asked for them in the engine Dec 13). Every name and number is the Items
+# doc's placeholder until Dan renames or tunes it. New keys:
+#   heal_power   +% to heals and barriers the Hero grants from abilities and item actives (not lifesteal, regen or
+#                passive item heals; PICK)
+#   pen_ad/pen_sd ignore this share of the target's resist; different items add, capped at PEN_CAP
+#   soul_rate    souls per second (souls only, no XP; PICK), always, alive or dead (PICK)
+#   ally_regen   the nearest living allied Hero within ally_radius regains this much health per second
+#   low_dmg      +% damage to Heroes below 50% health
+#   hobble       basic attacks on Heroes slow by this much for hobble_time
+#   thorns       Heroes that basic-attack the holder take thorns + thorns_pct x the holder's max health (Spell
+#                damage, PICK, like League's Thornmail), landing the next tick
+#   tenacity     crowd control on the holder lasts this much less (stun, root, disarm, slow, knockup, tether)
+#   trooper_dmg / monster_dmg  +% damage to troopers / monsters
+#   far_dmg      +% basic attack damage from beyond far_at x attack range
+#   maxhp_hit    basic attacks deal this share of the target's max health as extra AD (not structures; capped at
+#                maxhp_cap per hit on troopers and monsters)
+#   ambush       the first basic attack on a Hero after ambush_quiet s without hitting or being hit by a Hero deals
+#                this much extra AD (share of AD)
+#   takedown_heal heal this share of max health on a Hero kill or assist; monster_heal the same on a monster kill
+#   belt         hitting a Hero gives +belt AD and Spell Resist for belt_time, stacking belt_stacks (one stack a tick)
+ITEMS_16 = {
+    # ---------------- Tier 1 ----------------
+    "Healer's Charm":   {"tier": 1, "heal_power": 0.12, "health": 200, "cdr": 0.05, "move": 0.3},
+    "Field Rations":    {"tier": 1, "ally_regen": 4.0, "ally_radius": 12.0, "health": 300, "regen": 3.0, "cdr": 0.05},
+    "Beggar's Purse":   {"tier": 1, "soul_rate": 3.0, "health": 200, "move": 0.3},
+    "Stiletto":         {"tier": 1, "pen_ad": 0.10, "ad": 25, "move": 0.5},
+    "Witchbane Needle": {"tier": 1, "pen_sd": 0.10, "spirit": 35, "health": 150},
+    "Finisher's Edge":  {"tier": 1, "low_dmg": 0.08, "ad": 25, "move": 0.4},
+    "Hobbling Bolt":    {"tier": 1, "hobble": 0.15, "hobble_time": 1.0, "attack_speed": 0.20, "ad": 15, "move": 0.3},
+    "Barbed Gauntlet":  {"tier": 1, "thorns": 20.0, "thorns_pct": 0.02, "health": 300, "ad_resist": 0.10},
+    "Iron Will":        {"tier": 1, "tenacity": 0.20, "health": 300, "sd_resist": 0.08, "regen": 2.0},
+    "Kobold Cleaver":   {"tier": 1, "trooper_dmg": 0.30, "ad": 12, "spirit": 15, "attack_speed": 0.10, "health": 150},
+    # ---------------- Tier 2 ----------------
+    "Saint's Reliquary":     {"tier": 2, "heal_power": 0.15, "spirit": 40, "health": 300, "cdr": 0.10,
+                              "active": "relic", "radius": 10.0, "heal_pct": 0.10, "cd": 60.0},
+    "Shepherd's Crook":      {"tier": 2, "health": 450, "cdr": 0.15, "move": 0.5, "ad_resist": 0.06, "sd_resist": 0.06,
+                              "active": "crook", "reach": 12.0, "move_pct": 0.20, "duration": 2.0,
+                              "cd": 75.0},
+    "Warhorn of Marching":   {"tier": 2, "health": 500, "move": 1.0, "ad_resist": 0.08, "sd_resist": 0.08, "cdr": 0.05,
+                              "active": "warhorn", "radius": 12.0, "move_pct": 0.25, "duration": 3.0, "cd": 60.0},
+    "Backstabber's Blade":   {"tier": 2, "ad": 50, "pen_ad": 0.12, "health": 200, "move": 0.5,
+                              "ambush": 0.80, "ambush_quiet": 5.0},
+    "Shadow Cloak":          {"tier": 2, "spirit": 65, "pen_sd": 0.15, "health": 200, "move": 0.5,
+                              "active": "cloak", "duration": 2.0, "cd": 75.0},
+    "Reaper's Scythe":       {"tier": 2, "ad": 50, "health": 250, "move": 0.5, "low_dmg": 0.12, "takedown_heal": 0.10},
+    "Longbow of the Marches": {"tier": 2, "attack_speed": 0.40, "range": 0.15, "ad": 25, "health": 150, "move": 0.3,
+                               "far_dmg": 0.15, "far_at": 0.70},
+    "Trollhunter's Edge":    {"tier": 2, "ad": 35, "attack_speed": 0.30, "health": 300,
+                              "maxhp_hit": 0.03, "maxhp_cap": 40.0},
+    "Pit Fighter's Belt":    {"tier": 2, "ad": 40, "health": 450, "attack_speed": 0.10, "regen": 2.0, "move": 0.3,
+                              "belt": 0.03, "belt_time": 4.0, "belt_stacks": 5},
+    "Beastbane Harness":     {"tier": 2, "health": 450, "ad": 20, "spirit": 30, "move": 0.5,
+                              "monster_dmg": 0.35, "monster_heal": 0.08},
+}
+ITEMS.update(ITEMS_16)
+PEN_CAP = 0.25                                            # penetration from different items adds, capped at 25%
+TENACITY_KINDS = ("stun", "root", "disarm", "slow", "knockup", "tethered")
+
 for _n, _it in ITEMS.items():
     _it["cost"] = TIER_COST[_it["tier"]]
 
-assert sum(1 for i in ITEMS.values() if i["tier"] == 1) == 15
-assert sum(1 for i in ITEMS.values() if i["tier"] == 2) == 15
+assert sum(1 for i in ITEMS.values() if i["tier"] == 1) == 25
+assert sum(1 for i in ITEMS.values() if i["tier"] == 2) == 25
