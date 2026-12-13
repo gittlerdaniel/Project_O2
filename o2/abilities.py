@@ -20,7 +20,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
-MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong")        # abilities a root or tether blocks
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -220,7 +220,7 @@ class AbilityMixin:
         return not (c and c.get("roots"))
 
     def can_attack(self, u):
-        if self.untouchable(u):
+        if self.untouchable(u) or self._has(u, "typhoon"):          # Typhoon: she spins, no attacks
             return False
         if self.stunned(u) or self._has(u, "disarm"):
             return False
@@ -490,6 +490,8 @@ class AbilityMixin:
             return self._fail(u, slot, "stunned or moving")
         if self.silenced(u):
             return self._fail(u, slot, "silenced")
+        if self._has(u, "typhoon"):
+            return self._fail(u, slot, "spinning")                       # Typhoon: no other moves
         if self.taunter(u) is not None:
             return self._fail(u, slot, "taunted")
         if getattr(u, "cast", None):
@@ -571,6 +573,9 @@ class AbilityMixin:
 
     def _recast(self, u, slot):
         a = u.kit[slot]
+        if a["kind"] == "vault" and self.vault_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "longhaul" and self.longhaul_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True

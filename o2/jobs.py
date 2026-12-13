@@ -36,7 +36,8 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath")
+                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
+                "still_point", "deflect", "typhoon")
 
 
 def _d(a, b):
@@ -92,7 +93,8 @@ class JobsMixin:
                                     "vessel"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
+                 "still_point", "deflect", "typhoon"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
@@ -435,6 +437,13 @@ class JobsMixin:
                     w.sees(u.team, f) and _d(f.pos, u.pos) <= r]
             if len(near) >= AREA_MIN or br["until"] - w.t <= 0.6:
                 w.order_cast(u.uid, br["slot"], recast=True)
+        vt = getattr(u, "vault", None)                     # Jiao's Crane Vault (PICK): dash in as soon as the recast opens
+        if vt and w.t + 1e-9 < vt["until"]:
+            w.order_cast(u.uid, vt["slot"], recast=True)
+        if u.mode == "camp" and not getattr(u, "cast", None):    # Jiao's Deflection: her clearing tool (Roster)
+            for i, a in enumerate(u.kit or []):
+                if a["kind"] == "deflect" and self._ready(u, i):
+                    w.order_cast(u.uid, i)
         for z in getattr(w, "chains", []):                 # Torvar's Longhaul (PICK): launch at once onto a chained Hero
             if z["owner"] == u.uid and w.units.get(z["on"]) is not None and w.units[z["on"]].kind == "hero":
                 w.order_cast(u.uid, z["slot"], recast=True)

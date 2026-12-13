@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains"):
+                  "timers", "murks", "bonds", "chains", "typhoons"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -136,6 +136,14 @@ class O2AbilityMixin:
                 n = tb["n"] if tb and tb["until"] > self.t + 1e-9 else 0
                 a.trail = {"n": min(int(stat(ab, "max_stacks", t)), n + 1), "per": stat(ab, "as_per", t),
                            "until": round(self.t + stat(ab, "stack_time", t), 6)}
+        pin = self._st(a, "pin")                                # Still Point: the next attack is a pinning blow
+        if pin:
+            ex = pin[0][3]
+            a.st["pin"] = []
+            a.st["range_flat"] = [s for s in a.st.get("range_flat", []) if s[3].get("from") != "Still Point"]
+            entry["amt"] += ex["bonus"] + ex["ad"] * a.damage + ex["missing"] * (v.max_hp - v.hp)
+            self.cc(v, "root", 1, ex["root"], a)
+            self.event("still_point", name=a.name, target=v.name)
         wp = self._st(a, "warpath")                             # Warpath: every swing also hits around the target
         if wp:
             ex = wp[0][3]
@@ -191,6 +199,7 @@ class O2AbilityMixin:
         self._murks_tick()
         self._bonds_tick()
         self._chains_tick()
+        self._typhoons_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1277,6 +1286,90 @@ class O2AbilityMixin:
         if stat(a, "range_flat", tier):
             self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
         self.event("warpath", name=u.name, team=u.team)
+
+    # ---- Jiao (phase 2, Dec 13) ----
+    def _fire_still_point(self, u, a, c):                                # Still Point
+        tier = c["tier"]
+        win = stat(a, "window", tier)
+        u.st["pin"] = [(1, round(self.t + win, 6), u.uid, {"bonus": stat(a, "bonus", tier), "ad": stat(a, "ad", tier),
+                                                            "missing": stat(a, "missing", tier), "root": stat(a, "root", tier)})]
+        self.refresh_status(u, "range_flat", max(0.0, stat(a, "reach", tier) - u.range), win, u, a["name"])
+        self.event("still_point_ready", name=u.name)
+
+    def _fire_vault(self, u, a, c):                                      # Crane Vault
+        tier, slot = c["tier"], c["slot"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+
+        def land(u=u, a=a, tier=tier, slot=slot):
+            got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
+            for v in got:
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            if any(v.kind == "hero" for v in got):                # the recast opens only if a Hero was caught
+                u.vault = {"until": round(self.t + stat(a, "window", tier), 6), "slot": slot, "a": a, "tier": tier}
+            self.event("vault", name=u.name, hit=[v.name for v in got])
+        self._start_motion(u, pt, stat(a, "vault_time", tier), airborne=True, on_end=land, kind="leap")
+
+    def vault_recast(self, u, slot):
+        """Crane Vault's recast: a quick dash onto an enemy Hero within 6 m - only toward an enemy Hero (Roster)."""
+        vt = getattr(u, "vault", None)
+        if not vt or vt["slot"] != slot or self.t + 1e-9 >= vt["until"] or self.stunned(u) or self._has(u, "root") \
+                or self.grounded(u) or u.motion is not None:
+            return False
+        a, tier = vt["a"], vt["tier"]
+        foes = [v for v in self.enemies_near(u, u.pos, stat(a, "dash_range", tier), heroes_only=True, pos={})
+                if not self.invisible(v)]
+        if not foes:
+            return False
+        v = foes[0]
+        u.vault = None
+        d = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
+        to = _add(u.pos, d, max(0.0, dist(u.pos, v.pos) - 1.0))
+
+        def land(u=u, v=v, a=a, tier=tier):
+            if v.alive:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.event("vault_dash", name=u.name, on=v.name)
+        self._start_motion(u, to, stat(a, "dash_time", tier), on_end=land, kind="dash")
+        return True
+
+    def _fire_deflect(self, u, a, c):                                    # Deflection
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "parry", 1, dur, u, a["name"])
+        self.after(dur, lambda u=u, a=a, tier=tier: self.refresh_status(
+            u, "attack_speed", stat(a, "attack_speed", tier), stat(a, "as_time", tier), u, a["name"]) if u.alive else None)
+        self.event("deflect", name=u.name)
+
+    def _fire_typhoon(self, u, a, c):                                    # Typhoon
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "typhoon", 1, dur, u, a["name"])
+        self.refresh_status(u, "resist", stat(a, "dr", tier), dur, u, a["name"] + " guard")
+        u.st["resist"][-1][3]["type"] = "both"
+        if stat(a, "move_pct", tier):
+            self.add_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, {"decay": (self.t, self.t + dur)})
+        u.cast, u.channel = None, None
+        self._o2_lists()
+        self.typhoons.append({"owner": u.uid, "a": a, "tier": tier, "until": self.t + dur, "hit": set()})
+        self.event("typhoon", name=u.name, team=u.team)
+
+    def _typhoons_tick(self):
+        for z in list(self.typhoons):
+            u = self.units.get(z["owner"])
+            if u is None or not u.alive or self.t + 1e-9 >= z["until"]:
+                self.typhoons.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            self._ult_ctx = True
+            for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={}):
+                if v.uid not in z["hit"]:
+                    z["hit"].add(v.uid)
+                    self.cc(v, "knockup", 1, stat(a, "knockup", tier), u)      # the first time it touches each enemy
+                self.deal(u, v, (stat(a, "dps", tier) + stat(a, "ad_ps", tier) * u.damage) * DT, "ad", a["name"])
+            self._ult_ctx = False
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

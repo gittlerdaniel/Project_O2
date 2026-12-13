@@ -82,10 +82,10 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
-              "vessel", "gloaming")
+              "vessel", "gloaming", "still_point", "deflect")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell")
-O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath")       # self-cast ultimates (only when asked for by kind)
+O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl")
 LEAP_KINDS = ("leap_slam", "launch")
 

@@ -592,6 +592,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 continue                    # gated structures take nothing; abilities never hit structures
             if self.untouchable(v):
                 continue                    # Last Stand
+            if e["basic"] and a is not None and v.st.get("parry") and self._has(v, "parry") and a.team != v.team and (
+                    a.kind in ("hero", "trooper") or (a.kind == "neutral" and a.role in STRAY)):
+                continue                    # Deflection: basic attacks from Heroes, minions and camp monsters
             x = e["amt"]
             if a is not None:
                 x *= self._dealt_mult(a, v)

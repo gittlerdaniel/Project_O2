@@ -209,6 +209,18 @@ KITS_O2 = {
          "rage_floor": T(50), "attack_speed": T(0.30), "heal_mult": T(1.5), "cleave_radius": T(3),
          "cleave_ad": T(0.4, 0.4, 0.4, 0.6), "range_flat": T(0, 0, 0, 2)},
     ],
+    "Jiao": [
+        {"name": "Still Point", "kind": "still_point", "window": T(4), "reach": T(4.5, 4.5, 5.5, 5.5), "cd": T(12, 12, 12, 9),
+         "bonus": T(40, 65, 65, 65), "ad": T(0.40, 0.40, 0.55, 0.55), "missing": T(0.08, 0.11, 0.11, 0.11), "root": T(1.25)},
+        {"name": "Crane Vault", "kind": "vault", "range": T(7), "vault_time": T(0.5), "radius": T(3, 3, 3, 4),
+         "slow": T(0.45), "slow_time": T(1, 1, 1, 1.5), "window": T(3), "dash_range": T(6), "dash_time": T(0.2),
+         "damage": T(105, 105, 160, 160), "ad": T(0.65), "cd": T(18, 13, 13, 13)},
+        {"name": "Deflection", "kind": "deflect", "duration": T(1.5, 1.5, 2.5, 2.5), "cd": T(16, 16, 16, 11),
+         "attack_speed": T(0.25, 0.40, 0.40, 0.40), "as_time": T(3, 4, 4, 4)},
+        {"name": "Typhoon", "kind": "typhoon", "ult": True, "duration": T(3, 4, 4, 4), "radius": T(4), "cd": T(105),
+         "knockup": T(0.75, 1.25, 1.25, 1.25), "dps": T(60, 60, 80, 80), "ad_ps": T(0.25), "dr": T(0.25, 0.25, 0.35, 0.35),
+         "move_pct": T(0, 0, 0, 0.65)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -233,6 +245,7 @@ SKILL_ORDER_O2 = {
     "Ivar": [1, 0, 2],       # Barbed Bolt, Gloaming, Murk Flask (Roster, as an ADC)
     "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
     "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
+    "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -267,6 +280,8 @@ JOBS_O2 = {
              "Kinship": ("Team buff", ("Peel",)), "Respite": ("Area", ("Team buff", "Peel"))},
     "Torvar": {"Headlong": ("Engage", ("Area",)), "Whirling Axe": ("Waveclear", ("Area", "Self-defence")),
                "Longhaul": ("Engage", ("Lock-down",)), "Warpath": ("Area", ("Self-defence",))},
+    "Jiao": {"Still Point": ("Lock-down", ("Finisher",)), "Crane Vault": ("Engage", ("Burst",)),
+             "Deflection": ("Self-defence", ()), "Typhoon": ("Engage", ("Area", "Self-defence"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -323,6 +338,7 @@ BUILDS_O2.update({
              "Warhorn of Marching", "Pit Fighter's Belt"],
     "Torvar": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Pit Fighter's Belt",
                "Reaper's Scythe"],                        # Roster: one starter
+    "Jiao": ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink", "Duelist's Sash"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
