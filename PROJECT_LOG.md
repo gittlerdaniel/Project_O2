@@ -954,3 +954,9 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
   - Read: decision order is the likeliest cause. One 16-game set; worth a second set before calling it.
 - Confirmation (16 new seeds 37-52, alternating order): A 8 / B 8; Behemoth takes 24 / 22; median end 37.75, 10 of 16 in 30-40; kills 64.2; Behemoth contested 72%. Across both sets: A 17 / B 15.
 - Dec 12 (Dan: "Yes"): alternating decision order (O2_ALT_ORDER) is standard. Full suite: 208 passed.
+
+## Dec 13 - Hero Roster recheck (Dan: everyone made has final stats/abilities)
+- Correction: the Dec 12 read of the Hero profiles tab was cut off by the tool after the first page (it returned complete=false and Claude didn't check). The tab is 5 pages; read in full today.
+- 28 Heroes have a full profile, base stats and kit (slots 9 and 22 are still open). Ormund has three moves written; his ultimate (the electric pull) is described in the kit summary but has no section or numbers yet.
+- Base stats for Grimstag, Rev, Bluffstone, Vaelos and Wickward still carry a "preliminary" note.
+- Engine vs roster: Grimstag (doc 730 +88 health, engine 706 +94), Rev (690 +90 vs 728 +71) and Allegro (640 +65 vs 605 +67) differ on health; Vaelos, Mara and Lilith match.
