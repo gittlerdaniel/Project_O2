@@ -399,6 +399,7 @@
      "Bull Rush",
      "Thick Hide"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Hoofquake, Bull Rush, Thick Hide",
     "why": "an Early tank who wins by standing in front, so health and resists come first. Pit Fighter's Belt adds AD for Hoofquake's slam and Bull Rush's wall slam, and its stacking resists suit Thick Hide's fight-long stacks. Hoofquake goes first for its shield, slam and grounding on a shorter cooldown."
    }
@@ -757,12 +758,13 @@
     "core": "Titan Carapace, then Warded Bulwark, then Guardian Banner",
     "finish": "Resilience and Duelist's Sash (as a Jungler, Beastbane Harness first, in place of Resilience)",
     "skill_order": [
-     "Hook Drag",
      "Spiked Sweep",
+     "Hook Drag",
      "Rough Estimate"
     ],
-    "skill_order_note": "Hook Drag, Spiked Sweep, Rough Estimate",
-    "why": "his loop is hook, then sweep, so Hook Drag goes first and Spiked Sweep second. Barbed Gauntlet punishes the Heroes he drags in, health and both resists keep him alive in the middle of the enemy team, Guardian Banner backs up Rally as a second team-wide save, and Duelist's Sash breaks crowd control so he can keep hooking."
+    "skill_order_other_position": {},
+    "skill_order_note": "Spiked Sweep, Hook Drag, Rough Estimate",
+    "why": "Spiked Sweep goes first: it is his waveclear and camp clear, and its third upgrade adds the slow that keeps a hooked target from walking out. Hook Drag goes second, since its pull works at full strength from rank 1. Barbed Gauntlet punishes the Heroes he drags in, health and both resists keep him alive in the middle of the enemy team, Guardian Banner backs up Rally as a second team-wide save, and Duelist's Sash breaks crowd control so he can keep hooking."
    }
   },
   "Ormund": {
@@ -1117,6 +1119,7 @@
      "Ball Lightning",
      "Overcharge"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Thunderclap, Ball Lightning, Overcharge",
     "why": "a ranged SD tank whose value is the area taunt, so Thunderclap goes first for its shorter cooldown and longer taunt. Echo Stone brings SD for his burns and Overcharge plus cooldown reduction for more taunts; the rest is health and resists for walking into the enemy team."
    }
@@ -1493,6 +1496,7 @@
      "Quelling Roar",
      "Warding Bond"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Iron Scales, Quelling Roar, Warding Bond",
     "why": "a Retaliator who wants to be hit, so Barbed Gauntlet's thorns stack with Iron Scales' thorns, and every health and resist item makes his punishment last longer. Pit Fighter's Belt adds AD for the thorns' AD scaling. Iron Scales goes first, as his main trading tool."
    }
@@ -1951,12 +1955,13 @@
     "core": "Echo Stone, then Titan Carapace, then Guardian Banner (as a Support, Shepherd's Crook in place of Titan Carapace)",
     "finish": "Warded Bulwark and Resilience",
     "skill_order": [
-     "Breach",
      "Deluge",
+     "Breach",
      "Rushing Current"
     ],
-    "skill_order_note": "Breach, Deluge, Rushing Current",
-    "why": "a Late SD tank whose damage and shield burst grow with SD, so Echo Stone comes first for SD and cooldown reduction on Breach's knock-back. Guardian Banner adds a team barrier to Maelstrom Shell. Breach goes first: it gains the most SD scaling and range."
+    "skill_order_other_position": {},
+    "skill_order_note": "Deluge, Breach, Rushing Current",
+    "why": "a Late SD tank whose damage and shield burst grow with SD, so Echo Stone comes first for SD and cooldown reduction on Breach's knock-back. Guardian Banner adds a team barrier to Maelstrom Shell. Deluge goes first: it is her best waveclear as a Tank and, with +15% to both resists while she stands in it, her best survival move as a Support."
    }
   },
   "Ghasha": {
@@ -2475,6 +2480,7 @@
      "Flicker",
      "Emberwall"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Kindle, Flicker, Emberwall",
     "why": "an Early Hybrid jungler. Kindle and Flicker scale with AD and Emberwall and Flamewake with SD, so Beastbane Harness gives both plus clear speed. Bloodthirst and Pit Fighter's Belt keep her in trades that build Heat. Kindle goes first, as her main damage and Heat builder."
    }
@@ -2851,6 +2857,7 @@
      "Liquid Courage",
      "Stumble Sway"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Cask Bomb, Liquid Courage, Stumble Sway",
     "why": "an Early/Mid brawler tank who wins early skirmishes on high health. Pit Fighter's Belt gives AD for Cask Bomb and his empowered attacks plus stacking resists; Duelist's Sash lets him break free and stay on top of the target. Cask Bomb goes first, as his poke and area damage."
    }
@@ -3357,6 +3364,7 @@
      "Headlong",
      "Longhaul"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Whirling Axe, Headlong, Longhaul",
     "why": "a Mid frenzy brawler. Attack speed and lifesteal stack with his Rage, and Duelist's Sash's unstoppable pairs with Warpath ignoring slows. Whirling Axe goes first for clear speed and area damage; Headlong second for his engage."
    }
@@ -3738,8 +3746,15 @@
      "Flash Draw",
      "Stillness"
     ],
-    "skill_order_note": "Echo Strike, Flash Draw, Stillness",
-    "why": "a Mid/Late on-hit duelist. Echo Strike's second strikes count as basic attacks, so attack speed and on-hit items like Trollhunter's Edge pay double, and Kitsunebi's burn stacks twice as fast. Health raises Stillness's heal and Kitsunebi's overhealth. Duelist's Sash breaks crowd control, which protects his Stillness channel. Echo Strike goes first, as his core damage."
+    "skill_order_other_position": {
+     "Tank": [
+      "Flash Draw",
+      "Echo Strike",
+      "Stillness"
+     ]
+    },
+    "skill_order_note": "Echo Strike, Flash Draw, Stillness (Tank: Flash Draw, Echo Strike, Stillness)",
+    "why": "a Mid/Late on-hit duelist. Echo Strike's second strikes count as basic attacks, so attack speed and on-hit items like Trollhunter's Edge pay double, and Kitsunebi's burn stacks twice as fast. Health raises Stillness's heal and Kitsunebi's overhealth. Duelist's Sash breaks crowd control, which protects his Stillness channel. As a Jungler, Echo Strike goes first, since it doubles every basic attack on a camp's big monster; as a Tank, Flash Draw goes first, as his only move that hits a whole wave."
    }
   },
   "Rev": {
@@ -4078,12 +4093,13 @@
     "core": "Soul Drinker, then Titan Carapace, then Archmage's Orb",
     "finish": "Resilience and Echo Stone",
     "skill_order": [
-     "Vow Bind",
      "Argent Pillar",
+     "Vow Bind",
      "Warden's Veil"
     ],
-    "skill_order_note": "Vow Bind, Argent Pillar, Warden's Veil",
-    "why": "a Late SD tank who grows into a sustain fighter. Soul Drinker heals off her SD damage, Archmage's Orb raises her SD scaling and that healing, Echo Stone speeds up her moves on top of Ascendant Form's faster recovery, Iron Will shortens the crowd control that stops a frontline fighter, and health and resists keep her standing. Vow Bind goes first for her lock-down."
+    "skill_order_other_position": {},
+    "skill_order_note": "Argent Pillar, Vow Bind, Warden's Veil",
+    "why": "a Late SD tank who grows into a sustain fighter. Soul Drinker heals off her SD damage, Archmage's Orb raises her SD scaling and that healing, Echo Stone speeds up her moves on top of Ascendant Form's faster recovery, Iron Will shortens the crowd control that stops a frontline fighter, and health and resists keep her standing. Argent Pillar goes first as her waveclear; Vow Bind second for her lock-down."
    }
   },
   "Rhomir": {
@@ -4478,6 +4494,7 @@
      "Forcecage",
      "Shove Off"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Grand Salvo, Forcecage, Shove Off",
     "why": "an Early Caster whose numbers lean on flat damage and low cooldowns, so cooldown reduction comes first to cast Grand Salvo and Forcecage more often. Spell power and Spellshredder carry him later. Grand Salvo goes first, as his main damage."
    }
@@ -4868,12 +4885,19 @@
     "core": "Echo Stone, then Warhorn of Marching, then Archmage's Orb (as a Support, Shepherd's Crook in place of Archmage's Orb)",
     "finish": "Spellshredder and Last Stand",
     "skill_order": [
-     "Skipping Stone",
      "Backing Choir",
+     "Skipping Stone",
      "Traveling Tune"
     ],
-    "skill_order_note": "Skipping Stone, Backing Choir, Traveling Tune",
-    "why": "a Hybrid wave-driver. Kobold Cleaver's trooper damage and mixed stats suit pushing waves early; Warhorn of Marching adds to the fastest roamer on the map; spell power raises Skipping Stone. Skipping Stone goes first for poke and waveclear."
+    "skill_order_other_position": {
+     "SDC": [
+      "Skipping Stone",
+      "Backing Choir",
+      "Traveling Tune"
+     ]
+    },
+    "skill_order_note": "Backing Choir, Skipping Stone, Traveling Tune (SDC: Skipping Stone, Backing Choir, Traveling Tune)",
+    "why": "a Hybrid wave-driver. Kobold Cleaver's trooper damage and mixed stats suit pushing waves early; Warhorn of Marching adds to the fastest roamer on the map; spell power raises Skipping Stone. As a Support, Backing Choir goes first as her strongest support move; as an SDC, Skipping Stone goes first as her waveclear."
    }
   },
   "Qadir": {
@@ -5253,6 +5277,7 @@
      "Starfire Breath",
      "Starlit Chalice"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Shooting Stars, Starfire Breath, Starlit Chalice",
     "why": "a Mid Caster whose stars and breath each scale with SD per hit, so raw spell power comes first. Spell Siphon and Soul Drinker add sustain to Starlit Chalice. Shooting Stars goes first for poke, burst and waveclear."
    }
@@ -5710,6 +5735,7 @@
      "Quicksand Pit",
      "Inner Vessel"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Faultline, Quicksand Pit, Inner Vessel",
     "why": "a Mid/Late area-control Caster. Cooldown reduction puts Quicksand Pit and Deep Wish down more often, and spell power raises Faultline and Inner Vessel's burst. Faultline goes first, as his waveclear and main damage."
    }
@@ -6100,12 +6126,13 @@
     "core": "Archmage's Orb, then Echo Stone, then Spellshredder",
     "finish": "Last Stand and Soul Drinker",
     "skill_order": [
-     "Cinder Burst",
      "Chain Lightning",
+     "Cinder Burst",
      "Cold Cone"
     ],
-    "skill_order_note": "Cinder Burst, Chain Lightning, Cold Cone",
-    "why": "a Late burst Caster with big SD ratios (Cinder Burst at 90% SD), so spell power comes first, then cooldown reduction and resist shred. Last Stand covers his lack of an escape. Cinder Burst goes first for its burst."
+    "skill_order_other_position": {},
+    "skill_order_note": "Chain Lightning, Cinder Burst, Cold Cone",
+    "why": "a Late burst Caster with big SD ratios (Cinder Burst at 90% SD), so spell power comes first, then cooldown reduction and resist shred. Last Stand covers his lack of an escape. Chain Lightning goes first as his waveclear; Cinder Burst second for its burst."
    }
   },
   "Zhari": {
@@ -6554,6 +6581,7 @@
      "Hogtie",
      "Boarding Swing"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Ricochet, Hogtie, Boarding Swing",
     "why": "an Early duelist Marksman who swings into fights, so Bloodthirst comes first to survive them. Attack speed and AD raise both her darts and her AD-scaling moves. Ricochet goes first for waveclear and poke."
    }
@@ -6841,6 +6869,7 @@
      "Quarry",
      "Slip Roll"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Splitshot, Quarry, Slip Roll",
     "why": "a basic Marksman whose damage lives in her basic attacks, so attack speed and range come first, then AD, and Hailfire's attack speed stacks on top; Hobbling Bolt's slow on hit helps her kite. Splitshot goes first for waveclear and area damage."
    }
@@ -7204,6 +7233,7 @@
      "Trailblazer",
      "Wild Gallop"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Rune Shot, Trailblazer, Wild Gallop",
     "why": "a Mid long-range Marksman. AD raises Rune Shot's 80% AD poke and her basic attacks, attack speed stacks with Trailblazer's passive, and Longbow of the Marches rewards fighting from the edge of her range. Rune Shot goes first for poke and waveclear."
    }
@@ -7586,12 +7616,13 @@
     "core": "Giant's Blade, then Storm Gauntlet, then Trollhunter's Edge",
     "finish": "Longbow of the Marches and Bloodthirst",
     "skill_order": [
-     "Proof Charge",
      "Pepperbox",
+     "Proof Charge",
      "Kickback"
     ],
-    "skill_order_note": "Proof Charge, Pepperbox, Kickback",
-    "why": "a Mid/Late gunner whose basic attacks stay her main damage, so AD and attack speed come first and on-hit damage carries her into the late game. Proof Charge goes first for its poke and burst."
+    "skill_order_other_position": {},
+    "skill_order_note": "Pepperbox, Proof Charge, Kickback",
+    "why": "a Mid/Late gunner whose basic attacks stay her main damage, so AD and attack speed come first and on-hit damage carries her into the late game. Pepperbox goes first as her waveclear; Proof Charge second for poke and burst."
    }
   },
   "Seira": {
@@ -7969,16 +8000,23 @@
    ],
    "power_spike_text": "Seira is a Late-spiking SDC and ADC with a scout's toolkit, and her spike comes from attack speed growth and her steroid, not from any single big hit. She starts fragile (625 health, 1,930 by level 16) with modest darts (56 AD at 0.665 attacks per second, about 37.2 DPS), and her early damage is modest: Mind's Eye deals 45 damage at 70% SD from 25 m on an 18 s cooldown, Phase Shot blinks up to 8 m and strikes for 40 at 45% SD on a 20 s cooldown, and Pact's Power adds 8% SD per dart plus, when active, +15% attack speed and 15 + 10% SD per dart for 5 s on a 22 s cooldown. At full tier she has Mind's Eye at 35 m, 65 damage at 100% SD and 8 s of vision on a 14 s cooldown, Phase Shot with a blink of up to 10 m, 90 damage at 45% SD and a 90 (+30% SD) barrier for 2 s on a 16 s cooldown, and Pact's Power at 18% SD per dart with a 7 s steroid giving +25% attack speed and 25 + 10% SD per dart on a 14 s cooldown, which is about half uptime. Her ultimate teleports her anywhere on the map after a 3 s wait, on 145 s that drops to 115 s, and at full tier only crowd control interrupts it and she arrives with +20% attack speed and move speed for 5 s. She is played as an SDC first and an ADC second, and her power leans toward SD; an AD build still works through her darts and the flat part of her steroid. Her weak points are her low early health, no crowd control, no heal and no peel, the steroid doing little until her attack speed has grown, and a teleport whose 3 s wait can be broken by crowd control until she is at full tier.",
    "build": {
-    "start": "Crystal Essence, Kobold Cleaver (AD build: Hip Dagger, Long Sight)",
-    "core": "Archmage's Orb, then Storm Gauntlet, then Spellshredder (AD build: Giant's Blade, then Storm Gauntlet, then Longbow of the Marches)",
-    "finish": "Echo Stone and Last Stand (AD build: Bloodthirst and Trollhunter's Edge)",
+    "start": "Crystal Essence, Kobold Cleaver (ADC: Hip Dagger, Long Sight)",
+    "core": "Archmage's Orb, then Storm Gauntlet, then Spellshredder (ADC: Giant's Blade, then Storm Gauntlet, then Longbow of the Marches)",
+    "finish": "Echo Stone and Last Stand (ADC: Bloodthirst and Trollhunter's Edge)",
     "skill_order": [
      "Mind's Eye",
      "Pact's Power",
      "Phase Shot"
     ],
-    "skill_order_note": "Mind's Eye, Pact's Power, Phase Shot (AD build: Pact's Power, Phase Shot, Mind's Eye)",
-    "why": "a Late hybrid played as an SDC first. In the SD build, spell power raises Mind's Eye and the SD on every dart, and Storm Gauntlet's attack speed fires more darts; in the AD build, she plays as a plain Marksman around Pact's Power. Mind's Eye goes first in the SD build for its SD burst and vision."
+    "skill_order_other_position": {
+     "ADC": [
+      "Pact's Power",
+      "Phase Shot",
+      "Mind's Eye"
+     ]
+    },
+    "skill_order_note": "Mind's Eye, Pact's Power, Phase Shot (ADC: Pact's Power, Phase Shot, Mind's Eye)",
+    "why": "a Late hybrid played as an SDC first. As an SDC, spell power raises Mind's Eye and the SD on every dart, and Storm Gauntlet's attack speed fires more darts; as an ADC, she plays as a plain Marksman around Pact's Power. Mind's Eye goes first as an SDC, as her area waveclear, for its SD burst and vision."
    }
   },
   "Allegro": {
@@ -8305,6 +8343,7 @@
      "Fanfare",
      "Heckle"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Lullaby, Fanfare, Heckle",
     "why": "an Early inspirer whose value is buffing and healing allies, so healing power comes first, Guardian Banner and Shepherd's Crook protect the allies he buffs, and Beggar's Purse makes up for the souls a Support doesn't farm. Lullaby goes first, as his heal with the biggest SD scaling."
    }
@@ -8630,6 +8669,7 @@
      "Shelter Step",
      "Kinship"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Ripple Slam, Shelter Step, Kinship",
     "why": "a tanky Early/Mid utility Support. Shepherd's Crook doubles down on his anti-crowd-control role next to Respite; Saint's Reliquary's barrier power and SD raise Shelter Step's barrier and Kinship's resists; Pit Fighter's Belt adds AD for Ripple Slam and Respite's weaken. Ripple Slam goes first for its knock-up and shorter cooldown."
    }
@@ -9176,6 +9216,7 @@
      "Rot Bloom",
      "Puffball"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Sporecoat, Rot Bloom, Puffball",
     "why": "a Mid spore Support. Barrier power and SD raise Sporecoat, cooldown reduction puts it out more often, and Archmage's Orb late turns Infestation into a real burst. Sporecoat goes first, as her main protection."
    }
@@ -9560,6 +9601,7 @@
      "Bright Tonic",
      "Whetstone Dust"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Hardening Powder, Bright Tonic, Whetstone Dust",
     "why": "a Mid/Late field apothecary. Healing and barrier power raise Bright Tonic and Hardening Powder, and cooldown reduction keeps his reagents flowing. Hardening Powder goes first for its area barrier and damage."
    }
@@ -9996,6 +10038,7 @@
      "Broad Stroke",
      "Wet Paint"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Inkblot, Broad Stroke, Wet Paint",
     "why": "a Late poke Support whose damage and Portrait Paint all scale with SD, so spell power and cooldown reduction come first. Saint's Reliquary raises Portrait Paint's heal; Spellshredder stacks with Wet Paint's shred. Inkblot goes first for its real hit and disarm."
    }
@@ -10402,12 +10445,13 @@
     "core": "Beastbane Harness, then Backstabber's Blade, then Reaper's Scythe",
     "finish": "Blink and Duelist's Sash; Wound Fester in place of Duelist's Sash against healers",
     "skill_order": [
-     "Crane Vault",
      "Still Point",
+     "Crane Vault",
      "Deflection"
     ],
-    "skill_order_note": "Crane Vault, Still Point, Deflection",
-    "why": "an Early skirmisher jungler. AD raises Crane Vault's recast and Still Point's pinning blow, and Reaper's Scythe pays off Still Point's missing-health damage. Crane Vault goes first for her engage and burst."
+    "skill_order_other_position": {},
+    "skill_order_note": "Still Point, Crane Vault, Deflection",
+    "why": "an Early skirmisher jungler. AD raises Crane Vault's recast and Still Point's pinning blow, and Reaper's Scythe pays off Still Point's missing-health damage. Still Point goes first: its empowered attack works on camp monsters, while Crane Vault deals no damage to a camp. Crane Vault goes second for her engage and burst."
    }
   },
   "Lilith": {
@@ -10699,12 +10743,13 @@
     "core": "Beastbane Harness, then Backstabber's Blade, then Reaper's Scythe",
     "finish": "Blink and Wound Fester",
     "skill_order": [
-     "Ambush",
      "Infect",
+     "Ambush",
      "Vanish"
     ],
-    "skill_order_note": "Ambush, Infect, Vanish",
-    "why": "an Early/Mid isolation hunter. Backstabber's Blade's first-hit bonus matches Ambush on a lone target, Stiletto and Backstabber's Blade cut through AD Resist, and Assassinate's 150% AD rewards every point of AD. Ambush goes first for its burst."
+    "skill_order_other_position": {},
+    "skill_order_note": "Infect, Ambush, Vanish",
+    "why": "an Early/Mid isolation hunter. Backstabber's Blade's first-hit bonus matches Ambush on a lone target, Stiletto and Backstabber's Blade cut through AD Resist, and Assassinate's 150% AD rewards every point of AD. Infect goes first, since Ambush only targets enemy Heroes and can't clear a camp; Ambush second for its burst."
    }
   },
   "Nia": {
@@ -11124,6 +11169,7 @@
      "Feathercarve",
      "Night Flight"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Scatterquill, Feathercarve, Night Flight",
     "why": "a Mid feather hunter whose burst is all SD, so spell power and penetration come first. Scatterquill goes first because Feathercarve needs feathers on the ground, and raising it lays more of them; Feathercarve second for her burst."
    }
@@ -11543,8 +11589,15 @@
      "Gloaming",
      "Murk Flask"
     ],
-    "skill_order_note": "Barbed Bolt, Gloaming, Murk Flask",
-    "why": "a Mid/Late ranged ambusher. Gloaming takes him out of sight, so Backstabber's Blade's first-hit bonus lands often; AD raises Barbed Bolt's 90% AD. Barbed Bolt goes first for its poke and finishing damage."
+    "skill_order_other_position": {
+     "Jungler": [
+      "Gloaming",
+      "Barbed Bolt",
+      "Murk Flask"
+     ]
+    },
+    "skill_order_note": "Barbed Bolt, Gloaming, Murk Flask (Jungler: Gloaming, Barbed Bolt, Murk Flask)",
+    "why": "a Mid/Late ranged ambusher. Gloaming takes him out of sight, so Backstabber's Blade's first-hit bonus lands often; AD raises Barbed Bolt's 90% AD. As an ADC, Barbed Bolt goes first for its poke and finishing damage; as a Jungler, Gloaming goes first, since Barbed Bolt only hits enemy Heroes and can't clear a camp."
    }
   },
   "Syrelle": {
@@ -11915,6 +11968,7 @@
      "Binding Curse",
      "Soul Sentinels"
     ],
+    "skill_order_other_position": {},
     "skill_order_note": "Soulrend, Binding Curse, Soul Sentinels",
     "why": "a Late anti-caster whose damage is almost all SD scaling, so spell power and penetration come first. Last Stand brings AD Resist for her weak side against AD divers. Soulrend goes first, as her gap closer and main damage; every lunge also triggers the sentinels."
    }

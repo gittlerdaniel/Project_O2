@@ -95,9 +95,9 @@ KITS_O2 = {
 SKILL_ORDER_O2 = {
     "Grimstag": [2, 1, 0],   # Spiked Sweep (wave clear), Hook Drag, Rough Estimate
     "Rev": [1, 0, 2],        # Argent Pillar (her main damage), Vow Bind, Warden's Veil
-    "Vaelos": [0, 1, 2],     # Cinder Burst, Chain Lightning, Cold Cone
+    "Vaelos": [1, 0, 2],     # Chain Lightning, Cinder Burst, Cold Cone (Roster, Dec 13)
     "Mara": [0, 1, 2],       # Splitshot, Quarry, Slip Roll
-    "Allegro": [0, 2, 1],    # Heckle, Lullaby, Fanfare
+    "Allegro": [2, 1, 0],    # Lullaby, Fanfare, Heckle (Roster, Dec 13)
     "Lilith": [1, 0, 2],     # Infect (camp clear), Ambush, Vanish
 }
 
