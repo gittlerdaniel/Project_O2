@@ -16,11 +16,11 @@ CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its c
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken", "leash")
-TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion")   # aimed at one enemy
+TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
 ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
-HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion")
+HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion", "magnet")
 
 
 def _norm(v):
@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -115,6 +115,9 @@ class O2AbilityMixin:
         """On-hit hooks: Vow Bind, Quarry, Fanfare; attacking reveals an invisible Hero."""
         if getattr(a, "invis", None):
             self.reveal(a, "attack")                            # even while fading in or seen up close
+        oc = self._st(a, "overcharge")                          # Overcharge: bonus Spell Damage on each basic attack
+        if oc:
+            self.deal(a, v, oc[0][0] + oc[0][3]["sd"] * self.spirit(a), "sd", "Overcharge")
         vow = self._st(a, "vow")
         if vow:
             ex = vow[0][3]
@@ -204,6 +207,8 @@ class O2AbilityMixin:
         self._cages_tick()
         self._wardings_tick()
         self._dominions_tick()
+        self._balls_tick()
+        self._magnets_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1738,6 +1743,95 @@ class O2AbilityMixin:
                 v.pos = (u.pos[0] + (v.pos[0] - u.pos[0]) * k, u.pos[1] + (v.pos[1] - u.pos[1]) * k)
                 if v.motion is not None and not v.motion.get("forced"):
                     v.motion = None                                     # a dash that would break it stops at the edge
+
+    # ---- Ormund (phase 2, Dec 13) ----
+    def _fire_overcharge(self, u, a, c):                                 # Overcharge
+        tier = c["tier"]
+        dur, key = stat(a, "duration", tier), a["name"]
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, key)
+        self.refresh_status(u, "overcharge", stat(a, "bonus", tier), dur, u, key)
+        u.st["overcharge"][-1][3]["sd"] = stat(a, "sd", tier)
+        self.refresh_status(u, "pct_regen", stat(a, "regen_pct", tier), dur, u, key)
+        self.event("overcharge", name=u.name)
+
+    def _fire_thunderclap(self, u, a, c):                                # Thunderclap
+        tier = c["tier"]
+        got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            if v.kind == "hero":                                         # minions and monsters aren't taunted
+                self.cc(v, "taunt", 1, stat(a, "taunt", tier), u)
+                if stat(a, "weaken", tier):
+                    v.st["weaken"] = [s for s in v.st.get("weaken", []) if s[3].get("from") != a["name"]]
+                    self.cc(v, "weaken", stat(a, "weaken", tier), stat(a, "taunt", tier), u, {"from": a["name"]})
+        self.event("thunderclap", name=u.name, hit=[v.name for v in got])
+
+    def _fire_ball(self, u, a, c):                                       # Ball Lightning
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        self._o2_lists()
+        self.balls.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": u.pos, "dir": d,
+                           "left": stat(a, "range", tier), "slowed": False, "ult": False})
+        self.event("ball", name=u.name)
+
+    def _balls_tick(self):
+        """Fast until it touches the first enemy, then 3 m/s for the rest of its 14 m path; slows and burns
+        everyone inside it (the slow lingers 1 s after leaving)."""
+        for b in list(self.balls):
+            u = self.units.get(b["owner"])
+            a, tier = b["a"], b["tier"]
+            r = stat(a, "size", tier)
+            inside = [v for v in self.units.values() if v.alive and v.team != b["team"]
+                      and v.kind in ("hero", "trooper", "neutral") and dist(v.pos, b["pos"]) <= r + 1e-9
+                      and not (v.kind == "trooper" and v.progress < 0)]
+            if inside and not b["slowed"]:
+                b["slowed"] = True
+            if u is not None:
+                for v in inside:
+                    self.deal(u, v, (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT, "sd", a["name"])
+                    self.refresh_status(v, "slow", stat(a, "slow", tier), DT + stat(a, "linger", tier), u, a["name"])
+            if b["left"] <= 1e-9:
+                self.balls.remove(b)
+                continue
+            step = min(b["left"], (stat(a, "slow_speed", tier) if b["slowed"] else stat(a, "speed", tier)) * DT)
+            end, hit_wall = self._clip(b["pos"], _add(b["pos"], b["dir"], step))
+            b["pos"], b["left"] = end, (0.0 if hit_wall else b["left"] - step)
+
+    def _fire_magnet(self, u, a, c):                                     # Magnet Pull
+        tier, v = c["tier"], self.units.get(c.get("target"))
+        if v is None or not v.alive or dist(u.pos, v.pos) > stat(a, "range", tier) + 3.0:
+            return self.event("magnet_missed", name=u.name)
+        self._o2_lists()
+        self.magnets.append({"owner": u.uid, "target": v.uid, "a": a, "tier": tier,
+                             "until": self.t + stat(a, "duration", tier)})
+        self.event("magnet", name=u.name, target=v.name)
+
+    def _magnets_tick(self):
+        """Drags the target 3 m/s toward him; he moves freely; breaks if he is stunned or silenced or the target
+        gets beyond the break range. The target can still attack and cast."""
+        for z in list(self.magnets):
+            u, v = self.units.get(z["owner"]), self.units.get(z["target"])
+            a, tier = z["a"], z["tier"]
+            if self.t + 1e-9 >= z["until"] or u is None or v is None or not u.alive or not v.alive \
+                    or self.stunned(u) or self.silenced(u) or dist(u.pos, v.pos) > stat(a, "break", tier) + 1e-9:
+                self.magnets.remove(z)
+                self.event("magnet_end", name=u.name if u else None)
+                continue
+            self._ult_ctx = True
+            self.deal(u, v, (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT, "sd", a["name"])
+            self._ult_ctx = False
+            d = dist(u.pos, v.pos)
+            from .abilities import BODY
+            gap = BODY * 2
+            if v.motion is None or v.motion.get("kind") == "magnet":     # its own dash or a knockback takes over
+                if d > gap:
+                    step = min(stat(a, "pull", tier) * DT, d - gap)
+                    dv = self._dir(v, (u.pos[0] - v.pos[0], u.pos[1] - v.pos[1]))
+                    v.pos, _ = self._clip(v.pos, _add(v.pos, dv, step))
+                v.path, v.wp = [], 0                                       # dragged: it can't walk, but can act
+                v.motion = {"from": v.pos, "to": v.pos, "t0": self.t, "t1": round(self.t + 2 * DT, 6), "forced": False,
+                            "can_act": True, "airborne": False, "on_end": None, "src": u, "wall_stun": 0.0,
+                            "kind": "magnet"}
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

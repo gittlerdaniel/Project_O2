@@ -259,6 +259,17 @@ KITS_O2 = {
          "duration": T(5, 7, 7, 7), "steal": T(0.15), "steal_resist": T(0.15), "steal_move": T(0, 0, 0, 0.15),
          "cd": T(130, 130, 90, 90)},
     ],
+    "Ormund": [
+        {"name": "Overcharge", "kind": "overcharge", "duration": T(5, 5, 6, 6), "move_pct": T(0.20, 0.20, 0.20, 0.30),
+         "regen_pct": T(0.01, 0.01, 0.015, 0.015), "bonus": T(10), "sd": T(0.20, 0.20, 0.20, 0.30), "cd": T(16, 13, 13, 13)},
+        {"name": "Thunderclap", "kind": "thunderclap", "radius": T(5, 5, 5, 7), "damage": T(65, 65, 65, 95), "sd": T(0.40),
+         "taunt": T(1, 1, 1.5, 1.5), "weaken": T(0, 0.10, 0.10, 0.10), "cd": T(16, 16, 12, 12)},
+        {"name": "Ball Lightning", "kind": "ball", "range": T(14), "cast": T(0.25), "size": T(1.5, 2.5, 2.5, 2.5),
+         "speed": T(25), "slow_speed": T(3), "slow": T(0.30, 0.40, 0.40, 0.40), "linger": T(1), "dps": T(30, 30, 40, 40),
+         "sd": T(0.20, 0.20, 0.30, 0.30), "cd": T(12, 12, 12, 9)},
+        {"name": "Magnet Pull", "kind": "magnet", "ult": True, "range": T(10), "duration": T(3, 4, 4, 4), "pull": T(3),
+         "break": T(14, 14, 14, 21), "dps": T(45), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(120, 120, 95, 95)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -287,6 +298,7 @@ SKILL_ORDER_O2 = {
     "Syrelle": [1, 0, 2],    # Soulrend, Binding Curse, Soul Sentinels (Roster)
     "Rhomir": [0, 1, 2],     # Grand Salvo, Forcecage, Shove Off (Roster)
     "Nadaar": [0, 2, 1],     # Iron Scales, Quelling Roar, Warding Bond (Roster)
+    "Ormund": [1, 2, 0],     # Thunderclap, Ball Lightning, Overcharge (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -329,6 +341,8 @@ JOBS_O2 = {
                "Shove Off": ("Self-defence", ("Peel", "Area")), "Change of Scenery": ("Engage", ("Escape", "Self-defence"))},
     "Nadaar": {"Iron Scales": ("Self-defence", ()), "Warding Bond": ("Peel", ("Area",)),
                "Quelling Roar": ("Peel", ("Area",)), "Draconic Dominion": ("Lock-down", ())},
+    "Ormund": {"Overcharge": ("Self-buff", ("Sustain",)), "Thunderclap": ("Lock-down", ("Peel", "Area")),
+               "Ball Lightning": ("Zone", ("Lock-down", "Poke")), "Magnet Pull": ("Lock-down", ("Engage",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -392,6 +406,8 @@ BUILDS_O2.update({
                "Soul Drinker"],
     "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
                "Guardian Banner"],
+    "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Echo Stone", "Resilience", "Guardian Banner",
+               "Warded Bulwark"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

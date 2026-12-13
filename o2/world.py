@@ -554,6 +554,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             if u.kind == "hero" and u.alive:
                 heal = (u.data.get("health_regen", 0.0) + self.item_total(u, "regen")) * DT
                 heal += sum(s_[0] for s_ in self._st(u, "regen")) * DT
+                heal += sum(s_[0] for s_ in self._st(u, "pct_regen")) * u.max_hp * DT      # Overcharge
                 heal *= self.heal_mult(u)
                 if dist(u.pos, u.base) <= BASE_HEAL_RADIUS:
                     heal += BASE_HEAL_PCT * u.max_hp * DT
