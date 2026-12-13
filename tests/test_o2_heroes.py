@@ -35,7 +35,7 @@ def test_base_stats_match_roster(gm, nav):
             "Vaelos": (639, 82, 54, 3.3, 0.66, 0.023, 11.0, 0.10, 0.115),
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
-            "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.5, 0.121, 0.121)}
+            "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.121, 0.121)}
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
         u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
         assert (u.max_hp, u.damage, u.attack_speed, u.range) == (hp, ad, as_, rng)

@@ -5,7 +5,9 @@ Where a Hero may buy is not decided yet (asked in the Phase 5 report), so buying
 from .geometry import dist
 from .items import ITEMS, MAX_ITEMS, CDR_CAP, SELL_SHARE, PEN_CAP, TENACITY_KINDS
 
-CC_KINDS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp")
+# Crowd-control dispel (Duelist's Sash, Shepherd's Crook): crowd control only (Hero Roster conventions, Dec 13); slows,
+# damage over time and shreds stay (only a full dispel removes those).
+CC_KINDS = ("stun", "root", "disarm", "knockup", "tethered", "silence")
 
 
 class ItemMixin:

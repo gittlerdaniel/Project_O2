@@ -279,7 +279,7 @@ def test_wound_fester_cuts_healing(gm, nav):
 
 
 def test_duelists_sash(gm, nav):
-    """Usable while stunned: removes crowd control and makes the Hero unstoppable for 2 s."""
+    """Usable while stunned: removes crowd control (not slows or shreds) and makes the Hero unstoppable for 2 s."""
     w = arena(gm, nav)
     u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Duelist's Sash",))
     e = hero(w, "B", "Zofia", (186.0, 220.0))
@@ -288,7 +288,8 @@ def test_duelists_sash(gm, nav):
     w._apply_cc()
     assert w.stunned(u)
     assert w.order_item(u.uid, "Duelist's Sash")
-    assert not w.stunned(u) and math.isclose(w.eff_speed(u), 6.8) and w.unstoppable(u)
+    assert not w.stunned(u) and w.unstoppable(u)
+    assert math.isclose(w.eff_speed(u), 6.8 * 0.6)             # crowd-control dispel: the slow stays (Roster, Dec 13)
     w.cc(u, "root", 1, 1.0, e)
     w._apply_cc()
     assert not w._has(u, "root")
