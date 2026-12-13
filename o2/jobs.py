@@ -32,7 +32,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round")
+                "chug", "shared_round", "gallop")
 
 
 def _d(a, b):
@@ -84,10 +84,10 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-        if k in ALLY_KINDS or k in ("roll", "vanish"):
-            return False, {}                               # allies: o2_upkeep; dashes: escapes only
+        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer"):
+            return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
@@ -323,7 +323,7 @@ class JobsMixin:
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
-            elif k not in ("self_buff",):
+            elif k not in ("self_buff", "gallop"):
                 continue
             if w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, "Escape")
@@ -338,6 +338,24 @@ class JobsMixin:
         if u.motion and u.motion.get("forced"):
             left.append(0.5)
         return max(left or [0.0])
+
+    def scout(self, u):
+        """Thalia's Trailblazer (PICK, Dec 13): when her team is heading to the Behemoth or the Anomaly and no enemy
+        Hero is in sight within 30 m of it, she fires the arrow at it to see who is there."""
+        w = self.w
+        if not u.alive or getattr(u, "cast", None):
+            return
+        t = self.state.get(u.uid, {}).get("task")
+        if not t or t.get("kind") not in ("behemoth", "anomaly"):
+            return
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "trailblazer" or not self._ready(u, i):
+                continue
+            seen = any(f.kind == "hero" and f.team != u.team and f.alive and w.sees(u.team, f)
+                       and _d(f.pos, t["pos"]) <= 30.0 for f in w.units.values())
+            if not seen and w.order_cast(u.uid, i, point=t["pos"]):
+                self._job_note(u, a, "Vision")
+            return
 
     def breach_direction(self, u, v):
         """Maelyn's Breach (PICK, Dec 13): push the enemy away from her when it is within 6 m of her or of an allied

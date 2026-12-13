@@ -81,8 +81,9 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
-SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug")
-NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark")
+SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop")
+NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
+                             "trailblazer", "tonic", "whet", "shell")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round")
 LEAP_KINDS = ("leap_slam", "launch")
@@ -709,6 +710,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             return
         self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
         self.item_actives(u)                             # item actives (Dec 13 test switch O2_ITEM_ACTIVES)
+        self.scout(u)                                    # Thalia's Trailblazer arrow
         if SIDE_HG and lane in ("left", "right"):
             if w.at_shop(u) == "base":
                 u.side_hg, st["hg_from"], st["hg_hp"] = True, w.t, u.hp

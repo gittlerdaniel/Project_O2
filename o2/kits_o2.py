@@ -130,6 +130,18 @@ KITS_O2 = {
          "damage": T(100, 100, 175, 175), "sd": T(0.50, 0.50, 0.50, 0.80), "stun": T(1.5),
          "heal": T(250), "heal_sd": T(0.40, 0.40, 0.40, 0.75)},
     ],
+    "Thalia": [
+        {"name": "Rune Shot", "kind": "pierce_line", "range": T(16, 24, 24, 24), "width": T(1.2, 1.2, 1.2, 2.0),
+         "cast": T(0.75), "cast_move": T(0.40), "cd": T(10, 10, 10, 8), "damage": T(50, 50, 70, 70), "ad": T(0.8)},
+        {"name": "Trailblazer", "kind": "trailblazer", "cast": T(0.25), "cd": T(32, 32, 22, 22),
+         "as_per": T(0.02, 0.03, 0.03, 0.03), "max_stacks": T(5, 5, 5, 6), "stack_time": T(3),
+         "strip": T(6), "reveal_time": T(4)},              # the arrow reveals its whole path at once (PICK: no speed given)
+        {"name": "Wild Gallop", "kind": "gallop", "cd": T(18, 18, 14, 14), "duration": T(4),
+         "move_pct": T(0.30, 0.40, 0.40, 0.40), "ad_flat": T(10, 10, 10, 20), "takedown_reset": T(0)},
+        {"name": "Rootbreaker", "kind": "root_fan", "ult": True, "range": T(12, 15, 15, 15), "width": T(1), "fan": T(30),
+         "lines": T(3), "cast": T(0.5), "cd": T(105, 105, 80, 80), "damage": T(110, 110, 155, 155),
+         "ad": T(0.7, 0.7, 0.7, 0.9), "root": T(1.5, 1.5, 1.5, 2.0)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -143,6 +155,7 @@ SKILL_ORDER_O2 = {
     "Yago": [1, 0, 2],       # Cask Bomb, Liquid Courage, Stumble Sway (Roster)
     "Hester": [2, 0, 1],     # Hardening Powder, Bright Tonic, Whetstone Dust (Roster)
     "Maelyn": [2, 0, 1],     # Deluge, Breach, Rushing Current (Roster)
+    "Thalia": [0, 1, 2],     # Rune Shot, Trailblazer, Wild Gallop (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -165,6 +178,8 @@ JOBS_O2 = {
                "Hardening Powder": ("Team buff", ("Area",)), "Quarry Haze": ("Zone", ("Area",))},
     "Maelyn": {"Breach": ("Peel", ("Engage", "Area")), "Rushing Current": ("Team buff", ("Escape",)),
                "Deluge": ("Zone", ("Area", "Self-defence")), "Maelstrom Shell": ("Engage", ("Team buff", "Area"))},
+    "Thalia": {"Rune Shot": ("Poke", ("Waveclear",)), "Trailblazer": ("Vision", ("Self-buff",)),
+               "Wild Gallop": ("Escape", ("Self-buff",)), "Rootbreaker": ("Lock-down", ("Self-defence", "Area"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -209,6 +224,8 @@ BUILDS_O2.update({
                "Warhorn of Marching"],
     "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
                "Resilience"],                             # the Tank build (Support: Shepherd's Crook for Titan Carapace)
+    "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
+               "Trollhunter's Edge"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

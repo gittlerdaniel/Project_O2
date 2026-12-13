@@ -9,7 +9,7 @@ Recall: 8 s standing still, cancelled by damage, crowd control or any other orde
 
 Shops: buy and sell in base (within 15 m of the Mainframe) or within 8 m of a neutral lane shop.
 """
-from .geometry import dist, segs_intersect
+from .geometry import dist, segs_intersect, point_seg_dist
 
 SIGHT = {"hero": 28.0, "structure": 28.0, "trooper": 20.0}     # League turret sight 1350 units = 28 m
 VISION_EVERY = 0.5
@@ -46,6 +46,8 @@ class VisionMixin:
         if not force and self.t + 1e-9 < self.next_vision:
             return
         self.next_vision = round(self.t + VISION_EVERY, 6)
+        if getattr(self, "strips", None):
+            self.strips = [sp for sp in self.strips if sp["until"] > self.t + 1e-9]
         for team in ("A", "B"):
             srcs = [(u.pos, min(SIGHT[u.kind], self.eff_range(u)) if u.kind == "hero" and self.nearsighted(u)
                      else SIGHT[u.kind]) for u in self.units.values() if u.alive and u.team == team
@@ -63,6 +65,13 @@ class VisionMixin:
                         seen.add(v.uid)
                         self.last_seen[team][v.uid] = (v.pos, self.t)
                         break
+                else:
+                    for sp in getattr(self, "strips", ()):      # Trailblazer: a revealed strip across the map
+                        if sp["team"] == team and sp["until"] > self.t + 1e-9 and \
+                                point_seg_dist(v.pos, sp["a"], sp["b"]) <= sp["half"] + 1e-9:
+                            seen.add(v.uid)
+                            self.last_seen[team][v.uid] = (v.pos, self.t)
+                            break
             for uid in seen:                              # 6c-2: how long each enemy has been in sight
                 if uid not in self.vis[team]:
                     self.seen_since[team][uid] = self.t

@@ -115,6 +115,13 @@ class O2AbilityMixin:
                 entry["amt"] += ex["bonus"] + ex["ad"] * a.damage
         for val, until, src, ex in self._st(a, "bonus_hit_sd"):
             self.deal(a, v, val, "sd", "Fanfare")
+        for i, ab in enumerate(getattr(a, "kit", None) or []):    # Trailblazer's passive: stacks on every landed attack
+            if ab["kind"] == "trailblazer" and a.ab[i]["unlocked"]:
+                t = a.ab[i]["tier"]
+                tb = getattr(a, "trail", None)
+                n = tb["n"] if tb and tb["until"] > self.t + 1e-9 else 0
+                a.trail = {"n": min(int(stat(ab, "max_stacks", t)), n + 1), "per": stat(ab, "as_per", t),
+                           "until": round(self.t + stat(ab, "stack_time", t), 6)}
         ch = self._st(a, "charged")                             # Liquid Courage: the next 3 auto attacks within 5 s
         if ch and ch[0][3]["left"] > 0:
             ex = ch[0][3]
@@ -128,7 +135,7 @@ class O2AbilityMixin:
         self._o2_lists()
         for u in [x for x in self.units.values() if x.kind == "hero"]:
             if hasattr(u, "base_damage"):                       # Fan Favorite's bonus AD comes and goes
-                u.damage = u.base_damage * (1 + self.ad_pct(u))
+                u.damage = (u.base_damage + self.ad_flat(u)) * (1 + self.ad_pct(u))
             if not u.alive:
                 continue
             inv = getattr(u, "invis", None)
@@ -693,6 +700,58 @@ class O2AbilityMixin:
             self._ult_ctx = False
             self.heal(m, stat(a, "heal", tier) + stat(a, "heal_sd", tier) * self.spirit(u), u)
             self.event("shell_burst", name=u.name, on=m.name, hit=[v.name for v in hit])
+
+    # ---- Thalia (phase 1, Dec 13) ----
+    def _fire_pierce_line(self, u, a, c):                                # Rune Shot
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        b = _add(u.pos, d, stat(a, "range", tier))
+        half = stat(a, "width", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        hit = [v for v in self.enemies_near(u, u.pos, stat(a, "range", tier) + half)
+               if point_seg_dist(self._start.get(v.uid, v.pos), u.pos, b) <= half + 1e-9]
+        for v in hit:
+            self.deal(u, v, dmg, "ad", a["name"])
+        self.event("pierce_line", name=u.name, ability=a["name"], hit=[v.name for v in hit])
+
+    def _fire_trailblazer(self, u, a, c):                                # Trailblazer (the active)
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        far = _add(u.pos, d, 400.0)                                      # across the whole map
+        if not hasattr(self, "strips"):
+            self.strips = []
+        self.strips.append({"team": u.team, "a": u.pos, "b": far, "half": stat(a, "strip", tier) / 2,
+                            "until": self.t + stat(a, "reveal_time", tier)})
+        self.update_vision(force=True)
+        self.event("trailblazer", name=u.name, team=u.team)
+
+    def _fire_gallop(self, u, a, c):                                     # Wild Gallop
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, a["name"])
+        self.refresh_status(u, "ad_flat", stat(a, "ad_flat", tier), dur, u, a["name"])
+        u.damage = (u.base_damage + self.ad_flat(u)) * (1 + self.ad_pct(u))
+        self.event("gallop", name=u.name, team=u.team)
+
+    def _fire_root_fan(self, u, a, c):                                   # Rootbreaker
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L, half, n = stat(a, "range", tier), stat(a, "width", tier) / 2, int(stat(a, "lines", tier))
+        fan = math.radians(stat(a, "fan", tier))
+        base = math.atan2(d[1], d[0])
+        hit = {}
+        for k in range(n):
+            ang = base - fan / 2 + fan * k / max(1, n - 1)
+            b = (u.pos[0] + math.cos(ang) * L, u.pos[1] + math.sin(ang) * L)
+            for v in self.enemies_near(u, u.pos, L + half):
+                if point_seg_dist(self._start.get(v.uid, v.pos), u.pos, b) <= half + 1e-9:
+                    hit[v.uid] = v                                       # once each, however many lines touch it
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        for v in hit.values():
+            self.deal(u, v, dmg, "ad", a["name"])
+            if v.kind == "hero":
+                self.cc(v, "root", 1, stat(a, "root", tier), u)
+        self.event("root_fan", name=u.name, hit=[v.name for v in hit.values()])
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

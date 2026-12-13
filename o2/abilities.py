@@ -236,8 +236,10 @@ class AbilityMixin:
 
     def eff_attack_speed(self, u):
         slow = max([s[0] for s in self._st(u, "as_slow")] or [0.0])          # strongest only, like move slows
-        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed")) \
-            * (1 - slow)
+        tb = getattr(u, "trail", None)                                     # Thalia's Trailblazer stacks
+        stacks = tb["n"] * tb["per"] if tb and tb["until"] > self.t + 1e-9 else 0.0
+        return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed")
+                                 + stacks) * (1 - slow)
 
     def eff_range(self, u):
         return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
@@ -508,8 +510,12 @@ class AbilityMixin:
             stat(a, "windup", tier) if a["kind"] == "kick" else stat(a, "cast", tier) if "cast" in a else 0.0
         if self.invisible(u):
             self.reveal(u, "cast")                                       # casting ends Vanish
+        moves = "cast_move" in a                                         # a charge-up she can walk through, slowed
+        if moves:
+            self.add_status(u, "slow", stat(a, "cast_move", tier), delay, u, {"from": a["name"]})
         u.cast = {"slot": slot, "name": a["name"], "fire_at": round(self.t + delay, 6), "point": point,
-                  "target": target, "tier": tier, "direction": direction, "roots": delay > 0 and a["kind"] != "strike",
+                  "target": target, "tier": tier, "direction": direction,
+                  "roots": delay > 0 and a["kind"] != "strike" and not moves,
                   "unint": a["kind"] in ("kick", "strike")}
         if point is not None:
             u.facing = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1]))
