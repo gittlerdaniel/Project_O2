@@ -1126,6 +1126,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def _dealt_mult(self, a, v):
         m = self.weaken_mult(a)                     # Heckle
+        if a.st.get("dmg_out"):
+            m *= 1 + sum(s_[0] for s_ in self._st(a, "dmg_out"))        # Gloaming's coming-out bonus
         if a.kind == "hero":
             m *= 1 + COPPER["dmg"] * a.stacks
             if self.t < a.behemoth_until:

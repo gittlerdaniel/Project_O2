@@ -169,6 +169,19 @@ KITS_O2 = {
         {"name": "Deep Wish", "kind": "wish", "ult": True, "range": T(12), "radius": T(8), "cast": T(0.5),
          "cd": T(150, 150, 120, 120), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
     ],
+    "Ivar": [
+        {"name": "Gloaming", "kind": "gloaming", "cd": T(28, 28, 20, 20), "fade": T(1), "duration": T(8, 10, 10, 10),
+         "move_pct": T(0.10, 0.10, 0.10, 0.20), "seen_within": T(3), "bonus": T(0.15, 0.15, 0.15, 0.25),
+         "bonus_time": T(4, 5, 5, 5), "takedown_reset": T(5)},
+        {"name": "Barbed Bolt", "kind": "barbed_bolt", "range": T(12, 16, 16, 16), "cast": T(0.3), "cd": T(12),
+         "speed": T(30), "damage": T(50, 50, 85, 85), "ad": T(0.9), "slow": T(0.25, 0.25, 0.35, 0.35), "slow_time": T(2),
+         "low_bonus": T(0, 0, 0, 0.40), "low_at": T(0.40)},                    # speed: PICK
+        {"name": "Murk Flask", "kind": "murk", "range": T(12, 15, 15, 15), "cast": T(0.25), "cd": T(20, 20, 20, 14),
+         "radius": T(5, 5, 6, 6), "duration": T(4, 4, 5, 5), "self_move": T(0.15)},
+        {"name": "Nailstorm", "kind": "nailstorm", "ult": True, "keeps_hidden": True, "cd": T(130, 130, 100, 100),
+         "duration": T(6, 6, 6, 9), "bonus": T(25, 35, 35, 35), "pierce": T(0.70, 0.85, 0.85, 0.85),
+         "range_flat": T(2), "pierce_width": T(1.0)},                          # pierce_width: PICK
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -185,6 +198,7 @@ SKILL_ORDER_O2 = {
     "Thalia": [0, 1, 2],     # Rune Shot, Trailblazer, Wild Gallop (Roster)
     "Kairon": [1, 0, 2],     # Inkblot, Broad Stroke, Wet Paint (Roster)
     "Bluffstone": [0, 1, 2], # Faultline, Quicksand Pit, Inner Vessel (Roster)
+    "Ivar": [1, 0, 2],       # Barbed Bolt, Gloaming, Murk Flask (Roster, as an ADC)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -213,6 +227,8 @@ JOBS_O2 = {
                "Wet Paint": ("Zone", ("Poke",)), "Portrait Paint": ("Team buff", ("Self-defence", "Lock-down"))},
     "Bluffstone": {"Faultline": ("Waveclear", ("Area",)), "Quicksand Pit": ("Zone", ("Lock-down",)),
                    "Inner Vessel": ("Self-defence", ()), "Deep Wish": ("Team buff", ("Zone",))},
+    "Ivar": {"Gloaming": ("Engage", ("Escape",)), "Barbed Bolt": ("Poke", ("Finisher",)),
+             "Murk Flask": ("Zone", ("Peel",)), "Nailstorm": ("Burst", ("Area",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -263,6 +279,8 @@ BUILDS_O2.update({
                "Shepherd's Crook"],
     "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
                    "Soul Drinker"],
+    "Ivar": ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe",
+             "Storm Gauntlet"],                           # the ADC build (Roster: one starter)
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

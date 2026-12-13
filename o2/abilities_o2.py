@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers"):
+                  "timers", "murks"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -55,7 +55,15 @@ class O2AbilityMixin:
 
     def invisible(self, u):
         inv = getattr(u, "invis", None)
-        return bool(inv) and inv["until"] > self.t + 1e-9
+        if not inv or inv["until"] <= self.t + 1e-9 or self.t + 1e-9 < inv.get("from", -1.0):
+            return False                                  # Gloaming fades in after 1 s
+        r = inv.get("seen_within")
+        if r:                                             # Gloaming: enemies within a few metres still see him
+            for x in self.units.values():
+                if x.alive and x.team != u.team and x.kind in ("hero", "trooper", "structure") and \
+                        dist(x.pos, u.pos) <= r + 1e-9:
+                    return False
+        return True
 
     def reveal(self, u, why):
         inv = getattr(u, "invis", None)
@@ -65,6 +73,10 @@ class O2AbilityMixin:
         self.event("reveal", name=u.name, team=u.team, why=why)
         if inv.get("as"):
             self.refresh_status(u, "attack_speed", inv["as"], inv["as_time"], u, "Vanish")
+        if inv.get("bonus") and why != "expired":         # Gloaming: coming out swinging
+            self.refresh_status(u, "dmg_out", inv["bonus"], inv["bonus_time"], u, "Gloaming")
+        if inv.get("name"):
+            u.st["move_pct"] = [s for s in u.st.get("move_pct", []) if s[3].get("from") != inv["name"]]
 
     def weaken_mult(self, u):
         return 1 - max([s[0] for s in self._st(u, "weaken")] or [0.0]) if getattr(u, "st", None) else 1.0
@@ -101,8 +113,8 @@ class O2AbilityMixin:
 
     def o2_basic_hit(self, a, v, entry):
         """On-hit hooks: Vow Bind, Quarry, Fanfare; attacking reveals an invisible Hero."""
-        if self.invisible(a):
-            self.reveal(a, "attack")
+        if getattr(a, "invis", None):
+            self.reveal(a, "attack")                            # even while fading in or seen up close
         vow = self._st(a, "vow")
         if vow:
             ex = vow[0][3]
@@ -124,6 +136,16 @@ class O2AbilityMixin:
                 n = tb["n"] if tb and tb["until"] > self.t + 1e-9 else 0
                 a.trail = {"n": min(int(stat(ab, "max_stacks", t)), n + 1), "per": stat(ab, "as_per", t),
                            "until": round(self.t + stat(ab, "stack_time", t), 6)}
+        ns = self._st(a, "nailstorm")                           # Nailstorm: harder bolts that pierce a line
+        if ns:
+            pierce, ex = ns[0][0], ns[0][3]
+            entry["amt"] += ex["bonus"]
+            dv = (v.pos[0] - a.pos[0], v.pos[1] - a.pos[1])
+            L = math.hypot(*dv) or 1.0
+            end = (a.pos[0] + dv[0] / L * self.eff_range(a), a.pos[1] + dv[1] / L * self.eff_range(a))
+            for x in self.enemies_near(a, a.pos, self.eff_range(a) + ex["width"]):
+                if x is not v and point_seg_dist(self._start.get(x.uid, x.pos), a.pos, end) <= ex["width"] / 2 + 1e-9:
+                    self.deal(a, x, entry["amt"] * pierce, "ad", "Nailstorm")       # later targets take reduced damage
         ch = self._st(a, "charged")                             # Liquid Courage: the next 3 auto attacks within 5 s
         if ch and ch[0][3]["left"] > 0:
             ex = ch[0][3]
@@ -160,6 +182,7 @@ class O2AbilityMixin:
         self._portraits_tick()
         self._pits_tick()
         self._wishes_tick()
+        self._murks_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -979,6 +1002,62 @@ class O2AbilityMixin:
                     self.refresh_status(m, "no_die", 1, 0.25, u, a["name"])
                     if stat(a, "heal_pct", tier):
                         self.heal(m, stat(a, "heal_pct", tier) * m.max_hp * DT, u)
+
+    # ---- Ivar (phase 1, Dec 13) ----
+    def _fire_gloaming(self, u, a, c):                                   # Gloaming
+        tier = c["tier"]
+        start = self.t + stat(a, "fade", tier)
+        u.invis = {"from": start, "until": start + stat(a, "duration", tier), "seen_within": stat(a, "seen_within", tier),
+                   "bonus": stat(a, "bonus", tier), "bonus_time": stat(a, "bonus_time", tier), "name": a["name"]}
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "fade", tier) + stat(a, "duration", tier),
+                            u, a["name"])
+        self.event("gloaming", name=u.name, team=u.team)
+
+    def _fire_barbed_bolt(self, u, a, c):                                # Barbed Bolt
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def hit(p, v, where, u=u, a=a, tier=tier):
+            dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+            if stat(a, "low_bonus", tier) and v.hp < stat(a, "low_at", tier) * v.max_hp:
+                dmg *= 1 + stat(a, "low_bonus", tier)
+            self.deal(u, v, dmg, "ad", a["name"])
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            self.event("barbed_bolt", name=u.name, target=v.name)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "barbed_bolt", "pos": u.pos, "dir": d,
+                                 "t0": self.t, "speed": stat(a, "speed", tier), "left": stat(a, "range", tier),
+                                 "hits": "heroes", "on_hit": hit})
+
+    def _fire_murk(self, u, a, c):                                       # Murk Flask
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        self._o2_lists()
+        self.murks.append({"owner": u.uid, "a": a, "tier": tier, "pos": pt, "until": self.t + stat(a, "duration", tier)})
+        self.event("murk", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _murks_tick(self):
+        for z in list(self.murks):
+            u = self.units.get(z["owner"])
+            if u is None or self.t + 1e-9 >= z["until"]:
+                self.murks.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            r = stat(a, "radius", tier)
+            for v in self.enemies_near(u, z["pos"], r, heroes_only=True):
+                self.cc(v, "nearsight", 1, 0.25, u)
+            if u.alive and dist(u.pos, z["pos"]) <= r + 1e-9:
+                self.refresh_status(u, "move_pct", stat(a, "self_move", tier), 0.25, u, a["name"])
+
+    def _fire_nailstorm(self, u, a, c):                                  # Nailstorm
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "nailstorm", stat(a, "pierce", tier), dur, u, a["name"])
+        u.st["nailstorm"][-1][3].update(bonus=stat(a, "bonus", tier), width=stat(a, "pierce_width", tier))
+        self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
+        self.event("nailstorm", name=u.name, team=u.team)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

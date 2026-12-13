@@ -32,7 +32,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round", "gallop", "vessel")
+                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm")
 
 
 def _d(a, b):
@@ -87,7 +87,7 @@ class JobsMixin:
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "vessel"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "vessel", "gloaming", "nailstorm"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
@@ -114,6 +114,8 @@ class JobsMixin:
         k = a["kind"]
         if k == "hailfire":
             r, c = self.w.eff_range(u) + 3.0, u.pos               # her reach, made longer
+        elif k == "nailstorm":
+            r, c = self.w.eff_range(u) + stat(a, "range_flat", t), u.pos
         elif k == "ascend":
             r, c = stat(a, "cc_radius", t), u.pos
         elif k in SELF_CENTRED:
@@ -327,7 +329,7 @@ class JobsMixin:
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
-            elif k not in ("self_buff", "gallop"):
+            elif k not in ("self_buff", "gallop", "gloaming"):
                 continue
             if w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, "Escape")

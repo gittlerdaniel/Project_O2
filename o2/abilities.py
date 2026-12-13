@@ -516,8 +516,8 @@ class AbilityMixin:
             ab["cd_until"] = round(self.t + cd, 6)
         delay = stat(a, "delay", tier) if a["kind"] in ("spin", "chill_cone") else \
             stat(a, "windup", tier) if a["kind"] == "kick" else stat(a, "cast", tier) if "cast" in a else 0.0
-        if self.invisible(u):
-            self.reveal(u, "cast")                                       # casting ends Vanish
+        if getattr(u, "invis", None) and not a.get("keeps_hidden"):
+            self.reveal(u, "cast")                                       # casting ends Vanish and Gloaming
         moves = "cast_move" in a                                         # a charge-up she can walk through, slowed
         if moves:
             self.add_status(u, "slow", stat(a, "cast_move", tier), delay, u, {"from": a["name"]})
