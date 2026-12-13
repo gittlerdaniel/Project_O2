@@ -508,6 +508,8 @@ class AbilityMixin:
                 return self._fail(u, slot, "nearsighted")
         if ("charges" in a and ab["charges"] <= 0) or ("charges" not in a and self.t + 1e-9 < ab["cd_until"]):
             return self._fail(u, slot, "on cooldown")
+        if "gap" in a and self.t + 1e-9 < ab.get("gap_until", 0.0):
+            return self._fail(u, slot, "too soon after the last charge")     # Puffball: 1 s between placements
         tier = ab["tier"]
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS, ANY_HERO_KINDS
         if a["kind"] in TARGET_KINDS + ALLY_KINDS:
@@ -534,6 +536,8 @@ class AbilityMixin:
                 return self._fail(u, slot, "no enemy Hero in range")
         # pay: a charge or the cooldown (cooldowns start on cast)
         cd = stat(a, "cd", tier) * (1 - self.cdr(u))                 # cooldown reduction from items
+        if "gap" in a:
+            ab["gap_until"] = round(self.t + stat(a, "gap", tier), 6)
         if "charges" in a:
             ab["charges"] -= 1
             if ab["recharge_at"] is None:

@@ -27,7 +27,7 @@ VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffst
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
-                  "scales", "warding", "roar", "overcharge", "chalice", "blessing")
+                  "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -100,7 +100,7 @@ class JobsMixin:
             return True, {}
         if k == "breath":                                  # Qadir: breathe on a Hero within the cone's reach
             return d <= stat(a, "length", t), {"point": v.pos}
-        if k in ("chalice", "blessing"):
+        if k in ("chalice", "blessing", "infestation"):
             return False, {}                               # o2_upkeep decides these (PICK)
         if k == "warding":                                 # Nadaar: only with an allied Hero inside the bond (PICK)
             w = self.w
@@ -510,6 +510,12 @@ class JobsMixin:
                 scored = [x for x in scored if x[0] >= AREA_MIN]
                 if scored:
                     pick = max(scored, key=lambda x: (x[0], -round(x[1].hp / x[1].max_hp, 4), x[1].sym))[1]
+            elif a["kind"] == "sporecoat":                  # Sporecoat (PICK): the ally (or herself) an enemy Hero
+                foes = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive]   # is
+                hit = [m for m in mates if any(f.target == m.uid and _d(f.pos, m.pos) <= 12.0 for f in foes)  # hitting,
+                       or (m.hp < 0.5 * m.max_hp and any(_d(f.pos, m.pos) <= 8.0 for f in foes))]   # or hurt + close
+                if hit:
+                    pick = min(hit, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym))
             elif a["kind"] in ("ally_heal", "tonic"):
                 hurt = [m for m in mates if m.hp < 0.70 * m.max_hp]
                 if hurt:
@@ -522,6 +528,7 @@ class JobsMixin:
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
         self._qadir_upkeep(u)
+        self._dorla_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -659,4 +666,23 @@ class JobsMixin:
         if self._ready(u, ic) and u.ab[ic]["unlocked"] and (hard or debuffs >= 2 or (u.hp < 0.35 * u.max_hp and close)):
             if w.order_cast(u.uid, ic):
                 self._job_note(u, u.kit[ic], "Self-defence")
+
+    def _dorla_upkeep(self, u):
+        """Infestation (PICK, Dec 13): burst when 2+ Infested enemy Heroes are within reach, or one would die to it,
+        or 1+ Infested enemy and 2+ Infested allies under 60% are within reach."""
+        w = self.w
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "infestation" or not self._ready(u, i) or not u.ab[i]["unlocked"] or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            R = stat(a, "reach", t)
+            inf = [h for h in w.units.values() if h.kind == "hero" and h.alive and _d(h.pos, u.pos) <= R
+                   and w.infested_by(h, u)]
+            foes = [h for h in inf if h.team != u.team]
+            hurt = [h for h in inf if h.team == u.team and h.hp < 0.6 * h.max_hp]
+            dmg = stat(a, "damage", t) + stat(a, "sd", t) * w.spirit(u)
+            kill = any(dmg * (1 - w.resist(f, "sd", src=u)) >= f.hp for f in foes)
+            if len(foes) >= 2 or kill or (foes and len(hurt) >= 2):
+                if w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Burst")
 

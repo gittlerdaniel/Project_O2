@@ -283,6 +283,20 @@ KITS_O2 = {
          "sd_pct": T(0, 0, 0.10, 0.10), "arrows": T(3, 3, 3, 5), "fan": T(20), "extra_stars": T(2), "hit_cap": T(12),
          "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(10), "cd": T(90, 80, 80, 80)},
     ],
+    "Dorla": [
+        {"name": "Rot Bloom", "kind": "rot", "range": T(10), "cast": T(0.25), "duration": T(6, 6, 8, 8),
+         "dps": T(15, 15, 15, 18), "sd": T(0.10, 0.10, 0.10, 0.15), "heal_cut": T(0.30, 0.30, 0.40, 0.40), "cd": T(12, 10, 10, 10)},
+        {"name": "Sporecoat", "kind": "sporecoat", "range": T(12), "cast": T(0.25), "duration": T(5),
+         "shield": T(60, 60, 105, 105), "sd": T(0.45, 0.45, 0.45, 0.70), "regen": T(4, 6, 6, 6),
+         "regen_sd": T(0.05, 0.05, 0.05, 0.10), "cd": T(15, 15, 12, 12)},
+        {"name": "Puffball", "kind": "puffball", "range": T(10), "cast": T(0.25), "charges": T(2), "cd": T(24, 24, 24, 18),
+         "gap": T(1), "arm": T(1), "life": T(60, 90, 90, 90), "trigger": T(1.5), "radius": T(4), "duration": T(4, 4, 5, 5),
+         "dps": T(10, 10, 15, 15), "sd": T(0.05), "slow": T(0.30), "slow_time": T(3), "reveal": T(4), "hp": T(3)},
+        {"name": "Infestation", "kind": "infestation", "ult": True, "cast": T(0.5), "cast_move": T(1), "reach": T(25),
+         "infested": T(22, 22, 22, 32), "damage": T(120, 150, 150, 150), "sd": T(0.70), "heal": T(100, 140, 140, 140),
+         "heal_sd": T(0.60), "ally_dr": T(0.10), "dr_time": T(4), "shred": T(0.10), "shred_time": T(4),
+         "splash": T(3), "splash_pct": T(0.5), "cd": T(100, 100, 80, 80)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -313,6 +327,7 @@ SKILL_ORDER_O2 = {
     "Nadaar": [0, 2, 1],     # Iron Scales, Quelling Roar, Warding Bond (Roster)
     "Ormund": [1, 2, 0],     # Thunderclap, Ball Lightning, Overcharge (Roster)
     "Qadir": [0, 2, 1],      # Shooting Stars, Starfire Breath, Starlit Chalice (Roster)
+    "Dorla": [1, 0, 2],      # Sporecoat, Rot Bloom, Puffball (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -359,6 +374,8 @@ JOBS_O2 = {
                "Ball Lightning": ("Zone", ("Lock-down", "Poke")), "Magnet Pull": ("Lock-down", ("Engage",))},
     "Qadir": {"Shooting Stars": ("Poke", ("Burst", "Waveclear")), "Starlit Chalice": ("Self-defence", ("Sustain",)),
               "Starfire Breath": ("Zone", ("Area", "Waveclear")), "Celestial Blessing": ("Burst", ("Self-defence", "Zone"))},
+    "Dorla": {"Rot Bloom": ("Poke", ()), "Sporecoat": ("Team buff", ("Self-defence",)), "Puffball": ("Zone", ("Area",)),
+              "Infestation": ("Burst", ("Area", "Team buff"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -426,6 +443,8 @@ BUILDS_O2.update({
                "Warded Bulwark"],
     "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
               "Last Stand"],
+    "Dorla": ["Focus Charm", "Field Rations", "Echo Stone", "Saint's Reliquary", "Shepherd's Crook", "Archmage's Orb",
+              "Guardian Banner"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

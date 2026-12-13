@@ -66,6 +66,11 @@ class VisionMixin:
                         self.last_seen[team][v.uid] = (v.pos, self.t)
                         break
                 else:
+                    if v.st.get("revealed") and any(s_[1] > self.t + 1e-9 and s_[2] in self.units and
+                                                    self.units[s_[2]].team == team for s_ in v.st["revealed"]):
+                        seen.add(v.uid)                          # Puffball: revealed for 4 s
+                        self.last_seen[team][v.uid] = (v.pos, self.t)
+                        continue
                     for sp in getattr(self, "strips", ()):      # Trailblazer: a revealed strip across the map
                         if sp["team"] == team and sp["until"] > self.t + 1e-9 and \
                                 point_seg_dist(v.pos, sp["a"], sp["b"]) <= sp["half"] + 1e-9:

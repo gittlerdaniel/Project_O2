@@ -16,10 +16,10 @@ CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its c
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken", "leash")
-TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet")   # aimed at one enemy
+TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet", "rot")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
-ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
-SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
+ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell", "sporecoat")                # aimed at one ally
+SELF_OK_KINDS = ("tonic", "whet", "shell", "sporecoat")                                       # ...or the caster himself
 HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion", "magnet")
 
 
@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -211,6 +211,7 @@ class O2AbilityMixin:
         self._magnets_tick()
         self._stars_tick()
         self._qadir_tick()
+        self._puffs_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -225,7 +226,8 @@ class O2AbilityMixin:
                 continue
             src = self.units.get(d["src"])
             if src is not None:
-                self.deal(src, v, (d["dps"] + d["ad"] * src.damage) * DT, d["type"], d["name"])
+                self.deal(src, v, (d["dps"] + d["ad"] * src.damage + d.get("sd", 0.0) * self.spirit(src)) * DT,
+                          d["type"], d["name"])
             keep.append(d)
         v.dots = keep
 
@@ -2012,6 +2014,122 @@ class O2AbilityMixin:
             self._end_channel(u)
             return True
         return False
+
+    # ---- Dorla (phase 2, Dec 13) ----
+    def infest(self, u, v):
+        """Infestation's passive: a Hero hit by any of her abilities is Infested (herself included); another hit
+        resets the timer. Its length follows Infestation's tier (base 22 s before she learns it, PICK)."""
+        if v is None or v.kind != "hero" or not v.alive:
+            return
+        i = next((k for k, x in enumerate(u.kit or []) if x["kind"] == "infestation"), None)
+        if i is None:
+            return
+        dur = stat(u.kit[i], "infested", u.ab[i]["tier"] if u.ab[i]["unlocked"] else 0)
+        if not hasattr(v, "infested") or v.infested is None:
+            v.infested = {}
+        v.infested[u.uid] = self.t + dur
+
+    def infested_by(self, v, u):
+        return bool(getattr(v, "infested", None)) and v.infested.get(u.uid, -1.0) > self.t + 1e-9
+
+    def _fire_rot(self, u, a, c):                                        # Rot Bloom
+        tier, v = c["tier"], self.units.get(c.get("target"))
+        if v is None or not v.alive:
+            return
+        dur = stat(a, "duration", tier)
+        v.dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
+        v.dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": 0.0, "sd": stat(a, "sd", tier),
+                       "type": "sd", "until": self.t + dur})
+        v.st["heal_cut"] = [s for s in v.st.get("heal_cut", []) if s[3].get("from") != a["name"]]
+        self.cc(v, "heal_cut", stat(a, "heal_cut", tier), dur, u, {"from": a["name"]})
+        self.infest(u, v)
+        self.event("rot", name=u.name, target=v.name)
+
+    def _fire_sporecoat(self, u, a, c):                                  # Sporecoat
+        tier, m = c["tier"], self.units.get(c.get("target"), u)
+        if m is None or not m.alive:
+            return
+        dur = stat(a, "duration", tier)
+        self.grant_barrier(m, stat(a, "shield", tier) + stat(a, "sd", tier) * self.spirit(u), self.t + dur, u)
+        self.refresh_status(m, "regen", stat(a, "regen", tier) + stat(a, "regen_sd", tier) * self.spirit(u), dur, u,
+                            a["name"])                                   # keeps running if the shield breaks
+        self.infest(u, m)
+        self.event("sporecoat", name=u.name, on=m.name)
+
+    def _fire_puffball(self, u, a, c):                                   # Puffball
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        self._o2_lists()
+        self.puffs.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": pt,
+                           "armed": self.t + stat(a, "arm", tier), "until": self.t + stat(a, "life", tier),
+                           "hp": int(stat(a, "hp", tier))})
+        self.event("puffball", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _puffs_tick(self):
+        for z in list(self.puffs):
+            u = self.units.get(z["owner"])
+            if u is None or self.t > z["until"] + 1e-9:
+                self.puffs.remove(z)
+                continue
+            if self.t + 1e-9 < z["armed"]:
+                continue
+            a, tier = z["a"], z["tier"]
+            near = [v for v in self.units.values() if v.alive and v.team != z["team"] and v.kind in ("hero", "trooper", "neutral")
+                    and not (v.kind == "trooper" and v.progress < 0)
+                    and dist(self._start.get(v.uid, v.pos), z["pos"]) <= stat(a, "trigger", tier) + 1e-9]
+            if not near:
+                continue
+            self.puffs.remove(z)
+            dur = stat(a, "duration", tier)
+            got = self.enemies_near(u, z["pos"], stat(a, "radius", tier), pos={})
+            for v in got:
+                v.dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
+                v.dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": 0.0,
+                               "sd": stat(a, "sd", tier), "type": "sd", "until": self.t + dur})
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+                if v.kind == "hero":
+                    self.infest(u, v)
+                    self.refresh_status(v, "revealed", 1, stat(a, "reveal", tier), u, a["name"])
+            self.event("puffball_burst", name=u.name, hit=[v.name for v in got])
+
+    def _fire_infestation(self, u, a, c):                                # Infestation
+        tier = c["tier"]
+        R = stat(a, "reach", tier)
+        heroes = [h for h in self.units.values() if h.kind == "hero" and h.alive and dist(h.pos, u.pos) <= R + 1e-9
+                  and self.infested_by(h, u)]
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hl = stat(a, "heal", tier) + stat(a, "heal_sd", tier) * self.spirit(u)
+        sp, pct = stat(a, "splash", tier), stat(a, "splash_pct", tier)
+        foes = [h for h in heroes if h.team != u.team]
+        mates = [h for h in heroes if h.team == u.team]
+        burst_ids = {h.uid for h in heroes}
+        for v in foes:
+            self.deal(u, v, dmg, "sd", a["name"])
+        for m in mates:
+            self.heal(m, hl, u)
+            self.refresh_status(m, "resist", stat(a, "ally_dr", tier), stat(a, "dr_time", tier), u, a["name"])
+            m.st["resist"][-1][3]["type"] = "both"
+        # splash: other Heroes within 3 m of a burst take 50%; only the largest splash counts (one burst size each side)
+        for v in self.units.values():
+            if v.kind != "hero" or not v.alive or v.uid in burst_ids:
+                continue
+            if v.team != u.team and any(dist(v.pos, f.pos) <= sp + 1e-9 for f in foes):
+                self.deal(u, v, dmg * pct, "sd", a["name"])
+            elif v.team == u.team and any(dist(v.pos, m.pos) <= sp + 1e-9 for m in mates):
+                self.heal(v, hl * pct, u)
+        for h in heroes:
+            h.infested.pop(u.uid, None)                                  # consumed
+
+        def shred(u=u, a=a, tier=tier, foes=foes):                       # applied after the damage
+            for v in foes:
+                if v.alive:
+                    v.st.setdefault("shred", []).append((stat(a, "shred", tier), self.t + stat(a, "shred_time", tier),
+                                                         u.uid, {"from": a["name"], "type": "both", "ult": True}))
+        self.after(DT, shred)
+        self.event("infestation", name=u.name, enemies=[v.name for v in foes], allies=[m.name for m in mates])
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))
