@@ -143,9 +143,12 @@ def test_iron_will_shortens_crowd_control(gm, nav):
     v = hero(w, "B", "Manzo", (180.0, 220.0), items=("Iron Will",))
     w.cc(v, "stun", 1, 1.0, src)
     w.cc(v, "shred", 0.1, 1.0, src, {"type": "ad"})
+    w.cc(v, "slow", 0.3, 1.0, src)
+    w.cc(v, "knockup", 1, 1.0, src)
     w._apply_cc()
     assert math.isclose(v.st["stun"][0][1] - w.t, 0.8)
-    assert math.isclose(v.st["shred"][0][1] - w.t, 1.0)          # shreds aren't crowd control
+    for k in ("shred", "slow", "knockup"):                         # Items doc ruling: stuns, roots, disarms, silences only
+        assert math.isclose(v.st[k][0][1] - w.t, 1.0)
 
 
 def test_kobold_cleaver_on_troopers(gm, nav):

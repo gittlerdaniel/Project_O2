@@ -977,3 +977,4 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Dan: "yes and yes" - new builds + item actives are standard (O2_BUILDS16, O2_ITEM_ACTIVES default on), and check the side bias on new seeds.
 - New standard, 16 fresh seeds 53-68: median end 38.35, 8/16 in 30-40, kills 66.7, Behemoth contested 95% (41 of 43), takes A 19 / B 24, wins A 6 / B 10. With seeds 37-52 on the same build: A 12 / B 20 of 32 (two-sided p about 0.22): a lean to B, not proven. Actives per game: Reliquary 15.6, Banner 7.4, Last Stand 3.6, Blink 2.8, Crook 0.9.
 - Full suite on the new defaults: 251 passed.
+- Iron Will narrowed to the Items doc ruling (Dan relayed, Dec 13): shortens stuns, roots, disarms and silences only, not slows, knock-ups, tethers or shreds. Item tests 93 passed (no other test touches Iron Will).

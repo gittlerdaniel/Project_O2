@@ -105,7 +105,7 @@ if _os.environ.get("O2_ITEMS_V2", "1") not in ("", "0"):   # standard (Dan, Dec 
 #   hobble       basic attacks on Heroes slow by this much for hobble_time
 #   thorns       Heroes that basic-attack the holder take thorns + thorns_pct x the holder's max health (Spell
 #                damage, PICK, like League's Thornmail), landing the next tick
-#   tenacity     crowd control on the holder lasts this much less (stun, root, disarm, slow, knockup, tether)
+#   tenacity     stuns, roots, disarms and silences on the holder last this much less (not slows, knock-ups, tethers)
 #   trooper_dmg / monster_dmg  +% damage to troopers / monsters
 #   far_dmg      +% basic attack damage from beyond far_at x attack range
 #   maxhp_hit    basic attacks deal this share of the target's max health as extra AD (not structures; capped at
@@ -150,7 +150,7 @@ ITEMS_16 = {
 }
 ITEMS.update(ITEMS_16)
 PEN_CAP = 0.25                                            # penetration from different items adds, capped at 25%
-TENACITY_KINDS = ("stun", "root", "disarm", "slow", "knockup", "tethered")
+TENACITY_KINDS = ("stun", "root", "disarm", "silence")   # Items doc ruling (Dec 13): not slows, knock-ups, tethers or shreds
 
 for _n, _it in ITEMS.items():
     _it["cost"] = TIER_COST[_it["tier"]]
