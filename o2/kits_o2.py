@@ -292,10 +292,23 @@ KITS_O2 = {
         {"name": "Puffball", "kind": "puffball", "range": T(10), "cast": T(0.25), "charges": T(2), "cd": T(24, 24, 24, 18),
          "gap": T(1), "arm": T(1), "life": T(60, 90, 90, 90), "trigger": T(1.5), "radius": T(4), "duration": T(4, 4, 5, 5),
          "dps": T(10, 10, 15, 15), "sd": T(0.05), "slow": T(0.30), "slow_time": T(3), "reveal": T(4), "hp": T(3)},
-        {"name": "Infestation", "kind": "infestation", "ult": True, "cast": T(0.5), "cast_move": T(1), "reach": T(25),
+        {"name": "Infestation", "kind": "infestation", "ult": True, "cast": T(0.5), "cast_move": T(0), "reach": T(25),
          "infested": T(22, 22, 22, 32), "damage": T(120, 150, 150, 150), "sd": T(0.70), "heal": T(100, 140, 140, 140),
          "heal_sd": T(0.60), "ally_dr": T(0.10), "dr_time": T(4), "shred": T(0.10), "shred_time": T(4),
          "splash": T(3), "splash_pct": T(0.5), "cd": T(100, 100, 80, 80)},
+    ],
+    "Wickward": [
+        {"name": "Pepperbox", "kind": "turret", "range": T(8), "cast": T(0.25), "reach": T(8), "life": T(8, 10, 10, 10),
+         "hp": T(120, 120, 200, 200), "damage": T(10, 10, 10, 20), "ad": T(0.20, 0.20, 0.20, 0.45), "rate": T(1),
+         "hero_rate": T(2), "cd": T(15, 15, 12, 12)},
+        {"name": "Proof Charge", "kind": "proof", "range": T(14), "cast": T(1), "cast_move": T(0.40, 0.20, 0.20, 0.20),
+         "speed": T(40), "damage": T(70, 70, 100, 100), "ad": T(1.20), "low_damage": T(30, 30, 40, 40), "low_ad": T(0.60),
+         "cd": T(10, 10, 10, 7)},
+        {"name": "Kickback", "kind": "kickback", "cast": T(0.2), "length": T(6), "angle": T(90), "damage": T(30, 30, 30, 70),
+         "ad": T(0.50), "knockback": T(4), "knock_time": T(0.3), "distance": T(8, 8, 8, 10), "dash_time": T(0.3),
+         "ad_pct": T(0, 0, 0.15, 0.15), "ad_time": T(3), "cd": T(14, 10, 10, 10)},
+        {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(999), "cast": T(1), "width": T(5, 5, 8, 8),
+         "speed": T(45, 45, 55, 55), "damage": T(220, 220, 220, 295), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
     ],
 }
 
@@ -328,6 +341,7 @@ SKILL_ORDER_O2 = {
     "Ormund": [1, 2, 0],     # Thunderclap, Ball Lightning, Overcharge (Roster)
     "Qadir": [0, 2, 1],      # Shooting Stars, Starfire Breath, Starlit Chalice (Roster)
     "Dorla": [1, 0, 2],      # Sporecoat, Rot Bloom, Puffball (Roster)
+    "Wickward": [0, 1, 2],   # Pepperbox, Proof Charge, Kickback (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -376,6 +390,8 @@ JOBS_O2 = {
               "Starfire Breath": ("Zone", ("Area", "Waveclear")), "Celestial Blessing": ("Burst", ("Self-defence", "Zone"))},
     "Dorla": {"Rot Bloom": ("Poke", ()), "Sporecoat": ("Team buff", ("Self-defence",)), "Puffball": ("Zone", ("Area",)),
               "Infestation": ("Burst", ("Area", "Team buff"))},
+    "Wickward": {"Pepperbox": ("Self-defence", ("Waveclear",)), "Proof Charge": ("Poke", ("Burst",)),
+                 "Kickback": ("Escape", ("Self-defence",)), "Eldritch Cannon": ("Burst", ("Finisher",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -445,6 +461,8 @@ BUILDS_O2.update({
               "Last Stand"],
     "Dorla": ["Focus Charm", "Field Rations", "Echo Stone", "Saint's Reliquary", "Shepherd's Crook", "Archmage's Orb",
               "Guardian Banner"],
+    "Wickward": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge",
+                 "Longbow of the Marches", "Bloodthirst"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

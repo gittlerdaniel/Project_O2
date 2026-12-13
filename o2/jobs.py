@@ -100,6 +100,10 @@ class JobsMixin:
             return True, {}
         if k == "breath":                                  # Qadir: breathe on a Hero within the cone's reach
             return d <= stat(a, "length", t), {"point": v.pos}
+        if k == "kickback":                                # Wickward: blast a Hero in the cone, recoil away
+            return d <= stat(a, "length", t), {"point": v.pos}
+        if k == "cannon":                                  # global: o2_upkeep aims it (PICK)
+            return False, {}
         if k in ("chalice", "blessing", "infestation"):
             return False, {}                               # o2_upkeep decides these (PICK)
         if k == "warding":                                 # Nadaar: only with an allied Hero inside the bond (PICK)
@@ -350,7 +354,7 @@ class JobsMixin:
             if k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
-            elif k in ("ink", "net"):                      # Krixx's jet and Zofia's net push the caster backwards
+            elif k in ("ink", "net", "kickback"):          # Krixx's jet, Zofia's net, Wickward's recoil: backwards
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
@@ -529,6 +533,7 @@ class JobsMixin:
                 self._job_note(u, a, "Team buff")
         self._qadir_upkeep(u)
         self._dorla_upkeep(u)
+        self._wickward_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -685,4 +690,37 @@ class JobsMixin:
             if len(foes) >= 2 or kill or (foes and len(hurt) >= 2):
                 if w.order_cast(u.uid, i):
                     self._job_note(u, a, "Burst")
+
+    def _wickward_upkeep(self, u):
+        """Eldritch Cannon (PICK, Dec 13): at any seen enemy Hero on the map it would kill (the shot's damage after
+        resists beats its health), aiming where it will be when the shot arrives (straight-line lead on its path);
+        nearest first. Pepperbox: dropped between her and an enemy Hero diving within 6 m."""
+        w = self.w
+        for i, a in enumerate(u.kit or []):
+            if not u.ab[i]["unlocked"] or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            if a["kind"] == "cannon":
+                dmg = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
+                foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                        and w.sees(u.team, f) and dmg * (1 - w.resist(f, "ad", src=u)) >= f.hp]
+                if foes:
+                    f = min(foes, key=lambda f: (round(_d(f.pos, u.pos), 3), f.sym))
+                    eta = stat(a, "cast", t) + _d(f.pos, u.pos) / stat(a, "speed", t)
+                    aim = f.pos
+                    if f.path and f.wp < len(f.path):
+                        nxt = f.path[f.wp]
+                        L = _d(nxt, f.pos) or 1.0
+                        go = min(L, w.eff_speed(f) * eta)
+                        aim = (f.pos[0] + (nxt[0] - f.pos[0]) * go / L, f.pos[1] + (nxt[1] - f.pos[1]) * go / L)
+                    if w.order_cast(u.uid, i, point=aim):
+                        self._job_note(u, a, "Finisher")
+            elif a["kind"] == "turret":
+                divers = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                          and w.sees(u.team, f) and _d(f.pos, u.pos) <= 6.0]
+                if divers:
+                    f = min(divers, key=lambda f: (round(_d(f.pos, u.pos), 3), f.sym))
+                    mid = ((u.pos[0] + f.pos[0]) / 2, (u.pos[1] + f.pos[1]) / 2)
+                    if w.order_cast(u.uid, i, point=mid):
+                        self._job_note(u, a, "Self-defence")
 

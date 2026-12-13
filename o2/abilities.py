@@ -763,7 +763,7 @@ class AbilityMixin:
 
     # ---------- traps (Fig Leaf Trap) ----------
     def _traps_tick(self):
-        for tr in [x for x in self.units.values() if x.kind == "trap" and x.alive]:
+        for tr in [x for x in self.units.values() if x.kind == "trap" and x.alive and not getattr(x, "turret", None)]:
             u = self.units.get(tr.owner_uid)
             if self.t > tr.expires + 1e-9 or u is None:
                 tr.alive = False

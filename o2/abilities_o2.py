@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -212,6 +212,8 @@ class O2AbilityMixin:
         self._stars_tick()
         self._qadir_tick()
         self._puffs_tick()
+        self._turrets_tick()
+        self._cannons_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -2130,6 +2132,109 @@ class O2AbilityMixin:
                                                          u.uid, {"from": a["name"], "type": "both", "ult": True}))
         self.after(DT, shred)
         self.event("infestation", name=u.name, enemies=[v.name for v in foes], allies=[m.name for m in mates])
+
+    # ---- Wickward (phase 2, Dec 13) ----
+    def _fire_turret(self, u, a, c):                                     # Pepperbox
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        pt, _ = self._clip(u.pos, pt)
+        tr = self._new("trap", u.team, "%s's Pepperbox" % u.name, pt, 0.0, sym=("turret", u.sym, self.t))
+        tr.hp = tr.max_hp = float(stat(a, "hp", tier))
+        tr.owner_uid, tr.tier, tr.expires, tr.revealed = u.uid, tier, self.t + stat(a, "life", tier), True
+        tr.turret = {"a": a, "next": self.t}
+        self.event("turret", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _turrets_tick(self):
+        """Shoots enemy Heroes in reach first (2 shots/s), else the nearest minion or monster (1 shot/s). PICK:
+        each shot lands at once, Attack Damage from Wickward's AD."""
+        for tr in [x for x in self.units.values() if x.kind == "trap" and x.alive and getattr(x, "turret", None)]:
+            u = self.units.get(tr.owner_uid)
+            if u is None or self.t > tr.expires + 1e-9:
+                tr.alive = False
+                continue
+            z = tr.turret
+            a, tier = z["a"], tr.tier
+            if self.t + 1e-9 < z["next"]:
+                continue
+            R = stat(a, "reach", tier)
+            pool = [v for v in self.units.values() if v.alive and v.team != tr.team and v.kind in ("hero", "trooper", "neutral")
+                    and not (v.kind == "trooper" and v.progress < 0) and dist(v.pos, tr.pos) <= R + 1e-9
+                    and (v.kind != "hero" or self.sees(tr.team, v)) and self._los(tr.pos, v.pos)]
+            heroes = [v for v in pool if v.kind == "hero"]
+            pick = min(heroes or pool, key=lambda v: (round(dist(v.pos, tr.pos), 4), v.sym)) if pool else None
+            if pick is None:
+                continue
+            self.deal(u, pick, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            z["next"] = round(self.t + 1.0 / stat(a, "hero_rate" if pick.kind == "hero" else "rate", tier), 6)
+
+    def _fire_proof(self, u, a, c):                                      # Proof Charge (always held to full, PICK)
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+
+        def hit(p, v, where, u=u, a=a, dmg=dmg):
+            self.deal(u, v, dmg, "ad", a["name"])
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "proof", "pos": u.pos, "dir": d,
+                                 "t0": self.t, "speed": stat(a, "speed", tier), "left": stat(a, "range", tier),
+                                 "hits": "all", "on_hit": hit})
+        self.event("proof", name=u.name)
+
+    def _fire_kickback(self, u, a, c):                                   # Kickback
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        got = self.in_cone_units(u, u.pos, d, stat(a, "length", tier), half_angle=stat(a, "angle", tier) / 2)
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            dv = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
+            self.cc(v, "displace", 1, stat(a, "knock_time", tier), u,
+                    {"to": _add(v.pos, dv, stat(a, "knockback", tier)), "time": stat(a, "knock_time", tier),
+                     "kind": "knockback"})
+        if stat(a, "ad_pct", tier):
+            self.refresh_status(u, "ad_pct", stat(a, "ad_pct", tier), stat(a, "ad_time", tier), u, a["name"])
+        self._start_motion(u, _add(u.pos, d, -stat(a, "distance", tier)), stat(a, "dash_time", tier), kind="kickback")
+        self.event("kickback", name=u.name, hit=[v.name for v in got])
+
+    def _fire_cannon(self, u, a, c):                                     # Eldritch Cannon
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        self._o2_lists()
+        L = math.hypot(self.map.W, self.map.H)
+        self.cannons.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": u.pos, "dir": d, "left": L,
+                             "t0": self.t - stat(a, "cast", tier), "hit": set(),
+                             "dmg": stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage})
+        self.event("cannon", name=u.name)
+
+    def _cannons_tick(self):
+        """One shot across the whole map: every enemy in the 5 m line; a Hero who read the 1 s set-up may dodge."""
+        from .abilities import BODY
+        for z in list(self.cannons):
+            u = self.units.get(z["owner"])
+            a, tier = z["a"], z["tier"]
+            step = min(z["left"], stat(a, "speed", tier) * DT)
+            p0, p1 = z["pos"], _add(z["pos"], z["dir"], step)
+            half = stat(a, "width", tier) / 2
+            for v in self.units.values():
+                if not v.alive or v.team == z["team"] or v.kind not in ("hero", "trooper", "neutral") or v.uid in z["hit"]:
+                    continue
+                if v.kind == "trooper" and v.progress < 0:
+                    continue
+                q = self._start.get(v.uid, v.pos)
+                lat = point_seg_dist(q, p0, p1)
+                if lat > half + 1e-9:
+                    continue
+                z["hit"].add(v.uid)
+                if v.kind == "hero" and u is not None and self.dodged(u, v, self.t - z["t0"], half + BODY - lat, a["name"]):
+                    continue
+                if u is not None:
+                    self._ult_ctx = True
+                    self.deal(u, v, z["dmg"], "ad", a["name"])
+                    self._ult_ctx = False
+            z["pos"], z["left"] = p1, z["left"] - step
+            if z["left"] <= 1e-9 or not self.map.in_bounds(p1):
+                self.cannons.remove(z)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

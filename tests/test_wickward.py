@@ -1,0 +1,79 @@
+"""Wickward (phase 2, Dec 13): stats and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+import math
+
+import pytest
+
+from o2.gamemap import GameMap
+from o2.nav import Nav
+from tests.test_phase4 import arena, hero, lost, run, level, trooper
+
+
+@pytest.fixture(scope="module")
+def gm():
+    return GameMap()
+
+
+@pytest.fixture(scope="module")
+def nav(gm):
+    return Nav(gm)
+
+
+def cast(w, u, slot, **kw):
+    assert w.order_cast(u.uid, slot, **kw), [e for e in w.log if e["e"] == "cast_fail"][-1:]
+
+
+def test_wickward_stats_match_roster(gm, nav):
+    w = arena(gm, nav)
+    k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None,) * 4)
+    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (660, 60, 0.66, 11.5)
+    level(w, k, 16)
+    assert math.isclose(k.max_hp, 1920)
+
+
+def test_pepperbox_shoots_heroes_twice_a_second_and_expires(gm, nav):
+    w = arena(gm, nav)
+    k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    cast(w, k, 0, point=(105.0, 220.0))
+    run(w, 0.3)
+    hp0 = v.hp
+    run(w, 1.0)
+    shot = (10 + 0.2 * k.damage) * (1 - w.resist(v, "ad"))
+    assert math.isclose(hp0 - v.hp, 2 * shot, rel_tol=0.01)
+    run(w, 8.0)
+    assert not any(getattr(x, "turret", None) and x.alive for x in w.units.values())
+
+
+def test_proof_charge_charges_slowed_then_hits_first_enemy(gm, nav):
+    w = arena(gm, nav)
+    k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    cast(w, k, 1, point=v.pos)
+    run(w, 0.2)
+    assert math.isclose(w.eff_speed(k), k.speed * 0.6)
+    run(w, 1.4)
+    assert math.isclose(lost(v), (70 + 1.2 * k.damage) * (1 - w.resist(v, "ad")))
+
+
+def test_kickback_blasts_knocks_back_and_recoils(gm, nav):
+    w = arena(gm, nav)
+    k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
+    cast(w, k, 2, point=v.pos)
+    run(w, 0.8)
+    assert math.isclose(lost(v), (30 + 0.5 * k.damage) * (1 - w.resist(v, "ad")))
+    assert math.isclose(k.pos[0], 92.0, abs_tol=0.1) and math.isclose(v.pos[0], 107.0, abs_tol=0.1)
+
+
+def test_eldritch_cannon_hits_everyone_in_the_line_far_away(gm, nav):
+    w = arena(gm, nav)
+    k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Krixx", (130.0, 220.0), dummy=True)
+    v2 = hero(w, "B", "Mara", (140.0, 222.0), dummy=True)
+    for x in (v, v2):
+        x.skills = dict(x.skills, dodging=0)
+    w.roll = lambda *a: 1.0                                          # no dodges in this test
+    cast(w, k, 3, point=(140.0, 220.0))
+    run(w, 2.5)
+    dmg = 220 + 1.3 * k.damage
+    assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))

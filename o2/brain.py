@@ -81,7 +81,7 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
-              "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars", "rot")   # + O2 Heroes (Poke-tagged, Dec 13)
+              "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars", "rot", "proof")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
@@ -425,7 +425,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
                 if a["kind"] in ("appraise", "mark", "heckle", "strike", "dominion", "magnet") and v.kind != "hero":
                     ok = False
-            elif a["kind"] in ("chalice", "blessing", "infestation"):
+            elif a["kind"] in ("chalice", "blessing", "infestation", "cannon", "turret"):
                 continue                                          # o2_upkeep decides these
             elif a["kind"] == "breath":
                 ok, kw = d <= stat(a, "length", t), {"point": v.pos}
