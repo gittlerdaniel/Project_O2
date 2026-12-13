@@ -427,6 +427,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t), {"point": v.pos}
             elif a["kind"] == "kick":
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
+            elif a["kind"] == "breach":
+                ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
             elif "range" in a:
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
             if ok and self.w.order_cast(u.uid, i, **kw):

@@ -8,7 +8,7 @@ or here.
 """
 import math
 
-from .geometry import dist
+from .geometry import dist, point_seg_dist
 from .kits import stat
 
 DT = 0.1
@@ -17,8 +17,8 @@ ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks o
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken")
 TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike")        # aimed at one enemy
-ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet")                         # aimed at one ally
-SELF_OK_KINDS = ("tonic", "whet")                                                # ...or the caster himself
+ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
+SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
 HERO_ONLY = ("appraise", "mark", "heckle", "strike")
 
 
@@ -34,7 +34,7 @@ def _add(p, v, s=1.0):
 class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
-        for k in ("gzones", "banners", "wards"):
+        for k in ("gzones", "banners", "wards", "currents", "shells"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -145,6 +145,8 @@ class O2AbilityMixin:
         for u in [x for x in self.units.values() if x.kind in ("trooper", "neutral") and x.alive]:
             self._dots_tick(u)
         self._gzones_tick()
+        self._currents_tick()
+        self._shells_tick()
         self._banner_tick()
         self._wards_tick()
 
@@ -176,6 +178,9 @@ class O2AbilityMixin:
                     if h.kind == "hero" and h.alive and dist(self._start.get(h.uid, h.pos), z["pos"]) <= stat(a, "radius", tier) + 1e-9:
                         self.refresh_status(h, "nearsight", 1, 0.25, u, a["name"])
                         h.st["nearsight"][-1][3]["ult"] = bool(a.get("ult"))
+            if "self_resist" in a and u.alive and dist(self._start.get(u.uid, u.pos), z["pos"]) <= stat(a, "radius", tier) + 1e-9:
+                self.refresh_status(u, "resist", stat(a, "self_resist", tier), 0.25, u, a["name"])   # Deluge: her only
+                u.st["resist"][-1][3]["type"] = "both"
             per = (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT
             for v in self.enemies_near(u, z["pos"], stat(a, "radius", tier)):
                 if v.kind == "hero":
@@ -191,6 +196,8 @@ class O2AbilityMixin:
                 if v.kind == "hero" and "max_hp" in a and stat(a, "max_hp", tier):
                     amt += stat(a, "max_hp", tier) * v.max_hp * DT
                 self.deal(u, v, amt, "sd", a["name"])
+                if "slow" in a and stat(a, "slow", tier):           # Deluge's rain slows while inside
+                    self.cc(v, "slow", stat(a, "slow", tier), 0.25, u)
 
     def _banner_tick(self):
         for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "banner_run", None)]:
@@ -605,6 +612,87 @@ class O2AbilityMixin:
         for v in hit:
             self.deal(u, v, dmg, "sd", a["name"])
         self.event("powder", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)), hit=[v.name for v in hit])
+
+    # ---- Maelyn (phase 1, Dec 13) ----
+    def _fire_breach(self, u, a, c):                                     # Breach
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        mode = c.get("direction") or "away"                  # "away" from her or "toward" her, or a unit vector
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hit = self.enemies_near(u, pt, stat(a, "radius", tier))
+        for v in hit:
+            self.deal(u, v, dmg, "sd", a["name"])
+            if mode in ("away", "toward"):
+                dv = (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1])
+                d = self._dir(u, dv if mode == "away" else (-dv[0], -dv[1]))
+            else:
+                d = mode
+            L = stat(a, "knockback", tier)
+            if mode == "toward":
+                L = min(L, max(0.0, dist(u.pos, v.pos) - 1.5))   # a pull stops at her feet (PICK)
+            self.cc(v, "displace", 1, stat(a, "knock_time", tier), u,
+                    {"to": _add(v.pos, d, L), "time": stat(a, "knock_time", tier), "kind": "knockback"})
+        self.event("breach", name=u.name, mode=mode if isinstance(mode, str) else "aimed", hit=[v.name for v in hit])
+
+    def _fire_current(self, u, a, c):                                    # Rushing Current
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        b = _add(u.pos, d, stat(a, "range", tier))
+        half = stat(a, "width", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hit = [v for v in self.enemies_near(u, u.pos, stat(a, "range", tier) + half)
+               if point_seg_dist(self._start.get(v.uid, v.pos), u.pos, b) <= half + 1e-9]
+        for v in hit:
+            self.deal(u, v, dmg, "sd", a["name"])
+        self._o2_lists()
+        self.currents.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "from": u.pos, "to": b,
+                              "half": half, "until": self.t + stat(a, "life", tier)})
+        self.event("current", name=u.name, hit=[v.name for v in hit])
+
+    def _currents_tick(self):
+        for z in list(self.currents):
+            if self.t + 1e-9 >= z["until"]:
+                self.currents.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            for m in self.units.values():
+                if m.kind == "hero" and m.alive and m.team == z["team"] and \
+                        point_seg_dist(m.pos, z["from"], z["to"]) <= z["half"] + 1e-9:
+                    self.refresh_status(m, "move_pct", stat(a, "move_pct", tier), DT + stat(a, "linger", tier),
+                                        self.units.get(z["owner"]), a["name"])
+
+    def _fire_shell(self, u, a, c):                                      # Maelstrom Shell
+        tier, m = c["tier"], self.units.get(c.get("target"), u)
+        if m is None or not m.alive:
+            return
+        wrap = stat(a, "wrap", tier)
+        self.grant_barrier(m, stat(a, "overhealth", tier), self.t + wrap, u)
+        self.refresh_status(m, "move_pct", stat(a, "move_pct", tier), wrap, u, a["name"])
+        self._o2_lists()
+        self.shells.append({"owner": u.uid, "on": m.uid, "a": a, "tier": tier, "at": round(self.t + wrap, 6)})
+        self.event("shell", name=u.name, on=m.name)
+
+    def _shells_tick(self):
+        for z in list(self.shells):
+            if self.t + 1e-9 < z["at"]:
+                continue
+            self.shells.remove(z)
+            u, m, a, tier = self.units.get(z["owner"]), self.units.get(z["on"]), z["a"], z["tier"]
+            if u is None or m is None or not m.alive:
+                continue
+            self._ult_ctx = True                                # the burst is the ultimate's
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = self.enemies_near(u, m.pos, stat(a, "radius", tier), pos={})
+            for v in hit:
+                self.deal(u, v, dmg, "sd", a["name"])
+                if v.kind == "hero":
+                    self.cc(v, "stun", 1, stat(a, "stun", tier), u)
+            self._ult_ctx = False
+            self.heal(m, stat(a, "heal", tier) + stat(a, "heal_sd", tier) * self.spirit(u), u)
+            self.event("shell_burst", name=u.name, on=m.name, hit=[v.name for v in hit])
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

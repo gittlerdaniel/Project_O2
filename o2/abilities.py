@@ -453,7 +453,7 @@ class AbilityMixin:
                 self.later.append(m["on_end"])
 
     # =============== orders ===============
-    def order_cast(self, uid, slot, point=None, target=None, recast=False):
+    def order_cast(self, uid, slot, point=None, target=None, recast=False, direction=None):
         """Cast ability `slot` (0-3) at a point, a unit, or with no aim. Returns True if the cast started."""
         u = self.units[uid]
         if not u.alive or not u.ab:
@@ -509,7 +509,7 @@ class AbilityMixin:
         if self.invisible(u):
             self.reveal(u, "cast")                                       # casting ends Vanish
         u.cast = {"slot": slot, "name": a["name"], "fire_at": round(self.t + delay, 6), "point": point,
-                  "target": target, "tier": tier, "roots": delay > 0 and a["kind"] != "strike",
+                  "target": target, "tier": tier, "direction": direction, "roots": delay > 0 and a["kind"] != "strike",
                   "unint": a["kind"] in ("kick", "strike")}
         if point is not None:
             u.facing = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1]))

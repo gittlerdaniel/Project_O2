@@ -115,6 +115,21 @@ KITS_O2 = {
          "cd": T(110, 110, 110, 80), "radius": T(12, 12, 15, 15), "duration": T(5, 6, 6, 6),
          "dps": T(40, 50, 50, 50), "sd": T(0.25, 0.25, 0.25, 0.35), "nearsight_all": T(1)},
     ],
+    "Maelyn": [
+        {"name": "Breach", "kind": "breach", "range": T(12, 18, 18, 18), "cast": T(0.5), "cd": T(16, 16, 12, 12),
+         "radius": T(3), "damage": T(70), "sd": T(0.60, 0.60, 0.60, 0.95), "knockback": T(4, 4, 4, 7),
+         "knock_time": T(1.0)},
+        {"name": "Rushing Current", "kind": "current", "range": T(14, 14, 14, 20), "width": T(3, 3, 4, 4),
+         "cast": T(0.5), "cd": T(14, 14, 12, 12), "life": T(4), "damage": T(60, 95, 95, 95), "sd": T(0.40),
+         "move_pct": T(0.25, 0.25, 0.25, 0.35), "linger": T(1)},
+        {"name": "Deluge", "kind": "ground_zone", "range": T(12), "cast": T(0.5), "land": T(0), "cd": T(18, 18, 18, 15),
+         "radius": T(6, 6, 8, 8), "duration": T(4, 4, 4, 6), "dps": T(30, 30, 40, 40), "sd": T(0.20),
+         "slow": T(0.30, 0.40, 0.40, 0.40), "self_resist": T(0.15)},
+        {"name": "Maelstrom Shell", "kind": "shell", "ult": True, "range": T(14), "cast": T(0.5), "cd": T(105, 90, 90, 90),
+         "wrap": T(3.5), "overhealth": T(200, 200, 300, 300), "move_pct": T(0.15), "radius": T(7.5),
+         "damage": T(100, 100, 175, 175), "sd": T(0.50, 0.50, 0.50, 0.80), "stun": T(1.5),
+         "heal": T(250), "heal_sd": T(0.40, 0.40, 0.40, 0.75)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -127,6 +142,7 @@ SKILL_ORDER_O2 = {
     "Lilith": [1, 0, 2],     # Infect (camp clear), Ambush, Vanish
     "Yago": [1, 0, 2],       # Cask Bomb, Liquid Courage, Stumble Sway (Roster)
     "Hester": [2, 0, 1],     # Hardening Powder, Bright Tonic, Whetstone Dust (Roster)
+    "Maelyn": [2, 0, 1],     # Deluge, Breach, Rushing Current (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -147,6 +163,8 @@ JOBS_O2 = {
              "Stumble Sway": ("Engage", ("Escape",)), "Shared Round": ("Lock-down", ())},     # Roster job tags
     "Hester": {"Bright Tonic": ("Team buff", ()), "Whetstone Dust": ("Team buff", ()),
                "Hardening Powder": ("Team buff", ("Area",)), "Quarry Haze": ("Zone", ("Area",))},
+    "Maelyn": {"Breach": ("Peel", ("Engage", "Area")), "Rushing Current": ("Team buff", ("Escape",)),
+               "Deluge": ("Zone", ("Area", "Self-defence")), "Maelstrom Shell": ("Engage", ("Team buff", "Area"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -189,6 +207,8 @@ BUILDS_O2.update({
              "Warded Bulwark"],
     "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
                "Warhorn of Marching"],
+    "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
+               "Resilience"],                             # the Tank build (Support: Shepherd's Crook for Titan Carapace)
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

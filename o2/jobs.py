@@ -31,7 +31,8 @@ BACK_ROLES = ("Caster", "Marksman", "Support")
 DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
-                "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner")
+                "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
+                "chug", "shared_round")
 
 
 def _d(a, b):
@@ -86,14 +87,16 @@ class JobsMixin:
         if k in ALLY_KINDS or k in ("roll", "vanish"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner"):
+                 "ascend", "hailfire", "fan", "banner", "chug"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
-        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether"):
+        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round"):
             return d <= stat(a, "radius", t), {}
+        if k == "breach":                                  # Maelyn chooses the spout's direction (Dec 13)
+            return d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
         if k in ("leap_slam", "launch"):
             return d <= stat(a, "distance", t), {"point": v.pos}
         if k == "kick":
@@ -336,6 +339,16 @@ class JobsMixin:
             left.append(0.5)
         return max(left or [0.0])
 
+    def breach_direction(self, u, v):
+        """Maelyn's Breach (PICK, Dec 13): push the enemy away from her when it is within 6 m of her or of an allied
+        back-liner (peel); otherwise pull it toward her (engage)."""
+        w = self.w
+        backs = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive and m is not u
+                 and w.heroes_data.get(m.name, {}).get("role") in BACK_ROLES]
+        if _d(v.pos, u.pos) <= 6.0 or any(_d(v.pos, m.pos) <= 6.0 for m in backs):
+            return "away"
+        return "toward"
+
     def item_actives(self, u):
         """Item actives (PICK, Dec 13):
         Duelist's Sash: under 0.5 s+ of hard crowd control with an enemy Hero within 15 m.
@@ -402,7 +415,14 @@ class JobsMixin:
             mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive
                      and (m is not u or a["kind"] in SELF_OK_KINDS) and _d(m.pos, u.pos) <= stat(a, "range", t)]
             pick = None
-            if a["kind"] in ("ally_heal", "tonic"):
+            if a["kind"] == "shell":                         # Maelstrom Shell (PICK): the ally (or herself) with the
+                r = stat(a, "radius", t)                     # most enemy Heroes within the burst, 2 at least
+                foes = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive]
+                scored = [(sum(1 for f in foes if _d(f.pos, m.pos) <= r), m) for m in mates]
+                scored = [x for x in scored if x[0] >= AREA_MIN]
+                if scored:
+                    pick = max(scored, key=lambda x: (x[0], -round(x[1].hp / x[1].max_hp, 4), x[1].sym))[1]
+            elif a["kind"] in ("ally_heal", "tonic"):
                 hurt = [m for m in mates if m.hp < 0.70 * m.max_hp]
                 if hurt:
                     pick = min(hurt, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym))
