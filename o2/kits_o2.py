@@ -142,6 +142,20 @@ KITS_O2 = {
          "lines": T(3), "cast": T(0.5), "cd": T(105, 105, 80, 80), "damage": T(110, 110, 155, 155),
          "ad": T(0.7, 0.7, 0.7, 0.9), "root": T(1.5, 1.5, 1.5, 2.0)},
     ],
+    "Kairon": [
+        {"name": "Broad Stroke", "kind": "band", "range": T(13, 16, 16, 16), "band": T(6), "depth": T(1.5),
+         "cast": T(0.25), "cd": T(5), "charges": T(1, 1, 1, 2), "damage": T(25, 25, 30, 30),
+         "sd": T(0.20, 0.20, 0.30, 0.30)},                  # the band sweeps its whole range at once (PICK: no speed)
+        {"name": "Inkblot", "kind": "ink_blot", "range": T(12), "cast": T(0.25), "cd": T(12, 10, 10, 10),
+         "speed": T(25), "damage": T(80, 80, 80, 110), "sd": T(0.50, 0.50, 0.50, 0.85), "radius": T(3, 3, 5, 5),
+         "splash": T(0.5), "disarm": T(1.5, 1.5, 2.0, 2.0)},                       # speed: PICK
+        {"name": "Wet Paint", "kind": "paint_wall", "range": T(10), "cast": T(0.25), "cd": T(16, 16, 12, 12),
+         "length": T(8, 8, 8, 12), "life": T(4, 5, 5, 5), "damage": T(40), "sd": T(0.25, 0.25, 0.25, 0.50),
+         "shred": T(0.10), "shred_time": T(4, 5, 5, 5)},    # the wall runs across his aim (PICK)
+        {"name": "Portrait Paint", "kind": "portrait", "ult": True, "range": T(14), "leash": T(20), "cd": T(75, 75, 60, 60),
+         "duration": T(5, 5, 7, 7), "heal": T(40, 60, 60, 60), "heal_sd": T(0.15, 0.15, 0.15, 0.35),
+         "move_pct": T(0.25), "dps": T(40, 55, 55, 55), "sd": T(0.15, 0.15, 0.15, 0.30), "slow": T(0.25)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -156,6 +170,7 @@ SKILL_ORDER_O2 = {
     "Hester": [2, 0, 1],     # Hardening Powder, Bright Tonic, Whetstone Dust (Roster)
     "Maelyn": [2, 0, 1],     # Deluge, Breach, Rushing Current (Roster)
     "Thalia": [0, 1, 2],     # Rune Shot, Trailblazer, Wild Gallop (Roster)
+    "Kairon": [1, 0, 2],     # Inkblot, Broad Stroke, Wet Paint (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -180,6 +195,8 @@ JOBS_O2 = {
                "Deluge": ("Zone", ("Area", "Self-defence")), "Maelstrom Shell": ("Engage", ("Team buff", "Area"))},
     "Thalia": {"Rune Shot": ("Poke", ("Waveclear",)), "Trailblazer": ("Vision", ("Self-buff",)),
                "Wild Gallop": ("Escape", ("Self-buff",)), "Rootbreaker": ("Lock-down", ("Self-defence", "Area"))},
+    "Kairon": {"Broad Stroke": ("Poke", ("Waveclear",)), "Inkblot": ("Poke", ("Peel", "Area")),
+               "Wet Paint": ("Zone", ("Poke",)), "Portrait Paint": ("Team buff", ("Self-defence", "Lock-down"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -226,6 +243,8 @@ BUILDS_O2.update({
                "Resilience"],                             # the Tank build (Support: Shepherd's Crook for Titan Carapace)
     "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
                "Trollhunter's Edge"],
+    "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder",
+               "Shepherd's Crook"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

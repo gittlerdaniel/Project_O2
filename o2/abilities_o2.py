@@ -17,6 +17,7 @@ ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks o
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken")
 TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike")        # aimed at one enemy
+ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
 ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
 HERO_ONLY = ("appraise", "mark", "heckle", "strike")
@@ -34,7 +35,7 @@ def _add(p, v, s=1.0):
 class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
-        for k in ("gzones", "banners", "wards", "currents", "shells"):
+        for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -154,6 +155,8 @@ class O2AbilityMixin:
         self._gzones_tick()
         self._currents_tick()
         self._shells_tick()
+        self._paint_walls_tick()
+        self._portraits_tick()
         self._banner_tick()
         self._wards_tick()
 
@@ -752,6 +755,117 @@ class O2AbilityMixin:
             if v.kind == "hero":
                 self.cc(v, "root", 1, stat(a, "root", tier), u)
         self.event("root_fan", name=u.name, hit=[v.name for v in hit.values()])
+
+    # ---- Kairon (phase 1, Dec 13) ----
+    def _fire_band(self, u, a, c):                                       # Broad Stroke
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L, half = stat(a, "range", tier), stat(a, "band", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hit = []
+        for v in self.enemies_near(u, u.pos, L + half):
+            p = self._start.get(v.uid, v.pos)
+            along = (p[0] - u.pos[0]) * d[0] + (p[1] - u.pos[1]) * d[1]
+            side = abs(-(p[0] - u.pos[0]) * d[1] + (p[1] - u.pos[1]) * d[0])
+            if 0.0 <= along <= L + stat(a, "depth", tier) / 2 and side <= half + 1e-9:
+                hit.append(v)
+                self.deal(u, v, dmg, "sd", a["name"])
+        self.event("band", name=u.name, hit=[v.name for v in hit])
+
+    def _fire_ink_blot(self, u, a, c):                                   # Inkblot
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def burst(p, where, direct=None, u=u, a=a, tier=tier):
+            full = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = self.enemies_near(u, where, stat(a, "radius", tier))
+            if direct is not None and direct not in hit:
+                hit = [direct] + hit
+            for v in hit:
+                self.deal(u, v, full if v is direct else full * stat(a, "splash", tier), "sd", a["name"])
+                self.cc(v, "disarm", 1, stat(a, "disarm", tier), u)
+            self.event("ink_blot", name=u.name, direct=direct.name if direct else None, hit=[v.name for v in hit])
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "ink_blot", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": lambda p, v, where: burst(p, where, v), "on_end": burst})
+
+    def _fire_paint_wall(self, u, a, c):                                 # Wet Paint
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        perp, half = (-d[1], d[0]), stat(a, "length", tier) / 2
+        p0, p1 = _add(pt, perp, -half), _add(pt, perp, half)
+        self._o2_lists()
+        side = {v.uid: self._wall_side(v.pos, p0, p1) for v in self.units.values() if v.alive and v.team != u.team
+                and v.kind in ("hero", "trooper", "neutral")}
+        self.paint_walls.append({"owner": u.uid, "a": a, "tier": tier, "p0": p0, "p1": p1, "side": side, "crossed": set(),
+                                 "until": self.t + stat(a, "life", tier)})
+        self.event("paint_wall", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    @staticmethod
+    def _wall_side(p, p0, p1):
+        return 1 if (p1[0] - p0[0]) * (p[1] - p0[1]) - (p1[1] - p0[1]) * (p[0] - p0[0]) >= 0 else -1
+
+    def _paint_walls_tick(self):
+        """Lines you cross (shared rule): an enemy whose side of the wall changes while within its length crossed it."""
+        for z in list(self.paint_walls):
+            u = self.units.get(z["owner"])
+            if u is None or self.t + 1e-9 >= z["until"]:
+                self.paint_walls.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            for v in self.units.values():
+                if not v.alive or v.team == u.team or v.kind not in ("hero", "trooper", "neutral"):
+                    continue
+                s = self._wall_side(v.pos, z["p0"], z["p1"])
+                old = z["side"].get(v.uid)
+                z["side"][v.uid] = s
+                if old is None or old == s or v.uid in z["crossed"]:
+                    continue
+                if point_seg_dist(v.pos, z["p0"], z["p1"]) > 1.5:      # went round the end, not through
+                    continue
+                z["crossed"].add(v.uid)
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+                self.cc(v, "shred", stat(a, "shred", tier), stat(a, "shred_time", tier), u, {"type": "sd"})
+                self.event("wall_crossed", name=v.name, wall=a["name"])
+
+    def _fire_portrait(self, u, a, c):                                   # Portrait Paint
+        tier, v = c["tier"], self.units.get(c.get("target"))
+        if v is None or not v.alive:
+            return
+        self._o2_lists()
+        self.portraits = [p for p in self.portraits if p["owner"] != u.uid]
+        self.portraits.append({"owner": u.uid, "on": v.uid, "a": a, "tier": tier, "ally": v.team == u.team,
+                               "until": self.t + stat(a, "duration", tier)})
+        self.event("portrait", name=u.name, on=v.name, ally=v.team == u.team)
+
+    def _portraits_tick(self):
+        for z in list(self.portraits):
+            u, v, a, tier = self.units.get(z["owner"]), self.units.get(z["on"]), z["a"], z["tier"]
+            why = None
+            if self.t + 1e-9 >= z["until"]:
+                why = "done"
+            elif u is None or not u.alive or v is None or not v.alive:
+                why = "gone"
+            elif self.stunned(u) or self.silenced(u) or (u.motion and u.motion.get("forced")):
+                why = "interrupted"                               # stun, silence, knock-back or pull on Kairon
+            elif dist(u.pos, v.pos) > stat(a, "leash", tier) + 1e-9:
+                why = "too far"
+            if why:
+                self.portraits.remove(z)
+                self.event("portrait_end", name=u.name if u else None, why=why)
+                continue
+            if z["ally"]:
+                self.heal(v, (stat(a, "heal", tier) + stat(a, "heal_sd", tier) * self.spirit(u)) * DT, u)
+                self.refresh_status(v, "move_pct", stat(a, "move_pct", tier), 0.25, u, a["name"])
+            else:
+                self._ult_ctx = True
+                self.deal(u, v, (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT, "sd", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier), 0.25, u)
+                self._ult_ctx = False
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

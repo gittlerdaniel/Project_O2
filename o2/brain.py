@@ -428,6 +428,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t), {"point": v.pos}
             elif a["kind"] == "kick":
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
+            elif a["kind"] == "portrait":
+                continue                                          # o2_upkeep picks who to paint
             elif a["kind"] == "breach":
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
             elif "range" in a:

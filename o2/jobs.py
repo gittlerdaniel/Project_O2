@@ -84,7 +84,7 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer"):
+        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop"):
@@ -95,6 +95,10 @@ class JobsMixin:
             return d <= stat(a, "range", t), {"target": v.uid}
         if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round"):
             return d <= stat(a, "radius", t), {}
+        if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
+            L = d or 1.0
+            p = (v.pos[0] + (v.pos[0] - u.pos[0]) / L * 2.0, v.pos[1] + (v.pos[1] - u.pos[1]) / L * 2.0)
+            return d + 2.0 <= stat(a, "range", t), {"point": p}
         if k == "breach":                                  # Maelyn chooses the spout's direction (Dec 13)
             return d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
         if k in ("leap_slam", "launch"):
@@ -451,3 +455,19 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        for i, a in enumerate(u.kit or []):                 # Kairon's Portrait Paint (PICK, Dec 13)
+            if a["kind"] != "portrait" or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t, r = u.ab[i]["tier"], stat(a, "range", u.ab[i]["tier"])
+            heroes = [h for h in w.units.values() if h.kind == "hero" and h.alive and h is not u and _d(h.pos, u.pos) <= r]
+            foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
+            save = [m for m in heroes if m.team == u.team and m.hp < 0.40 * m.max_hp
+                    and any(_d(f.pos, m.pos) <= 8.0 for f in foes_all)]          # save: a low ally under attack
+            prey = [f for f in heroes if f.team != u.team and w.sees(u.team, f) and f.hp < 0.50 * f.max_hp]
+            pick, job = None, None
+            if save:
+                pick, job = min(save, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym)), "Team buff"
+            elif prey:
+                pick, job = min(prey, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
+            if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
+                self._job_note(u, a, job)

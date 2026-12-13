@@ -488,11 +488,19 @@ class AbilityMixin:
         if ("charges" in a and ab["charges"] <= 0) or ("charges" not in a and self.t + 1e-9 < ab["cd_until"]):
             return self._fail(u, slot, "on cooldown")
         tier = ab["tier"]
-        from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+        from .abilities_o2 import TARGET_KINDS, ALLY_KINDS, ANY_HERO_KINDS
         if a["kind"] in TARGET_KINDS + ALLY_KINDS:
             why = self.o2_check_target(u, a, tier, target)
             if why:
                 return self._fail(u, slot, why)
+        if a["kind"] in ANY_HERO_KINDS:
+            tu = self.units.get(target) if target is not None else None
+            if tu is None or not tu.alive or tu.kind != "hero" or tu is u:
+                return self._fail(u, slot, "needs another Hero")
+            if tu.team != u.team and self.invisible(tu):
+                return self._fail(u, slot, "invisible")
+            if dist(u.pos, tu.pos) > stat(a, "range", tier) + 1e-9:
+                return self._fail(u, slot, "out of range")
         if a["kind"] == "kick":
             tu = self.units.get(target)
             if tu is None or not tu.alive or tu.kind != "hero" or tu.team == u.team or \
