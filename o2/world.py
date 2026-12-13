@@ -647,6 +647,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.damaged_at = self.t
             if v.kind == "hero" and left > 0:                       # damage taken lately (Change of Scenery)
                 v.taken = [x for x in getattr(v, "taken", []) if self.t - x[0] <= 5.0] + [(self.t, left)]
+            if getattr(v, "heat", None) is not None:              # Ghasha's Heat: 1 per 15 taken from enemy Heroes
+                got = sum(e["final"] for e in lst if e["src"] is not None and e["src"].kind == "hero"
+                          and e["src"].team != v.team)
+                self.add_heat(v, got / 15.0)
             for e in lst:
                 a = e["src"]
                 if a is None or a.kind != "hero":

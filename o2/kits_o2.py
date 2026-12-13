@@ -321,6 +321,20 @@ KITS_O2 = {
          "move_pct": T(0.20, 0.30, 0.30, 0.30), "burn": T(5), "burn_ad": T(0.06), "stacks": T(5), "burn_time": T(2, 3, 3, 3),
          "cd": T(110, 110, 110, 90)},
     ],
+    "Ghasha": [
+        {"name": "Kindle", "kind": "kindle", "range": T(14), "cast": T(0.25), "speed": T(35), "radius": T(2, 3, 3, 3),
+         "damage": T(100, 130, 130, 130), "ad": T(0.40), "heat_hero": T(10, 10, 10, 20), "heat_npc": T(5, 5, 5, 10),
+         "cd": T(8, 8, 6, 6)},
+        {"name": "Emberwall", "kind": "emberwall", "range": T(9), "cast": T(0.4), "length": T(6, 6, 8, 8), "thick": T(1),
+         "damage": T(90, 90, 130, 130), "sd": T(0.30), "duration": T(4, 4, 4, 6), "heat_cost": T(30), "heat_time": T(2),
+         "heat_hero": T(10), "heat_npc": T(5), "cd": T(16, 12, 12, 12)},
+        {"name": "Flicker", "kind": "flicker", "distance": T(5, 5, 5, 7), "dash_time": T(0.25), "radius": T(2, 2, 3, 3),
+         "damage": T(60, 60, 90, 90), "ad": T(0.30), "move_pct": T(0.20), "move_time": T(1.5, 1.5, 1.5, 3),
+         "heat_cost": T(40), "heat_heal": T(70), "heat_hero": T(10), "heat_npc": T(5), "cd": T(14, 11, 11, 11)},
+        {"name": "Flamewake", "kind": "flamewake", "ult": True, "passive": True, "protect": T(0.5), "hp": T(200, 200, 350, 350),
+         "radius": T(5), "damage": T(200), "sd": T(0.40), "vuln": T(0.25, 0.25, 0.25, 0), "vuln_time": T(2),
+         "cd": T(150, 120, 120, 120)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -353,6 +367,7 @@ SKILL_ORDER_O2 = {
     "Qadir": [0, 2, 1],      # Shooting Stars, Starfire Breath, Starlit Chalice (Roster)
     "Dorla": [1, 0, 2],      # Sporecoat, Rot Bloom, Puffball (Roster)
     "Wickward": [0, 1, 2],   # Pepperbox, Proof Charge, Kickback (Roster)
+    "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
 }
 
@@ -406,6 +421,8 @@ JOBS_O2 = {
                  "Kickback": ("Escape", ("Self-defence",)), "Eldritch Cannon": ("Burst", ("Finisher",))},
     "Miyabi": {"Echo Strike": ("Self-buff", ("Burst",)), "Stillness": ("Self-defence", ("Sustain",)),
                "Flash Draw": ("Engage", ("Escape", "Area")), "Kitsunebi": ("Self-buff", ("Engage", "Burst"))},
+    "Ghasha": {"Kindle": ("Poke", ()), "Emberwall": ("Zone", ()), "Flicker": ("Escape", ("Area",)),
+               "Flamewake": ("Self-defence", ("Area",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -479,6 +496,8 @@ BUILDS_O2.update({
                  "Longbow of the Marches", "Bloodthirst"],
     "Miyabi": ["Hunter's Knife", "Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Pit Fighter's Belt",
                "Bloodthirst"],
+    "Ghasha": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Reaper's Scythe",
+               "Warded Bulwark"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

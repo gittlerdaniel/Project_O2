@@ -28,7 +28,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune")
+                  "echo", "stillness", "kitsune", "flamewake")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -105,6 +105,10 @@ class JobsMixin:
             return d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
         if k == "stillness":
             return False, {}                               # o2_upkeep decides it (PICK)
+        if k == "flicker":                                 # Ghasha: dash at the Hero, blast on arrival (PICK)
+            return d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
+        if k == "flamewake":
+            return False, {}
         if k == "kickback":                                # Wickward: blast a Hero in the cone, recoil away
             return d <= stat(a, "length", t), {"point": v.pos}
         if k == "cannon":                                  # global: o2_upkeep aims it (PICK)
@@ -359,7 +363,7 @@ class JobsMixin:
             if k == "draw":                                # Flash Draw as an escape: a tap, no charge (PICK)
                 L = stat(a, "min_dist", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * (L - 1.0) / d, u.pos[1] + (away[1] - u.pos[1]) * (L - 1.0) / d)}
-            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend"):
+            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net", "kickback"):          # Krixx's jet, Zofia's net, Wickward's recoil: backwards
@@ -497,6 +501,10 @@ class JobsMixin:
                 elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)
+                elif a["kind"] == "kindle" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral":       # Ghasha's Kindle: her clear and Heat builder (PICK)
+                    if _d(w.units[u.target].pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]):
+                        w.order_cast(u.uid, i, point=w.units[u.target].pos)
         for z in getattr(w, "chains", []):                 # Torvar's Longhaul (PICK): launch at once onto a chained Hero
             if z["owner"] == u.uid and w.units.get(z["on"]) is not None and w.units[z["on"]].kind == "hero":
                 w.order_cast(u.uid, z["slot"], recast=True)

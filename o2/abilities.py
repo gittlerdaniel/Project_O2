@@ -21,7 +21,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
-                  "soulrend", "draw", "kickback")        # abilities a root or tether blocks
+                  "soulrend", "draw", "kickback", "flicker")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -77,6 +77,8 @@ class AbilityMixin:
             u.ab.append({"unlocked": False, "tier": 0, "cd_until": 0.0, "charges": maxc, "recharge_at": None})
         u.points_spent = 0
         u.manual_points = False
+        if any(a["kind"] == "kindle" for a in kit):
+            u.heat, u.heat_at = 0.0, -1e9                           # Ghasha's Heat meter
         self._spend_points(u)
 
     def spirit(self, u):
@@ -194,6 +196,8 @@ class AbilityMixin:
         if u.hp < 1.0 and self.cant_die(u):
             u.hp = 1.0
             return True
+        if u.hp < 1.0 and u.kind == "hero" and self.flamewake(u):
+            return True                                                # Ghasha's Flamewake
         return False
 
     def full_dispel(self, u):
@@ -486,6 +490,8 @@ class AbilityMixin:
             return self._recast(u, slot, point)
         if not ab["unlocked"]:
             return self._fail(u, slot, "locked")
+        if a.get("passive"):
+            return self._fail(u, slot, "passive")                        # Flamewake needs no button
         if self.untouchable(u):
             return self._fail(u, slot, "untouchable")
         if self.stunned(u) or (u.motion is not None and not u.motion.get("can_act")):

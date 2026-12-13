@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -224,6 +224,7 @@ class O2AbilityMixin:
         self._turrets_tick()
         self._cannons_tick()
         self._draws_tick()
+        self._heat_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -2354,6 +2355,103 @@ class O2AbilityMixin:
         u.st["kitsune"][-1][3].update({"burn": stat(a, "burn", tier), "burn_ad": stat(a, "burn_ad", tier),
                                        "max": int(stat(a, "stacks", tier)), "time": stat(a, "burn_time", tier)})
         self.event("kitsune", name=u.name)
+
+    # ---- Ghasha (phase 2, Dec 13; Emberwall's barrier is phase 3) ----
+    HEAT_MAX, HEAT_FADE, HEAT_QUIET = 100.0, 10.0, 5.0
+
+    def add_heat(self, u, amt):
+        if getattr(u, "heat", None) is None or amt <= 0:
+            return
+        u.heat = min(self.HEAT_MAX, u.heat + amt)
+        u.heat_at = self.t
+
+    def _heat_tick(self):
+        """Heat fades 10 a second once she has gone 5 s without dealing or taking damage."""
+        for u in self.units.values():
+            if u.kind != "hero" or getattr(u, "heat", None) is None:
+                continue
+            quiet = min(self.t - getattr(u, "heat_at", -1e9), self.t - u.damaged_at,
+                        self.t - (getattr(u, "hit_hero_at", None) or -1e9))
+            if quiet > self.HEAT_QUIET:
+                u.heat = max(0.0, u.heat - self.HEAT_FADE * DT)
+
+    def _heat_hits(self, u, a, tier, got):
+        self.add_heat(u, sum(stat(a, "heat_hero" if v.kind == "hero" else "heat_npc", tier) for v in got))
+
+    def _fire_kindle(self, u, a, c):                                     # Kindle
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def burst(where, u=u, a=a, tier=tier):
+            got = self.enemies_near(u, where, stat(a, "radius", tier), pos={})
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self._heat_hits(u, a, tier, got)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "kindle", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": lambda p, v, where: burst(where), "on_end": lambda p, where: burst(where)})
+        self.event("kindle", name=u.name)
+
+    def _fire_emberwall(self, u, a, c):                                  # Emberwall (rise damage only for now)
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        perp, half = (-d[1], d[0]), stat(a, "length", tier) / 2
+        p0, p1 = _add(pt, perp, -half), _add(pt, perp, half)
+        got = [v for v in self.units.values() if v.alive and v.team != u.team and v.kind in ("hero", "trooper", "neutral")
+               and not (v.kind == "trooper" and v.progress < 0)
+               and point_seg_dist(self._start.get(v.uid, v.pos), p0, p1) <= stat(a, "thick", tier) / 2 + 1.0]
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+        spent = u.heat >= stat(a, "heat_cost", tier) - 1e-9
+        if spent:
+            u.heat -= stat(a, "heat_cost", tier)                         # the wall would stand 2 s longer (phase 3)
+        self._heat_hits(u, a, tier, got)
+        self.event("emberwall", name=u.name, hit=[v.name for v in got], heat_spent=spent)
+
+    def _fire_flicker(self, u, a, c):                                    # Flicker
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        if u.heat >= stat(a, "heat_cost", tier) - 1e-9:
+            u.heat -= stat(a, "heat_cost", tier)
+            self.heal(u, stat(a, "heat_heal", tier), u)
+
+        def blast(u=u, a=a, tier=tier):
+            got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self._heat_hits(u, a, tier, got)
+            self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "move_time", tier), u, a["name"])
+        self._start_motion(u, _add(u.pos, d, stat(a, "distance", tier)), stat(a, "dash_time", tier), on_end=blast,
+                           kind="flicker")
+        self.event("flicker", name=u.name)
+
+    def flamewake(self, u):
+        """When something would kill her and Flamewake is learned and ready: back up with health, 0.5 s untouchable,
+        a fire burst around her, then 25% more damage taken for 2 s (gone at T3). Cooldown starts when it fires."""
+        i = next((k for k, x in enumerate(u.kit or []) if x["kind"] == "flamewake"), None)
+        if i is None or not u.ab[i]["unlocked"] or self.t + 1e-9 < u.ab[i]["cd_until"]:
+            return False
+        a, tier = u.kit[i], u.ab[i]["tier"]
+        u.ab[i]["cd_until"] = round(self.t + stat(a, "cd", tier) * (1 - self.cdr(u)), 6)
+        u.hp = min(u.max_hp, stat(a, "hp", tier))
+        self.refresh_status(u, "immune", 1, stat(a, "protect", tier), u, a["name"])
+        if stat(a, "vuln", tier):
+            self.refresh_status(u, "resist", -stat(a, "vuln", tier), stat(a, "protect", tier) + stat(a, "vuln_time", tier),
+                                u, a["name"] + " vulnerable")
+            u.st["resist"][-1][3]["type"] = "both"
+
+        def boom(u=u, a=a, tier=tier):
+            self._ult_ctx = True
+            for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={}):
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            self._ult_ctx = False
+        self.later.append(boom)
+        self.event("flamewake", name=u.name, team=u.team)
+        return True
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))
