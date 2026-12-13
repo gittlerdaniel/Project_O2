@@ -606,8 +606,9 @@ class O2AbilityMixin:
             return self.event("shared_round_missed", name=u.name)
         v = foes[0]
         dur = stat(a, "stun", tier)
-        self.cc(v, "stun", 1, dur, u)
-        self.add_status(u, "stun", 1, dur, u, {"self": True})    # Yago stuns himself too (not crowd control on him)
+        self.cc(v, "stun", 1, dur, u, {"from": a["name"]})
+        self.add_status(u, "stun", 1, dur, u, {"self": True, "from": a["name"]})   # Yago too (not crowd control on him)
+        u.shared = {"on": v.uid, "until": round(self.t + dur, 6), "slot": c["slot"]}
         dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
         dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": stat(a, "ad_ps", tier),
                      "type": "ad", "until": self.t + dur, "ult": True})
@@ -986,6 +987,20 @@ class O2AbilityMixin:
                 u.vessel["burst"]()
         self.after(dur, end)
         self.event("vessel", name=u.name, team=u.team)
+
+    def end_shared_round(self, u):
+        """Dan, Dec 13: Yago can recast Shared Round to end it early - both stuns and the burn stop."""
+        sr = getattr(u, "shared", None)
+        if not sr or self.t + 1e-9 >= sr["until"]:
+            return False
+        u.shared = None
+        u.st["stun"] = [s for s in u.st.get("stun", []) if s[3].get("from") != "Shared Round"]
+        v = self.units.get(sr["on"])
+        if v is not None:
+            v.st["stun"] = [s for s in v.st.get("stun", []) if not (s[2] == u.uid and s[3].get("from") == "Shared Round")]
+            v.dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == "Shared Round")]
+        self.event("shared_round_end", name=u.name)
+        return True
 
     def end_vessel(self, u):
         """Any action ends Inner Vessel early (Roster): he comes out and the burst goes off now."""

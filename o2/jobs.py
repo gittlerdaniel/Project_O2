@@ -433,6 +433,12 @@ class JobsMixin:
                     w.sees(u.team, f) and _d(f.pos, u.pos) <= r]
             if len(near) >= AREA_MIN or br["until"] - w.t <= 0.6:
                 w.order_cast(u.uid, br["slot"], recast=True)
+        sr = getattr(u, "shared", None)                    # Yago's Shared Round: end it early only if he is under 30%
+        if sr and w.t + 1e-9 < sr["until"]:                # or no ally is within 12 m to follow up (Dan, Dec 13)
+            v = w.units.get(sr["on"])
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+            if u.hp < 0.30 * u.max_hp or (v is not None and not any(_d(m.pos, v.pos) <= 12.0 for m in mates)):
+                w.order_cast(u.uid, sr["slot"], recast=True)
         if getattr(u, "cast", None) or w.stunned(u):
             return
         from .abilities_o2 import ALLY_KINDS

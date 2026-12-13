@@ -115,3 +115,47 @@ def test_shared_round_needs_an_enemy_hero_in_4_m(gm, nav):
     cast(w, y, 3)
     run(w, 0.6)
     assert not w.stunned(v) and not w.stunned(y)
+
+
+def test_shared_round_recast_ends_both_stuns_and_the_burn(gm, nav):
+    """Dan, Dec 13: Yago can recast Shared Round to end it early."""
+    w = arena(gm, nav)
+    y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    cast(w, y, 3)
+    run(w, 0.6)
+    assert w.stunned(y) and w.stunned(v)
+    assert w.order_cast(y.uid, 3, recast=True)                       # works while he is stunned
+    assert not w.stunned(y) and not w.stunned(v) and not v.dots
+
+
+def _brain(w):
+    import collections
+    from o2.brain import Brain
+    b = Brain.__new__(Brain)
+    b.w = w
+    b.stats = collections.defaultdict(dict)
+    return b
+
+
+def test_shared_round_ai_ends_it_only_when_low_or_alone(gm, nav):
+    w = arena(gm, nav)
+    y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    mate = hero(w, "A", "Mara", (108.0, 220.0))                       # within 12 m of the target: hold it
+    cast(w, y, 3)
+    run(w, 0.6)
+    b = _brain(w)
+    b.o2_upkeep(y)
+    assert w.stunned(v)
+    y.hp = 0.25 * y.max_hp                                            # under 30%: end it
+    b.o2_upkeep(y)
+    assert not w.stunned(v) and not w.stunned(y)
+    w2 = arena(gm, nav)
+    y2 = hero(w2, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
+    v2 = hero(w2, "B", "Manzo", (103.0, 220.0), dummy=True)
+    hero(w2, "A", "Mara", (130.0, 220.0))                             # no ally within 12 m to follow up
+    cast(w2, y2, 3)
+    run(w2, 0.6)
+    _brain(w2).o2_upkeep(y2)
+    assert not w2.stunned(v2) and not w2.stunned(y2)
