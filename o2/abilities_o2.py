@@ -976,8 +976,26 @@ class O2AbilityMixin:
             if stat(a, "move_pct", tier):
                 self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "move_time", tier), u, a["name"])
             self.event("vessel_burst", name=u.name, hit=[v.name for v in got])
-        self.after(dur, burst)
+        dodge = getattr(u, "vessel_dodge", None) or {}
+        u.vessel = {"burst": burst, "done": False, "slot": c["slot"], "out_at": dodge.get("out_at")}
+        u.vessel_dodge = None
+
+        def end(u=u):
+            if u.vessel and not u.vessel["done"]:
+                u.vessel["done"] = True
+                u.vessel["burst"]()
+        self.after(dur, end)
         self.event("vessel", name=u.name, team=u.team)
+
+    def end_vessel(self, u):
+        """Any action ends Inner Vessel early (Roster): he comes out and the burst goes off now."""
+        vs = getattr(u, "vessel", None)
+        if not vs or vs["done"]:
+            return False
+        vs["done"] = True
+        u.st["untouchable"] = [s for s in u.st.get("untouchable", []) if s[3].get("from") != "Inner Vessel"]
+        self.later.append(vs["burst"])                    # lands on the next tick, like every ordered effect
+        return True
 
     def _fire_wish(self, u, a, c):                                       # Deep Wish
         tier = c["tier"]

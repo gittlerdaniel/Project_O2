@@ -554,6 +554,9 @@ class AbilityMixin:
 
     def _recast(self, u, slot):
         a = u.kit[slot]
+        if a["kind"] == "vessel" and self.end_vessel(u):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "banner":
             if self.o2_recast(u, slot):
                 self.event("recast", name=u.name, ability=a["name"])

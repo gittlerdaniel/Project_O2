@@ -23,6 +23,10 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
+NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
+                  "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
+                  "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -84,10 +88,11 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite"):
+        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
+                                    "vessel"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "vessel", "gloaming", "nailstorm"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
@@ -491,6 +496,29 @@ class JobsMixin:
                 if len(held) >= 2 or (held and len(foes) >= AREA_MIN):
                     if w.order_cast(u.uid, i):
                         self._job_note(u, a, "Area")
+        vs = getattr(u, "vessel", None)                      # Inner Vessel used as a dodge: come out once it has passed
+        if vs and not vs["done"] and vs.get("out_at") is not None and w.t + 1e-9 >= vs["out_at"]:
+            w.order_cast(u.uid, vs["slot"], recast=True)
+        for i, a in enumerate(u.kit or []):                 # Bluffstone's Inner Vessel (Dan, Dec 13)
+            if a["kind"] != "vessel" or not self._ready(u, i) or getattr(u, "cast", None) or w.untouchable(u):
+                continue
+            foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
+            close = [f for f in foes if _d(f.pos, u.pos) <= 6.0]
+            hit_now = w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0
+            if u.hp < 0.40 * u.max_hp and (len(close) >= 2 or (hit_now and close)):
+                if w.order_cast(u.uid, i):                   # dived on: stay in for the full time
+                    self._job_note(u, a, "Self-defence")
+                continue
+            for f in foes:                                   # dodge one ability aimed at him: in, then straight out
+                c = getattr(f, "cast", None)
+                if not c or _d(f.pos, u.pos) > 20.0 or f.kit[c["slot"]]["kind"] in NO_DMG_KINDS_J:
+                    continue
+                aimed = c.get("target") == u.uid or (c.get("point") is not None and _d(c["point"], u.pos) <= 3.0)
+                lead = c["fire_at"] - w.t
+                if aimed and 0.25 - 1e-9 <= lead <= 0.6 and w.order_cast(u.uid, i):
+                    u.vessel_dodge = {"out_at": round(c["fire_at"] + VESSEL_DODGE_OUT, 6)}
+                    self._job_note(u, a, "Self-defence")
+                    break
         for i, a in enumerate(u.kit or []):                 # Bluffstone's Deep Wish (PICK, Dec 13)
             if a["kind"] != "wish" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -511,11 +539,17 @@ class JobsMixin:
             foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
             save = [m for m in heroes if m.team == u.team and m.hp < 0.40 * m.max_hp
                     and any(_d(f.pos, m.pos) <= 8.0 for f in foes_all)]          # save: a low ally under attack
-            prey = [f for f in heroes if f.team != u.team and w.sees(u.team, f) and f.hp < 0.50 * f.max_hp]
+            seen = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
+            prey = [f for f in seen if f.hp < 0.50 * f.max_hp]
+            # Dan, Dec 13: or in a pick-off, the lowest-health enemy. Pick-off (Claude's reading): a seen enemy Hero
+            # with no other enemy Hero within 10 m of it and one of Kairon's allies within 12 m of it.
+            mates_all = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+            pickoff = [f for f in seen if not any(g is not f and _d(g.pos, f.pos) <= 10.0 for g in foes_all)
+                       and any(_d(m.pos, f.pos) <= 12.0 for m in mates_all)]
             pick, job = None, None
             if save:
                 pick, job = min(save, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym)), "Team buff"
-            elif prey:
-                pick, job = min(prey, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
+            elif prey or pickoff:
+                pick, job = min(prey + pickoff, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, job)

@@ -133,3 +133,60 @@ def test_deep_wish_ai_shelters_a_dying_ally(gm, nav):
     br.stats = collections.defaultdict(dict)
     br.o2_upkeep(b)
     assert b.cast is not None and b.cast["point"] == m.pos
+
+
+def test_inner_vessel_recast_ends_it_early(gm, nav):
+    """Roster: any action ends it early - the recast brings him out and the burst goes off at once."""
+    w = arena(gm, nav)
+    b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    cast(w, b, 2)
+    run(w, 0.6)
+    assert w.untouchable(b) and lost(v) == 0
+    assert w.order_cast(b.uid, 2, recast=True)
+    run(w, 0.1)
+    assert not w.untouchable(b) and lost(v) > 0
+    run(w, 2.0)
+    assert math.isclose(lost(v), (70 + 0.8 * w.spirit(b)) * keep(w, v))   # the burst went off once
+
+
+def _brain(w):
+    from o2.brain import Brain
+    br = Brain.__new__(Brain)
+    br.w = w
+    br.stats = collections.defaultdict(dict)
+    return br
+
+
+def test_inner_vessel_ai_full_time_when_dived(gm, nav):
+    w = arena(gm, nav)
+    b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
+    hero(w, "B", "Krixx", (103.0, 220.0))
+    hero(w, "B", "Zofia", (102.0, 223.0))
+    b.hp = 0.30 * b.max_hp
+    br = _brain(w)
+    br.o2_upkeep(b)
+    assert b.cast is not None and b.cast["slot"] == 2
+    run(w, 0.3)
+    br.o2_upkeep(b)
+    assert w.untouchable(b) and b.vessel["out_at"] is None              # no early exit planned
+
+
+def test_inner_vessel_ai_dodges_one_ability_then_comes_out(gm, nav):
+    """Dan, Dec 13: sometimes just to dodge one ability - in, then straight back out."""
+    w = arena(gm, nav)
+    b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
+    t = hero(w, "B", "Thalia", (112.0, 220.0), tiers=(0, None, None, None))
+    assert w.order_cast(t.uid, 0, point=(100.0, 220.0))               # Rune Shot: a 0.75 s charge-up at him
+    br = _brain(w)
+    run(w, 0.3)                                                        # it fires in 0.45 s
+    br.o2_upkeep(b)
+    assert b.cast is not None and b.cast["slot"] == 2
+    run(w, 0.3)
+    h0 = b.hp
+    run(w, 0.3)
+    assert b.hp == h0                                                  # the shot passed through nothing
+    for _ in range(10):
+        br.o2_upkeep(b)
+        w.step()
+    assert not w.untouchable(b)                                        # out well before 2 s
