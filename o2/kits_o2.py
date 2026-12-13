@@ -156,6 +156,19 @@ KITS_O2 = {
          "duration": T(5, 5, 7, 7), "heal": T(40, 60, 60, 60), "heal_sd": T(0.15, 0.15, 0.15, 0.35),
          "move_pct": T(0.25), "dps": T(40, 55, 55, 55), "sd": T(0.15, 0.15, 0.15, 0.30), "slow": T(0.25)},
     ],
+    "Bluffstone": [
+        {"name": "Faultline", "kind": "faultline", "range": T(15, 18, 18, 18), "width": T(5, 7, 7, 7), "cast": T(0.4),
+         "cd": T(11, 11, 8, 8), "delay": T(1), "first": T(55, 55, 55, 85), "first_sd": T(0.7),
+         "second": T(80, 80, 80, 120), "second_sd": T(0.8)},       # the crack starts at his feet (PICK)
+        {"name": "Quicksand Pit", "kind": "pit", "range": T(14), "radius": T(6, 6, 8, 8), "cast": T(0.25),
+         "cd": T(16, 13, 13, 13), "duration": T(4, 4, 5, 5), "slow": T(0.35, 0.35, 0.35, 0.45), "root_after": T(1.5),
+         "root": T(1, 1, 1, 1.5)},
+        {"name": "Inner Vessel", "kind": "vessel", "cast": T(0.25), "cd": T(20), "duration": T(2, 2, 2, 2.5),
+         "radius": T(8, 8, 8, 10), "damage": T(70, 90, 90, 90), "sd": T(0.8, 1.0, 1.0, 1.0),
+         "move_pct": T(0, 0, 0.25, 0.25), "move_time": T(2)},     # he holds the full time (PICK)
+        {"name": "Deep Wish", "kind": "wish", "ult": True, "range": T(12), "radius": T(8), "cast": T(0.5),
+         "cd": T(150, 150, 120, 120), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -171,6 +184,7 @@ SKILL_ORDER_O2 = {
     "Maelyn": [2, 0, 1],     # Deluge, Breach, Rushing Current (Roster)
     "Thalia": [0, 1, 2],     # Rune Shot, Trailblazer, Wild Gallop (Roster)
     "Kairon": [1, 0, 2],     # Inkblot, Broad Stroke, Wet Paint (Roster)
+    "Bluffstone": [0, 1, 2], # Faultline, Quicksand Pit, Inner Vessel (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -197,6 +211,8 @@ JOBS_O2 = {
                "Wild Gallop": ("Escape", ("Self-buff",)), "Rootbreaker": ("Lock-down", ("Self-defence", "Area"))},
     "Kairon": {"Broad Stroke": ("Poke", ("Waveclear",)), "Inkblot": ("Poke", ("Peel", "Area")),
                "Wet Paint": ("Zone", ("Poke",)), "Portrait Paint": ("Team buff", ("Self-defence", "Lock-down"))},
+    "Bluffstone": {"Faultline": ("Waveclear", ("Area",)), "Quicksand Pit": ("Zone", ("Lock-down",)),
+                   "Inner Vessel": ("Self-defence", ()), "Deep Wish": ("Team buff", ("Zone",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -245,6 +261,8 @@ BUILDS_O2.update({
                "Trollhunter's Edge"],
     "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder",
                "Shepherd's Crook"],
+    "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
+                   "Soul Drinker"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

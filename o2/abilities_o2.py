@@ -35,7 +35,8 @@ def _add(p, v, s=1.0):
 class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
-        for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits"):
+        for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
+                  "timers"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -157,6 +158,9 @@ class O2AbilityMixin:
         self._shells_tick()
         self._paint_walls_tick()
         self._portraits_tick()
+        self._pits_tick()
+        self._wishes_tick()
+        self._timers_tick()
         self._banner_tick()
         self._wards_tick()
 
@@ -866,6 +870,115 @@ class O2AbilityMixin:
                 self.deal(u, v, (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT, "sd", a["name"])
                 self.cc(v, "slow", stat(a, "slow", tier), 0.25, u)
                 self._ult_ctx = False
+
+    # ---- timed effects ----
+    def after(self, delay, fn, ult=False):
+        """Run fn once, delay seconds from now (Faultline's second hit, Inner Vessel's exit)."""
+        self._o2_lists()
+        self.timers.append((round(self.t + delay, 6), fn, ult))
+
+    def _timers_tick(self):
+        due = [x for x in self.timers if self.t + 1e-9 >= x[0]]
+        if not due:
+            return
+        self.timers = [x for x in self.timers if self.t + 1e-9 < x[0]]
+        for _, fn, ult in due:
+            self._ult_ctx = ult
+            fn()
+            self._ult_ctx = False
+
+    # ---- Bluffstone (phase 1, Dec 13) ----
+    def _fire_faultline(self, u, a, c):                                  # Faultline
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        p0, p1 = u.pos, _add(u.pos, d, stat(a, "range", tier))
+        half = stat(a, "width", tier) / 2
+
+        def hit(dmg, n, u=u, a=a, p0=p0, p1=p1, half=half):
+            got = [v for v in self.enemies_near(u, p0, stat(a, "range", tier) + half, pos={})
+                   if point_seg_dist(v.pos, p0, p1) <= half + 1e-9]
+            for v in got:
+                self.deal(u, v, dmg, "sd", a["name"])
+            self.event("faultline", name=u.name, hit_n=n, hit=[v.name for v in got])
+        hit(stat(a, "first", tier) + stat(a, "first_sd", tier) * self.spirit(u), 1)
+        second = stat(a, "second", tier) + stat(a, "second_sd", tier) * self.spirit(u)
+        self.after(stat(a, "delay", tier), lambda: hit(second, 2))        # erupts again a beat later
+
+    def _fire_pit(self, u, a, c):                                        # Quicksand Pit
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        self._o2_lists()
+        self.pits.append({"owner": u.uid, "a": a, "tier": tier, "pos": pt, "until": self.t + stat(a, "duration", tier),
+                          "inside": {}, "rooted": set()})
+        self.event("pit", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _pits_tick(self):
+        for z in list(self.pits):
+            u = self.units.get(z["owner"])
+            if u is None or self.t + 1e-9 >= z["until"]:
+                self.pits.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            r = stat(a, "radius", tier)
+            now = set()
+            for v in self.enemies_near(u, z["pos"], r):
+                now.add(v.uid)
+                self.cc(v, "slow", stat(a, "slow", tier), 0.25, u)
+                since = z["inside"].setdefault(v.uid, self.t)
+                if v.kind == "hero" and v.uid not in z["rooted"] and self.t - since >= stat(a, "root_after", tier) - 1e-9:
+                    z["rooted"].add(v.uid)                       # once per enemy per pit
+                    self.cc(v, "root", 1, stat(a, "root", tier), u)
+            for uid in list(z["inside"]):
+                if uid not in now:
+                    del z["inside"][uid]                         # leaving resets the timer
+
+    def _fire_vessel(self, u, a, c):                                     # Inner Vessel
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.add_status(u, "untouchable", 1, dur, u, {"from": a["name"]})
+        u.path, u.target = [], None
+        spot = u.pos
+
+        def burst(u=u, a=a, tier=tier, spot=spot):
+            if not u.alive:
+                return
+            u.pos = spot                                         # he reappears where he went in
+            got = self.enemies_near(u, spot, stat(a, "radius", tier), pos={})
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            if stat(a, "move_pct", tier):
+                self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "move_time", tier), u, a["name"])
+            self.event("vessel_burst", name=u.name, hit=[v.name for v in got])
+        self.after(dur, burst)
+        self.event("vessel", name=u.name, team=u.team)
+
+    def _fire_wish(self, u, a, c):                                       # Deep Wish
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        self._o2_lists()
+        self.wishes.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": pt,
+                            "until": self.t + stat(a, "duration", tier)})
+        self._wishes_tick()                                      # protects from this very tick
+        self.event("wish", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _wishes_tick(self):
+        for z in list(self.wishes):
+            u = self.units.get(z["owner"])
+            if self.t + 1e-9 >= z["until"]:
+                self.wishes.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            for m in self.units.values():
+                if m.kind == "hero" and m.alive and m.team == z["team"] and dist(m.pos, z["pos"]) <= stat(a, "radius", tier) + 1e-9:
+                    self.refresh_status(m, "no_die", 1, 0.25, u, a["name"])
+                    if stat(a, "heal_pct", tier):
+                        self.heal(m, stat(a, "heal_pct", tier) * m.max_hp * DT, u)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

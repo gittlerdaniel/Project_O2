@@ -32,7 +32,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round", "gallop")
+                "chug", "shared_round", "gallop", "vessel")
 
 
 def _d(a, b):
@@ -84,10 +84,10 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait"):
+        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug", "gallop"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "vessel"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
@@ -455,6 +455,18 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        for i, a in enumerate(u.kit or []):                 # Bluffstone's Deep Wish (PICK, Dec 13)
+            if a["kind"] != "wish" or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
+            low = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team
+                   and _d(m.pos, u.pos) <= stat(a, "range", t) and m.hp < 0.35 * m.max_hp
+                   and any(_d(f.pos, m.pos) <= 8.0 for f in foes_all)]          # an ally (or himself) about to die
+            if low:
+                m = min(low, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
+                if w.order_cast(u.uid, i, point=m.pos):
+                    self._job_note(u, a, "Team buff")
         for i, a in enumerate(u.kit or []):                 # Kairon's Portrait Paint (PICK, Dec 13)
             if a["kind"] != "portrait" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue

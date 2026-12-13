@@ -81,7 +81,8 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
                                # Dec 11 test: 0.70 - healthy laners hold at the wave and take the poke)
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise")          # + O2 Heroes
-SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop")
+SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
+              "vessel")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner")       # self-cast ultimates (only when asked for by kind)
@@ -428,8 +429,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t), {"point": v.pos}
             elif a["kind"] == "kick":
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
-            elif a["kind"] == "portrait":
-                continue                                          # o2_upkeep picks who to paint
+            elif a["kind"] in ("portrait", "wish"):
+                continue                                          # o2_upkeep picks who to paint or shelter
             elif a["kind"] == "breach":
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
             elif "range" in a:
