@@ -20,7 +20,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
-MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter")        # abilities a root or tether blocks
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -151,6 +151,22 @@ class AbilityMixin:
         return self._has(u, "unstoppable")
 
     # ---- phase 1 shared statuses (Dan, Dec 13; Ability Build Plan) ----
+    def passive(self, u, key):
+        """A Hero passive's number (kits_o2.PASSIVES_O2), 0 when it has none."""
+        from .kits_o2 import PASSIVES_O2
+        return PASSIVES_O2.get(getattr(u, "name", None), {}).get(key, 0.0)
+
+    def rage(self, u):
+        """Torvar's Rage (Roster): the percent of max health he has lost, plus Frenzy, up to 100; Warpath's floor 50."""
+        from .kits_o2 import PASSIVES_O2
+        if PASSIVES_O2.get(getattr(u, "name", None), {}).get("kind") != "rage" or not u.max_hp:
+            return 0.0
+        r = 100.0 * (1 - u.hp / u.max_hp) + sum(s[0] for s in self._st(u, "frenzy"))
+        wp = self._st(u, "warpath")
+        if wp:
+            r = max(r, wp[0][3].get("floor", 0.0))
+        return max(0.0, min(100.0, r))
+
     def silenced(self, u):
         """Silence: can't cast abilities; can still walk, attack and use items."""
         return self._has(u, "silence")
@@ -226,7 +242,7 @@ class AbilityMixin:
                 v = v * max(0.0, (t1 - self.t) / (t1 - t0))
             pct += v
         slow = max([s[0] for s in self._st(u, "slow")] or [0.0])        # strongest slow only (League)
-        if self._has(u, "no_slow"):
+        if self._has(u, "no_slow") or self._has(u, "warpath"):
             slow = 0.0                                                 # Rally's planted banner
         pct += self.perm_bonus(u, "move")                              # Ascendant Form's permanent bonus
         if getattr(u, "side_hg", False):
@@ -236,10 +252,11 @@ class AbilityMixin:
 
     def eff_attack_speed(self, u):
         slow = max([s[0] for s in self._st(u, "as_slow")] or [0.0])          # strongest only, like move slows
+        stacks_rage = self.rage(u) * self.passive(u, "as_per") if getattr(u, "kind", None) == "hero" else 0.0
         tb = getattr(u, "trail", None)                                     # Thalia's Trailblazer stacks
         stacks = tb["n"] * tb["per"] if tb and tb["until"] > self.t + 1e-9 else 0.0
         return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed")
-                                 + stacks) * (1 - slow)
+                                 + stacks + stacks_rage) * (1 - slow)
 
     def eff_range(self, u):
         return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
@@ -554,6 +571,9 @@ class AbilityMixin:
 
     def _recast(self, u, slot):
         a = u.kit[slot]
+        if a["kind"] == "longhaul" and self.longhaul_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "shared_round" and self.end_shared_round(u):
             self.event("recast", name=u.name, ability=a["name"])
             return True

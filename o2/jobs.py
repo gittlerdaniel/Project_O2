@@ -36,7 +36,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple")
+                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath")
 
 
 def _d(a, b):
@@ -92,13 +92,13 @@ class JobsMixin:
                                     "vessel"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
-                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm"):
+                 "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath"):
             return True, {}
         if k in TARGET_KINDS:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
-        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple"):
+        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl"):
             return d <= stat(a, "radius", t), {}
         if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
             L = d or 1.0
@@ -121,6 +121,8 @@ class JobsMixin:
             r, c = self.w.eff_range(u) + 3.0, u.pos               # her reach, made longer
         elif k == "nailstorm":
             r, c = self.w.eff_range(u) + stat(a, "range_flat", t), u.pos
+        elif k == "warpath":
+            r, c = self.w.eff_range(u) + stat(a, "cleave_radius", t), u.pos
         elif k == "ascend":
             r, c = stat(a, "cc_radius", t), u.pos
         elif k in SELF_CENTRED:
@@ -433,6 +435,10 @@ class JobsMixin:
                     w.sees(u.team, f) and _d(f.pos, u.pos) <= r]
             if len(near) >= AREA_MIN or br["until"] - w.t <= 0.6:
                 w.order_cast(u.uid, br["slot"], recast=True)
+        for z in getattr(w, "chains", []):                 # Torvar's Longhaul (PICK): launch at once onto a chained Hero
+            if z["owner"] == u.uid and w.units.get(z["on"]) is not None and w.units[z["on"]].kind == "hero":
+                w.order_cast(u.uid, z["slot"], recast=True)
+                break
         sr = getattr(u, "shared", None)                    # Yago's Shared Round: end it early only if he is under 30%
         if sr and w.t + 1e-9 < sr["until"]:                # or no ally is within 12 m to follow up (Dan, Dec 13)
             v = w.units.get(sr["on"])

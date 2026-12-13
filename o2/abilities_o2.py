@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds"):
+                  "timers", "murks", "bonds", "chains"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -136,6 +136,12 @@ class O2AbilityMixin:
                 n = tb["n"] if tb and tb["until"] > self.t + 1e-9 else 0
                 a.trail = {"n": min(int(stat(ab, "max_stacks", t)), n + 1), "per": stat(ab, "as_per", t),
                            "until": round(self.t + stat(ab, "stack_time", t), 6)}
+        wp = self._st(a, "warpath")                             # Warpath: every swing also hits around the target
+        if wp:
+            ex = wp[0][3]
+            for x in self.enemies_near(a, v.pos, ex["cleave_r"]):
+                if x is not v:
+                    self.deal(a, x, ex["cleave_ad"] * a.damage, "ad", "Warpath")
         ns = self._st(a, "nailstorm")                           # Nailstorm: harder bolts that pierce a line
         if ns:
             pierce, ex = ns[0][0], ns[0][3]
@@ -184,6 +190,7 @@ class O2AbilityMixin:
         self._wishes_tick()
         self._murks_tick()
         self._bonds_tick()
+        self._chains_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1170,6 +1177,106 @@ class O2AbilityMixin:
             v.st["weaken"] = [s for s in v.st.get("weaken", []) if s[3].get("from") != a["name"]]
             self.cc(v, "weaken", weak, stat(a, "weaken_time", tier), u, {"from": a["name"]})
         self.event("respite", name=u.name, dispelled=[m.name for m in mates], weakened=[v.name for v in foes])
+
+    # ---- Torvar (phase 2, Dec 13) ----
+    def frenzy(self, u, amount, dur, key):
+        self.refresh_status(u, "frenzy", amount, dur, u, key)
+
+    def _fire_headlong(self, u, a, c):                                   # Headlong
+        tier = c["tier"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+
+        def land(u=u, a=a, tier=tier):
+            got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            if any(v.kind == "hero" for v in got):
+                self.frenzy(u, stat(a, "frenzy_hero", tier), stat(a, "frenzy_time", tier), a["name"])
+            elif got:
+                self.frenzy(u, stat(a, "frenzy_minion", tier), stat(a, "frenzy_time", tier), a["name"])
+            self.event("headlong", name=u.name, hit=[v.name for v in got])
+        self._start_motion(u, pt, stat(a, "leap_time", tier), airborne=True, on_end=land, kind="leap")
+
+    def _fire_whirl(self, u, a, c):                                      # Whirling Axe
+        tier = c["tier"]
+        got = self.enemies_near(u, u.pos, stat(a, "radius", tier))
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        for v in got:
+            self.deal(u, v, dmg * (1 + stat(a, "trooper_bonus", tier) if v.kind == "trooper" else 1.0), "ad", a["name"])
+        if got:
+            self.heal(u, len(got) * (stat(a, "heal", tier) + stat(a, "heal_rage", tier) * self.rage(u)), u)
+        self.event("whirl", name=u.name, hit=[v.name for v in got])
+
+    def _fire_longhaul(self, u, a, c):                                   # Longhaul
+        tier, slot = c["tier"], c["slot"]
+        d = self._aim_dir(u, c)
+        u.ab[slot]["cd_until"] = float("inf")                # the cooldown starts when the chain ends (Roster)
+        cd = stat(a, "cd", tier) * (1 - self.cdr(u))
+
+        def hit(p, v, where, u=u, a=a, tier=tier, slot=slot, cd=cd):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self._o2_lists()
+            brk = max(stat(a, "break", tier), dist(u.pos, v.pos) + stat(a, "break_min", tier))
+            self.chains.append({"owner": u.uid, "on": v.uid, "a": a, "tier": tier, "slot": slot, "cd": cd,
+                                "until": self.t + stat(a, "chain", tier), "break": brk})
+            self.event("longhaul", name=u.name, on=v.name)
+
+        def miss(p, where, u=u, slot=slot, cd=cd):
+            u.ab[slot]["cd_until"] = round(self.t + cd / 2, 6)  # a hook that hits nothing costs half
+            self.event("longhaul_miss", name=u.name)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "longhaul", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "all",
+                                 "on_hit": hit, "on_end": miss})
+
+    def _end_chain(self, z, why):
+        u = self.units.get(z["owner"])
+        if z in self.chains:
+            self.chains.remove(z)
+        if u is not None:
+            u.ab[z["slot"]]["cd_until"] = round(self.t + z["cd"], 6)
+        self.event("chain_end", name=u.name if u else None, why=why)
+
+    def _chains_tick(self):
+        for z in list(self.chains):
+            u, v = self.units.get(z["owner"]), self.units.get(z["on"])
+            if self.t + 1e-9 >= z["until"]:
+                self._end_chain(z, "timeout")
+            elif u is None or not u.alive or v is None or not v.alive:
+                self._end_chain(z, "gone")
+            elif dist(u.pos, v.pos) > z["break"] + 1e-9:
+                self._end_chain(z, "broken")
+
+    def longhaul_recast(self, u, slot):
+        """Launch along the chain and land beside the target (Roster)."""
+        z = next((z for z in getattr(self, "chains", []) if z["owner"] == u.uid and z["slot"] == slot), None)
+        if z is None or self.stunned(u) or self._has(u, "root") or self.grounded(u) or u.motion is not None:
+            return False
+        v, a, tier = self.units.get(z["on"]), z["a"], z["tier"]
+        self._end_chain(z, "recast")
+        d = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
+        to = _add(u.pos, d, max(0.0, dist(u.pos, v.pos) - 1.5))      # lands beside the target (1.5 m short, PICK)
+
+        def land(u=u, v=v, a=a, tier=tier):
+            if v.alive:
+                self.deal(u, v, stat(a, "launch_damage", tier) + stat(a, "launch_ad", tier) * u.damage, "ad", a["name"])
+            self.frenzy(u, stat(a, "frenzy", tier), stat(a, "frenzy_time", tier), a["name"] + " launch")
+            self.event("longhaul_launch", name=u.name, on=v.name)
+        self._start_motion(u, to, stat(a, "launch_time", tier), on_end=land, kind="launch")
+        return True
+
+    def _fire_warpath(self, u, a, c):                                    # Warpath
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "warpath", 1, dur, u, a["name"])
+        u.st["warpath"][-1][3].update(floor=stat(a, "rage_floor", tier), heal_mult=stat(a, "heal_mult", tier),
+                                       cleave_r=stat(a, "cleave_radius", tier), cleave_ad=stat(a, "cleave_ad", tier))
+        self.refresh_status(u, "attack_speed", stat(a, "attack_speed", tier), dur, u, a["name"])
+        if stat(a, "range_flat", tier):
+            self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
+        self.event("warpath", name=u.name, team=u.team)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

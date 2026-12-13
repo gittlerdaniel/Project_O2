@@ -641,6 +641,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     ls += self.item_total(a, e["type"] + "_lifesteal")
                 if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
                     ls += ITEMS["Hunter's Knife"]["npc_heal"]
+                if a.kind == "hero" and self.passive(a, "heal_per"):          # Torvar's Rage: heals from all damage
+                    wp = self._st(a, "warpath")
+                    ls += self.rage(a) * self.passive(a, "heal_per") * (wp[0][3].get("heal_mult", 1.0) if wp else 1.0)
                 if ls > 0 and not e.get("item"):
                     self.heal(a, ls * e["final"], a, power=False)      # lifesteal: no healing power
                 self._item_after_damage(a, v, e)

@@ -193,6 +193,27 @@ KITS_O2 = {
         {"name": "Respite", "kind": "respite", "ult": True, "radius": T(7, 9, 9, 9), "cd": T(145, 145, 110, 110),
          "weaken": T(0.12), "weaken_time": T(4), "ad_per": T(20, 20, 20, 15)},
     ],
+    # ---- Phase 2 (Dec 13) ----
+    "Torvar": [
+        {"name": "Headlong", "kind": "headlong", "range": T(6, 6, 9, 9), "cast": T(0.25), "leap_time": T(0.4),
+         "radius": T(3, 3, 4, 4), "cd": T(14, 11, 11, 11), "damage": T(60, 60, 60, 100), "ad": T(0.6, 0.6, 0.6, 0.8),
+         "frenzy_hero": T(20), "frenzy_minion": T(10), "frenzy_time": T(4)},
+        {"name": "Whirling Axe", "kind": "whirl", "radius": T(4, 4, 5, 5), "cast": T(0.25), "cd": T(10, 10, 10, 8),
+         "damage": T(50, 75, 75, 75), "ad": T(0.5), "trooper_bonus": T(0.5, 0.5, 0.7, 0.7),
+         "heal": T(15, 15, 15, 30), "heal_rage": T(0.3)},
+        {"name": "Longhaul", "kind": "longhaul", "range": T(12, 16, 16, 16), "width": T(1), "cast": T(0.3),
+         "speed": T(30), "damage": T(50), "ad": T(0.35, 0.35, 0.35, 0.65), "chain": T(4), "break": T(12, 12, 16, 16),
+         "break_min": T(3), "launch_time": T(0.3), "launch_damage": T(55), "launch_ad": T(0.75, 0.75, 0.75, 1.15),
+         "frenzy": T(15), "frenzy_time": T(4), "cd": T(18, 14, 14, 14)},     # speed: PICK
+        {"name": "Warpath", "kind": "warpath", "ult": True, "cd": T(120, 120, 80, 80), "duration": T(6, 8, 8, 8),
+         "rage_floor": T(50), "attack_speed": T(0.30), "heal_mult": T(1.5), "cleave_radius": T(3),
+         "cleave_ad": T(0.4, 0.4, 0.4, 0.6), "range_flat": T(0, 0, 0, 2)},
+    ],
+}
+
+# Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
+PASSIVES_O2 = {
+    "Torvar": {"kind": "rage", "as_per": 0.003, "heal_per": 0.0012},
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -211,6 +232,7 @@ SKILL_ORDER_O2 = {
     "Bluffstone": [0, 1, 2], # Faultline, Quicksand Pit, Inner Vessel (Roster)
     "Ivar": [1, 0, 2],       # Barbed Bolt, Gloaming, Murk Flask (Roster, as an ADC)
     "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
+    "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -243,6 +265,8 @@ JOBS_O2 = {
              "Murk Flask": ("Zone", ("Peel",)), "Nailstorm": ("Burst", ("Area",))},
     "Puck": {"Ripple Slam": ("Peel", ("Lock-down", "Area")), "Shelter Step": ("Escape", ("Peel", "Team buff")),
              "Kinship": ("Team buff", ("Peel",)), "Respite": ("Area", ("Team buff", "Peel"))},
+    "Torvar": {"Headlong": ("Engage", ("Area",)), "Whirling Axe": ("Waveclear", ("Area", "Self-defence")),
+               "Longhaul": ("Engage", ("Lock-down",)), "Warpath": ("Area", ("Self-defence",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -297,6 +321,8 @@ BUILDS_O2.update({
              "Storm Gauntlet"],                           # the ADC build (Roster: one starter)
     "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
              "Warhorn of Marching", "Pit Fighter's Belt"],
+    "Torvar": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Pit Fighter's Belt",
+               "Reaper's Scythe"],                        # Roster: one starter
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
