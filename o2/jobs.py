@@ -199,8 +199,9 @@ class JobsMixin:
         if job in ("Poke", "Burst"):
             return tgt
         if job == "Area":
-            need = AREA_MIN if a.get("ult") else 1           # big team-fight abilities wait for 2+ (Dan, Dec 10)
-            if len(self._hits(u, a, t, tgt, foes)) >= need or self._est_damage(u, a, t) >= tgt.hp:
+            if a.get("ult"):                                 # Dan, Dec 13: a guide to efficient use, not a hard gate
+                return tgt if self.ult_worth(u, a, t, tgt, foes, mates, fight) else None
+            if len(self._hits(u, a, t, tgt, foes)) >= 1 or self._est_damage(u, a, t) >= tgt.hp:
                 return tgt
             return None
         if job == "Finisher":
@@ -211,6 +212,32 @@ class JobsMixin:
             near = [f for f in foes if _d(f.pos, u.pos) <= 6.0]
             return near[0] if near else None
         return None                                        # Escape and Waveclear are not fight uses
+
+    def ult_worth(self, u, a, t, v, foes, mates, fight):
+        """Dan, Dec 13: 'try to use your ultimate in as efficient a way as you can' - 2+ enemies or a kill is what
+        to look for, not a hard gate. Claude's rules (PICK): (1) 2+ enemy Heroes caught, or a kill; (2) in a called
+        fight, aimed at the team's focus or an enemy carry (Marksman or Caster); a self-buff ultimate when he is
+        committing with an enemy Hero within his reach + 3 m; (3) don't waste it: in a fight under way (an enemy
+        Hero within 12 m) when he is under 40%, or when his group has called the retreat, on any enemy Hero in reach.
+        Never on minions or monsters alone."""
+        w = self.w
+        if v is None or v.kind != "hero":
+            return False
+        hits = self._hits(u, a, t, v, foes)
+        if len(hits) >= AREA_MIN or self._est_damage(u, a, t) * (1 - w.resist(v, "sd" if "sd" in a else "ad", src=u)) >= v.hp:
+            return True
+        call = fight.get("call") if fight else None
+        close = any(_d(f.pos, u.pos) <= 12.0 for f in foes)
+        if call == "fight":
+            from .brain import O2_SELF_ULTS
+            if a["kind"] in SELF_CENTRED or a["kind"] in O2_SELF_ULTS:
+                if any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
+                    return True
+            elif v.uid == fight.get("target") or getattr(v, "role", None) in ("Marksman", "Caster"):
+                return True
+        if close and (u.hp < 0.40 * u.max_hp or call == "retreat"):
+            return True
+        return False
 
     def _held_needed(self, u, job, foes, mates):
         """Is a held job (Escape, Peel, Self-defence, Finisher) likely to be needed soon, so the ability is kept?"""
@@ -273,9 +300,8 @@ class JobsMixin:
                         continue
                     v = alt[0]
                     ok, kw = self._reach(u, a, t, v)
-                if a.get("ult") and len(self._hits(u, a, t, v, foes)) < AREA_MIN and \
-                        self._est_damage(u, a, t) < v.hp:
-                    continue                               # an ultimate waits for 2+ enemies or a kill (Dan)
+                if a.get("ult") and not self.ult_worth(u, a, t, v, foes, mates, fight):
+                    continue                               # an ultimate is used where it's worth the most (Dan, Dec 13)
                 if w.order_cast(u.uid, i, **kw):
                     self._job_note(u, a, "ready" if not a.get("ult") else "ultimate")
                     n += 1
@@ -303,8 +329,8 @@ class JobsMixin:
                     v = alt[0]
                     ok, kw = self._reach(u, a, t, v)
             if ok and a.get("ult") and job not in ("Finisher", "Zone", "Escape", "Self-defence") and \
-                    len(self._hits(u, a, t, v, foes)) < AREA_MIN and self._est_damage(u, a, t) < v.hp:
-                continue                                   # an ultimate waits for 2+ enemies or a kill (Dan)
+                    not self.ult_worth(u, a, t, v, foes, mates, fight):
+                continue                                   # an ultimate is used where it's worth the most (Dan, Dec 13)
             if ok and w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, job)
                 n += 1
@@ -720,7 +746,10 @@ class JobsMixin:
             hurt = [h for h in inf if h.team == u.team and h.hp < 0.6 * h.max_hp]
             dmg = stat(a, "damage", t) + stat(a, "sd", t) * w.spirit(u)
             kill = any(dmg * (1 - w.resist(f, "sd", src=u)) >= f.hp for f in foes)
-            if len(foes) >= 2 or kill or (foes and len(hurt) >= 2):
+            st = self.state.get(u.uid, {}).get("fight")
+            called = bool(st) and st.get("call") == "fight"
+            if len(foes) >= 2 or kill or (foes and len(hurt) >= 2) or (foes and called) or \
+                    (foes and u.hp < 0.40 * u.max_hp):            # Dan, Dec 13: use it efficiently, not only on 2+
                 if w.order_cast(u.uid, i):
                     self._job_note(u, a, "Burst")
 
