@@ -101,7 +101,7 @@ class AbilityMixin:
         level 4, T3 level 7). Everything is maxed at 16."""
         if not u.ab or u.manual_points:
             return
-        order = SKILL_ORDER.get(u.name, [0, 1, 2])
+        order = getattr(u, "skill_order", None) or SKILL_ORDER.get(u.name, [0, 1, 2])   # a second position's order
         while u.points_spent < u.level:
             u.points_spent += 1
             lv = u.points_spent

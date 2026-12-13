@@ -1,0 +1,69 @@
+"""Random test lineups (Dan, Dec 13): each team rolls a random Hero for each position from the Heroes built so far:
+1 Jungle, 1 SDC, 1 ADC, 1 Tank, 1 Support, and a flex slot that rolls Tank or Support (so 2 Tanks + 1 Support or
+1 Tank + 2 Supports). No Hero twice on one team; both teams may have the same Hero. Positions come from the Hero Roster
+export (data/dragnarok_heroes.json).
+
+Lanes (Claude's picks, following the six-Hero lineup): SDC mid; the ADC takes the left lane and farms it, with the other
+Tank (2 Tanks) or the other Support (2 Supports); the right lane is a Tank, who farms it, with a Support.
+
+Second positions: a Hero rolled into a position the Roster gives it a separate build or skill order for uses that one
+(POSITION_BUILDS / POSITION_SKILL_ORDER, Claude's reading of the Roster's notes).
+"""
+import json
+import os
+import random
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Roster: "start ... (as a Jungler, Hunter's Knife)", "finish ... (as a Jungler, Beastbane Harness first, in place of
+# Resilience)", "core ... (as a Support, Shepherd's Crook in place of Titan Carapace)", etc.
+POSITION_BUILDS = {
+    ("Grimstag", "Jungle"): ["Hunter's Knife", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
+                             "Beastbane Harness", "Duelist's Sash"],
+    ("Ivar", "Jungle"): ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe",
+                         "Storm Gauntlet"],
+    ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
+                            "Warded Bulwark", "Resilience"],
+}
+POSITION_SKILL_ORDER = {
+    ("Ivar", "Jungle"): ["Gloaming", "Barbed Bolt", "Murk Flask"],
+}
+
+
+def built_heroes():
+    from .kits import KITS
+    data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
+    return [n for n in data if n != "_source" and n in KITS]
+
+
+def pools():
+    """Position -> built Heroes who can play it (Roster positions)."""
+    roster = json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"]
+    out = {}
+    for n in built_heroes():
+        for p in roster.get(n, {}).get("positions", []):
+            out.setdefault(p, []).append(n)
+    return {p: sorted(v) for p, v in out.items()}
+
+
+def roll_team(seed, team):
+    """One team's lineup: [(name, lane, position)], fixed by the game's seed and the team."""
+    rng = random.Random(f"draft-{seed}-{team}")
+    pl = pools()
+    taken = set()
+
+    def pick(pos):
+        choices = [n for n in pl.get(pos, []) if n not in taken]
+        n = rng.choice(choices)
+        taken.add(n)
+        return n
+
+    jungle, sdc, adc = pick("Jungle"), pick("SDC"), pick("ADC")
+    flex = rng.choice(("Tank", "Support"))
+    if flex == "Tank":
+        t1, t2, sup = pick("Tank"), pick("Tank"), pick("Support")
+        return [(t1, "left", "Tank"), (adc, "left", "ADC"), (sdc, "mid", "SDC"), (t2, "right", "Tank"),
+                (sup, "right", "Support"), (jungle, "jungle", "Jungle")], {adc, t2}
+    tank, s1, s2 = pick("Tank"), pick("Support"), pick("Support")
+    return [(s1, "left", "Support"), (adc, "left", "ADC"), (sdc, "mid", "SDC"), (tank, "right", "Tank"),
+            (s2, "right", "Support"), (jungle, "jungle", "Jungle")], {adc, tank}

@@ -22,7 +22,29 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
     lanes = {}
-    if roster == "o2" or (roster is None and os.environ.get("O2_ROSTER") == "o2"):   # Dan's six baseline Heroes
+    if roster == "random":                                  # Dan, Dec 13: a random Hero per position for each team
+        from o2.draft import roll_team, POSITION_BUILDS, POSITION_SKILL_ORDER
+        from o2.kits import KITS
+        w.farmers = set()
+        for team, r in (("A", rating_a), ("B", rating_b)):
+            lineup, farm = roll_team(seed, team)
+            for slot, (name, lane, pos) in enumerate(lineup):
+                if lane == "jungle" and not jungle:
+                    continue
+                sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
+                u = w.add_hero(team, name, slot=slot, rating=r, skills=sk)
+                u.position = pos
+                u.build = POSITION_BUILDS.get((name, pos))
+                order = POSITION_SKILL_ORDER.get((name, pos))
+                if order:
+                    names = [a["name"] for a in KITS[name]]
+                    u.skill_order = [names.index(x) for x in order]
+                if name in farm and lane in ("left", "right"):
+                    w.farmers.add(u.uid)
+                lanes[u.uid] = lane
+            w.event("lineup", team=team, heroes=[(n, l, p) for n, l, p in lineup])
+        roster = []
+    elif roster == "o2" or (roster is None and os.environ.get("O2_ROSTER") == "o2"):   # Dan's six baseline Heroes
         from o2.kits_o2 import O2_LANES, O2_JUNGLER
         roster = O2_LANES + ([(O2_JUNGLER, "jungle")] if jungle else [])
     else:

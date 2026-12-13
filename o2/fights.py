@@ -457,7 +457,7 @@ class FightMixin:
                 # Dan, Dec 12: in the laning phase only the side-lane partners (support / flex) roam; the carries
                 # and mid stay, and the carry gets the lane to itself while its partner is away
                 from .kits_o2 import FARMERS
-                if lane == "mid" or h.name in FARMERS:
+                if lane == "mid" or self.is_farmer(h):
                     continue
             if h.team != team or not h.alive or lane == "jungle" or st.get("fight") or st.get("task") or \
                     st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp or \

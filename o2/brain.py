@@ -466,7 +466,17 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
     # ---------------- shopping ----------------
     def _next_item(self, u):
         sold = self.state[u.uid].setdefault("sold", set())
-        return next((n for n in BUILDS.get(u.name, []) if n not in u.items and n not in sold), None)
+        return next((n for n in self.build_of(u) if n not in u.items and n not in sold), None)
+
+    def build_of(self, u):
+        """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own."""
+        return getattr(u, "build", None) or BUILDS.get(u.name, [])
+
+    def is_farmer(self, h):
+        """The lane's farmer: set per Hero by the random lineups (Dec 13), else the six-Hero lineup's FARMERS."""
+        from .kits_o2 import FARMERS
+        f = getattr(self.w, "farmers", None)
+        return h.uid in f if f is not None else h.name in FARMERS
 
     def _next_cost(self, u):
         n = self._next_item(u)
@@ -482,7 +492,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 t1 = [x for x in u.items if ITEMS[x]["tier"] == 1]
                 if ITEMS[n]["tier"] == 1 or not t1 or u.souls + TIER_COST[1] * 0.5 < cost:
                     return
-                build = BUILDS.get(u.name, [])
+                build = self.build_of(u)
                 out = min(t1, key=lambda x: (x in build, build.index(x) if x in build else 0, x))   # off-build first
                 if self.w.sell(u.uid, out):
                     self.state[u.uid].setdefault("sold", set()).add(out)
@@ -503,7 +513,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         phys = {"left": "right", "right": "left"}
         def carries(team):
             return {self.lanes[u]: w.units[u] for u in self.lanes
-                    if w.units[u].team == team and w.units[u].name in FARMERS and self.lanes[u] in ("left", "right")}
+                    if w.units[u].team == team and self.is_farmer(w.units[u]) and self.lanes[u] in ("left", "right")}
         def gain(team):
             mine, theirs = carries(team), carries("B" if team == "A" else "A")
             for lane, h in mine.items():
@@ -689,10 +699,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 if m.kind == "hero" and m.team == u.team and m.alive and m is not u and self.priority_farmer(m) \
                         and dist(m.pos, v.pos) <= FARM_NEAR:
                     return True
-        if u.name in FARMERS or self.lanes[u.uid] not in ("left", "right"):
+        if self.is_farmer(u) or self.lanes[u.uid] not in ("left", "right"):
             return False
         for m in w.units.values():
-            if m.kind == "hero" and m.team == u.team and m.alive and m is not u and m.name in FARMERS and \
+            if m.kind == "hero" and m.team == u.team and m.alive and m is not u and self.is_farmer(m) and \
                     self.lanes.get(m.uid) == self.lanes[u.uid]:
                 if dist(m.pos, v.pos) <= FARM_NEAR:
                     return True

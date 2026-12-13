@@ -35,7 +35,8 @@ def event(self, e, **kw):
 W.World.event = event
 if os.environ.get("O2_NO_BEH"):                      # test: no Behemoth at all (side-bias trace, Dec 12)
     W.BEHEMOTH["first"] = 1e9
-w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster="o2",
+LINEUP = os.environ.get("O2_LINEUP", "random")        # Dan, Dec 13: random Heroes per position; "o2" = the fixed six
+w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")))
 fights = []
 for t, p, team in sorted(deaths, key=lambda d: d[0]):
@@ -53,4 +54,4 @@ for o in objs:              # contested = 1+ defender within 40 m when it fell, 
 print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
                   "objectives": objs, "behemoth_calls": calls, "item_use": item_use, "item_buy": item_buy,
-                  "buys": buys}))
+                  "buys": buys, "lineup": [e for e in w.log if e.get("e") == "lineup"]}))
