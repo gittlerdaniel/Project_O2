@@ -182,6 +182,17 @@ KITS_O2 = {
          "duration": T(6, 6, 6, 9), "bonus": T(25, 35, 35, 35), "pierce": T(0.70, 0.85, 0.85, 0.85),
          "range_flat": T(2), "pierce_width": T(1.0)},                          # pierce_width: PICK
     ],
+    "Puck": [
+        {"name": "Ripple Slam", "kind": "ripple", "radius": T(4), "cd": T(15, 15, 10, 10), "damage": T(70, 115, 115, 115),
+         "ad": T(0.5), "knockup": T(0.75, 0.75, 0.75, 1.25)},
+        {"name": "Shelter Step", "kind": "shelter", "distance": T(3, 3, 4, 4), "range": T(10, 10, 12, 12),
+         "dash_time": T(0.25), "cd": T(17, 13, 13, 13), "barrier": T(60), "sd": T(0.30, 0.30, 0.30, 0.55),
+         "barrier_time": T(2.5)},                                           # dash_time: PICK
+        {"name": "Kinship", "kind": "kinship", "range": T(10), "cd": T(6), "duration": T(60), "bonds": T(1, 1, 1, 2),
+         "resist": T(0.04, 0.04, 0.06, 0.06), "per50": T(0.01, 0.02, 0.02, 0.02), "close": T(6)},
+        {"name": "Respite", "kind": "respite", "ult": True, "radius": T(7, 9, 9, 9), "cd": T(145, 145, 110, 110),
+         "weaken": T(0.12), "weaken_time": T(4), "ad_per": T(20, 20, 20, 15)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -199,6 +210,7 @@ SKILL_ORDER_O2 = {
     "Kairon": [1, 0, 2],     # Inkblot, Broad Stroke, Wet Paint (Roster)
     "Bluffstone": [0, 1, 2], # Faultline, Quicksand Pit, Inner Vessel (Roster)
     "Ivar": [1, 0, 2],       # Barbed Bolt, Gloaming, Murk Flask (Roster, as an ADC)
+    "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -229,6 +241,8 @@ JOBS_O2 = {
                    "Inner Vessel": ("Self-defence", ()), "Deep Wish": ("Team buff", ("Zone",))},
     "Ivar": {"Gloaming": ("Engage", ("Escape",)), "Barbed Bolt": ("Poke", ("Finisher",)),
              "Murk Flask": ("Zone", ("Peel",)), "Nailstorm": ("Burst", ("Area",))},
+    "Puck": {"Ripple Slam": ("Peel", ("Lock-down", "Area")), "Shelter Step": ("Escape", ("Peel", "Team buff")),
+             "Kinship": ("Team buff", ("Peel",)), "Respite": ("Area", ("Team buff", "Peel"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -281,6 +295,8 @@ BUILDS_O2.update({
                    "Soul Drinker"],
     "Ivar": ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe",
              "Storm Gauntlet"],                           # the ADC build (Roster: one starter)
+    "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
+             "Warhorn of Marching", "Pit Fighter's Belt"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

@@ -20,7 +20,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
-MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike")        # abilities a root or tether blocks
+MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -493,6 +493,11 @@ class AbilityMixin:
             why = self.o2_check_target(u, a, tier, target)
             if why:
                 return self._fail(u, slot, why)
+        if a["kind"] == "kinship":                                       # Puck's bond: another allied Hero in range
+            tu = self.units.get(target) if target is not None else None
+            if tu is None or not tu.alive or tu.kind != "hero" or tu is u or tu.team != u.team or \
+                    dist(u.pos, tu.pos) > stat(a, "range", tier) + 1e-9:
+                return self._fail(u, slot, "needs another allied Hero in range")
         if a["kind"] in ANY_HERO_KINDS:
             tu = self.units.get(target) if target is not None else None
             if tu is None or not tu.alive or tu.kind != "hero" or tu is u:

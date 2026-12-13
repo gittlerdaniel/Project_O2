@@ -86,7 +86,7 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally",
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm")       # self-cast ultimates (only when asked for by kind)
-NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round")
+NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple")
 LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
@@ -429,8 +429,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t), {"point": v.pos}
             elif a["kind"] == "kick":
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
-            elif a["kind"] in ("portrait", "wish"):
-                continue                                          # o2_upkeep picks who to paint or shelter
+            elif a["kind"] in ("portrait", "wish", "shelter", "kinship", "respite"):
+                continue                                          # o2_upkeep decides these
             elif a["kind"] == "breach":
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
             elif "range" in a:

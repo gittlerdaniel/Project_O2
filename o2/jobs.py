@@ -32,7 +32,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
-                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm")
+                "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple")
 
 
 def _d(a, b):
@@ -84,7 +84,7 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish"):
+        if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "vessel", "gloaming", "nailstorm"):
@@ -93,7 +93,7 @@ class JobsMixin:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
-        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round"):
+        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple"):
             return d <= stat(a, "radius", t), {}
         if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
             L = d or 1.0
@@ -322,7 +322,7 @@ class JobsMixin:
             if rooted and a["kind"] in MOVEMENT_KINDS:
                 continue
             t, k, kw = u.ab[i]["tier"], a["kind"], {}
-            if k in ("leap_slam", "launch", "roll", "vanish"):
+            if k in ("leap_slam", "launch", "roll", "vanish", "shelter"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net"):                      # Krixx's jet and Zofia's net push the caster backwards
@@ -457,6 +457,40 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        for i, a in enumerate(u.kit or []):                 # Puck (PICK, Dec 13)
+            if a["kind"] not in ("shelter", "kinship", "respite") or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team]
+            if a["kind"] == "shelter":                       # dash to an ally Hero under attack and shield you both
+                hurt = [m for m in mates if m is not u and _d(m.pos, u.pos) <= stat(a, "range", t)
+                        and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0 and m.hp < 0.60 * m.max_hp
+                        and not w.grounded(u)]
+                if hurt:
+                    m = min(hurt, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
+                    if w.order_cast(u.uid, i, target=m.uid):
+                        self._job_note(u, a, "Peel")
+            elif a["kind"] == "kinship":                     # keep a bond on the carry: Marksman, then Caster, nearest
+                bonded = {b["on"] for b in getattr(w, "bonds", []) if b["owner"] == u.uid and w.t < b["until"]}
+                if len(bonded) >= int(stat(a, "bonds", t)):
+                    continue
+                order = {"Marksman": 0, "Caster": 1}
+                cands = [m for m in mates if m is not u and m.uid not in bonded and _d(m.pos, u.pos) <= stat(a, "range", t)]
+                if cands:
+                    m = min(cands, key=lambda x: (order.get(w.heroes_data.get(x.name, {}).get("role"), 2),
+                                                  round(_d(x.pos, u.pos), 3), x.sym))
+                    if w.order_cast(u.uid, i, target=m.uid):
+                        self._job_note(u, a, "Team buff")
+            else:                                            # Respite: 2+ allies held, or 1 held and 2+ enemies in range
+                r = stat(a, "radius", t)
+                near = [m for m in mates if _d(m.pos, u.pos) <= r]
+                held = [m for m in near if self._hard_cc_left(m) > 0 or any(
+                    s_[2] in w.units and w.units[s_[2]].team != u.team for s_ in w._st(m, "slow"))]
+                foes = [f for f in foes_all if _d(f.pos, u.pos) <= r]
+                if len(held) >= 2 or (held and len(foes) >= AREA_MIN):
+                    if w.order_cast(u.uid, i):
+                        self._job_note(u, a, "Area")
         for i, a in enumerate(u.kit or []):                 # Bluffstone's Deep Wish (PICK, Dec 13)
             if a["kind"] != "wish" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue

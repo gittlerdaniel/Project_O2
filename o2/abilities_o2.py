@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks"):
+                  "timers", "murks", "bonds"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -183,6 +183,7 @@ class O2AbilityMixin:
         self._pits_tick()
         self._wishes_tick()
         self._murks_tick()
+        self._bonds_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1058,6 +1059,84 @@ class O2AbilityMixin:
         u.st["nailstorm"][-1][3].update(bonus=stat(a, "bonus", tier), width=stat(a, "pierce_width", tier))
         self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
         self.event("nailstorm", name=u.name, team=u.team)
+
+    # ---- Puck (phase 1, Dec 13) ----
+    def _fire_ripple(self, u, a, c):                                     # Ripple Slam
+        tier = c["tier"]
+        got = self.enemies_near(u, u.pos, stat(a, "radius", tier))
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.cc(v, "knockup", 1, stat(a, "knockup", tier), u)
+        self.event("ripple", name=u.name, hit=[v.name for v in got])
+
+    def _fire_shelter(self, u, a, c):                                    # Shelter Step
+        tier = c["tier"]
+        m = self.units.get(c.get("target")) if c.get("target") is not None else None
+        shield = stat(a, "barrier", tier) + stat(a, "sd", tier) * self.spirit(u)
+        until = self.t + stat(a, "dash_time", tier) + stat(a, "barrier_time", tier)
+        if m is not None and m.alive and m.team == u.team and m.kind in ("hero", "trooper") and m is not u:
+            d = self._dir(u, (m.pos[0] - u.pos[0], m.pos[1] - u.pos[1]))
+            L = max(0.0, min(stat(a, "range", tier), dist(u.pos, m.pos) - 1.0))      # stops beside them (PICK)
+            self._start_motion(u, _add(u.pos, d, L), stat(a, "dash_time", tier), kind="shelter")
+            if m.kind == "hero":
+                self.grant_barrier(m, shield, until, u)
+            self.grant_barrier(u, shield, until, u)
+            self.event("shelter", name=u.name, to=m.name)
+        else:
+            d = self._aim_dir(u, c)
+            self._start_motion(u, _add(u.pos, d, stat(a, "distance", tier)), stat(a, "dash_time", tier), kind="shelter")
+            self.grant_barrier(u, shield, until, u)
+            self.event("shelter", name=u.name, to=None)
+
+    def _fire_kinship(self, u, a, c):                                    # Kinship
+        tier, m = c["tier"], self.units.get(c.get("target"))
+        if m is None or not m.alive:
+            return
+        self._o2_lists()
+        mine = [b for b in self.bonds if b["owner"] == u.uid and b["on"] != m.uid and self.t < b["until"]]
+        keep = int(stat(a, "bonds", tier)) - 1                   # bonding someone new ends the oldest bond
+        mine = sorted(mine, key=lambda b: b["until"])[-keep:] if keep > 0 else []
+        self.bonds = [b for b in self.bonds if b["owner"] != u.uid] + mine + \
+            [{"owner": u.uid, "on": m.uid, "a": a, "tier": tier, "until": self.t + stat(a, "duration", tier)}]
+        self.event("kinship", name=u.name, on=m.name)
+
+    def _bonds_tick(self):
+        self.bonds = [b for b in self.bonds if self.t + 1e-9 < b["until"]]
+        per_owner = {}
+        for b in self.bonds:
+            per_owner.setdefault(b["owner"], []).append(b)
+        for oid, bs in per_owner.items():
+            u = self.units.get(oid)
+            if u is None or not u.alive:
+                continue
+            a, tier = bs[-1]["a"], bs[-1]["tier"]
+            scale = stat(a, "per50", tier) * self.spirit(u) / 50.0
+            close_any = False
+            for b in bs:
+                m = self.units.get(b["on"])
+                if m is None or not m.alive:
+                    continue
+                close = dist(m.pos, u.pos) <= stat(a, "close", tier) + 1e-9
+                close_any = close_any or close
+                val = stat(a, "resist", tier) * (2 if close else 1) + scale
+                self.refresh_status(m, "resist", val, 0.25, u, a["name"])
+                m.st["resist"][-1][3]["type"] = "both"
+            val = stat(a, "resist", tier) * (2 if close_any else 1) + scale
+            self.refresh_status(u, "resist", val, 0.25, u, a["name"])            # Puck himself, once
+            u.st["resist"][-1][3]["type"] = "both"
+
+    def _fire_respite(self, u, a, c):                                    # Respite
+        tier = c["tier"]
+        r = stat(a, "radius", tier)
+        mates = self.allies_near(u, u.pos, r)
+        for m in mates:
+            self.full_dispel(m)
+        weak = stat(a, "weaken", tier) + 0.01 * u.damage / stat(a, "ad_per", tier)
+        foes = self.enemies_near(u, u.pos, r, heroes_only=True)
+        for v in foes:
+            v.st["weaken"] = [s for s in v.st.get("weaken", []) if s[3].get("from") != a["name"]]
+            self.cc(v, "weaken", weak, stat(a, "weaken_time", tier), u, {"from": a["name"]})
+        self.event("respite", name=u.name, dispelled=[m.name for m in mates], weakened=[v.name for v in foes])
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))
