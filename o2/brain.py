@@ -83,10 +83,10 @@ POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_s
               "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
               "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars", "rot", "proof")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
-              "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge")
+              "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge", "echo")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell", "warding", "roar", "chalice", "blessing", "puffball", "infestation")
-O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels")       # self-cast ultimates (only when asked for by kind)
+O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels", "kitsune")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
               "shove", "roar", "thunderclap")
 LEAP_KINDS = ("leap_slam", "launch")
@@ -425,8 +425,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
                 if a["kind"] in ("appraise", "mark", "heckle", "strike", "dominion", "magnet") and v.kind != "hero":
                     ok = False
-            elif a["kind"] in ("chalice", "blessing", "infestation", "cannon", "turret"):
+            elif a["kind"] in ("chalice", "blessing", "infestation", "cannon", "turret", "stillness"):
                 continue                                          # o2_upkeep decides these
+            elif a["kind"] == "draw":
+                ok, kw = d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
             elif a["kind"] == "breath":
                 ok, kw = d <= stat(a, "length", t), {"point": v.pos}
             elif a["kind"] == "warding":
@@ -734,6 +736,18 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         self.o2_upkeep(u)                                # Rally's recast; Fanfare and Lullaby on allies
         self.item_actives(u)                             # item actives (Dec 13 test switch O2_ITEM_ACTIVES)
         self.scout(u)                                    # Thalia's Trailblazer arrow
+        ch = getattr(u, "channel", None)
+        if ch and ch.get("wave") and not self._visible_enemies(u, "hero", 15.0):
+            mins = [m for m in self._visible_enemies(u, "trooper", 14.0)]
+            if mins:                                     # Starfire Breath on a wave: walk into the cone's reach
+                m = min(mins, key=lambda x: (round(dist(u.pos, x.pos), 4), x.sym))
+                L = dist(u.pos, m.pos)
+                if L > 4.5:
+                    w.order_move(u.uid, (u.pos[0] + (m.pos[0] - u.pos[0]) * (L - 4.0) / L,
+                                         u.pos[1] + (m.pos[1] - u.pos[1]) * (L - 4.0) / L))
+                st["busy"] = True
+                st["why"] = "breath waveclear"
+                return
         if SIDE_HG and lane in ("left", "right"):
             if w.at_shop(u) == "base":
                 u.side_hg, st["hg_from"], st["hg_hp"] = True, w.t, u.hp

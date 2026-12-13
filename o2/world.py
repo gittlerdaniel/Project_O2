@@ -482,6 +482,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                          "heal_frac": 0.0}
                     if u.kind == "hero":
                         self._on_basic_hit(u, tgt, e)
+                        ech = self._st(u, "echo") if u.st.get("echo") else None
+                        if ech:                                   # Echo Strike: a second strike, a basic attack too
+                            e2 = {"src": u, "tgt": tgt, "amt": ech[0][0] * u.damage, "type": "ad", "basic": True,
+                                  "ability": None, "heal_frac": 0.0}
+                            self._on_basic_hit(u, tgt, e2)
+                            self.dmg_q.append(e2)
                     elif u.kind == "structure" and tgt.kind == "hero":
                         e["amt"] = u.damage * self._heat_up(u)
                     elif u.kind == "structure" and tgt.kind == "trooper" and TOWER_FARM:

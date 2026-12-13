@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -115,6 +115,15 @@ class O2AbilityMixin:
         """On-hit hooks: Vow Bind, Quarry, Fanfare; attacking reveals an invisible Hero."""
         if getattr(a, "invis", None):
             self.reveal(a, "attack")                            # even while fading in or seen up close
+        ks = self._st(a, "kitsune")                             # Kitsunebi: a stack of burn on each basic attack hit
+        if ks:
+            ex = ks[0][3]
+            dots = getattr(v, "dots", [])
+            old = next((d for d in dots if d["src"] == a.uid and d["name"] == "Kitsunebi"), None)
+            n = min(ex["max"], (old["stacks"] if old else 0) + 1)
+            v.dots = [d for d in dots if d is not old] + [{"src": a.uid, "name": "Kitsunebi", "dps": ex["burn"] * n,
+                                                           "ad": ex["burn_ad"] * n, "type": "ad", "stacks": n,
+                                                           "until": self.t + ex["time"], "ult": True}]
         oc = self._st(a, "overcharge")                          # Overcharge: bonus Spell Damage on each basic attack
         if oc:
             self.deal(a, v, oc[0][0] + oc[0][3]["sd"] * self.spirit(a), "sd", "Overcharge")
@@ -214,6 +223,7 @@ class O2AbilityMixin:
         self._puffs_tick()
         self._turrets_tick()
         self._cannons_tick()
+        self._draws_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1985,6 +1995,9 @@ class O2AbilityMixin:
         def tick(u, d, a=a, tier=tier, last=last):
             foes = [f for f in self.units.values() if f.kind == "hero" and f.alive and f.team != u.team
                     and dist(f.pos, u.pos) <= length + 3.0 and self.sees(u.team, f)]
+            if not foes and u.channel.get("wave"):                       # clearing a wave: toward the nearest minion
+                foes = [f for f in self.units.values() if f.kind == "trooper" and f.alive and f.team != u.team
+                        and f.progress >= 0 and dist(f.pos, u.pos) <= length + 5.0]
             if foes:                                                     # he turns freely: toward the nearest Hero
                 f = min(foes, key=lambda f: (round(dist(f.pos, u.pos), 4), f.sym))
                 d = self._dir(u, (f.pos[0] - u.pos[0], f.pos[1] - u.pos[1]))
@@ -2006,7 +2019,9 @@ class O2AbilityMixin:
         def end(u, a=a):
             u.st["move_pct"] = [s for s in u.st.get("move_pct", []) if s[3].get("from") != a["name"]]
         u.channel = {"name": a["name"], "until": self.t + dur, "next": self.t, "tick": DT, "dir": self._aim_dir(u, c),
-                     "target": None, "fn": tick, "end": end, "no_attack": True, "lingers": last}
+                     "target": None, "fn": tick, "end": end, "no_attack": True, "lingers": last,
+                     "wave": bool(c.get("wave") or getattr(u, "breath_wave", False))}
+        u.breath_wave = False
         self._channel_tick(u)
         self.event("breath", name=u.name, empowered=bool(b))
 
@@ -2235,6 +2250,110 @@ class O2AbilityMixin:
             z["pos"], z["left"] = p1, z["left"] - step
             if z["left"] <= 1e-9 or not self.map.in_bounds(p1):
                 self.cannons.remove(z)
+
+    # ---- Miyabi (phase 2, Dec 13) ----
+    def _fire_echo(self, u, a, c):                                       # Echo Strike
+        tier = c["tier"]
+        self.refresh_status(u, "echo", stat(a, "share", tier), stat(a, "duration", tier), u, a["name"])
+        self.event("echo", name=u.name)
+
+    def _fire_stillness(self, u, a, c):                                  # Stillness
+        tier, slot = c["tier"], c.get("slot")
+        dur, key = stat(a, "duration", tier), a["name"]
+        self.refresh_status(u, "resist", stat(a, "dr", tier), dur, u, key)
+        u.st["resist"][-1][3]["type"] = "both"
+        self.add_status(u, "root", 1, dur, u, {"self": True, "from": key})
+        heal = stat(a, "heal_pct", tier)
+        i = next(k for k, x in enumerate(u.kit) if x["kind"] == "stillness")
+
+        def tick(u, d):
+            self.heal(u, heal * u.max_hp * DT, u)
+
+        def cleanup(u, key=key):
+            for k in ("resist", "root"):
+                u.st[k] = [s for s in u.st.get(k, []) if s[3].get("from") != key]
+
+        def full(u, a=a, tier=tier, i=i):                                # completed: half the cooldown back
+            ab = u.ab[i]
+            ab["cd_until"] = round(ab["cd_until"] - stat(a, "refund", tier) * stat(a, "cd", tier) * (1 - self.cdr(u)), 6)
+            self.event("stillness_full", name=u.name)
+        u.channel = {"name": key, "until": self.t + dur, "next": self.t, "tick": DT, "dir": u.facing, "target": None,
+                     "fn": tick, "end": full, "cleanup": cleanup, "no_attack": True, "no_cast": True}
+        self._channel_tick(u)
+        self.event("stillness", name=u.name)
+
+    def stillness_cancel(self, u, slot):
+        ch = getattr(u, "channel", None)
+        if ch and ch["name"] == u.kit[slot]["name"]:
+            self._end_channel(u, interrupted=True)                       # an early cancel forfeits the refund
+            return True
+        return False
+
+    def _fire_draw(self, u, a, c):                                       # Flash Draw: the charge starts
+        tier = c["tier"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "max_dist", tier))
+        lo, hi, full = stat(a, "min_dist", tier), stat(a, "max_dist", tier), stat(a, "charge", tier)
+        need = dist(u.pos, pt) + 1.0                                     # PICK: the AI holds just long enough to reach
+        hold = max(0.0, min(full, (need - lo) / (hi - lo) * full))
+        i = next(k for k, x in enumerate(u.kit) if x["kind"] == "draw")
+        self._o2_lists()
+        self.draws = [z for z in self.draws if z["owner"] != u.uid]
+        self.draws.append({"owner": u.uid, "a": a, "tier": tier, "slot": i, "t0": self.t, "release": self.t + hold,
+                           "point": pt, "target": c.get("target")})
+        self.refresh_status(u, "slow", stat(a, "slow_self", tier), full + DT, u, a["name"] + " charge")
+        self.event("draw_charge", name=u.name, hold=round(hold, 2))
+
+    def draw_release(self, u, slot):
+        z = next((z for z in getattr(self, "draws", []) if z["owner"] == u.uid), None)
+        if z is None:
+            return False
+        z["release"] = self.t
+        return True
+
+    def _draws_tick(self):
+        for z in list(self.draws):
+            u = self.units.get(z["owner"])
+            a, tier = z["a"], z["tier"]
+            if u is None or not u.alive:
+                self.draws.remove(z)
+                continue
+            if self.stunned(u) or self.silenced(u):                      # cancelled: the cooldown resets
+                self.draws.remove(z)
+                u.ab[z["slot"]]["cd_until"] = self.t
+                u.st["slow"] = [s for s in u.st.get("slow", []) if s[3].get("from") != a["name"] + " charge"]
+                self.event("draw_cancelled", name=u.name)
+                continue
+            tv = self.units.get(z["target"]) if z.get("target") is not None else None
+            if tv is not None and tv.alive:
+                z["point"] = tv.pos                                      # he turns freely while charging
+            if self.t + 1e-9 < z["release"]:
+                continue
+            self.draws.remove(z)
+            u.st["slow"] = [s for s in u.st.get("slow", []) if s[3].get("from") != a["name"] + " charge"]
+            held = min(stat(a, "charge", tier), self.t - z["t0"])
+            L = stat(a, "min_dist", tier) + (stat(a, "max_dist", tier) - stat(a, "min_dist", tier)) * held / stat(a, "charge", tier)
+            d = self._dir(u, (z["point"][0] - u.pos[0], z["point"][1] - u.pos[1]))
+            end, _ = self._clip(u.pos, _add(u.pos, d, L))
+            half = stat(a, "width", tier) / 2
+            dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+            got = [v for v in self.units.values() if v.alive and v.team != u.team and v.kind in ("hero", "trooper", "neutral")
+                   and not (v.kind == "trooper" and v.progress < 0)
+                   and point_seg_dist(v.pos, u.pos, end) <= half + 1.0]          # his body's width counted (PICK)
+            for v in got:
+                self.deal(u, v, dmg, "ad", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            self._start_motion(u, end, stat(a, "dash_time", tier), kind="draw")
+            self.event("draw", name=u.name, dist=round(L, 2), hit=[v.name for v in got])
+
+    def _fire_kitsune(self, u, a, c):                                    # Kitsunebi
+        tier = c["tier"]
+        dur, key = stat(a, "duration", tier), a["name"]
+        self.grant_barrier(u, stat(a, "overhealth", tier) * u.max_hp, self.t + dur, u)
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, key)
+        self.refresh_status(u, "kitsune", 1, dur, u, key)
+        u.st["kitsune"][-1][3].update({"burn": stat(a, "burn", tier), "burn_ad": stat(a, "burn_ad", tier),
+                                       "max": int(stat(a, "stacks", tier)), "time": stat(a, "burn_time", tier)})
+        self.event("kitsune", name=u.name)
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

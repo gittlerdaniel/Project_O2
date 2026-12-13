@@ -27,7 +27,8 @@ VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffst
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
-                  "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball")
+                  "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
+                  "echo", "stillness", "kitsune")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -39,7 +40,7 @@ SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
                 "still_point", "deflect", "typhoon", "sentinels", "shove", "scales", "warding", "roar",
-                "overcharge", "thunderclap", "breath")
+                "overcharge", "thunderclap", "breath", "echo", "kitsune")
 
 
 def _d(a, b):
@@ -96,10 +97,14 @@ class JobsMixin:
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
-                 "still_point", "deflect", "typhoon", "sentinels", "scales", "overcharge"):
+                 "still_point", "deflect", "typhoon", "sentinels", "scales", "overcharge", "echo", "kitsune"):
             return True, {}
         if k == "breath":                                  # Qadir: breathe on a Hero within the cone's reach
             return d <= stat(a, "length", t), {"point": v.pos}
+        if k == "draw":                                    # Miyabi: charge just long enough to reach the Hero
+            return d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
+        if k == "stillness":
+            return False, {}                               # o2_upkeep decides it (PICK)
         if k == "kickback":                                # Wickward: blast a Hero in the cone, recoil away
             return d <= stat(a, "length", t), {"point": v.pos}
         if k == "cannon":                                  # global: o2_upkeep aims it (PICK)
@@ -351,7 +356,10 @@ class JobsMixin:
             if rooted and a["kind"] in MOVEMENT_KINDS:
                 continue
             t, k, kw = u.ab[i]["tier"], a["kind"], {}
-            if k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend"):
+            if k == "draw":                                # Flash Draw as an escape: a tap, no charge (PICK)
+                L = stat(a, "min_dist", t)
+                kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * (L - 1.0) / d, u.pos[1] + (away[1] - u.pos[1]) * (L - 1.0) / d)}
+            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net", "kickback"):          # Krixx's jet, Zofia's net, Wickward's recoil: backwards
@@ -486,6 +494,9 @@ class JobsMixin:
             for i, a in enumerate(u.kit or []):
                 if a["kind"] == "deflect" and self._ready(u, i):
                     w.order_cast(u.uid, i)
+                elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
+                    w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)
         for z in getattr(w, "chains", []):                 # Torvar's Longhaul (PICK): launch at once onto a chained Hero
             if z["owner"] == u.uid and w.units.get(z["on"]) is not None and w.units[z["on"]].kind == "hero":
                 w.order_cast(u.uid, z["slot"], recast=True)
@@ -534,6 +545,7 @@ class JobsMixin:
         self._qadir_upkeep(u)
         self._dorla_upkeep(u)
         self._wickward_upkeep(u)
+        self._miyabi_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -668,6 +680,19 @@ class JobsMixin:
                 if any(f.hp < 0.40 * f.max_hp for f in inr) or \
                         any(sum(1 for g in inr if _d(g.pos, f.pos) <= 6.0) >= 2 for f in inr):
                     w.order_cast(u.uid, ib)
+        ib2 = kinds.index("breath")                        # Starfire Breath as waveclear (Dan, Dec 13; PICK numbers):
+        if u.ab[ib2]["unlocked"] and self._ready(u, ib2) and not getattr(u, "channel", None) and \
+                not getattr(u, "cast", None) and not any(_d(f.pos, u.pos) <= 15.0 for f in foes) and \
+                self.lanes.get(u.uid) != "jungle":   # 3+ enemy minions within 14 m, no Hero within 15 m
+            mins = [m for m in w.units.values() if m.kind == "trooper" and m.alive and m.team != u.team
+                    and m.progress >= 0 and _d(m.pos, u.pos) <= 14.0]
+            if len(mins) >= 3:
+                cx = (sum(m.pos[0] for m in mins) / len(mins), sum(m.pos[1] for m in mins) / len(mins))
+                u.breath_wave = True
+                if w.order_cast(u.uid, ib2, point=cx):
+                    self._job_note(u, u.kit[ib2], "Waveclear")
+                else:
+                    u.breath_wave = False
         if self._ready(u, ic) and u.ab[ic]["unlocked"] and (hard or debuffs >= 2 or (u.hp < 0.35 * u.max_hp and close)):
             if w.order_cast(u.uid, ic):
                 self._job_note(u, u.kit[ic], "Self-defence")
@@ -723,4 +748,22 @@ class JobsMixin:
                     mid = ((u.pos[0] + f.pos[0]) / 2, (u.pos[1] + f.pos[1]) / 2)
                     if w.order_cast(u.uid, i, point=mid):
                         self._job_note(u, a, "Self-defence")
+
+    def _miyabi_upkeep(self, u):
+        """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early
+        (forfeiting the refund) if an enemy Hero comes within 8 m."""
+        w = self.w
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "stillness" or not u.ab[i]["unlocked"]:
+                continue
+            foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+            ch = getattr(u, "channel", None)
+            if ch and ch["name"] == a["name"]:
+                if any(_d(f.pos, u.pos) <= 8.0 for f in foes):
+                    w.order_cast(u.uid, i, recast=True)
+                continue
+            if self._ready(u, i) and not getattr(u, "cast", None) and u.hp < 0.60 * u.max_hp and \
+                    not any(_d(f.pos, u.pos) <= 15.0 for f in foes) and u.mode != "recall":
+                if w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Sustain")
 

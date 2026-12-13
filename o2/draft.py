@@ -22,11 +22,14 @@ POSITION_BUILDS = {
                              "Beastbane Harness", "Duelist's Sash"],
     ("Ivar", "Jungle"): ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe",
                          "Storm Gauntlet"],
+    ("Miyabi", "Tank"): ["Squire's Sword", "Pit Fighter's Belt", "Trollhunter's Edge", "Duelist's Sash", "Titan Carapace",
+                         "Bloodthirst"],
     ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
                             "Warded Bulwark", "Resilience"],
 }
 POSITION_SKILL_ORDER = {
     ("Ivar", "Jungle"): ["Gloaming", "Barbed Bolt", "Murk Flask"],
+    ("Miyabi", "Tank"): ["Flash Draw", "Echo Strike", "Stillness"],
 }
 
 

@@ -21,7 +21,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
-                  "soulrend")        # abilities a root or tether blocks
+                  "soulrend", "draw", "kickback")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -492,6 +492,9 @@ class AbilityMixin:
             return self._fail(u, slot, "stunned or moving")
         if self.silenced(u):
             return self._fail(u, slot, "silenced")
+        ch = getattr(u, "channel", None)
+        if ch and ch.get("no_cast") and not recast:
+            return self._fail(u, slot, "channelling")                  # Stillness: no casting while he meditates
         if self._has(u, "typhoon"):
             return self._fail(u, slot, "spinning")                       # Typhoon: no other moves
         if self.taunter(u) is not None:
@@ -585,6 +588,12 @@ class AbilityMixin:
         if a["kind"] == "hexfall" and self.hexfall_release(u, slot, point):
             self.event("recast", name=u.name, ability=a["name"])
             return True
+        if a["kind"] == "stillness" and self.stillness_cancel(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "draw" and self.draw_release(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "breath" and self.breath_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True
@@ -671,6 +680,8 @@ class AbilityMixin:
     def _end_channel(self, u, interrupted=False):
         ch = u.channel
         u.channel = None
+        if ch.get("cleanup"):
+            ch["cleanup"](u)
         if interrupted:
             self.event("channel_interrupted", name=u.name, ability=ch["name"])
         elif ch.get("end"):

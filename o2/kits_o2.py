@@ -310,6 +310,17 @@ KITS_O2 = {
         {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(999), "cast": T(1), "width": T(5, 5, 8, 8),
          "speed": T(45, 45, 55, 55), "damage": T(220, 220, 220, 295), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
     ],
+    "Miyabi": [
+        {"name": "Echo Strike", "kind": "echo", "duration": T(4, 4, 4, 6), "share": T(0.60, 0.70, 0.70, 0.70), "cd": T(18, 18, 12, 12)},
+        {"name": "Stillness", "kind": "stillness", "duration": T(3), "dr": T(0.15, 0.25, 0.25, 0.25),
+         "heal_pct": T(0.04, 0.04, 0.04, 0.07), "refund": T(0.5), "cd": T(20, 20, 16, 16)},
+        {"name": "Flash Draw", "kind": "draw", "charge": T(1.5), "slow_self": T(0.60), "min_dist": T(4, 4, 6, 6),
+         "max_dist": T(10, 10, 15, 15), "dash_time": T(0.25), "width": T(1.5), "damage": T(85), "ad": T(0.65, 0.65, 0.65, 0.90),
+         "slow": T(0.30, 0.45, 0.45, 0.45), "slow_time": T(1.5), "cd": T(15, 15, 15, 12)},
+        {"name": "Kitsunebi", "kind": "kitsune", "ult": True, "duration": T(8, 8, 12, 12), "overhealth": T(0.15, 0.15, 0.15, 0.20),
+         "move_pct": T(0.20, 0.30, 0.30, 0.30), "burn": T(5), "burn_ad": T(0.06), "stacks": T(5), "burn_time": T(2, 3, 3, 3),
+         "cd": T(110, 110, 110, 90)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -342,6 +353,7 @@ SKILL_ORDER_O2 = {
     "Qadir": [0, 2, 1],      # Shooting Stars, Starfire Breath, Starlit Chalice (Roster)
     "Dorla": [1, 0, 2],      # Sporecoat, Rot Bloom, Puffball (Roster)
     "Wickward": [0, 1, 2],   # Pepperbox, Proof Charge, Kickback (Roster)
+    "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -392,6 +404,8 @@ JOBS_O2 = {
               "Infestation": ("Burst", ("Area", "Team buff"))},
     "Wickward": {"Pepperbox": ("Self-defence", ("Waveclear",)), "Proof Charge": ("Poke", ("Burst",)),
                  "Kickback": ("Escape", ("Self-defence",)), "Eldritch Cannon": ("Burst", ("Finisher",))},
+    "Miyabi": {"Echo Strike": ("Self-buff", ("Burst",)), "Stillness": ("Self-defence", ("Sustain",)),
+               "Flash Draw": ("Engage", ("Escape", "Area")), "Kitsunebi": ("Self-buff", ("Engage", "Burst"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -463,6 +477,8 @@ BUILDS_O2.update({
               "Guardian Banner"],
     "Wickward": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge",
                  "Longbow of the Marches", "Bloodthirst"],
+    "Miyabi": ["Hunter's Knife", "Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Pit Fighter's Belt",
+               "Bloodthirst"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
