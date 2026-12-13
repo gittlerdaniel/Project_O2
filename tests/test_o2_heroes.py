@@ -30,11 +30,11 @@ def cast(w, u, slot, **kw):
 
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
-    want = {"Grimstag": (706, 94, 64, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # growth x17/15 (Dan, Dec 11)
-            "Rev": (728, 71, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.09),
+    want = {"Grimstag": (730, 88, 64, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # Hero Roster (Dan, Dec 13)
+            "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.09),
             "Vaelos": (639, 82, 54, 3.3, 0.66, 0.023, 11.0, 0.10, 0.115),
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
-            "Allegro": (605, 67, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
+            "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.5, 0.121, 0.121)}
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
         u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
@@ -370,7 +370,7 @@ def test_assassinate_missing_health(gm, nav):
     w = arena(gm, nav)
     l1 = hero(w, "A", "Lilith", (100.0, 220.0), tiers=(None, None, None, 0))
     v = hero(w, "B", "Grimstag", (105.0, 220.0), dummy=True)
-    v.hp = 406                                                              # 300 missing
+    v.hp = h0 = v.max_hp - 300                                              # 300 missing
     cast(w, l1, 3, target=v.uid)
     run(w, 0.6)
-    assert abs((406 - v.hp) - (200 + 1.5 * 60 + 0.25 * 300) * keep(w, v, "ad")) < 0.5
+    assert abs((h0 - v.hp) - (200 + 1.5 * 60 + 0.25 * 300) * keep(w, v, "ad")) < 0.5
