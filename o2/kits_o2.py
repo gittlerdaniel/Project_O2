@@ -162,3 +162,24 @@ O2_JUNGLER = "Lilith"
 # first (o2/brain.py farm_first).
 SPIKES = {"Allegro": ("level", 6), "Grimstag": ("items", 2), "Lilith": ("items", 2), "Mara": ("items", 2),
           "Rev": ("items", 3), "Vaelos": ("items", 3)}
+
+# Dan, Dec 13: until real power curves are measured, a new Hero borrows the mark of the closest existing Hero by its
+# Roster spike label, so it behaves like something already tested. Early -> Allegro's level 6; Early/Mid and Mid ->
+# Grimstag/Lilith/Mara's 2 items; Mid/Late and Late -> Rev/Vaelos's 3 items (a Late carry also gets their farm
+# priority). Claude's pairing; temporary.
+SPIKE_INTERIM = {"Early": ("level", 6), "Early/Mid": ("items", 2), "Mid": ("items", 2), "Mid/Late": ("items", 3),
+                 "Late": ("items", 3)}
+
+
+def _interim_spikes():
+    import json
+    path = _os.path.join(_os.path.dirname(_os.path.dirname(__file__)), "data", "dragnarok_heroes.json")
+    try:
+        heroes = json.load(open(path))["heroes"]
+    except (OSError, ValueError, KeyError):
+        return {}
+    return {n: SPIKE_INTERIM[h["power_spike"]] for n, h in heroes.items()
+            if n not in SPIKES and h.get("power_spike") in SPIKE_INTERIM}
+
+
+SPIKES.update(_interim_spikes())

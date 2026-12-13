@@ -10,6 +10,7 @@ from o2.geometry import dist
 import o2.world as W
 deaths, objs, calls = [], [], []
 item_use, item_buy = {}, {}                           # Dec 13: item actives pressed and items bought
+buys = []                                             # Dec 13: (minute, Hero, item, items held after the buy)
 _event = W.World.event
 def event(self, e, **kw):
     if e in ("behemoth_down", "anomaly_down"):          # Dec 12: who was there when it fell (contest rate)
@@ -25,6 +26,8 @@ def event(self, e, **kw):
         item_use[kw["item"]] = item_use.get(kw["item"], 0) + 1
     if e == "buy":
         item_buy[kw["item"]] = item_buy.get(kw["item"], 0) + 1
+        buys.append((round(self.t / 60, 2), kw["name"], kw["item"], len(self.units[next(
+            u for u, x in self.units.items() if x.kind == "hero" and x.name == kw["name"] and x.team == kw["team"])].items)))
     if e == "hero_death":
         u = self.units[kw["uid"]]
         deaths.append((self.t, tuple(u.pos), u.team))
@@ -49,4 +52,5 @@ for o in objs:              # contested = 1+ defender within 40 m when it fell, 
     o["contested"] = o["near"][foe] >= 1 or o["died_there"] >= 1
 print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
-                  "objectives": objs, "behemoth_calls": calls, "item_use": item_use, "item_buy": item_buy}))
+                  "objectives": objs, "behemoth_calls": calls, "item_use": item_use, "item_buy": item_buy,
+                  "buys": buys}))
