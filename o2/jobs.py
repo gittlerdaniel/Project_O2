@@ -37,7 +37,7 @@ DIVERS = ("Assassin", "Bruiser", "Frontline")
 SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "aura", "spin", "self_bomb",
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
-                "still_point", "deflect", "typhoon", "sentinels")
+                "still_point", "deflect", "typhoon", "sentinels", "shove")
 
 
 def _d(a, b):
@@ -90,7 +90,7 @@ class JobsMixin:
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
-                                    "vessel"):
+                                    "vessel", "swap"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
@@ -104,7 +104,8 @@ class JobsMixin:
             if k in ("appraise", "mark", "heckle", "strike") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
-        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl"):
+        if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
+                 "shove"):
             return d <= stat(a, "radius", t), {}
         if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
             L = d or 1.0
@@ -509,6 +510,25 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
+            if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t, r = u.ab[i]["tier"], stat(a, "range", u.ab[i]["tier"])
+            foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                    and _d(f.pos, u.pos) <= r]
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+            pick = None
+            if u.hp < 0.30 * u.max_hp and w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0:
+                far = [f for f in foes if _d(f.pos, u.pos) >= 10.0]     # escape: trade places with an enemy far away
+                if far:
+                    pick = max(far, key=lambda f: (round(_d(f.pos, u.pos), 3), f.sym))
+            elif sum(1 for m in mates if _d(m.pos, u.pos) <= 8.0) >= 2:  # engage: drop an enemy back-liner in his team
+                backs = [f for f in foes if w.heroes_data.get(f.name, {}).get("role") in BACK_ROLES
+                         and _d(f.pos, u.pos) >= 8.0]
+                if backs:
+                    pick = min(backs, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym))
+            if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
+                self._job_note(u, a, "Engage")
         for i, a in enumerate(u.kit or []):                 # Puck (PICK, Dec 13)
             if a["kind"] not in ("shelter", "kinship", "respite") or not self._ready(u, i) or getattr(u, "cast", None):
                 continue

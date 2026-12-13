@@ -625,6 +625,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.barriers = [b for b in v.barriers if b[0] > 1e-9 and b[1] > self.t + 1e-9]
             v.hp -= left
             v.damaged_at = self.t
+            if v.kind == "hero" and left > 0:                       # damage taken lately (Change of Scenery)
+                v.taken = [x for x in getattr(v, "taken", []) if self.t - x[0] <= 5.0] + [(self.t, left)]
             for e in lst:
                 a = e["src"]
                 if a is None or a.kind != "hero":

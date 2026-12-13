@@ -16,11 +16,11 @@ CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its c
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken")
-TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike")        # aimed at one enemy
+TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
 ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell")                # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell")                                       # ...or the caster himself
-HERO_ONLY = ("appraise", "mark", "heckle", "strike")
+HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap")
 
 
 def _norm(v):
@@ -36,7 +36,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -201,6 +201,7 @@ class O2AbilityMixin:
         self._chains_tick()
         self._typhoons_tick()
         self._hexfall_tick()
+        self._cages_tick()
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -1520,6 +1521,86 @@ class O2AbilityMixin:
         self.later.append(blast)
         self.event("hexfall", name=u.name, charge=round(f, 2), hit=[v.name for v in got])
         return True
+
+    # ---- Rhomir (phase 2, Dec 13) ----
+    def _fire_salvo(self, u, a, c):                                      # Grand Salvo
+        tier = c["tier"]
+        aim = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+
+        def launch(u=u, a=a, tier=tier, aim=aim):
+            if not u.alive:
+                return
+            d = self._dir(u, (aim[0] - u.pos[0], aim[1] - u.pos[1]))    # steered toward his aim (Roster)
+
+            def hit(p, v, where, u=u, a=a, tier=tier):
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "salvo", "pos": u.pos, "dir": d,
+                                     "t0": self.t, "speed": stat(a, "speed", tier), "left": stat(a, "range", tier),
+                                     "hits": "all", "on_hit": hit})
+        launch()
+        for k in range(1, int(stat(a, "missiles", tier))):
+            self.after(stat(a, "gap", tier) * k, launch)
+        self.event("salvo", name=u.name, n=int(stat(a, "missiles", tier)))
+
+    def _fire_cage(self, u, a, c):                                       # Forcecage
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        self._o2_lists()
+        rise = self.t + stat(a, "delay", tier)
+        self.cages.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": pt, "rise": rise,
+                           "until": rise + stat(a, "duration", tier), "inside": None})
+        self.event("cage", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _cages_tick(self):
+        """Lines you cross: an enemy touching the ring's edge, going in or out, is slowed; allies pass freely."""
+        for z in list(self.cages):
+            u = self.units.get(z["owner"])
+            if self.t + 1e-9 >= z["until"]:
+                self.cages.remove(z)
+                continue
+            if self.t + 1e-9 < z["rise"]:
+                continue
+            a, tier = z["a"], z["tier"]
+            r = stat(a, "radius", tier)
+            now = {v.uid: dist(v.pos, z["pos"]) <= r for v in self.units.values()
+                   if v.alive and v.team != z["team"] and v.kind in ("hero", "trooper", "neutral")}
+            if z["inside"] is None:
+                z["inside"] = now
+                continue
+            for uid, ins in now.items():
+                if uid in z["inside"] and z["inside"][uid] != ins and u is not None:
+                    self.cc(self.units[uid], "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+                    self.event("cage_crossed", name=self.units[uid].name)
+            z["inside"] = now
+
+    def _fire_shove(self, u, a, c):                                      # Shove Off
+        tier = c["tier"]
+        got = self.enemies_near(u, u.pos, stat(a, "radius", tier))
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            d = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
+            self.cc(v, "displace", 1, stat(a, "knock_time", tier), u,
+                    {"to": _add(v.pos, d, stat(a, "knockback", tier)), "time": stat(a, "knock_time", tier),
+                     "kind": "knockback"})
+            self.cc(v, "as_slow", stat(a, "as_slow", tier), stat(a, "as_time", tier), u)
+        self.event("shove", name=u.name, hit=[v.name for v in got])
+
+    def _fire_swap(self, u, a, c):                                       # Change of Scenery
+        tier, v = c["tier"], self.units.get(c.get("target"))
+        if v is None or not v.alive or dist(u.pos, v.pos) > stat(a, "range", tier) + 3.0:
+            return self.event("swap_missed", name=u.name)
+        u.pos, v.pos = v.pos, u.pos
+        u.path, v.path = [], []
+        lock = stat(a, "lock", tier)
+        self.cc(v, "stun", 1, lock, u)                                   # neither can act during the swap
+        self.add_status(u, "stun", 1, lock, u, {"self": True, "from": a["name"]})
+        self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+        taken = sum(x for t0, x in getattr(u, "taken", []) if self.t - t0 <= stat(a, "taken_window", tier) + 1e-9)
+        self.heal(u, stat(a, "heal", tier) + stat(a, "heal_taken", tier) * taken, u)
+        self.event("swap", name=u.name, with_=v.name, taken=round(taken, 1))
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

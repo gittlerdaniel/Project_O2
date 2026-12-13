@@ -235,6 +235,18 @@ KITS_O2 = {
          "dmg_min": T(100, 125, 125, 125), "dmg_max": T(250, 280, 280, 280), "sd_min": T(0.4), "sd_max": T(0.9),
          "execute": T(0.12, 0.12, 0.12, 0.20), "cd": T(120, 120, 100, 100)},
     ],
+    "Rhomir": [
+        {"name": "Grand Salvo", "kind": "salvo", "range": T(14, 14, 14, 17), "missiles": T(4, 5, 5, 5), "gap": T(0.15),
+         "cast": T(0.25), "speed": T(35), "damage": T(30), "sd": T(0.05, 0.05, 0.05, 0.10), "cd": T(12, 12, 9, 9)},
+        {"name": "Forcecage", "kind": "cage", "range": T(12, 15, 15, 15), "cast": T(0.25), "delay": T(0.5), "radius": T(6),
+         "duration": T(3, 4, 4, 4), "slow": T(0.60), "slow_time": T(2, 2, 2, 3), "cd": T(18, 18, 14, 14)},
+        {"name": "Shove Off", "kind": "shove", "radius": T(5, 5, 5, 6), "cast": T(0.25), "damage": T(60, 90, 90, 90),
+         "sd": T(0.30), "knockback": T(4, 4, 4, 6), "knock_time": T(0.5), "as_slow": T(0.30, 0.40, 0.40, 0.40),
+         "as_time": T(3), "cd": T(16, 16, 12, 12)},
+        {"name": "Change of Scenery", "kind": "swap", "ult": True, "range": T(15, 20, 20, 20), "cast": T(0.25),
+         "lock": T(1), "damage": T(70, 70, 100, 100), "sd": T(0.25, 0.25, 0.35, 0.35), "heal": T(120, 180, 180, 180),
+         "heal_taken": T(0.30), "taken_window": T(4), "cd": T(130, 130, 130, 85)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -261,6 +273,7 @@ SKILL_ORDER_O2 = {
     "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
     "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
     "Syrelle": [1, 0, 2],    # Soulrend, Binding Curse, Soul Sentinels (Roster)
+    "Rhomir": [0, 1, 2],     # Grand Salvo, Forcecage, Shove Off (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -299,6 +312,8 @@ JOBS_O2 = {
              "Deflection": ("Self-defence", ()), "Typhoon": ("Engage", ("Area", "Self-defence"))},
     "Syrelle": {"Binding Curse": ("Lock-down", ("Poke",)), "Soulrend": ("Engage", ("Burst", "Escape")),
                 "Soul Sentinels": ("Burst", ("Self-buff",)), "Hexfall": ("Burst", ("Finisher", "Area"))},
+    "Rhomir": {"Grand Salvo": ("Burst", ("Poke",)), "Forcecage": ("Zone", ("Lock-down",)),
+               "Shove Off": ("Self-defence", ("Peel", "Area")), "Change of Scenery": ("Engage", ("Escape", "Self-defence"))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -358,6 +373,8 @@ BUILDS_O2.update({
     "Jiao": ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink", "Duelist's Sash"],
     "Syrelle": ["Hunter's Knife", "Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb",
                 "Spellshredder", "Last Stand"],
+    "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
+               "Soul Drinker"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

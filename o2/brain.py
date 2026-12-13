@@ -86,7 +86,8 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally",
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels")       # self-cast ultimates (only when asked for by kind)
-NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl")
+NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
+              "shove")
 LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
@@ -415,8 +416,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             d = dist(u.pos, v.pos)
             ok, kw = False, {}
             from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
-            if a["kind"] in ALLY_KINDS:
-                continue                                          # aimed at allies: o2_upkeep picks them
+            if a["kind"] in ALLY_KINDS or a["kind"] in ("portrait", "wish", "shelter", "kinship", "respite", "swap"):
+                continue                                          # aimed at allies, or decided in o2_upkeep
             if a["kind"] in SELF_KINDS or a["kind"] in O2_SELF_ULTS:
                 ok = True
             elif a["kind"] in TARGET_KINDS:
@@ -429,7 +430,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t), {"point": v.pos}
             elif a["kind"] == "kick":
                 ok, kw = d <= stat(a, "range", t), {"target": v.uid}
-            elif a["kind"] in ("portrait", "wish", "shelter", "kinship", "respite"):
+            elif a["kind"] in ("portrait", "wish", "shelter", "kinship", "respite", "swap"):
                 continue                                          # o2_upkeep decides these
             elif a["kind"] == "breach":
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
