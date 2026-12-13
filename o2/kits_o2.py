@@ -133,7 +133,7 @@ BUILDS_O2 = {
                "Resilience"],                               # AD jungle assassin
 }
 
-# Dec 13 test (PICK): builds that use items 16-25. O2_BUILDS16=1 swaps them in; off until Dan decides.
+# Builds that use items 16-25 (PICK). Standard (Dan, Dec 13); O2_BUILDS16=0 restores the old builds.
 BUILDS16 = {
     "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
                  "Resilience", "Duelist's Sash"],          # thorns against his lane's marksman
@@ -149,7 +149,7 @@ BUILDS16 = {
                "Wound Fester"],
 }
 import os as _os
-if _os.environ.get("O2_BUILDS16", "0") not in ("", "0"):
+if _os.environ.get("O2_BUILDS16", "1") not in ("", "0"):
     BUILDS_O2.update(BUILDS16)
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

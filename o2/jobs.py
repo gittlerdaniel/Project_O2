@@ -46,7 +46,7 @@ def right_chance(u):
 import os as _os
 # Dec 13: item actives. Before this only Blink was ever used by the AI (Guardian Banner, Duelist's Sash, Last Stand and
 # Blessed Boots were bought and never pressed). These rules are Claude's picks; O2_ITEM_ACTIVES=0 turns them off.
-ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "0") not in ("", "0")      # test switch; off until Dan decides
+ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "1") not in ("", "0")      # standard (Dan, Dec 13)
 HARD_CC = ("stun", "root", "knockup", "tethered")
 
 
