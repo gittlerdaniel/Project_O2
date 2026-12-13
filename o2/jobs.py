@@ -398,10 +398,11 @@ class JobsMixin:
             if a["kind"] not in ALLY_KINDS or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
             t = u.ab[i]["tier"]
-            mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive and m is not u
-                     and _d(m.pos, u.pos) <= stat(a, "range", t)]
+            from .abilities_o2 import SELF_OK_KINDS
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.team == u.team and m.alive
+                     and (m is not u or a["kind"] in SELF_OK_KINDS) and _d(m.pos, u.pos) <= stat(a, "range", t)]
             pick = None
-            if a["kind"] == "ally_heal":
+            if a["kind"] in ("ally_heal", "tonic"):
                 hurt = [m for m in mates if m.hp < 0.70 * m.max_hp]
                 if hurt:
                     pick = min(hurt, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym))

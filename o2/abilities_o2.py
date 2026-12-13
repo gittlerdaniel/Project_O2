@@ -17,7 +17,8 @@ ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks o
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken")
 TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike")        # aimed at one enemy
-ALLY_KINDS = ("inspire", "ally_heal")                                          # aimed at one ally (not self)
+ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet")                         # aimed at one ally
+SELF_OK_KINDS = ("tonic", "whet")                                                # ...or the caster himself
 HERO_ONLY = ("appraise", "mark", "heckle", "strike")
 
 
@@ -170,6 +171,11 @@ class O2AbilityMixin:
             if self.t + 1e-9 < z["start"]:
                 continue
             a, tier = z["a"], z["tier"]
+            if "nearsight_all" in a:                             # Quarry Haze: every Hero inside, his own team too
+                for h in self.units.values():
+                    if h.kind == "hero" and h.alive and dist(self._start.get(h.uid, h.pos), z["pos"]) <= stat(a, "radius", tier) + 1e-9:
+                        self.refresh_status(h, "nearsight", 1, 0.25, u, a["name"])
+                        h.st["nearsight"][-1][3]["ult"] = bool(a.get("ult"))
             per = (stat(a, "dps", tier) + stat(a, "sd", tier) * self.spirit(u)) * DT
             for v in self.enemies_near(u, z["pos"], stat(a, "radius", tier)):
                 if v.kind == "hero":
@@ -247,7 +253,7 @@ class O2AbilityMixin:
         if tu is None or not tu.alive:
             return "no target"
         if k in ALLY_KINDS:
-            if tu.team != u.team or tu is u or tu.kind != "hero":
+            if tu.team != u.team or (tu is u and k not in SELF_OK_KINDS) or tu.kind != "hero":
                 return "needs another allied Hero"
         else:
             if tu.team == u.team or tu.kind in ("structure", "trap"):
@@ -565,6 +571,40 @@ class O2AbilityMixin:
             self.later.append(lambda u=u, a=a, tier=tier, dur=dur: self.add_status(
                 u, "regen", stat(a, "regen", tier), stat(a, "regen_time", tier) + dur, u, {"from": a["name"]}))
         self.event("shared_round", name=u.name, target=v.name)
+
+    # ---- Hester (phase 1, Dec 13) ----
+    def _fire_tonic(self, u, a, c):                                      # Bright Tonic
+        tier, m = c["tier"], self.units.get(c.get("target"), u)
+        if m is None or not m.alive:
+            return
+        hps = (stat(a, "hps", tier) + stat(a, "sd", tier) * self.spirit(u)) * (1 + self.heal_power(u))
+        self.refresh_status(m, "regen", hps, stat(a, "duration", tier), u, a["name"])
+        self.event("tonic", name=u.name, target=m.name)
+
+    def _fire_whet(self, u, a, c):                                       # Whetstone Dust
+        tier, m = c["tier"], self.units.get(c.get("target"), u)
+        if m is None or not m.alive:
+            return
+        dur = stat(a, "duration", tier)
+        self.refresh_status(m, "attack_speed", stat(a, "attack_speed", tier), dur, u, a["name"])
+        self.refresh_status(m, "ad_pct", stat(a, "ad_pct", tier), dur, u, a["name"])
+        self.event("whet", name=u.name, target=m.name)
+
+    def _fire_powder(self, u, a, c):                                     # Hardening Powder
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        r = stat(a, "radius", tier)
+        shield = stat(a, "barrier", tier) + stat(a, "barrier_sd", tier) * self.spirit(u)
+        for m in self.allies_near(u, pt, r):
+            self.grant_barrier(m, shield, self.t + stat(a, "barrier_time", tier), u)
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hit = self.enemies_near(u, pt, r)
+        for v in hit:
+            self.deal(u, v, dmg, "sd", a["name"])
+        self.event("powder", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)), hit=[v.name for v in hit])
 
     def _fire_dot(self, u, a, c):                                        # Infect
         tier, v = c["tier"], self.units.get(c.get("target"))

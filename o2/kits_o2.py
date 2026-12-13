@@ -103,6 +103,18 @@ KITS_O2 = {
          "cd": T(90, 75, 75, 75), "stun": T(3, 3, 3, 4), "dps": T(40, 80, 80, 80), "ad_ps": T(0.30, 0.30, 0.30, 0.50),
          "regen": T(0, 0, 10, 10), "regen_time": T(6)},          # per second: the Roster's per-0.5 s tick x 2
     ],
+    "Hester": [
+        {"name": "Bright Tonic", "kind": "tonic", "range": T(10, 14, 14, 14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
+         "hps": T(25, 25, 30, 30), "sd": T(0.10, 0.10, 0.15, 0.15), "duration": T(4, 4, 4, 5)},
+        {"name": "Whetstone Dust", "kind": "whet", "range": T(10, 12, 12, 12), "cast": T(0.25), "cd": T(14, 14, 12, 12),
+         "duration": T(4, 4, 5, 5), "attack_speed": T(0.30, 0.30, 0.30, 0.40), "ad_pct": T(0.10, 0.10, 0.10, 0.15)},
+        {"name": "Hardening Powder", "kind": "powder", "range": T(10), "cast": T(0.25), "cd": T(16, 16, 16, 11),
+         "radius": T(3, 4, 4, 4), "barrier": T(70), "barrier_sd": T(0.30, 0.30, 0.45, 0.45), "barrier_time": T(3),
+         "damage": T(60, 80, 80, 80), "sd": T(0.40, 0.40, 0.60, 0.60)},     # bursts as the cast ends (PICK)
+        {"name": "Quarry Haze", "kind": "ground_zone", "ult": True, "range": T(12), "cast": T(0.5), "land": T(0),
+         "cd": T(110, 110, 110, 80), "radius": T(12, 12, 15, 15), "duration": T(5, 6, 6, 6),
+         "dps": T(40, 50, 50, 50), "sd": T(0.25, 0.25, 0.25, 0.35), "nearsight_all": T(1)},
+    ],
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -114,6 +126,7 @@ SKILL_ORDER_O2 = {
     "Allegro": [2, 1, 0],    # Lullaby, Fanfare, Heckle (Roster, Dec 13)
     "Lilith": [1, 0, 2],     # Infect (camp clear), Ambush, Vanish
     "Yago": [1, 0, 2],       # Cask Bomb, Liquid Courage, Stumble Sway (Roster)
+    "Hester": [2, 0, 1],     # Hardening Powder, Bright Tonic, Whetstone Dust (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -132,6 +145,8 @@ JOBS_O2 = {
                "Assassinate": ("Finisher", ("Burst",))},
     "Yago": {"Liquid Courage": ("Self-defence", ()), "Cask Bomb": ("Poke", ("Area",)),
              "Stumble Sway": ("Engage", ("Escape",)), "Shared Round": ("Lock-down", ())},     # Roster job tags
+    "Hester": {"Bright Tonic": ("Team buff", ()), "Whetstone Dust": ("Team buff", ()),
+               "Hardening Powder": ("Team buff", ("Area",)), "Quarry Haze": ("Zone", ("Area",))},
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -172,6 +187,8 @@ if _os.environ.get("O2_BUILDS16", "1") not in ("", "0"):
 BUILDS_O2.update({
     "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
              "Warded Bulwark"],
+    "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
+               "Warhorn of Marching"],
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
