@@ -68,6 +68,7 @@ SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 1
 GROUP_LATE = _os.environ.get("O2_GROUP", "1") not in ("", "0")   # standard (Dan, Dec 12): late game the team groups up
 GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
 GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
+SAME_SNAPSHOT = _os.environ.get("O2_SAME_SNAPSHOT", "1") not in ("", "0")   # Dan, Dec 13: fix 2 (standard)
 ALT_ORDER = _os.environ.get("O2_ALT_ORDER", "1") not in ("", "0")   # standard (Dan, Dec 12): fixes the team-B side bias
 LANE_SWAP = _os.environ.get("O2_LANE_SWAP", "") not in ("", "0")   # Dec 12 test: see lane_swaps
 MEET_AHEAD = 15.0
@@ -169,6 +170,23 @@ def _length(path):
 
 BASE_HEAL_TO = 0.95           # a Hero in base waits until it has healed this far before leaving (PLACEHOLDER)
 
+
+
+def _snap(d):
+    """A copy of a unit's or brain state's attributes deep enough that later changes to the live one don't show:
+    containers are copied two levels down (statuses' lists, ability dicts, paths, barriers)."""
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out[k] = {kk: (list(vv) if isinstance(vv, list) else dict(vv) if isinstance(vv, dict) else vv)
+                      for kk, vv in v.items()}
+        elif isinstance(v, list):
+            out[k] = [list(x) if isinstance(x, list) else dict(x) if isinstance(x, dict) else x for x in v]
+        elif isinstance(v, set):
+            out[k] = set(v)
+        else:
+            out[k] = v
+    return out
 
 class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
     def __init__(self, world, lanes):
@@ -582,41 +600,56 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             if w.t >= _LP:
                 self._swapped = True
                 self.lane_swaps()
-        # side-bias trace (Dec 12, test switch O2_ALT_ORDER): which team decides first alternates every tick
+        # Dan, Dec 13 (fix 2): both teams decide from the same snapshot. The team that goes second sees the first
+        # team's Heroes as they were before this tick's decisions (orders, brain state), so neither can react to the
+        # other's same-tick choice, whatever the timing (team plans every 2 s used to run A first every time).
         order = ("A", "B") if not ALT_ORDER or int(round(w.t / DT)) % 2 == 0 else ("B", "A")
-        if w.t + 1e-9 >= self.next_plan:
+        plan_now = w.t + 1e-9 >= self.next_plan
+        if plan_now:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
-            for team in order:
-                if any(w.units[u].team == team for u in self.lanes):
-                    if GROUP_LATE and w.t >= GROUP_FROM:
-                        self.group_pass(team)
-                    if w.jungle_on:
-                        self.plan_team(team)
-                    if w.structs:                        # 6d-1: defend first, then push
-                        self.defend_pass(team)
-                        self.siege_pass(team)
         hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
-        if w.t + 1e-9 < self.next_decide:
-            for team in [t for t in order if t in hot]:
-                if any(w.units[u].team == team for u in self.lanes):
-                    self.fight_pass(team)
-                    for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
-                        h = w.units[uid]
-                        if h.team == team and h.alive and self.state[uid].get("fight") and \
-                                (self.state[uid]["fight"]["call"] == "retreat" or
-                                 h.hp >= __import__("o2.fights", fromlist=["x"]).commit_curve(w.t)[1] * h.max_hp):
-                            self.fight_act(h)
-        if w.t + 1e-9 >= self.next_decide:
+        decide_now = w.t + 1e-9 >= self.next_decide
+        if decide_now:
             self.next_decide = round(w.t + DECIDE_EVERY, 6)
             self.track_hp()
-            for team in order:
-                if any(w.units[u].team == team for u in self.lanes):
-                    self.fight_pass(team)
-                    self.roam_pass(team)
-            for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
-                self._decide(w.units[uid])
-        for uid in sorted(self.lanes, key=lambda k: (w.units[k].sym, order.index(w.units[k].team))):
-            self._last_hit(w.units[uid])
+        teams = [t for t in order if any(w.units[u].team == t for u in self.lanes)]
+        pre = {uid: (_snap(w.units[uid].__dict__), _snap(self.state[uid])) for uid in self.lanes} if SAME_SNAPSHOT \
+            else None
+        held = {}
+        for k, team in enumerate(teams):
+            if pre is not None and k > 0:        # the teams that already decided are shown as they were before it
+                for uid in self.lanes:
+                    if w.units[uid].team in teams[:k] and uid not in held:
+                        held[uid] = (w.units[uid].__dict__, self.state[uid])
+                        w.units[uid].__dict__ = _snap(pre[uid][0])
+                        self.state[uid] = _snap(pre[uid][1])
+            mine = sorted((uid for uid in self.lanes if w.units[uid].team == team), key=lambda q: w.units[q].sym)
+            if plan_now:
+                if GROUP_LATE and w.t >= GROUP_FROM:
+                    self.group_pass(team)
+                if w.jungle_on:
+                    self.plan_team(team)
+                if w.structs:                        # 6d-1: defend first, then push
+                    self.defend_pass(team)
+                    self.siege_pass(team)
+            if not decide_now and team in hot:
+                self.fight_pass(team)
+                for uid in mine:
+                    h = w.units[uid]
+                    if h.alive and self.state[uid].get("fight") and \
+                            (self.state[uid]["fight"]["call"] == "retreat" or
+                             h.hp >= __import__("o2.fights", fromlist=["x"]).commit_curve(w.t)[1] * h.max_hp):
+                        self.fight_act(h)
+            if decide_now:
+                self.fight_pass(team)
+                self.roam_pass(team)
+                for uid in mine:
+                    self._decide(w.units[uid])
+            for uid in mine:
+                self._last_hit(w.units[uid])
+        for uid, (d, st) in held.items():           # their own decisions stand
+            w.units[uid].__dict__ = d
+            self.state[uid] = st
 
     def _last_hit(self, u):
         w, st = self.w, self.state[u.uid]

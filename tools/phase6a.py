@@ -27,7 +27,8 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
         from o2.kits import KITS
         w.farmers = set()
         for team, r in (("A", rating_a), ("B", rating_b)):
-            lineup, farm = roll_team(seed, team)
+            other = "B" if team == "A" else "A"         # O2_SWAP_LINEUPS: each side plays the other's roll (side test)
+            lineup, farm = roll_team(seed, other if os.environ.get("O2_SWAP_LINEUPS") else team)
             for slot, (name, lane, pos) in enumerate(lineup):
                 if lane == "jungle" and not jungle:
                     continue
