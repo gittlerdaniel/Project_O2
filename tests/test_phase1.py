@@ -52,7 +52,7 @@ def test_camp_counts(gm):
 
 
 def test_objectives_on_river(gm):
-    for p in [gm.objectives["centre"], gm.objectives["behemoth"], gm.objectives["data_cache"]]:
+    for p in [gm.objectives["centre"], gm.objectives["manticore"], gm.objectives["tithe"]]:
         assert p[1] == gm.river_y
         assert math.isclose(dist(p, gm.mainframe("A")), dist(p, gm.mainframe("B")))
 
@@ -120,9 +120,9 @@ def test_travel_times_match_spec(gm, goal, spec_m, spec_s):
     assert round(t) == spec_s
 
 
-def test_walls_lengthen_the_behemoth_trip(gm):
+def test_walls_lengthen_the_manticore_trip(gm):
     """Spec: 212 m in a straight line; 'the walls add a little'."""
-    t, length = _walk_time(gm.mainframe("A"), gm.objectives["behemoth"], 7.0)
+    t, length = _walk_time(gm.mainframe("A"), gm.objectives["manticore"], 7.0)
     assert 212 <= length <= 212 * 1.10
 
 

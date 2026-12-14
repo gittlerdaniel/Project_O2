@@ -4,10 +4,10 @@ Team plan, every 2 s, for each team, using only what that team sees (enemies it 
 were last seen):
   * Basilisk dens (6:00): each side-lane pair takes the den on its own team's half of the river; mid and
     the jungler take the centre den (Dan, Dec 9).
-  * Data Cache (12, 18, 24 min): the one or two nearest Heroes.
-  * Behemoth (14:00, then 6-10 min after it falls): the whole team.
-  * Anomaly (22:00): the whole team.
-  Precedence when one Hero is wanted twice: Anomaly, Behemoth, Data Cache, Basilisks.
+  * Tithe (12, 18, 24 min): the one or two nearest Heroes.
+  * Manticore (14:00, then 6-10 min after it falls): the whole team.
+  * Tarrasque (22:00): the whole team.
+  Precedence when one Hero is wanted twice: Tarrasque, Manticore, Tithe, Basilisks.
 
 Contest check (Phase 6 plan, numbers PLACEHOLDERS): each side's strength at the objective is the sum, over its
 living Heroes that can walk there within 15 s, of effective health x damage per second. At 90% or more of the
@@ -24,7 +24,7 @@ Laners take the small camp beside their lane when no enemy trooper is near and n
 """
 import os
 from .kits import stat
-from .world import BASILISK, CACHE, BEHEMOTH, ANOMALY, DT
+from .world import BASILISK, TITHE, MANTICORE, TARRASQUE, DT
 
 PLAN_EVERY = 2.0
 LANE_PHASE_T = 14 * 60       # = siege.LANE_PHASE (no import cycle)
@@ -42,14 +42,14 @@ STAGE_RADIUS = 8
 STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
 PRIORITY_AT = 1.0              # strength at the objective that gives a team priority after a stand-off
 STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
-MUST_CONTEST = os.environ.get("O2_MUST_CONTEST", "1") not in ("", "0")   # Dan, Dec 12: no free Anomaly / Behemoth
-BEHIND_SOULS = float(os.environ.get("O2_BEHIND_SOULS", "0.85"))             # Behemoth: a team down 15%+ on souls may let it go (Claude's pick of "down a decent amount")
+MUST_CONTEST = os.environ.get("O2_MUST_CONTEST", "1") not in ("", "0")   # Dan, Dec 12: no free Tarrasque / Manticore
+BEHIND_SOULS = float(os.environ.get("O2_BEHIND_SOULS", "0.85"))             # Manticore: a team down 15%+ on souls may let it go (Claude's pick of "down a decent amount")
 BEHIND_ALIVE = int(os.environ.get("O2_BEHIND_ALIVE", "2"))                # ... or with 2+ fewer Heroes alive
-AWARE = os.environ.get("O2_AWARE", "") not in ("", "0")   # Dec 12 test: Behemoth contests need awareness
+AWARE = os.environ.get("O2_AWARE", "") not in ("", "0")   # Dec 12 test: Manticore contests need awareness
 AWARE_SETUP, AWARE_SEE, AWARE_NEAR = 45.0, 30.0, 60.0          # s before spawn / m (Claude's picks)
-MUST_LOCK = os.environ.get("O2_MUST_LOCK", "1") not in ("", "0")   # standard (Dan, Dec 12, "for now"): a Behemoth contest, once on, holds
-MUST_STAKES = {"anomaly": 0.5, "behemoth": float(os.environ.get("O2_BEH_STAKE", "0.7"))}   # strength a team fights at once it must contest (Claude's picks)
-STAKES = {"anomaly": 0.85, "behemoth": 0.95, "den": 1.0, "cache": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
+MUST_LOCK = os.environ.get("O2_MUST_LOCK", "1") not in ("", "0")   # standard (Dan, Dec 12, "for now"): a Manticore contest, once on, holds
+MUST_STAKES = {"tarrasque": 0.5, "manticore": float(os.environ.get("O2_BEH_STAKE", "0.7"))}   # strength a team fights at once it must contest (Claude's picks)
+STAKES = {"tarrasque": 0.85, "manticore": 0.95, "den": 1.0, "tithe": 1.0}   # strength a team fights at to stop the enemy taking it.0           # m: a group gathers this close to the staging spot before the toughest Hero pulls
 
 
 def _d(a, b):
@@ -96,8 +96,8 @@ class TeamPlanMixin:
 
     def can_kill(self, heroes, hp, dps, kind=None):
         tdps = sum(self._dps(h) for h in heroes)
-        if kind == "anomaly":                            # the Anomaly's resist depends on the headcount
-            tdps *= 1 - ANOMALY["resist"].get(len(heroes), ANOMALY["resist_else"])
+        if kind == "tarrasque":                            # the Tarrasque's resist depends on the headcount
+            tdps *= 1 - TARRASQUE["resist"].get(len(heroes), TARRASQUE["resist_else"])
         if tdps <= 0:
             return False
         ttk = hp / tdps
@@ -113,19 +113,19 @@ class TeamPlanMixin:
             nxt = None if dn["spawned"] or w.t >= BASILISK["end"] else BASILISK["spawn"]
             out.append({"key": dn["id"], "kind": "den", "pos": dn["pos"], "up": up, "at": nxt, "unit": u,
                         "hp": BASILISK["hp"], "mdps": BASILISK["dps"]})
-        k = w.cache["spawned"]
-        out.append({"key": "cache", "kind": "cache", "pos": w.map.objectives["data_cache"], "up": w.cache["up"],
-                    "at": CACHE["times"][k] if k < len(CACHE["times"]) else None, "unit": None})
-        b = w.behemoth
+        k = w.tithe["spawned"]
+        out.append({"key": "tithe", "kind": "tithe", "pos": w.map.objectives["tithe"], "up": w.tithe["up"],
+                    "at": TITHE["times"][k] if k < len(TITHE["times"]) else None, "unit": None})
+        b = w.manticore
         bu = w.units.get(b["uid"]) if b["uid"] is not None else None
-        out.append({"key": "behemoth", "kind": "behemoth", "pos": w.map.objectives["behemoth"],
-                    "up": bu is not None and bu.alive, "at": b["next"], "unit": bu, "hp": BEHEMOTH["hp"],
-                    "mdps": BEHEMOTH["dps"]})
-        a = w.anomaly
+        out.append({"key": "manticore", "kind": "manticore", "pos": w.map.objectives["manticore"],
+                    "up": bu is not None and bu.alive, "at": b["next"], "unit": bu, "hp": MANTICORE["hp"],
+                    "mdps": MANTICORE["dps"]})
+        a = w.tarrasque
         au = w.units.get(a["uid"]) if a["uid"] is not None else None
-        out.append({"key": "anomaly", "kind": "anomaly", "pos": w.map.objectives["centre"],
-                    "up": au is not None and au.alive, "at": None if a["spawned"] else ANOMALY["spawn"],
-                    "unit": au, "hp": ANOMALY["hp"], "mdps": ANOMALY["dps"]})
+        out.append({"key": "tarrasque", "kind": "tarrasque", "pos": w.map.objectives["centre"],
+                    "up": au is not None and au.alive, "at": None if a["spawned"] else TARRASQUE["spawn"],
+                    "unit": au, "hp": TARRASQUE["hp"], "mdps": TARRASQUE["dps"]})
         return out
 
     def _own_half(self, team, p):
@@ -150,16 +150,16 @@ class TeamPlanMixin:
         return ob["at"] - w.t <= travel + ARRIVE_EARLY
 
     def must_contest(self, team, kind):
-        """Dan, Dec 12: the Anomaly is never given up; the Behemoth is contested unless the team is down a decent
+        """Dan, Dec 12: the Tarrasque is never given up; the Manticore is contested unless the team is down a decent
         amount (15%+ souls or 2+ fewer Heroes alive) or its base is open (both Batteries down)."""
-        if not MUST_CONTEST or kind not in ("anomaly", "behemoth"):
+        if not MUST_CONTEST or kind not in ("tarrasque", "manticore"):
             return False
         w = self.w
         lock = getattr(self, "must_lock", {})
-        if MUST_LOCK and kind == "behemoth" and lock.get(team) is not None:
-            # (Dec 12) once a team has committed to contest this Behemoth it sees it through, unless it falls 3+
+        if MUST_LOCK and kind == "manticore" and lock.get(team) is not None:
+            # (Dec 12) once a team has committed to contest this Manticore it sees it through, unless it falls 3+
             # Heroes behind: no flip-flopping between going and giving up every 2 s
-            b = w.behemoth
+            b = w.manticore
             if lock[team] == b["uid"] and b["uid"] is not None:
                 al = lambda tm: sum(1 for h in w.units.values() if h.kind == "hero" and h.team == tm and h.alive)
                 foe = "B" if team == "A" else "A"
@@ -167,20 +167,20 @@ class TeamPlanMixin:
                     return True
             lock[team] = None
         ok = self._must_now(team, kind)
-        if ok and kind == "behemoth" and AWARE and not self._aware_of_behemoth(team):
+        if ok and kind == "manticore" and AWARE and not self._aware_of_manticore(team):
             ok = False
-        if ok and kind == "behemoth" and w.behemoth["uid"] is not None:
+        if ok and kind == "manticore" and w.manticore["uid"] is not None:
             self.must_lock = lock
-            lock[team] = w.behemoth["uid"]
+            lock[team] = w.manticore["uid"]
         return ok
 
-    def _aware_of_behemoth(self, team):
-        """Dan, Dec 12 ("if you are aware of the Behemoth and you can contest it"): before it spawns both teams
+    def _aware_of_manticore(self, team):
+        """Dan, Dec 12 ("if you are aware of the Manticore and you can contest it"): before it spawns both teams
         know the timer (setting up from AWARE_SETUP s before); once up, a team knows it is being taken only if it
-        sees an enemy Hero within AWARE_SEE m of it, sees the Behemoth hurt, or has a Hero within AWARE_NEAR m."""
+        sees an enemy Hero within AWARE_SEE m of it, sees the Manticore hurt, or has a Hero within AWARE_NEAR m."""
         w = self.w
-        b = w.behemoth
-        p = w.map.objectives["behemoth"]
+        b = w.manticore
+        p = w.map.objectives["manticore"]
         if b["uid"] is None:
             return b["next"] is not None and b["next"] - w.t <= AWARE_SETUP
         m = w.units.get(b["uid"])
@@ -199,7 +199,7 @@ class TeamPlanMixin:
         foe = "B" if team == "A" else "A"
         if alive(team) == 0:
             return False
-        if kind == "anomaly":
+        if kind == "tarrasque":
             return True
         if self._lead(team) < BEHIND_SOULS or alive(foe) - alive(team) >= BEHIND_ALIVE:
             return False
@@ -248,17 +248,17 @@ class TeamPlanMixin:
                 taken.update(h.uid for h in group)
 
         obs = {o["key"]: o for o in self.objectives()}
-        for key in ("anomaly", "behemoth"):
+        for key in ("tarrasque", "manticore"):
             ob = obs[key]
             group = [h for h in mine if h.uid not in taken]
-            if key == "behemoth" and not (self.must_contest(team, "behemoth") and w.t >= LANE_PHASE_T):
+            if key == "manticore" and not (self.must_contest(team, "manticore") and w.t >= LANE_PHASE_T):
                 from .brain import FARM_FIRST_NEAR
                 group = [h for h in group if self.joins_team_plays(h) or _d(h.pos, ob["pos"]) <= FARM_FIRST_NEAR]
             if group and self._soon(ob, group):
                 decide(ob, group)
-        ob = obs["cache"]
+        ob = obs["tithe"]
         free = [h for h in mine if h.uid not in taken and self.lanes[h.uid] != "jungle" and
-                (self.joins_team_plays(h) or self.good_wave(h) or self.state[h.uid].get("den_go") == "cache")]
+                (self.joins_team_plays(h) or self.good_wave(h) or self.state[h.uid].get("den_go") == "tithe")]
         if free and self._soon(ob, free):
             free.sort(key=lambda h: (_d(h.pos, ob["pos"]), h.sym))
             decide(ob, free[:2])
@@ -288,12 +288,12 @@ class TeamPlanMixin:
         for key, c in calls.items():
             if c["call"] in ("go", "wait"):
                 for uid in c["heroes"]:
-                    if c["call"] == "wait" and c["kind"] in ("den", "cache") and not self.joins_team_plays(w.units[uid]):
+                    if c["call"] == "wait" and c["kind"] in ("den", "tithe") and not self.joins_team_plays(w.units[uid]):
                         continue                       # a farm-first laner doesn't stand off at a den (Dec 11)
                     self.state[uid]["task"] = dict(c, key=key)
         for h in self._team(team):                     # remember a den rotation until that den call ends
             t = self.state[h.uid].get("task")
-            self.state[h.uid]["den_go"] = t["key"] if t and t.get("kind") in ("den", "cache") and \
+            self.state[h.uid]["den_go"] = t["key"] if t and t.get("kind") in ("den", "tithe") and \
                 t.get("call") == "go" else None
         prev = self.calls_seen.get(team, {})
         for key, c in calls.items():
@@ -314,7 +314,7 @@ class TeamPlanMixin:
             self._goto(u, foe_side)
             self._standoff_poke(u, pos)
             return
-        if task["kind"] == "cache":
+        if task["kind"] == "tithe":
             group = [w.units[x] for x in task["heroes"] if w.units[x].alive]
             taker = min(group, key=lambda h: (_d(h.pos, pos), h.sym)) if group else u
             self._goto(u, pos if taker is u else foe_side)

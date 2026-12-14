@@ -417,13 +417,13 @@ class JobsMixin:
         return max(left or [0.0])
 
     def scout(self, u):
-        """Thalia's Trailblazer (PICK, Dec 13): when her team is heading to the Behemoth or the Anomaly and no enemy
+        """Thalia's Trailblazer (PICK, Dec 13): when her team is heading to the Manticore or the Tarrasque and no enemy
         Hero is in sight within 30 m of it, she fires the arrow at it to see who is there."""
         w = self.w
         if not u.alive or getattr(u, "cast", None):
             return
         t = self.state.get(u.uid, {}).get("task")
-        if not t or t.get("kind") not in ("behemoth", "anomaly"):
+        if not t or t.get("kind") not in ("manticore", "tarrasque"):
             return
         for i, a in enumerate(u.kit or []):
             if a["kind"] != "trailblazer" or not self._ready(u, i):

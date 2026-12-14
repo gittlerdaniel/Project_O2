@@ -19,7 +19,7 @@ L=w.log
 souls30={t:sum(u.souls_earned for u in w.units.values() if u.kind=="hero" and u.team==t) for t in "AB"}
 objs=[]
 for e in L:
-    if e['e'] in ("behemoth_down","anomaly_down"):
+    if e['e'] in ("manticore_down","tarrasque_down"):
         calls={c['team'] for c in L if c['e']=='team_call' and e['t']-60<=c['t']<=e['t'] and e['e'].split('_')[0] in c['objective'].lower()}
         deaths=Counter(d['team'] for d in L if d['e']=='hero_death' and e['t']-60<=d['t']<=e['t'])
         objs.append(dict(o=e['e'].split('_')[0],t=round(e['t']/60,1),by=e.get('team'),contested=len(calls)==2,deaths=dict(deaths)))

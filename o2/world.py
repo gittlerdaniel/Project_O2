@@ -13,8 +13,8 @@ Not in Phase 2 (said plainly so nothing is oversold):
 - Attacks land instantly: no wind-up, no projectile travel time.
 - Units have no body size or collision (they can stand on the same spot), except structures,
   which have a 3 m radius for reach.
-Phase 3: the jungle and objectives. 11 Stray camps per team, five Basilisk dens, the Behemoth,
-the Data Cache and the Anomaly, with their timers, rewards and effects. Hero kills pay souls.
+Phase 3: the jungle and objectives. 11 Stray camps per team, five Basilisk dens, the Manticore,
+the Tithe and the Tarrasque, with their timers, rewards and effects. Hero kills pay souls.
 - The "enemy Heroes take heavy damage in the enemy base" rule is not built yet.
 """
 import hashlib
@@ -104,22 +104,22 @@ SWITCH_MEMORY = 3.0                       # s: a monster whose target dies turns
 RESET_HEAL = 0.10                         # of max health per second while walking home (placeholder)
 BASILISK = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
           "dmg": 0.04, "taken": 0.03}
-BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
+MANTICORE = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
             "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
-if os.environ.get("O2_BEHEMOTH_V2", "1") not in ("", "0"):   # standard (Dan, Dec 12: buff a tiny bit stronger and longer)
-    BEHEMOTH.update({"buff": 420.0, "vs_structure": 0.35, "vs_trooper": 0.20})   # Claude's picks; was 360 s, +25%, +15%
-CACHE = {"times": tuple(720.0 + 360.0 * i for i in range(10)) if os.environ.get("O2_CACHE_ALL", "1") not in ("", "0")
+if os.environ.get("O2_MANTICORE_V2", "1") not in ("", "0"):   # standard (Dan, Dec 12: buff a tiny bit stronger and longer)
+    MANTICORE.update({"buff": 420.0, "vs_structure": 0.35, "vs_trooper": 0.20})   # Claude's picks; was 360 s, +25%, +15%
+TITHE = {"times": tuple(720.0 + 360.0 * i for i in range(10)) if os.environ.get("O2_TITHE_ALL", "1") not in ("", "0")
          else (720.0, 1080.0, 1440.0),   # every 6 min from 12:00 all game (Dan, Dec 12; was 12/18/24 only)
          "radius": 3.0, "contest": 10.0, "channel": 5.0,
          "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
                                                        # (3,200 for a full team, every time); x1.2 if behind
-ANOMALY = {"hp": 50000, "dps": 95, "spawn": float(os.environ.get("O2_ANOMALY_AT", "2100")),   # 35:00 (Dan, Dec 12)   # 30:00 (Dan, Dec 11; was 35:00 from Dec 10, 22:00 before) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
+TARRASQUE = {"hp": 50000, "dps": 95, "spawn": float(os.environ.get("O2_TARRASQUE_AT", "2100")),   # 35:00 (Dan, Dec 12)   # 30:00 (Dan, Dec 11; was 35:00 from Dec 10, 22:00 before) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
            "resist": {6: 0.0, 5: 0.20, 4: 0.40}, "resist_else": 0.60, "headcount_radius": 20.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
-# Dec 11 (Dan: Anomaly buffs so large the holders force fights at all costs; numbers are Claude's picks, switch
-# O2_ANOMALY_V2): the holding team deals +25% damage (+50% more to structures), takes 20% less, executes under 20%
-ANOMALY_V2 = os.environ.get("O2_ANOMALY_V2", "1") not in ("", "0")   # standard (Dan, Dec 11)
-ANOMALY_BUFF = {"dmg": 0.25, "vs_structure": 0.65, "dr": 0.20, "execute": 0.20}   # vs_structure 0.65 (Dan, Dec 11: tighten closing a tiny bit; was 0.50)
+# Dec 11 (Dan: Tarrasque buffs so large the holders force fights at all costs; numbers are Claude's picks, switch
+# O2_TARRASQUE_V2): the holding team deals +25% damage (+50% more to structures), takes 20% less, executes under 20%
+TARRASQUE_V2 = os.environ.get("O2_TARRASQUE_V2", "1") not in ("", "0")   # standard (Dan, Dec 11)
+TARRASQUE_BUFF = {"dmg": 0.25, "vs_structure": 0.65, "dr": 0.20, "execute": 0.20}   # vs_structure 0.65 (Dan, Dec 11: tighten closing a tiny bit; was 0.50)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -194,8 +194,8 @@ class Unit:
         self.damaged_at = -1e9        # last time this unit took damage
         self.hero_hits = {}           # Heroes: enemy Hero uid -> last time it damaged this Hero
         self.stacks = 0               # Basilisk stacks
-        self.behemoth_until = -1.0
-        self.revive_ready = False     # Anomaly: one free revive
+        self.manticore_until = -1.0
+        self.revive_ready = False     # Tarrasque: one free revive
         self.burn_until, self.burn_by = -1.0, None
         self.kills = 0
         self.assists = 0
@@ -260,9 +260,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             n[c["team"]] += 1
         dens = list(self.map.objectives["basilisk_dens"]) + [self.map.objectives["centre"]]
         self.dens = [{"id": "den-%d" % i, "pos": p, "uid": None, "spawned": False} for i, p in enumerate(dens)]
-        self.behemoth = {"next": BEHEMOTH["first"], "uid": None}
-        self.cache = {"up": False, "progress": {}, "spawned": 0}
-        self.anomaly = {"uid": None, "spawned": False, "team": None}
+        self.manticore = {"next": MANTICORE["first"], "uid": None}
+        self.tithe = {"up": False, "progress": {}, "spawned": 0}
+        self.tarrasque = {"uid": None, "spawned": False, "team": None}
         self.stacks_ended = False
         # ---- Phase 4 state ----
         self.projectiles, self.zones, self.auras, self.tethers, self.later = [], [], [], [], []
@@ -542,7 +542,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         # ---- 5. burn, regen and base healing ----
         for u in list(self.units.values()):
             if u.kind == "hero" and u.alive and self.t <= u.burn_until + 1e-9:
-                u.hp -= ANOMALY["burn"] * u.max_hp * DT
+                u.hp -= TARRASQUE["burn"] * u.max_hp * DT
                 u.damaged_at = self.t
                 self.floor_hp(u)
                 if u.hp <= 1e-9:
@@ -684,10 +684,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             top = max(heroes, key=lambda p: (p[0], p[1]))[2] if heroes else None
             if v.kind == "hero" and v.hp > 1e-9:
                 holder = next((e["src"] for e in lst if e["src"] is not None and e["src"].kind == "hero"
-                               and self.anomaly["team"] == e["src"].team), None)
+                               and self.tarrasque["team"] == e["src"].team), None)
                 if holder is not None:
-                    v.burn_until, v.burn_by = self.t + ANOMALY["burn_time"], holder.uid
-                    if v.hp < (ANOMALY_BUFF["execute"] if ANOMALY_V2 else ANOMALY["execute"]) * v.max_hp \
+                    v.burn_until, v.burn_by = self.t + TARRASQUE["burn_time"], holder.uid
+                    if v.hp < (TARRASQUE_BUFF["execute"] if TARRASQUE_V2 else TARRASQUE["execute"]) * v.max_hp \
                             and not self.cant_die(v):
                         self.event("execute", name=v.name, team=v.team, by=holder.name)
                         v.hp, top = 0.0, holder
@@ -881,8 +881,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     # ---------------- deaths and souls ----------------
     def _die(self, v, killer):
         if v.kind == "hero" and v.revive_ready:
-            v.revive_ready = False                               # Anomaly: one free revive per Hero
-            v.hp = ANOMALY["revive_hp"] * v.max_hp
+            v.revive_ready = False                               # Tarrasque: one free revive per Hero
+            v.hp = TARRASQUE["revive_hp"] * v.max_hp
             v.burn_until = -1.0
             self.event("revive", uid=v.uid, name=v.name, team=v.team, pos=_r(v.pos))
             return
@@ -918,9 +918,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             lost = []
             if v.stacks:
                 lost.append("%d Basilisk stack%s" % (v.stacks, "s" if v.stacks > 1 else ""))
-            if self.t < v.behemoth_until:
-                lost.append("Behemoth buff")
-            v.stacks, v.behemoth_until, v.burn_until = 0, -1.0, -1.0
+            if self.t < v.manticore_until:
+                lost.append("Manticore buff")
+            v.stacks, v.manticore_until, v.burn_until = 0, -1.0, -1.0
             v.st, v.barriers, v.bleeds, v.motion, v.cast, v.channel = {}, [], [], None, None, None
             v.dots, v.invis, v.banner_run = [], None, None
             credit = self._kill_credit(v, killer)
@@ -1020,58 +1020,58 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 if h.kind == "hero" and h.stacks:
                     self.event("stacks_end", name=h.name, team=h.team, stacks=h.stacks)
                     h.stacks = 0
-        b = self.behemoth                                       # Behemoth: 14:00, back 6-10 min after taken
+        b = self.manticore                                       # Manticore: 14:00, back 6-10 min after taken
         if b["uid"] is None and b["next"] is not None and t >= b["next"]:
-            u = self._spawn_monster("Behemoth", "behemoth", self.map.objectives["behemoth"], BEHEMOTH["hp"],
-                                    BEHEMOTH["dps"], "behemoth", 0, ("n", "behemoth"))
+            u = self._spawn_monster("Manticore", "manticore", self.map.objectives["manticore"], MANTICORE["hp"],
+                                    MANTICORE["dps"], "manticore", 0, ("n", "manticore"))
             b["uid"], b["next"] = u.uid, None
-            self.event("behemoth_spawn")
+            self.event("manticore_spawn")
         for h in self.units.values():
-            if h.kind == "hero" and h.behemoth_until > 0 and t >= h.behemoth_until:
-                h.behemoth_until = -1.0
-                self.event("behemoth_buff_end", name=h.name, team=h.team)
-        if self.cache["spawned"] < len(CACHE["times"]) and t >= CACHE["times"][self.cache["spawned"]]:
-            self.cache["spawned"] += 1
-            self.cache["up"], self.cache["progress"] = True, {}
-            self.event("data_cache_spawn", n=self.cache["spawned"])
-        if self.cache["up"]:
+            if h.kind == "hero" and h.manticore_until > 0 and t >= h.manticore_until:
+                h.manticore_until = -1.0
+                self.event("manticore_buff_end", name=h.name, team=h.team)
+        if self.tithe["spawned"] < len(TITHE["times"]) and t >= TITHE["times"][self.tithe["spawned"]]:
+            self.tithe["spawned"] += 1
+            self.tithe["up"], self.tithe["progress"] = True, {}
+            self.event("tithe_spawn", n=self.tithe["spawned"])
+        if self.tithe["up"]:
             self._cache_tick()
-        a = self.anomaly                                        # Anomaly: from 22:00, once
-        if not a["spawned"] and t >= ANOMALY["spawn"]:
+        a = self.tarrasque                                        # Tarrasque: from 22:00, once
+        if not a["spawned"] and t >= TARRASQUE["spawn"]:
             a["spawned"] = True
-            u = self._spawn_monster("Anomaly", "anomaly", self.map.objectives["centre"], ANOMALY["hp"],
-                                    ANOMALY["dps"], "anomaly", 0, ("n", "anomaly"))
+            u = self._spawn_monster("Tarrasque", "tarrasque", self.map.objectives["centre"], TARRASQUE["hp"],
+                                    TARRASQUE["dps"], "tarrasque", 0, ("n", "tarrasque"))
             a["uid"] = u.uid
-            self.event("anomaly_spawn")
+            self.event("tarrasque_spawn")
 
     def _cache_tick(self):
         """Dan: stand on it for 5 s (Dec 9) with no enemy Hero within 10 m; any damage interrupts."""
-        p = self.map.objectives["data_cache"]
+        p = self.map.objectives["tithe"]
         heroes = [h for h in self.units.values() if h.kind == "hero" and h.alive]
-        prog = self.cache["progress"]
+        prog = self.tithe["progress"]
         for h in heroes:
-            on = dist(h.pos, p) <= CACHE["radius"] + 1e-9
-            contested = any(e.team != h.team and dist(e.pos, p) <= CACHE["contest"] + 1e-9 for e in heroes)
+            on = dist(h.pos, p) <= TITHE["radius"] + 1e-9
+            contested = any(e.team != h.team and dist(e.pos, p) <= TITHE["contest"] + 1e-9 for e in heroes)
             hurt = self.t - h.damaged_at <= DT + 1e-9          # hit in the last tick: the channel restarts
             if on and not contested and not hurt:
                 prog[h.uid] = prog.get(h.uid, 0.0) + DT
             else:
                 prog.pop(h.uid, None)
-        done = [h for h in heroes if prog.get(h.uid, 0.0) >= CACHE["channel"] - 1e-9]
+        done = [h for h in heroes if prog.get(h.uid, 0.0) >= TITHE["channel"] - 1e-9]
         if done:
             h = min(done, key=lambda x: x.sym)
             mine = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team == h.team)
             theirs = sum(x.souls_earned for x in self.units.values() if x.kind == "hero" and x.team != h.team)
             behind = mine < theirs
-            mult = CACHE["behind"] if behind else 1.0
+            mult = TITHE["behind"] if behind else 1.0
             value = 0.0
             for x in self.units.values():
                 if x.kind == "hero" and x.team == h.team:
-                    pay = (CACHE["taker"] if x is h else CACHE["each"]) * mult
+                    pay = (TITHE["taker"] if x is h else TITHE["each"]) * mult
                     value += pay
                     self._give(x, pay)
-            self.cache["up"], self.cache["progress"] = False, {}
-            self.event("data_cache_taken", by=h.name, team=h.team, souls=round(value, 1), behind=behind)
+            self.tithe["up"], self.tithe["progress"] = False, {}
+            self.event("tithe_taken", by=h.name, team=h.team, souls=round(value, 1), behind=behind)
 
     def _monster_down(self, v, killer):
         team = killer.team if killer is not None else None
@@ -1098,28 +1098,28 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                             h.stacks += 1
                         got.append("%s (%d)" % (h.name, h.stacks))
             self.event("basilisk_down", name=v.name, by=killer.name if killer else None, team=team, stacks=got)
-        elif v.role == "behemoth":
-            b = self.behemoth
+        elif v.role == "manticore":
+            b = self.manticore
             b["uid"] = None
-            b["next"] = round(self.t + self.rng.choice(BEHEMOTH["back"]), 6)
-            value = BEHEMOTH["souls"] + BEHEMOTH["grow"] * round_of(self.t)
+            b["next"] = round(self.t + self.rng.choice(MANTICORE["back"]), 6)
+            value = MANTICORE["souls"] + MANTICORE["grow"] * round_of(self.t)
             buffed = []
             if team is not None:
                 for h in self.units.values():
                     if h.kind == "hero" and h.team == team:
                         self._give(h, value / TEAM_SIZE)
                         if h.alive:
-                            h.behemoth_until = round(self.t + BEHEMOTH["buff"], 6)
+                            h.manticore_until = round(self.t + MANTICORE["buff"], 6)
                             buffed.append(h.name)
-            self.event("behemoth_down", by=killer.name if killer else None, team=team, souls=value,
+            self.event("manticore_down", by=killer.name if killer else None, team=team, souls=value,
                        buffed=buffed, back_at=round(b["next"], 1))
-        elif v.role == "anomaly":
-            self.anomaly["team"] = team
+        elif v.role == "tarrasque":
+            self.tarrasque["team"] = team
             if team is not None:
                 for h in self.units.values():
                     if h.kind == "hero" and h.team == team:
                         h.revive_ready = True
-            self.event("anomaly_down", by=killer.name if killer else None, team=team)
+            self.event("tarrasque_down", by=killer.name if killer else None, team=team)
 
     def _aggro_ok(self, m, h):
         """A monster keeps fighting a Hero it can reach without leaving its 12 m leash (Dan: a monster pulled
@@ -1166,21 +1166,21 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             m *= 1 + sum(s_[0] for s_ in self._st(a, "dmg_out"))        # Gloaming's coming-out bonus
         if a.kind == "hero":
             m *= 1 + BASILISK["dmg"] * a.stacks
-            if self.t < a.behemoth_until:
+            if self.t < a.manticore_until:
                 if v.kind == "structure":
-                    m *= 1 + BEHEMOTH["vs_structure"]
+                    m *= 1 + MANTICORE["vs_structure"]
                 elif v.kind == "trooper":
-                    m *= 1 + BEHEMOTH["vs_trooper"]
+                    m *= 1 + MANTICORE["vs_trooper"]
             if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
                 m *= 1 + ITEMS["Hunter's Knife"]["npc_damage"]
             if a.items:
                 m *= self.item_dealt_mult(a, v)          # items 16-25 (Finisher's Edge, Kobold Cleaver, ...)
-            if ANOMALY_V2 and self.anomaly["team"] == a.team:
-                m *= 1 + ANOMALY_BUFF["dmg"]
+            if TARRASQUE_V2 and self.tarrasque["team"] == a.team:
+                m *= 1 + TARRASQUE_BUFF["dmg"]
                 if v.kind == "structure":
-                    m *= 1 + ANOMALY_BUFF["vs_structure"]
-        if ANOMALY_V2 and v.kind == "hero" and self.anomaly["team"] == v.team:
-            m *= 1 - ANOMALY_BUFF["dr"]
+                    m *= 1 + TARRASQUE_BUFF["vs_structure"]
+        if TARRASQUE_V2 and v.kind == "hero" and self.tarrasque["team"] == v.team:
+            m *= 1 - TARRASQUE_BUFF["dr"]
         return m
 
     def _taken_mult(self, v):

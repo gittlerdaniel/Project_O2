@@ -1,7 +1,7 @@
 """Phase 6d-1: pushing, sieging and defending structures (Dan, Dec 10).
 
 Siege: every team-plan pass (2 s) a team looks at each enemy structure it may hit (map gating). It sieges one when
-its own wave is at that structure (2+ troopers within reach of it) or a team buff is up (Behemoth buff, Anomaly
+its own wave is at that structure (2+ troopers within reach of it) or a team buff is up (Manticore buff, Tarrasque
 revive), and the free Heroes it can bring within SIEGE_REACH seconds are SIEGE_AT+ of the enemy Heroes near the
 structure plus the structure itself. Heroes hit the structure only while it is shooting a trooper (the wave tanks);
 otherwise they wait just outside its range. A siege ends when the structure falls, after SIEGE_LIMIT s, when the
@@ -37,12 +37,12 @@ PRESS_UP = 2              # press the win: 2+ more Heroes alive than the enemy .
 PRESS_MIN = 3             # ... with at least this many healthy Heroes free
 PRESS_HP = 0.40           # a Hero under this share of health doesn't join the press
 DEFEND_REACH_BEHIND = 30.0
-CLOSE_BUFFED = 3          # closer push (Dec 10, Dan: "sure"): 3+ Heroes with a Behemoth buff or Anomaly revive ...
+CLOSE_BUFFED = 3          # closer push (Dec 10, Dan: "sure"): 3+ Heroes with a Manticore buff or Tarrasque revive ...
 CLOSE_MIN = 4             # ... send every free Hero above CLOSE_HP (at least this many) straight at a structure
 CLOSE_HP = 0.50
 CLOSE_AT = 1.0            # commit bar (the buff and revives aren't in the strength formula)
 CLOSE_LIMIT = 120.0       # s per structure
-HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_ANOMALY_V2, Claude's picks): Anomaly holders push down to 30% health ...
+HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_TARRASQUE_V2, Claude's picks): Tarrasque holders push down to 30% health ...
 HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
@@ -59,7 +59,7 @@ class SiegeMixin:
     def _buffed(self, team):
         w = self.w
         return any(h.kind == "hero" and h.team == team and h.alive and
-                   (h.behemoth_until > w.t or getattr(h, "revive_ready", False)) for h in w.units.values())
+                   (h.manticore_until > w.t or getattr(h, "revive_ready", False)) for h in w.units.values())
 
     def _fight_live(self, h):
         """An enemy Hero is still within 15 m of h (its fight isn't over)."""
@@ -145,13 +145,13 @@ class SiegeMixin:
         return True
 
     def _closer(self, team):
-        """Right after taking the Behemoth or the Anomaly: push with the buff while it lasts."""
+        """Right after taking the Manticore or the Tarrasque: push with the buff while it lasts."""
         w = self.w
         if w.t < LANE_PHASE:
             return False
         mine = [h for h in w.units.values() if h.kind == "hero" and h.team == team and h.alive]
-        holder = self.holds_anomaly(team)
-        buffed = [h for h in mine if h.behemoth_until > w.t or h.revive_ready or holder]
+        holder = self.holds_tarrasque(team)
+        buffed = [h for h in mine if h.manticore_until > w.t or h.revive_ready or holder]
         if len(buffed) < CLOSE_BUFFED:
             return False
         close_hp, close_at = (HOLDER_CLOSE_HP, HOLDER_CLOSE_AT) if holder else (CLOSE_HP, CLOSE_AT)

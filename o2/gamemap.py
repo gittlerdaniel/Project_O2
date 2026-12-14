@@ -38,7 +38,7 @@ class GameMap:
         self.structures = self._structures(m)
         self.camps = self._camps(m)
         self.objectives = {"basilisk_dens": [tuple(p) for p in m["dens"]], "centre": tuple(m["centre"]),
-                           "behemoth": tuple(m["beh"]), "data_cache": tuple(m["cache"])}
+                           "manticore": tuple(m["beh"]), "tithe": tuple(m["tithe"])}
         self.lane_paths = self._lane_paths(m)
 
     # ---- symmetry ----

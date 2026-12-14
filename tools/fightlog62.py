@@ -31,7 +31,7 @@ def game_logs(seed):
     w, b, x = run_laning(seed, minutes=30, jungle=True, swap_b=True)   # same pairs in the same physical lanes
     out = []
     big = [e for e in w.log if e["e"] in ("standoff_start", "standoff_leave")
-           and e["objective"] in ("behemoth", "anomaly")]
+           and e["objective"] in ("manticore", "tarrasque")]
     so = (big or [e for e in w.log if e["e"] in ("standoff_start", "standoff_leave")] or [None])[0]
     if so:
         lines = narrate(w, start=so["t"] - 30.0, until=so["t"] + 25.0)

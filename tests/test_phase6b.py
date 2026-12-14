@@ -3,7 +3,7 @@ full value; teams contest when stronger and concede when weaker; every objective
 import pytest
 
 from o2.brain import Brain
-from o2.world import World, BEHEMOTH, BASILISK, CACHE, ANOMALY
+from o2.world import World, MANTICORE, BASILISK, TITHE, TARRASQUE
 from tests.test_phase4 import gm, nav  # noqa: F401
 from tools.phase6a import run_laning
 from tools.phase6b import jungle_share
@@ -13,18 +13,18 @@ ROSTER = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "rig
 
 
 def _teams(gm, nav, n_a=6, n_b=6, near_a=None, near_b=None):
-    """Both teams at full health; the first `near_*` Heroes of each team stand by the Behemoth."""
+    """Both teams at full health; the first `near_*` Heroes of each team stand by the Manticore."""
     w = World(gm, nav, waves=False, structures=True, jungle=True)
-    w.t = BEHEMOTH["first"] - 1.0
+    w.t = MANTICORE["first"] - 1.0
     lanes = {}
-    spot = w.map.objectives["behemoth"]
+    spot = w.map.objectives["manticore"]
     for team, n, near in (("A", n_a, near_a), ("B", n_b, near_b)):
         for i, (name, lane) in enumerate(ROSTER[:n]):
             u = w.add_hero(team, name, slot=i)
             if near is not None and i < near:
                 dy = -10.0 if team == "A" else 10.0
                 u.pos = (spot[0] + i - 2.5, spot[1] + dy)
-            u.damage *= 6                                      # strong enough to kill the Behemoth, so only
+            u.damage *= 6                                      # strong enough to kill the Manticore, so only
             lanes[u.uid] = lane                                # the contest check decides
     b = Brain(w, lanes)
     w.update_vision(force=True)
@@ -32,11 +32,11 @@ def _teams(gm, nav, n_a=6, n_b=6, near_a=None, near_b=None):
 
 
 def test_contest_when_stronger_concede_when_weaker(gm, nav, monkeypatch):
-    """The strength rule (still used for dens, the Data Cache, and a Behemoth a team may give up)."""
+    """The strength rule (still used for dens, the Tithe, and a Manticore a team may give up)."""
     import o2.teamplan as tp
     monkeypatch.setattr(tp, "MUST_CONTEST", False)
-    w, b = _teams(gm, nav, near_a=6, near_b=2)            # 6 of A by the Behemoth, 2 of B
-    ca, cb = b.plan_team("A")["behemoth"], b.plan_team("B")["behemoth"]
+    w, b = _teams(gm, nav, near_a=6, near_b=2)            # 6 of A by the Manticore, 2 of B
+    ca, cb = b.plan_team("A")["manticore"], b.plan_team("B")["manticore"]
     assert ca["call"] == "go" and ca["ratio"] >= 0.9
     assert cb["call"] == "concede" and cb["ratio"] < 0.75
 
@@ -47,28 +47,28 @@ def test_wait_between_75_and_90_percent(gm, nav, monkeypatch):
     monkeypatch.setattr(tp, "MUST_CONTEST", False)
     orig = b.strength
     b.strength = lambda team, side, pos: 82.0 if side == team else 100.0   # 82% of the enemy's strength
-    assert b.plan_team("A")["behemoth"]["call"] == "wait"
+    assert b.plan_team("A")["manticore"]["call"] == "wait"
     b.strength = lambda team, side, pos: 95.0 if side == team else 100.0
-    assert b.plan_team("A")["behemoth"]["call"] == "go"
+    assert b.plan_team("A")["manticore"]["call"] == "go"
     b.strength = lambda team, side, pos: 80.0 if side == team else 100.0   # once going, stays until under 75%
-    assert b.plan_team("A")["behemoth"]["call"] == "go"
+    assert b.plan_team("A")["manticore"]["call"] == "go"
     b.strength = lambda team, side, pos: 70.0 if side == team else 100.0
-    assert b.plan_team("A")["behemoth"]["call"] == "concede"
+    assert b.plan_team("A")["manticore"]["call"] == "concede"
     b.strength = orig
 
 
-def test_behemoth_is_contested_not_given_up(gm, nav):
-    """Dan, Dec 12: a team that isn't clearly behind contests the Behemoth instead of giving it up."""
+def test_manticore_is_contested_not_given_up(gm, nav):
+    """Dan, Dec 12: a team that isn't clearly behind contests the Manticore instead of giving it up."""
     w, b = _teams(gm, nav, near_a=6, near_b=2)
-    cb = b.plan_team("B")["behemoth"]
+    cb = b.plan_team("B")["manticore"]
     assert cb["call"] in ("go", "wait") and cb.get("must")
 
 
-def test_anomaly_needs_the_whole_team(gm, nav):
+def test_tarrasque_needs_the_whole_team(gm, nav):
     w, b = _teams(gm, nav)
     hs = [h for h in w.units.values() if h.kind == "hero" and h.team == "A"]   # damage x6: a strong late team
-    assert b.can_kill(hs, ANOMALY["hp"], ANOMALY["dps"], "anomaly")
-    assert not b.can_kill(hs[:5], ANOMALY["hp"], ANOMALY["dps"], "anomaly")   # 5 Heroes: 20% resist
+    assert b.can_kill(hs, TARRASQUE["hp"], TARRASQUE["dps"], "tarrasque")
+    assert not b.can_kill(hs[:5], TARRASQUE["hp"], TARRASQUE["dps"], "tarrasque")   # 5 Heroes: 20% resist
 
 
 def _game(seed):
@@ -78,9 +78,9 @@ def _game(seed):
     for e in w.log:
         if e["e"] == "basilisk_spawn":
             spawns.append((e["t"], e["den"]))
-        elif e["e"] == "data_cache_spawn":
-            spawns.append((e["t"], "cache"))
-        elif e["e"] in ("behemoth_spawn", "anomaly_spawn"):
+        elif e["e"] == "tithe_spawn":
+            spawns.append((e["t"], "tithe"))
+        elif e["e"] in ("manticore_spawn", "tarrasque_spawn"):
             spawns.append((e["t"], e["e"].split("_")[0]))
     dens = {d["id"]: d["pos"] for d in w.dens}
     share = jungle_share(w)
@@ -105,17 +105,17 @@ def test_jungler_takes_its_jungle(games):
 
 
 def test_every_objective_answered_on_time(games):
-    """The Behemoth and the Anomaly: each team has made its call by the time they appear. The Data Cache and the
+    """The Manticore and the Tarrasque: each team has made its call by the time they appear. The Tithe and the
     Basilisk dens (Dan, Dec 11): laners farm first and rotate for these only with a good wave state, so a call
-    can wait or never come; each team still calls the Data Cache and at least one den of its own during the game."""
+    can wait or never come; each team still calls the Tithe and at least one den of its own during the game."""
     for calls, spawns, dens, share, ry in games:
         for t, key in spawns:
-            if key.startswith("den-") or key == "cache":
+            if key.startswith("den-") or key == "tithe":
                 continue
             for team in ("A", "B"):
                 made = [c for c in calls if c[1] == team and c[2] == key and c[0] <= t + 2.0]
                 assert made, (key, team, t)
         for team in ("A", "B"):
-            assert any(c[1] == team and c[2] == "cache" for c in calls), (team, "cache")
+            assert any(c[1] == team and c[2] == "tithe" for c in calls), (team, "tithe")
             own = [k for k, p in dens.items() if abs(p[1] - ry) < 1.0 or ((p[1] < ry) == (team == "A"))]
             assert any(c[1] == team and c[2] in own for c in calls), (team, "dens")

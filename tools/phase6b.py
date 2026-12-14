@@ -13,9 +13,9 @@ from phase6a import run_laning, report, TEAM     # noqa: E402
 from o2.world import STRAY                       # noqa: E402
 
 OBJ_EVENTS = {"basilisk_spawn": "Basilisks up", "basilisk_down": "Basilisk taken",
-              "data_cache_spawn": "Data Cache up", "data_cache_taken": "Data Cache taken",
-              "behemoth_spawn": "Behemoth up", "behemoth_down": "Behemoth taken",
-              "anomaly_spawn": "Anomaly up", "anomaly_down": "Anomaly taken"}
+              "tithe_spawn": "Tithe up", "tithe_taken": "Tithe taken",
+              "manticore_spawn": "Manticore up", "manticore_down": "Manticore taken",
+              "tarrasque_spawn": "Tarrasque up", "tarrasque_down": "Tarrasque taken"}
 
 
 def jungle_share(w):

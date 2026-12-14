@@ -13,7 +13,7 @@ zs={k:tuple(round(v*K,1) for v in z) for k,z in zones.items()}
 camps={'West':{'Small':[(75,95),(125,95)],'Medium':[(75,135),(125,135)],'Large':[(80,172),(120,172)]},
        'East':{'Small':[(195,95),(245,95)],'Medium':[(195,135),(245,135)],'Large':[(220,172)]}}
 camps={a:{t:[s(p) for p in v] for t,v in d.items()} for a,d in camps.items()}
-dens=[s(p) for p in [(40,185),(40,215),(280,185),(280,215)]]; centre=s((160,200)); beh=s((90,200)); cache=s((230,200))
+dens=[s(p) for p in [(40,185),(40,215),(280,185),(280,215)]]; centre=s((160,200)); beh=s((90,200)); tithe=s((230,200))
 # walls (unscaled), gaps given as (start,end) along the edge
 def edge_segs(a,b,axis,const,gap):
     if axis=='y': return [((const,a),(const,gap[0])),((const,gap[1]),(const,b))]
@@ -25,14 +25,14 @@ x0,y0,x1,y1=zones['East']
 walls_u+=edge_segs(y0,y1,'y',x0,(140,160))+edge_segs(y0,y1,'y',x1,(110,130))+edge_segs(x0,x1,'x',y1,(208,232))+edge_segs(x0,x1,'x',y0,(210,230))
 wallsA=[(s(a),s(b)) for a,b in walls_u]; walls=wallsA+[(rot(a),rot(b)) for a,b in wallsA]
 lanes=[[s(p) for p in l] for l in [[(40,60),(40,340)],[(160,40),(160,360)],[(280,60),(280,340)],[(40,60),(125,50)],[(280,60),(195,50)],[(280,340),(195,350)],[(40,340),(125,350)],[(125,50),(160,20)],[(195,50),(160,20)],[(125,350),(160,380)],[(195,350),(160,380)]]]
-json.dump(dict(W=W,H=H,pil=pil,bas=bas,bat=bat,mf=mf,zs=zs,camps=camps,dens=dens,centre=centre,beh=beh,cache=cache,walls=walls,lanes=lanes),open('map.json','w'))
-print(W,H,pil,bas,bat,mf,zs,camps,dens,centre,beh,cache,sep='\n')
+json.dump(dict(W=W,H=H,pil=pil,bas=bas,bat=bat,mf=mf,zs=zs,camps=camps,dens=dens,centre=centre,beh=beh,tithe=tithe,walls=walls,lanes=lanes),open('map.json','w'))
+print(W,H,pil,bas,bat,mf,zs,camps,dens,centre,beh,tithe,sep='\n')
 # distances
 d=math.dist
 R=[("Mainframe to own mid Pillar (along mid lane)",pil[1][1]-mf[1]),
 ("Mainframe to own side-lane Pillar (along the lane)",d(mf,bat[0])+d(bat[0],s((40,60)))+(pil[0][1]-s((40,60))[1])),
 ("Mainframe to river centre",RIV-mf[1]),
-("Mainframe to Behemoth or Data Cache",d(mf,beh)),
+("Mainframe to Manticore or Tithe",d(mf,beh)),
 ("Own mid Pillar to enemy mid Pillar",H-2*pil[1][1]),
 ("Side lane to mid lane (across)",LX[1]-LX[0]),
 ("Left lane to right lane (across)",LX[2]-LX[0]),

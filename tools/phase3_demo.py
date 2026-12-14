@@ -4,9 +4,9 @@ The Heroes make no decisions (that's Phase 5): this script tells them what to do
   goes home to heal under 35% health.
   6:05  each team's left and right pairs attack the Basilisk on their own side of the river.
   6:50  Team A's Krixx and Nyra meet, then at 7:00 attack the centre Basilisk.
-  12:00 Team A's Zofia walks to the Data Cache.
-  13:40 all of Team A gathers, then at 14:00 attacks the Behemoth.
-  21:40 all of Team B gathers, then at 22:00 attacks the Anomaly.  Everyone else keeps laning."""
+  12:00 Team A's Zofia walks to the Tithe.
+  13:40 all of Team A gathers, then at 14:00 attacks the Manticore.
+  21:40 all of Team B gathers, then at 22:00 attacks the Tarrasque.  Everyone else keeps laning."""
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import matplotlib
@@ -37,7 +37,7 @@ for i, (n, lane, y) in enumerate(PLAN):
             w.order_attack_move(u.uid, home[u.uid])
         else:
             home[u.uid] = None
-busy = {}          # uid -> objective monster uid (or "cache") while scripted onto one
+busy = {}          # uid -> objective monster uid (or "tithe") while scripted onto one
 healing = set()
 
 
@@ -109,25 +109,25 @@ while w.t + 1e-9 < 1800 and not w.winner:
         attack_obj([hero[("A", "Krixx")], hero[("A", "Nyra")]], monster_at("basilisk", w.map.objectives["centre"]))
     if t == 720.0:
         u = hero[("A", "Zofia")]
-        busy[u.uid] = "cache"
-        w.order_move(u.uid, w.map.objectives["data_cache"])
+        busy[u.uid] = "tithe"
+        w.order_move(u.uid, w.map.objectives["tithe"])
     if t == 820.0:
         rally(team("A"), (99.0, 205.0))
     if t == 840.0:
-        attack_obj(team("A"), monster_at("behemoth"))
+        attack_obj(team("A"), monster_at("manticore"))
     if t == 1300.0:
         rally(team("B"), (176.0, 236.0))
     if t == 1320.0:
-        attack_obj(team("B"), monster_at("anomaly"))
+        attack_obj(team("B"), monster_at("tarrasque"))
     for u in w.units.values():           # back to lane once the job is done (or after a respawn)
         if u.kind != "hero" or not u.alive:
             continue
         job = busy.get(u.uid)
-        if job == "cache":
-            if not w.cache["up"]:
+        if job == "tithe":
+            if not w.tithe["up"]:
                 to_lane(u)
             elif u.mode == "idle":                       # sent while dead: go now
-                w.order_move(u.uid, w.map.objectives["data_cache"])
+                w.order_move(u.uid, w.map.objectives["tithe"])
         elif job == "rally":
             pass
         elif job is not None:
@@ -149,8 +149,8 @@ while w.t + 1e-9 < 1800 and not w.winner:
 secs = time.time() - t0
 
 # ---------------- readable log ----------------
-keep = {"camp_cleared", "basilisk_spawn", "basilisk_down", "stacks_end", "basilisk_gone", "data_cache_spawn",
-        "data_cache_taken", "behemoth_spawn", "behemoth_down", "behemoth_buff_end", "anomaly_spawn", "anomaly_down",
+keep = {"camp_cleared", "basilisk_spawn", "basilisk_down", "stacks_end", "basilisk_gone", "tithe_spawn",
+        "tithe_taken", "manticore_spawn", "manticore_down", "manticore_buff_end", "tarrasque_spawn", "tarrasque_down",
         "execute", "revive", "hero_death", "structure_down", "game_over", "monster_leash"}
 lines = ["Phase 3 demo game (scripted Heroes, no decisions yet). Simulated 30:00 in %.1f s." % secs, ""]
 first_camp = set()
@@ -172,24 +172,24 @@ for e in w.log:
         lines.append("%s %s (Team %s) loses %d stacks: Basilisks end at 22:00" % (t, e["name"], e["team"], e["stacks"]))
     elif k == "basilisk_gone":
         lines.append("%s untaken Basilisk at %s leaves" % (t, e["den"]))
-    elif k == "data_cache_spawn":
-        lines.append("%s Data Cache %d appears" % (t, e["n"]))
-    elif k == "data_cache_taken":
-        lines.append("%s Data Cache taken by %s (Team %s): %.0f souls (700 to the taker, 500 to each teammate%s)" % (t, e["by"], e["team"], e["souls"], ", x1.2: team behind" if e["behind"] else ""))
-    elif k == "behemoth_spawn":
-        lines.append("%s Behemoth spawns" % t)
-    elif k == "behemoth_down":
-        lines.append("%s BEHEMOTH taken by Team %s (last hit %s): %d souls split six ways; buffed: %s; back at %s" % (t, e["team"], e["by"], e["souls"], ", ".join(e["buffed"]), mmss(e["back_at"])))
-    elif k == "behemoth_buff_end":
-        lines.append("%s %s (Team %s) Behemoth buff ends" % (t, e["name"], e["team"]))
-    elif k == "anomaly_spawn":
-        lines.append("%s Anomaly spawns at the centre" % t)
-    elif k == "anomaly_down":
-        lines.append("%s ANOMALY taken by Team %s (last hit %s): burn + execute + one free revive each" % (t, e["team"], e["by"]))
+    elif k == "tithe_spawn":
+        lines.append("%s Tithe %d appears" % (t, e["n"]))
+    elif k == "tithe_taken":
+        lines.append("%s Tithe taken by %s (Team %s): %.0f souls (700 to the taker, 500 to each teammate%s)" % (t, e["by"], e["team"], e["souls"], ", x1.2: team behind" if e["behind"] else ""))
+    elif k == "manticore_spawn":
+        lines.append("%s Manticore spawns" % t)
+    elif k == "manticore_down":
+        lines.append("%s MANTICORE taken by Team %s (last hit %s): %d souls split six ways; buffed: %s; back at %s" % (t, e["team"], e["by"], e["souls"], ", ".join(e["buffed"]), mmss(e["back_at"])))
+    elif k == "manticore_buff_end":
+        lines.append("%s %s (Team %s) Manticore buff ends" % (t, e["name"], e["team"]))
+    elif k == "tarrasque_spawn":
+        lines.append("%s Tarrasque spawns at the centre" % t)
+    elif k == "tarrasque_down":
+        lines.append("%s TARRASQUE taken by Team %s (last hit %s): burn + execute + one free revive each" % (t, e["team"], e["by"]))
     elif k == "execute":
         lines.append("%s %s (Team %s) EXECUTED by %s" % (t, e["name"], e["team"], e["by"]))
     elif k == "revive":
-        lines.append("%s %s (Team %s) uses the Anomaly revive" % (t, e["name"], e["team"]))
+        lines.append("%s %s (Team %s) uses the Tarrasque revive" % (t, e["name"], e["team"]))
     elif k == "hero_death":
         extra = (" [lost %s]" % ", ".join(e["lost"])) if e.get("lost") else ""
         pay = (" -> %s gets the kill (%.0f souls%s)" % (e["killer"], e["souls"], ", bounty %.0f" % e["bounty"] if e.get("bounty") else "")) if e.get("killer") else ""
@@ -225,7 +225,7 @@ for ax, (t, snap) in zip(axes, sorted(snaps.items())):
         elif u["kind"] == "trooper":
             ax.plot(*u["pos"], marker=".", ms=3, color=c)
         elif u["kind"] == "neutral":
-            big = u["role"] in ("behemoth", "anomaly", "basilisk")
+            big = u["role"] in ("manticore", "tarrasque", "basilisk")
             ax.plot(*u["pos"], marker="*" if big else "o", ms=12 if big else 4, color="#8e44ad" if big else c)
             if big:
                 ax.annotate(u["role"], u["pos"], fontsize=6, xytext=(5, 4), textcoords="offset points", color="#8e44ad")
@@ -239,7 +239,7 @@ for (team, name), pts in sorted(souls_curve.items()):
     xs, ys = zip(*pts)
     ax.plot(xs, ys, color="#2e86c1" if team == "A" else "#c0392b", lw=1.2, ls="-" if name != "Nyra" else "--")
     ax.annotate("%s %s" % (team, name), (xs[-1], ys[-1]), fontsize=6, xytext=(3, 0), textcoords="offset points")
-for m, lab in ((6, "Basilisks"), (12, "Data Cache"), (14, "Behemoth"), (22, "Anomaly")):
+for m, lab in ((6, "Basilisks"), (12, "Tithe"), (14, "Manticore"), (22, "Tarrasque")):
     ax.axvline(m, color="#999", lw=.8, ls=":"); ax.text(m + .1, ax.get_ylim()[1] * .97, lab, fontsize=7, color="#666")
 ax.set_xlabel("minute"); ax.set_ylabel("souls earned"); ax.set_title("Souls earned per Hero (blue Team A, red Team B; dashed = jungler)")
 plt.tight_layout(); plt.savefig(os.path.join(OUT, "phase3_souls.png"), dpi=110); plt.close()

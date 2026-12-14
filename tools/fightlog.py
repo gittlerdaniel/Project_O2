@@ -27,8 +27,8 @@ def narrate(w, until=12.0, start=0.0, names=None):
         if e["t"] < start:
             continue
         if names is not None and e.get("name") not in names and e["e"] not in (
-                "fight_call", "react", "team_call", "standoff_start", "standoff_leave", "behemoth_down",
-                "anomaly_down", "basilisk_down", "data_cache_taken"):
+                "fight_call", "react", "team_call", "standoff_start", "standoff_leave", "manticore_down",
+                "tarrasque_down", "basilisk_down", "tithe_taken"):
             continue
         t = "%5.1f s  " % e["t"]
         k = e["e"]
@@ -73,7 +73,7 @@ def narrate(w, until=12.0, start=0.0, names=None):
         elif k == "standoff_leave":
             out.append(t + "%s leaves %s (%s; strength %.2f)" % (TEAM[e["team"]], e["objective"], e["why"],
                                                                  e["ratio"] or 0))
-        elif k in ("behemoth_down", "anomaly_down", "basilisk_down"):
+        elif k in ("manticore_down", "tarrasque_down", "basilisk_down"):
             out.append(t + "*** %s takes the %s" % (TEAM.get(e.get("team"), "?"), k.split("_")[0].title()))
         elif k == "roam_start":
             out.append(t + "%s %s leaves %s lane to roam toward %s (strength there with it %.2f)" % (

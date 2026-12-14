@@ -7,7 +7,7 @@ import pytest
 from o2.gamemap import GameMap
 from o2.nav import Nav
 from o2 import world as W
-from o2.world import World, DT, STRAY, BASILISK, BEHEMOTH, CACHE, ANOMALY, round_of
+from o2.world import World, DT, STRAY, BASILISK, MANTICORE, TITHE, TARRASQUE, round_of
 
 
 @pytest.fixture(scope="module")
@@ -145,71 +145,71 @@ def test_stacks_are_lost_on_death(gm, nav):
     assert h.stacks == 0 and d["lost"] == ["2 Basilisk stacks"]
 
 
-# ---------- Data Cache ----------
+# ---------- Tithe ----------
 
-def test_data_cache_taken_by_standing_on_it(gm, nav):
+def test_tithe_taken_by_standing_on_it(gm, nav):
     """Dan, Dec 9: 5 s on it with no enemy Hero within 10 m; 700 to the Hero who takes it and 500 to each
     teammate (3,200 for a full team), the same at 12:00, 18:00 and 24:00."""
     w = World(gm, nav, waves=False, structures=False)
-    p = w.map.objectives["data_cache"]
+    p = w.map.objectives["tithe"]
     h = w.add_hero("A", "Zofia", pos=p)
     mates = [w.add_hero("A", n, slot=i + 1) for i, n in enumerate(("Manzo", "Okafor", "Nyra", "Krixx", "Cyrus"))]
     for m in mates:
         m.alive, m.respawn_at = False, 10 ** 9                 # teammates are paid wherever they are, even dead
-    jump(w, CACHE["times"][0])
-    w.run_until(CACHE["times"][0] + 6.0)
-    took = events(w, "data_cache_taken")
+    jump(w, TITHE["times"][0])
+    w.run_until(TITHE["times"][0] + 6.0)
+    took = events(w, "tithe_taken")
     assert len(took) == 1 and took[0]["t"] == 724.9
     assert took[0]["souls"] == 3200 and not took[0]["behind"]
     assert h.souls_earned == 700 and all(m.souls_earned == 500 for m in mates)
     h.pos = (p[0] + 40.0, p[1])
-    jump(w, CACHE["times"][2])
+    jump(w, TITHE["times"][2])
     h.pos = p
-    w.run_until(CACHE["times"][2] + 6.0)
-    assert events(w, "data_cache_taken")[-1]["souls"] == 3200   # no growth over time
+    w.run_until(TITHE["times"][2] + 6.0)
+    assert events(w, "tithe_taken")[-1]["souls"] == 3200   # no growth over time
 
 
-def test_data_cache_contested_interrupted_and_behind_bonus(gm, nav):
+def test_tithe_contested_interrupted_and_behind_bonus(gm, nav):
     w = World(gm, nav, waves=False, structures=False)
-    p = w.map.objectives["data_cache"]
+    p = w.map.objectives["tithe"]
     a = w.add_hero("A", "Zofia", pos=p)
     b = w.add_hero("B", "Cyrus", pos=(p[0] + 9.0, p[1]), slot=1)
     w.order_hold(a.uid)
     w.order_hold(b.uid)
     a.range = b.range = 0.0                                    # nobody fights in this test
-    jump(w, CACHE["times"][0])
-    w.run_until(CACHE["times"][0] + 6.0)
-    assert not events(w, "data_cache_taken")                   # an enemy within 10 m: no progress
+    jump(w, TITHE["times"][0])
+    w.run_until(TITHE["times"][0] + 6.0)
+    assert not events(w, "tithe_taken")                   # an enemy within 10 m: no progress
     b.pos = (p[0] + 30.0, p[1])
     w.run_until(w.t + 1.5)
     a.damaged_at = w.t                                         # a hit lands this tick ...
     w.step()                                                   # ... and the next check restarts the channel
-    assert w.cache["progress"].get(a.uid, 0.0) == 0.0
+    assert w.tithe["progress"].get(a.uid, 0.0) == 0.0
     b.souls_earned = 5000.0                                    # Team A is now behind on souls
     w.run_until(w.t + 5.5)
-    took = events(w, "data_cache_taken")
+    took = events(w, "tithe_taken")
     assert len(took) == 1 and took[0]["behind"] and math.isclose(a.souls_earned, 700 * 1.2)   # x1.2 (Dan)
 
 
-# ---------- Behemoth ----------
+# ---------- Manticore ----------
 
-def test_behemoth(gm, nav):
+def test_manticore(gm, nav):
     """Map Spec / OVERDRIVE: first at 14:00; 3,000 + 100 per round split six ways; every allied Hero alive
     gets +35% damage to structures and +20% to troopers for 7 minutes (Dan, Dec 12; was +25% / +15% / 6 min), lost
     on death; back 6-10 min later."""
     w = World(gm, nav, waves=False)
-    jump(w, BEHEMOTH["first"])
+    jump(w, MANTICORE["first"])
     w.step()
-    assert events(w, "behemoth_spawn")[0]["t"] == 840.0
-    beh = monster(w, "Behemoth")
-    pos = w.map.objectives["behemoth"]
+    assert events(w, "manticore_spawn")[0]["t"] == 840.0
+    beh = monster(w, "Manticore")
+    pos = w.map.objectives["manticore"]
     a = w.add_hero("A", "Krixx", pos=(pos[0], pos[1] - 9.0))
     dead = w.add_hero("A", "Cyrus", slot=1)
     dead.alive, dead.respawn_at = False, 10 ** 9
     w.order_attack(a.uid, beh.uid)
     beh.hp = 50.0
     w.run_until(w.t + 2.0)
-    d = events(w, "behemoth_down")[0]
+    d = events(w, "manticore_down")[0]
     assert d["team"] == "A" and d["souls"] == 3000 + 100 * 8 and d["buffed"] == ["Krixx"]
     assert math.isclose(a.souls_earned, 3800 / 6) and math.isclose(dead.souls_earned, 3800 / 6)
     assert round(d["back_at"] - d["t"], 1) in (360.0, 480.0, 600.0)
@@ -218,31 +218,31 @@ def test_behemoth(gm, nav):
     w._spawn_wave()
     tr = next(u for u in w.units.values() if u.kind == "trooper")
     assert math.isclose(w._dealt_mult(a, tr), 1.20) and math.isclose(w._dealt_mult(dead, tr), 1.0)
-    end = a.behemoth_until
+    end = a.manticore_until
     assert math.isclose(end - d["t"], 420.0, abs_tol=0.11)
     jump(w, end + DT)
     w.step()
-    assert any(e["e"] == "behemoth_buff_end" for e in w.log) and w._dealt_mult(a, pil) == 1.0
+    assert any(e["e"] == "manticore_buff_end" for e in w.log) and w._dealt_mult(a, pil) == 1.0
     jump(w, d["back_at"])
     w.step()
-    assert len(events(w, "behemoth_spawn")) == 2
+    assert len(events(w, "manticore_spawn")) == 2
 
 
-# ---------- Anomaly ----------
+# ---------- Tarrasque ----------
 
-def test_anomaly(gm, nav):
+def test_tarrasque(gm, nav):
     """Dan's design: from 22:00 at the centre; the team that takes it gets hits that burn (3% of max health
     per second for 3 s, refreshed by each hit) and execute enemy Heroes below 15%, plus one free revive each."""
     w = World(gm, nav, waves=False, structures=False)
-    jump(w, ANOMALY["spawn"])
+    jump(w, TARRASQUE["spawn"])
     w.step()
-    an = monster(w, "Anomaly")
+    an = monster(w, "Tarrasque")
     assert an.home == w.map.objectives["centre"]
     a = w.add_hero("A", "Zofia", pos=(176.0, 230.0))
     w.order_attack(a.uid, an.uid)
     an.hp = 1.0                                                # alone she has 60% resist against her (Dec 9)
     w.run_until(w.t + 2.0)
-    assert events(w, "anomaly_down")[0]["team"] == "A" and a.revive_ready
+    assert events(w, "tarrasque_down")[0]["team"] == "A" and a.revive_ready
     v = w.add_hero("B", "Manzo", pos=(176.0, 238.0), slot=1)
     w.order_hold(v.uid)
     v.range = 0.0
@@ -321,9 +321,9 @@ def test_monster_switches_target_when_its_target_dies(gm, nav):
     """League behaviour: when the Hero a monster is fighting dies, it turns on another attacker instead of
     resetting, so a team's damage is kept."""
     w = World(gm, nav, waves=False, structures=False)
-    jump(w, BEHEMOTH["first"])
+    jump(w, MANTICORE["first"])
     w.step()
-    beh = monster(w, "Behemoth")
+    beh = monster(w, "Manticore")
     pos = beh.home
     a = w.add_hero("A", "Manzo", pos=(pos[0], pos[1] - 2.0))
     b = w.add_hero("A", "Zofia", pos=(pos[0], pos[1] - 10.0), slot=1)
@@ -337,13 +337,13 @@ def test_monster_switches_target_when_its_target_dies(gm, nav):
     assert not events(w, "monster_leash")
 
 
-def test_anomaly_resist_by_headcount(gm, nav):
+def test_tarrasque_resist_by_headcount(gm, nav):
     """Dan, Dec 9: 50,000 health, 95 damage a second; its resist depends on how many living Heroes of the
     attacking team are within 20 m: 6 -> 0%, 5 -> 20%, 4 -> 40%, 3 or fewer -> 60%; shreds still subtract."""
     w = World(gm, nav, waves=False, structures=False)
-    jump(w, ANOMALY["spawn"])
+    jump(w, TARRASQUE["spawn"])
     w.step()
-    an = monster(w, "Anomaly")
+    an = monster(w, "Tarrasque")
     assert an.max_hp == 50000 and an.damage == 95
     team = [w.add_hero("A", n, pos=(176.0 + i, 232.0), slot=i)
             for i, n in enumerate(["Manzo", "Cyrus", "Krixx", "Zofia", "Okafor", "Nyra"])]

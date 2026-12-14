@@ -1,7 +1,7 @@
 """Fight outcomes (Dec 12): one full game (cap 50 min); Hero deaths are grouped into fights - a death joins the
 current fight if it comes within 12 s of the fight's last death and within 40 m of any death in it. For each fight:
-start minute, deaths per team, total; and for each Behemoth and Anomaly taken, Heroes of each team within 40 m
-(contested = 1+ defender there) and the Behemoth team calls. Usage: o2_fights_out.py seed. Prints JSON."""
+start minute, deaths per team, total; and for each Manticore and Tarrasque taken, Heroes of each team within 40 m
+(contested = 1+ defender there) and the Manticore team calls. Usage: o2_fights_out.py seed. Prints JSON."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import phase6a
@@ -13,13 +13,13 @@ item_use, item_buy = {}, {}                           # Dec 13: item actives pre
 buys = []                                             # Dec 13: (minute, Hero, item, items held after the buy)
 _event = W.World.event
 def event(self, e, **kw):
-    if e in ("behemoth_down", "anomaly_down"):          # Dec 12: who was there when it fell (contest rate)
-        p = self.map.objectives["behemoth" if e == "behemoth_down" else "centre"]
+    if e in ("manticore_down", "tarrasque_down"):          # Dec 12: who was there when it fell (contest rate)
+        p = self.map.objectives["manticore" if e == "manticore_down" else "centre"]
         hs = [h for h in self.units.values() if h.kind == "hero" and h.alive]
         objs.append({"kind": e.split("_")[0], "t": round(self.t / 60, 2), "team": kw.get("team"),
                      "near": {tm: sum(1 for h in hs if h.team == tm and dist(h.pos, p) <= 40.0) for tm in "AB"},
                      "alive": {tm: sum(1 for h in hs if h.team == tm) for tm in "AB"}})
-    if e == "team_call" and kw.get("objective") == "behemoth":
+    if e == "team_call" and kw.get("objective") == "manticore":
         calls.append({"t": round(self.t / 60, 2), "team": kw["team"], "call": kw["call"], "ratio": kw.get("ratio"),
                       "heroes": len(kw.get("heroes", []))})
     if e == "item_active":
@@ -33,8 +33,8 @@ def event(self, e, **kw):
         deaths.append((self.t, tuple(u.pos), u.team))
     return _event(self, e, **kw)
 W.World.event = event
-if os.environ.get("O2_NO_BEH"):                      # test: no Behemoth at all (side-bias trace, Dec 12)
-    W.BEHEMOTH["first"] = 1e9
+if os.environ.get("O2_NO_MANTICORE"):                      # test: no Manticore at all (side-bias trace, Dec 12)
+    W.MANTICORE["first"] = 1e9
 LINEUP = os.environ.get("O2_LINEUP", "random")        # Dan, Dec 13: random Heroes per position; "o2" = the fixed six
 def _ganks(w):
     """Dan, Dec 14: each gank the jungler starts (a new target), and what came of it within GANK_WINDOW s:
@@ -66,13 +66,13 @@ for t, p, team in sorted(deaths, key=lambda d: d[0]):
         fights.append({"t": round(t / 60, 1), "last": t, "pos": [p], "A": int(team == "A"), "B": int(team == "B")})
 for o in objs:              # contested = 1+ defender within 40 m when it fell, or a defender died within 50 m of it in
     foe = "B" if o["team"] == "A" else "A"      # the 60 s before (they fought for it and lost)
-    p = w.map.objectives["behemoth" if o["kind"] == "behemoth" else "centre"]
+    p = w.map.objectives["manticore" if o["kind"] == "manticore" else "centre"]
     o["died_there"] = sum(1 for t, q, tm in deaths if tm == foe and o["t"] * 60 - 60 <= t <= o["t"] * 60 + 0.1
                           and dist(q, p) <= 50.0)
     o["contested"] = o["near"][foe] >= 1 or o["died_there"] >= 1
 print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
-                  "objectives": objs, "behemoth_calls": calls, "item_use": item_use, "item_buy": item_buy,
+                  "objectives": objs, "manticore_calls": calls, "item_use": item_use, "item_buy": item_buy,
                   "buys": buys, "lineup": [e for e in w.log if e.get("e") == "lineup"],
                   "heroes": [{"team": h.team, "name": h.name, "k": h.kills, "d": h.deaths, "a": h.assists,
                               "souls": round(h.souls_earned), "hero_dmg": round(sum(v for (uid, ab, kind), v in

@@ -45,7 +45,7 @@ def commit_curve(t):
         if t < until:
             return leave, low
     return COMMIT_STEPS[-1][1], COMMIT_STEPS[-1][2]
-HOLDER_ENGAGE_AT = 0.75     # Dec 11 (O2_ANOMALY_V2, Claude's picks): Anomaly holders start fights at this ...
+HOLDER_ENGAGE_AT = 0.75     # Dec 11 (O2_TARRASQUE_V2, Claude's picks): Tarrasque holders start fights at this ...
 HOLDER_LEAVE_UNDER = 0.50   # ... and only pull out under this
 PICK_ALONE = 15.0
 PICK_REACH = 5.0
@@ -115,13 +115,13 @@ class FightMixin:
         t = self.w.t
         return "early" if t < 14 * 60 else ("mid" if t < 25 * 60 else "late")
 
-    def holds_anomaly(self, team):
-        from .world import ANOMALY_V2
-        return ANOMALY_V2 and self.w.anomaly.get("team") == team
+    def holds_tarrasque(self, team):
+        from .world import TARRASQUE_V2
+        return TARRASQUE_V2 and self.w.tarrasque.get("team") == team
 
     def engage_at(self, u):
-        if self.holds_anomaly(u.team):
-            return HOLDER_ENGAGE_AT                      # Anomaly holders force fights (Dec 11)
+        if self.holds_tarrasque(u.team):
+            return HOLDER_ENGAGE_AT                      # Tarrasque holders force fights (Dec 11)
         return ENGAGE_AT + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
 
     def _wave_strength(self, team, near):
@@ -144,12 +144,12 @@ class FightMixin:
                    any(_d(s.pos, h.pos) <= STRUCT_RANGE for h in heroes))
 
     def _side_strength(self, heroes):
-        from .world import ANOMALY_V2, ANOMALY_BUFF
+        from .world import TARRASQUE_V2, TARRASQUE_BUFF
         tot = 0.0
         for h in heroes:
             x = self._ehp(h) * self._dps(h)
-            if ANOMALY_V2 and self.w.anomaly.get("team") == h.team:
-                x *= (1 + ANOMALY_BUFF["dmg"]) / (1 - ANOMALY_BUFF["dr"])   # the buff counts in fights (Dec 11)
+            if TARRASQUE_V2 and self.w.tarrasque.get("team") == h.team:
+                x *= (1 + TARRASQUE_BUFF["dmg"]) / (1 - TARRASQUE_BUFF["dr"])   # the buff counts in fights (Dec 11)
             tot += x
         return tot
 
@@ -392,7 +392,7 @@ class FightMixin:
                            if w.units.get(f) is not None and w.units[f].alive)
             leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
             leave = min(leave, commit_curve(w.t)[0])           # later fights commit harder (Dan, Dec 12)
-            if self.holds_anomaly(team):
+            if self.holds_tarrasque(team):
                 leave = min(leave, HOLDER_LEAVE_UNDER)
             group_ratio = None
             if pick is not None and enemies:

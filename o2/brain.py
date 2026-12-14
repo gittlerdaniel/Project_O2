@@ -42,7 +42,7 @@ LOW_HP = 0.30                  # back under 30% (Phase 6 plan)
 LOW_CLEAR = 0.50               # ...and stays backing until healed to this (Dec 10)
 SHOVE_WAIT = 20.0              # s a laner who can afford its item spends pushing the wave before it recalls (Dan)
 TEMPO_HP = 0.40                # recall under this health when its wave is pushed (Dan, Dec 10; 0.60 -> 0.40 Dec 11)
-RESET_BEFORE = (60.0, 75.0)    # s before a Behemoth or Anomaly spawn: hurt Heroes reset (Dan, Dec 10)
+RESET_BEFORE = (60.0, 75.0)    # s before a Manticore or Tarrasque spawn: hurt Heroes reset (Dan, Dec 10)
 RESET_HP = 0.85                # "hurt" for that reset
 TRADE_LEAD = 0.10
 TRADE_TIME = 2.0
@@ -56,7 +56,7 @@ DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test swi
 EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 (standard; 20%, was 18%): during the laning phase a
                            # laner counts as low (backs off, recalls) only under this; 0 = off. Hurt (tempo) recalls
                            # are off during laning too (Claude's pick)
-HOLDER_LOW = 0.15          # Dec 11 (O2_ANOMALY_V2): Anomaly holders back off and recall only under 15%
+HOLDER_LOW = 0.15          # Dec 11 (O2_TARRASQUE_V2): Tarrasque holders back off and recall only under 15%
 ROAM_IN_LANING = _os.environ.get("O2_ROAM_LANING", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): farm-first no longer blocks roams
 MID_PRIO = _os.environ.get("O2_MID_PRIO", "1") not in ("", "0")   # standard (Dan, Dec 12)   # test (Dec 12): see 2b in _decide
 SOAKERS = tuple(x for x in _os.environ.get("O2_SOAKERS", "").split(",") if x)   # off: all-three soaking halved kills in full games (Dec 12)
@@ -76,7 +76,7 @@ MEET_AHEAD = 15.0
 SIDE_HG = float(_os.environ.get("O2_SIDE_HG", "0") or 0)   # Dec 11 test (Dan): side laners' speed bonus walking
 SIDE_HG_MAX = 45.0         # back from base; 0.16 makes the 37 s walk about 32 s. Ends near an enemy, when hurt, or
                            # after this many seconds          # m: at most this far ahead of its own wave's front
-FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Behemoth when it is this close to it
+FARM_FIRST_NEAR = 60.0     # m: a farm-first laner still joins the Manticore when it is this close to it
 FARM_AFTER = float(_os.environ['O2_FARM_AFTER']) if _os.environ.get('O2_FARM_AFTER') else None   # test switch (s)
 POKE_BACKOFF = 20.0            # m: furthest a laner backs off to wait out an enemy poke (placeholder)
 POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under this health share (1.01 = always;
@@ -709,17 +709,17 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
 
     def farm_first(self, h):
         """Dan, Dec 11: farming is the core of the laning phase, and a laner farms until its power spike. A
-        farm-first laner skips team jobs: the Data Cache, the Basilisk dens, roams, sieges, and defending
-        structures outside its own lane; it joins the Behemoth only when close to it, and the Anomaly always."""
+        farm-first laner skips team jobs: the Tithe, the Basilisk dens, roams, sieges, and defending
+        structures outside its own lane; it joins the Manticore only when close to it, and the Tarrasque always."""
         from .siege import LANE_PHASE
-        if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_anomaly(h.team):
+        if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_tarrasque(h.team):
             return False
         if h.name in SOAKERS:
             return True              # Dec 12 test: the carries keep farming after laning (big objectives excepted)
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
     def good_wave(self, h):
-        """Dan, Dec 11: a laner rotates for a Basilisk den (or the Data Cache) when its wave state is good.
+        """Dan, Dec 11: a laner rotates for a Basilisk den (or the Tithe) when its wave state is good.
         Claude's reading (second version, Dan "yes"): its own wave is pushing into an enemy structure (its front
         trooper within that structure's range + 5 m), so the enemy has to stay and clear it, and no enemy trooper
         is within 25 m of the laner."""
@@ -871,7 +871,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # to 31% doesn't walk back into lane
         from .siege import LANE_PHASE
         early = EARLY_LOW > 0 and w.t < LANE_PHASE and not st.get("fight")   # the 18% line is for laning, not fights
-        if hp < (EARLY_LOW if early else HOLDER_LOW if self.holds_anomaly(u.team) else LOW_HP):
+        if hp < (EARLY_LOW if early else HOLDER_LOW if self.holds_tarrasque(u.team) else LOW_HP):
             st["low"] = True
         elif hp >= LOW_CLEAR or w.at_shop(u) == "base":
             st["low"] = False
@@ -906,7 +906,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 st["why"] = "shove (priority)"
                 return
         # 3. recall timing (Dan, Dec 10): shove the wave, then shop; a tempo recall when hurt with the wave
-        #    pushed; a reset before the Behemoth or the Anomaly
+        #    pushed; a reset before the Manticore or the Tarrasque
         cost = self._next_cost(u)
         on_job = st.get("task") and st["task"]["call"] == "go"
         ets = [v for v in self._visible_enemies(u, "trooper", 15.0)
@@ -924,7 +924,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             why = "tempo"
         else:
             for ob in self.objectives():
-                if ob["kind"] in ("behemoth", "anomaly") and ob["at"] is not None and \
+                if ob["kind"] in ("manticore", "tarrasque") and ob["at"] is not None and \
                         RESET_BEFORE[0] <= ob["at"] - w.t <= RESET_BEFORE[1] and \
                         st.get("reset_for") != (ob["key"], ob["at"]) and hp < RESET_HP:
                     why = "reset"

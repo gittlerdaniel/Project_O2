@@ -26,22 +26,22 @@ Phase 2 signed off by Dan, Dec 8 ("ok cool phase 3").
 ## Phase 3: jungle and objectives (built Dec 8 2026, awaiting Dan's sign-off)
 Decisions (Dan, Dec 8): camp timers start when a camp is cleared; Basilisks spawn once at 4:00; a den kill
 stacks every killing-team Hero within 20 m (max 3, +4% damage dealt, -3% damage taken until resists exist,
-lost on death, end at 22:00); Data Cache = 3 s on it, no enemy Hero within 10 m, damage interrupts; monster
-numbers (placeholders) Small 300/12, Medium 700/25, Large 1800/45, Basilisk 2500/40, Behemoth 12000/100,
-Anomaly 20000/160 (HP / dps), all reset if pulled past a 12 m leash; Anomaly burn 3%/s for 3 s; Hero kills
+lost on death, end at 22:00); Tithe = 3 s on it, no enemy Hero within 10 m, damage interrupts; monster
+numbers (placeholders) Small 300/12, Medium 700/25, Large 1800/45, Basilisk 2500/40, Manticore 12000/100,
+Tarrasque 20000/160 (HP / dps), all reset if pulled past a 12 m leash; Tarrasque burn 3%/s for 3 s; Hero kills
 300 + 125 per victim level above 1, bounty 25% of the lead over the 12-Hero average (max 1,500), OVERDRIVE
-assist table. Kept from OVERDRIVE's engine: Data Cache 2,000 + 100/round x1.25 behind, Behemoth 3,000 +
+assist table. Kept from OVERDRIVE's engine: Tithe 2,000 + 100/round x1.25 behind, Manticore 3,000 +
 100/round, buff 6 min, back 6/8/10 min (its engine's 3/4/5 rounds). Stray souls to the last hit: Claude's
-reading, to confirm with Dan. Anomaly revive at 50% health where the Hero fell: Claude's placeholder.
+reading, to confirm with Dan. Tarrasque revive at 50% health where the Hero fell: Claude's placeholder.
 Built: o2/world.py Phase 3 section, tests/test_phase3.py (13 tests; 52 total), tools/phase3_demo.py.
-Known: monsters are tuned for Heroes with abilities and items; with basic attacks only, the Behemoth costs a
-team 3 deaths and the Anomaly wipes a full team; a no-sustain jungler falls far behind laners.
+Known: monsters are tuned for Heroes with abilities and items; with basic attacks only, the Manticore costs a
+team 3 deaths and the Tarrasque wipes a full team; a no-sustain jungler falls far behind laners.
 
 Phase 3 signed off by Dan, Dec 9, with changes: Large camps first spawn at 8:00 (was 10:00); Basilisks spawn
-at 6:00 (was 4:00, still end 22:00); Stray souls to the last hit (confirmed); Anomaly revive at 75% health.
-Monster numbers stay as they are until abilities and items exist. Data Cache payout change pending Dan's answers.
+at 6:00 (was 4:00, still end 22:00); Stray souls to the last hit (confirmed); Tarrasque revive at 75% health.
+Monster numbers stay as they are until abilities and items exist. Tithe payout change pending Dan's answers.
 Dec 9 (Dan): phase order is now 4 Abilities, 5 Items, 6 Decisions, 7 Full games, 8 O2 characters, 9 viewer.
-Items will be new, a mix of Deadlock and League items. Data Cache: 5 s channel; 700 to the taker, 500 to each
+Items will be new, a mix of Deadlock and League items. Tithe: 5 s channel; 700 to the taker, 500 to each
 teammate (3,200, flat); x1.2 if behind. Test Heroes use their OVERDRIVE kits for Phase 4.
 Dec 9 (Dan): level cap 16; soul table squeezed (level 6 still 4,000, level 16 = 23,800):
 0, 500, 1,150, 1,950, 2,900, 4,000, 5,250, 6,700, 8,300, 10,050, 11,950, 14,000, 16,200, 18,600, 21,100, 23,800.
@@ -125,20 +125,20 @@ roaming (6b-6d). Dan: use recent data for benchmarks (2015 data is a last resort
 Dan, Dec 9: dens per the original plan (pairs take their own-half den; mid and the jungler take the centre den;
 Claude had first misread the map and said there was no centre den - there is, at (176, 220)). Between 75% and
 90% strength a team waits and re-checks; mirror need not be exact, side choice must not matter significantly;
-Anomaly spawns at 22:00 but should be hard to take until about 28:00.
+Tarrasque spawns at 22:00 but should be hard to take until about 28:00.
 Built: o2/teamplan.py (team plan every 2 s, contest check with hysteresis, objective calls, monster kill check,
 toughest Hero hits first; jungler: Hunter's Knife, nearest camps with abilities, recall under 35%, ganks,
 invades; laners take the small camp by their lane). Every Hero now heals to 95% in base before leaving (a 6a
 oversight: Heroes used to walk out of base at about 40%).
 Findings: jungle is farmable with abilities (Nyra 4.6k-5.2k souls by 10:00). 30-minute games run in about 80 s.
-Anomaly falls 22:19-24:14 in every game (target: hard until about 28:00). Side: Team B ahead on souls in 12 of
-16 games (6/8 seeded, 6/8 all-75; mean gap about 3.8k-13k souls); B takes nearly every Data Cache, A most
-Behemoths (B's strongest pair lanes beside the Cache, A's beside the Behemoth).
+Tarrasque falls 22:19-24:14 in every game (target: hard until about 28:00). Side: Team B ahead on souls in 12 of
+16 games (6/8 seeded, 6/8 all-75; mean gap about 3.8k-13k souls); B takes nearly every Tithe, A most
+Manticores (B's strongest pair lanes beside the Tithe, A's beside the Manticore).
 Lane-swap test (Dan, Dec 9): with the same pairs in the same physical lanes (swap_b=True in tools/phase6a.py),
 16 games of 30 minutes split 8-8 on souls (all-75: 4-4; seeded: 4-4); the mean gap is about 2.5k souls. The
 earlier Team B lean came from lane assignment, not the map. Games are very one-sided: the leading team usually
 takes nearly every objective (gaps often 30k-60k souls, kills as lopsided as 16-0).
-Anomaly (Dan, Dec 9): 54,000 health, 100 damage a second, resist by living attackers within 20 m (6 -> 0%,
+Tarrasque (Dan, Dec 9): 54,000 health, 100 damage a second, resist by living attackers within 20 m (6 -> 0%,
 5 -> 20%, 4 -> 40%, 3 or fewer -> 60%; shreds still subtract). A rule for enemies standing near it is left for
 6c. Measured team damage: about 870-1,030/s at 22:00, 1,010-1,170/s at 28:00 (only ~15% growth 22 -> 28).
 Bugs found and fixed while testing takes: (1) the nearest Hero pulled monsters instead of the toughest; now the
@@ -147,21 +147,21 @@ group gathers at a staging spot, the toughest Hero pulls, the rest join once it 
 (Heroes walked back and forth); team tasks now come first, only health under 30% overrides them; (4) a 6a bug:
 after a knockback or pull cleared a Hero's path, _goto thought it was still walking and never re-ordered it,
 so it could stand still for minutes.
-Status: in 8 games (32 min) no Anomaly fell yet. Takes now start (e.g. 28:08 in one game, down to 25,653) but
+Status: in 8 games (32 min) no Tarrasque fell yet. Takes now start (e.g. 28:08 in one game, down to 25,653) but
 the other team calls "go" at the same time and both pile on; real fights there are 6c's job.
-Clean Anomaly test (Team B removed at the mark, Team A sent with all six; seeds 41-43). One more bug fixed first:
+Clean Tarrasque test (Team B removed at the mark, Team A sent with all six; seeds 41-43). One more bug fixed first:
 the "toughest Hero" was judged on current health, so once the tank was hurt the others stopped hitting; now
 everyone hits once the monster is on any of them. Results: at 25:00 takes of 62-81 s, 2-3 deaths; at 28:00
 50-107 s, 1-3 deaths; at 30:00 about 48-52 s, 1-3 deaths (one 30:00 run had the take already under way).
 Planned was about 49 s at 28:00 with no deaths, so 54,000 / 100 is somewhat over target.
-Anomaly 45,000 / 90 (Dan, Dec 9). Clean test at 25:00: 50-86 s takes, 2-3 deaths. Eight normal games: taken in
+Tarrasque 45,000 / 90 (Dan, Dec 9). Clean test at 25:00: 50-86 s takes, 2-3 deaths. Eight normal games: taken in
 all 8, at 23:16, 23:16, 24:56, 25:15, 25:58, 26:24, 28:04, 28:55 (median about 25:30); the team that took it was
 ahead on souls in all 8; 2-4 Heroes died to it per game.
-Anomaly 50,000 / 95 (Dan, Dec 9). Same 8 games: taken in all 8 at 23:52, 24:25, 25:16, 25:37, 27:02, 27:10,
+Tarrasque 50,000 / 95 (Dan, Dec 9). Same 8 games: taken in all 8 at 23:52, 24:25, 25:16, 25:37, 27:02, 27:10,
 27:24, 27:34 (median about 26:20); the taker was ahead on souls in 7 of 8; 0-3 Heroes died to it per game
 (1.4 on average, down from 2-4).
 6b proof (Dec 9): tests/test_phase6b.py (5 tests; 155 total). Contest at 90%+ and concede under 75%, wait in
-between, stay committed until under 75%; the Anomaly check needs all six. In two 30-minute games each Nyra took
+between, stay committed until under 75%; the Tarrasque check needs all six. In two 30-minute games each Nyra took
 at least 75% of her own jungle's value and her team at least 85% (seed 0 log: 90-93% Nyra, about 95% team, the
 enemy Nyra about 1%); every objective had each answering team's call by the time it appeared. Stray kills now
 log the killer's team. Log: out/phase6b_game.txt (tools/phase6b.py). 6c split into 6c-1, 6c-2, 6c-3 (Dan).
@@ -216,7 +216,7 @@ Fight lab: new formation option (back line 6 m behind, Assassin 3 m). 20 fights 
 6v6 mirror no opener A 1 / B 5 / even 14, kills 73-77; 6v6 A opens A 5 / B 10 / even 5, kills 61-68;
 6v5 bigger side wins 20/20, kills 79-4; 5v5 mirror 2/2/16. Deaths in 20 6v6 fights: Manzo 31, Okafor 34, Nyra 37,
 Krixx 19, Cyrus 6, Zofia 2. Damage taken share: Nyra 20.3, Manzo 18.9, Okafor 16.7, Krixx 15.2, Zofia 14.9, Cyrus 14.0.
-16 thirty-minute games (lane swap): Behemoth A 20 / B 13, Anomaly A 9 / B 4 (taken 23.3-29.9 min, all uncontested);
+16 thirty-minute games (lane swap): Manticore A 20 / B 13, Tarrasque A 9 / B 4 (taken 23.3-29.9 min, all uncontested);
 team ahead on souls at 30 min: A 11 / B 5; kills A 416 / B 314. Team behind at 15 min took a major objective after
 15 min in 8 of 16. Souls gap at 15 min 4%-37%. Roams 385 (24 a game), 110 with a kill or assist (29%), about 3% of
 Hero time. Sight factor on dodge rolls: seen 1317, normal 1133, fog 369.
@@ -229,33 +229,33 @@ costing the enemy farm even with no kill (measure that, not only kills).
 Side-lean check (Dan asked, Dec 9). 48 thirty-minute games: B lanes swapped 16 (A ahead at 30 min 11), A lanes
 swapped 16 (A ahead 7), no swap / exact mirror 16 (A ahead 6). By side: A ahead in 24 of 48 - side is fair.
 The lean in the B-swap set comes from the lineup: the team playing its usual lanes was ahead in 20 of 32 swap games.
-Map fact behind it: the Behemoth (99, 220) is beside Team A's left lane and Team B's right lane; the Data Cache
-(253, 220) the other way round. In the 16 mirror games Team A (Manzo/Cyrus beside the Behemoth) took it 32 times,
-Team B (Zofia/Okafor beside it) 3 times; Anomaly A 6 / B 10; kills 524-517. tools/phase6a.py: swap_a option.
+Map fact behind it: the Manticore (99, 220) is beside Team A's left lane and Team B's right lane; the Tithe
+(253, 220) the other way round. In the 16 mirror games Team A (Manzo/Cyrus beside the Manticore) took it 32 times,
+Team B (Zofia/Okafor beside it) 3 times; Tarrasque A 6 / B 10; kills 524-517. tools/phase6a.py: swap_a option.
 Jungle check: in 6b test game 61 each jungler spent about 7 minutes standing at a contested objective, not hitting
 it and not fighting (A 414 s, B 406 s); before 6c-2 jungler objective time was 110-350 s a game. Fights take only
 12-27 s of her game. Cause: fight first, take after - both teams wait for a fight that the fight rules never start
 (under 1.1, or no engage ready). Asked Dan how stand-offs should end.
-Objective split by side, 16 mirror games (Dan asked about the Cache, Dec 9): Behemoth A 32 / B 3; Data Cache A 6 /
-B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Basilisks A 28 / B 28; Anomaly A 6 / B 10.
-Behemoth (3,000+ souls and a 6-minute push buff, about 2 a game) and Cache roughly cancel in souls; the Behemoth's
+Objective split by side, 16 mirror games (Dan asked about the Tithe, Dec 9): Manticore A 32 / B 3; Tithe A 6 /
+B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Basilisks A 28 / B 28; Tarrasque A 6 / B 10.
+Manticore (3,000+ souls and a 6-minute push buff, about 2 a game) and Tithe roughly cancel in souls; the Manticore's
 edge is its buff. Souls ahead at 30 min: B 10 / A 6; kills 524-517.
-Soulless Behemoth trial (Dan's idea, Dec 9), 16 mirror games each, same seeds. Current rules: souls ahead at 30 min
-B 10 / A 6, average gap B +3,815; Behemoth A 32 / B 3; Cache A 6 / B 42; Anomaly A 6 / B 10; towers lost 16 / 16.
-Behemoth worth 0 souls (buff only): B 14 / A 2, average gap B +14,630; Behemoth A 29 / B 5; Cache A 8 / B 39;
-Anomaly A 2 / B 14; towers lost A 17 / B 16. Finding: the Behemoth buff gains no towers yet - the brain has no
+Soulless Manticore trial (Dan's idea, Dec 9), 16 mirror games each, same seeds. Current rules: souls ahead at 30 min
+B 10 / A 6, average gap B +3,815; Manticore A 32 / B 3; Tithe A 6 / B 42; Tarrasque A 6 / B 10; towers lost 16 / 16.
+Manticore worth 0 souls (buff only): B 14 / A 2, average gap B +14,630; Manticore A 29 / B 5; Tithe A 8 / B 39;
+Tarrasque A 2 / B 14; towers lost A 17 / B 16. Finding: the Manticore buff gains no towers yet - the brain has no
 rule to group and push with it (6d). Not applied; asked Dan.
-Dan, Dec 9: Behemoth keeps its souls for now. 6d item: once pushing exists, test Dan's idea (Behemoth = power buff,
-fewer or no souls; Cache = money) in steps: full, half, no souls; aim for a split close to even.
+Dan, Dec 9: Manticore keeps its souls for now. 6d item: once pushing exists, test Dan's idea (Manticore = power buff,
+fewer or no souls; Tithe = money) in steps: full, half, no souls; aim for a split close to even.
 Dan, Dec 9: go ahead with fights outside lane by stakes and priority (1.1 stays for lane fights) and stand-offs:
 poke while waiting; after about 20 s the even-or-stronger team starts the objective; the other side fights at a
 lower bar the bigger the objective is, or leaves.
 Stand-offs and contest fights built (Dec 9). Rules: at a contested objective a team waits and pokes when safe; after
 20 s the team at 1.0+ strength there starts it and a team under 0.9 leaves for 30 s; when the enemy is hitting an
-objective, a group fights to stop it at its stakes (Anomaly 0.85, Behemoth 0.95, dens and Cache 1.0) with no engage
+objective, a group fights to stop it at its stakes (Tarrasque 0.85, Manticore 0.95, dens and Tithe 1.0) with no engage
 tool needed, and leaves if under that. 1.1 still rules fights elsewhere.
-16 mirror games after: souls ahead at 30 min A 7 / B 9 (average gap 11%); Anomaly A 8 / B 8 (was 6 / 10); Behemoth
-A 30 / B 4; Cache A 3 / B 45; towers lost 16 / 16; jungler stands at contested objectives about 35 s a game (was
+16 mirror games after: souls ahead at 30 min A 7 / B 9 (average gap 11%); Tarrasque A 8 / B 8 (was 6 / 10); Manticore
+A 30 / B 4; Tithe A 3 / B 45; towers lost 16 / 16; jungler stands at contested objectives about 35 s a game (was
 about 7 min); jungler share 78-91% of her jungle. Stand-offs: 27 started by priority, 28 left.
 6b test games 61/62: jungler 87-89%, team 96-100%. tests/test_phase6c2.py: 4 tests (stand-offs end). All 169 pass.
 Pre-sign-off checks (Dan, Dec 9: readable logs, look at the draws, save scripts and add tests). Readable logs:
@@ -266,7 +266,7 @@ lined-up back line 22 m away was missed (Team A read 3.47x in an even 6v6); now 
 not to be outweighed; (3) roams could run past 25 s while the roamer was fighting (one lasted 54.5 s); roam endings
 are now checked every team pass. Draws: the 6v6 mirror lab fights are exact mirrors trading evenly (e.g. 4-4), not
 teams backing off. Fight lab after: 6v6 mirror A 2 / B 2 / even 16, kills 51-50; A opens A 14 / B 6, kills 68-27
-(6c-1's 3v3 opener won 13 of 20); 6v5 20-0; 5v5 1 / 1 / 18. 16 mirror games: A 7 / B 9, gap 8%, Anomaly 9 / 6,
+(6c-1's 3v3 opener won 13 of 20); 6v5 20-0; 5v5 1 / 1 / 18. 16 mirror games: A 7 / B 9, gap 8%, Tarrasque 9 / 6,
 jungler standing 32 s a game, jungler share 75-100% (median 87%), team 83%+. Scripts saved: tools/phase6c2_games.py,
 phase6c2_fights.py, phase6c2_roles.py. tests/test_phase6c2.py: 6 tests (adds roams start, end in time and some pay
 off; an enemy taking an objective draws a fight). NOT PASSING (asked Dan): 6b test game 61, Team B jungler 72% of
@@ -296,13 +296,13 @@ of 20, either side); when one team opens, the opener wins whatever its rules (us
 5-15). With every hold switched off the job rules tie (18-18 of 40), so holding is what costs it; each hold
 (shields, finishers, 2-enemy ultimates) costs a little. Pick and dive set-ups came out identical for both.
 16 full games (job rules one team, sides swapped half way): job-rules team ahead at 30 min 6 of 16, kills 450-519,
-Behemoth+Anomaly 23-28. Reading: the sim doesn't yet reward holding an ability (nothing punishes a wasted cast).
+Manticore+Tarrasque 23-28. Reading: the sim doesn't yet reward holding an ability (nothing punishes a wasted cast).
 Asked Dan how to go on.
 Dan, Dec 10: do both - the light job rules now, and find what the engine is missing so holding pays (then rerun
 the full rules). Light version (jobs.JOB_MODE = "light"): only Escape-tagged abilities are kept (for escaping);
 ultimates wait for 2+ enemies or a kill; everything else fires when ready, at the focus or the nearest enemy in
 reach. Light vs use-everything: lab 31 wins to 41 of 80 (8 even, close to noise); 16 full games: light ahead at
-30 min in 9, kills 508-483, Behemoth+Anomaly 29-23. tests/test_phase6c3.py: 3 tests. Test changes: the 6a escape
+30 min in 9, kills 508-483, Manticore+Tarrasque 29-23. tests/test_phase6c3.py: 3 tests. Test changes: the 6a escape
 test now uses Nyra's Rising Palm (Freight Drop isn't tagged Escape); 6c-1 focus-vs-spread and retreat tests run
 40 fights instead of 20/10, same bars (at 40: focus 2.38x the mirror's kills; retreating 59 deaths vs staying 62;
 the old casting 57 vs 63 - retreating saves little either way). Full suite: 174 pass.
@@ -320,7 +320,7 @@ locked down) as well as after losing 20%; skillshots wait up to 1.5 s for a team
 the same target (combos); peel held while a diver is near and uncommitted (already in the full rules); a trial
 "leave earlier" rule (BAIL_EARLY: leave when the enemies' ready burst could kill, unless 1.5x ahead).
 Results with full rules + these: lab 15 wins to 55 of 80 (switching off combos or leaving early alone doesn't fix
-it); 16 full games: full rules ahead at 30 min 7 of 16, kills 493-510, Behemoth+Anomaly 22-29 (first full version
+it); 16 full games: full rules ahead at 30 min 7 of 16, kills 493-510, Manticore+Tarrasque 22-29 (first full version
 6 of 16; light version 9 of 16). Holding still doesn't pay. Working version set back to light; BAIL_EARLY off.
 Asked Dan.
 Time to kill (tools/phase6c3_ttk.py, 4 full games, 235 deaths): a Hero lives a median 2.7 s from its first Hero
@@ -390,7 +390,7 @@ every even fight.
 Recall timing (Dan, Dec 10: "all looks good"): (1) shove, then shop - a laner who can afford its next item first
 clears the enemy wave (basic attacks and Waveclear-tagged abilities, never under the enemy tower) and recalls once
 it is gone, waiting at most 20 s (then it walks behind its tower and recalls); (2) tempo recall - wave pushed and
-health under 60%; (3) reset - Heroes under 85% health recall 60-75 s before a Behemoth or Anomaly spawn.
+health under 60%; (3) reset - Heroes under 85% health recall 60-75 s before a Manticore or Tarrasque spawn.
 Shopping recalls with the wave pushed: 62-69% (was about 55%). 4 games: mid recalls in the first 10 minutes 5-7
 for both mids (about 3 each, on target); side laners 4-6 each; kills 38-46 a game (lower than before).
 Also fixed: a roam now ends 4 m before enemy structure range (Cyrus walked through a tower on a roam); kiting only
@@ -409,21 +409,21 @@ stay in o2/jobs.py (JOB_MODE "full") to retest once the numbers allow holding to
 
 ## Step 6d: the rest of the game (planning, Dec 10)
 Before 6d, 4 games played to 45 minutes: no game ends; 2-3 structures fall per game (outer towers only, first at
-17-24 min); the Behemoth falls 4-6 times a game from about 14 min; the Anomaly falls at 25:36-28:12; kills 60-75.
+17-24 min); the Manticore falls 4-6 times a game from about 14 min; the Tarrasque falls at 25:36-28:12; kills 60-75.
 Dan, Dec 10: 6d in three steps, each signed off - 6d-1 pushing, sieging, defending and the game ending; 6d-2 the
-mid/late map (side waves, split pushing); 6d-3 the objectives' end-game role (Anomaly close-out, the Behemoth
-power-vs-Cache money test). Split pushing as in OVERDRIVE Year 7: usually one split pusher per team, two at once the
+mid/late map (side waves, split pushing); 6d-3 the objectives' end-game role (Tarrasque close-out, the Manticore
+power-vs-Tithe money test). Split pushing as in OVERDRIVE Year 7: usually one split pusher per team, two at once the
 rare limit, any Hero can take a free wave. A defender's edge near the base: yes (form to agree). Respawn timers that
-grow later in the game: yes. Anomaly: appears around 35:00 (the glossary's version; replaces 22:00 with a hard
+grow later in the game: yes. Tarrasque: appears around 35:00 (the glossary's version; replaces 22:00 with a hard
 take until about 28:00), and only about 15-20% of games should reach it.
 6d-1 work in progress (Dec 10; branch 6d1-wip). Built o2/siege.py: siege (a team pushes an enemy structure it may
 hit when its wave is there, a buff is up, or 2+ enemy Heroes are dead, and its free Heroes are 1.2x the enemy Heroes
 near the structure plus the structure; it hits the structure while a trooper tanks it - front-liners tank it
 themselves down to 50% health - and keeps a damaged siege between waves; 60 s limit) and defence (free Heroes within
 20 s answer an attacked structure when they plus the structure reach its stakes: Pillar 1.0, Bastion 0.9, Battery
-0.8, Mainframe 0.6). Structures count in fight strength. Anomaly spawn moved to 35:00 (Dan).
+0.8, Mainframe 0.6). Structures count in fight strength. Tarrasque spawn moved to 35:00 (Dan).
 RESULT, NOT PASSING: 4 mirrored games to 50 min - 4-7 structures fall, no game ends. 4 games with Team A rated 85 and
-Team B 65 - 4-6 structures fall about evenly, no game ends, B took the Anomaly in 2-3 of 4. Sieges end mostly when
+Team B 65 - 4-6 structures fall about evenly, no game ends, B took the Tarrasque in 2-3 of 4. Sieges end mostly when
 defenders arrive (29 of 56 in one game), at the time limit (12) or hurt (11). Underneath: the 85-rated team is BEHIND
 the 65-rated team on souls - 22,779 vs 27,186 at 10 min, 58,311 vs 74,888 at 20, 124,681 vs 126,896 at 30 (kills
 7-8, 15-15, 26-23). Skill doesn't build a lead, so nothing snowballs into a push. Asked Dan.
@@ -486,13 +486,13 @@ Results (50 min, decision fixes on, 6 even + 4 skill-gap games each; no game end
 - x0.6 damage / x0.75 health (sn50_weak): 8-12 per game; pillars 55, bastions 32, batteries 18, mainframe 0.
   Skill-gap leader won 54% / lost 26% of fights with a 10%+ lead; leader lost 14 v trailer 30.
 - respawn curve (sn50_resp): 6-11 per game, pillars 57, bastions 15 - no change from current.
-- Behemoth and Anomaly: the Anomaly was taken in all 8 games logged (35.8-44.9 min); only 2 of those 8 kills
-  were followed by an enemy structure within 3 min. Behemoth kills after 20 min: about 1 in 3.
+- Manticore and Tarrasque: the Tarrasque was taken in all 8 games logged (35.8-44.9 min); only 2 of those 8 kills
+  were followed by an enemy structure within 3 min. Manticore kills after 20 min: about 1 in 3.
 - Bastions don't sit low: when a bastion goes under 25% it falls in the same siege (one exception: 8 min).
   The real lag is time: pillars fall 15-45 min and bastions 31-49 min, so whole lanes open far too late.
-Reading: the designed closers (Behemoth buff, Anomaly revive) are taken but not used to push. Asked Dan.
+Reading: the designed closers (Manticore buff, Tarrasque revive) are taken but not used to push. Asked Dan.
 Closer push (Dec 10, Dan: "sure"; o2/siege.py _closer, numbers provisional): after 14:00, when 3+ of a team's alive
-Heroes carry a Behemoth buff or an unused Anomaly revive, every free Hero above 50% (4+; fight calls and tasks
+Heroes carry a Manticore buff or an unused Tarrasque revive, every free Hero above 50% (4+; fight calls and tasks
 dropped) goes straight at the structure the 4th reaches first, committing at even strength (CLOSE_AT 1.0, the
 buffs aren't in the strength formula); 120 s per structure; it leaves only under 0.675 while buffed; on a fall the
 next pass chains to the next structure. Overrides the behind rule. Smoke test (seed 104, respawn curve, 45 min):
@@ -577,7 +577,7 @@ play-safe mode, ~40% while they were walking, the rest on tasks, at base or clea
 Full suite after these changes: 199 pass, 1 fail (the play-safe gate's one-third target); the seed-61 objective test passes again.
 Dec 11 (Dan: "that changes is okay, measure lane suspects"): play-safe gate test now = fewer Okafor+Zofia deaths with the
 rule than without over seeds 0-2 (passes). tools/o2_lanes.py, 2 games x 15 min, O2 roster: side laners are at their wave
-(within reach) 8-19% of the time (mid 40%), in lane but >25 m away 23-29%, on team jobs 20-29% (fight calls ~9%, Behemoth,
+(within reach) 8-19% of the time (mid 40%), in lane but >25 m away 23-29%, on team jobs 20-29% (fight calls ~9%, Manticore,
 defend, dens, roams a few % each), at base/recalling 16-19%. Side-lane wave deaths: 47-58% with the laner out of reach;
 8-18% in reach with its attack ready but a trooper got it. Walk fountain -> waves' meeting point 33-41 s (League-like).
 Suspects: the poke backoff (up to 20 m while an enemy poke that reaches is ready; every O2 Hero has ranged poke - Mara's
@@ -645,8 +645,8 @@ The problem is time at the wave.
 Dec 11 (Dan: farming ties to power spikes; Rev and Vaelos late, Grimstag/Lilith/Mara early-mid, Allegro early).
 Spikes (Claude's picks): Allegro level 6; Grimstag, Lilith, Mara 2 items; Rev, Vaelos 3 items (kits_o2.SPIKES).
 Farm-first (switch O2_FARM_FIRST, off by default): a laner before LANE_PHASE (engine 14:00) or before its spike skips
-the Data Cache, Basilisk dens, roams, sieges and defending outside its own lane; joins the Behemoth only within 60 m;
-always the Anomaly. 8 games vs the same 8 seeds without it, souls at 30:00:
+the Tithe, Basilisk dens, roams, sieges and defending outside its own lane; joins the Manticore only within 60 m;
+always the Tarrasque. 8 games vs the same 8 seeds without it, souls at 30:00:
   Vaelos 25.5k -> 27.7k | Lilith 21.1k -> 20.9k | Mara 17.4k -> 19.9k | Rev 14.3k -> 14.2k | Grimstag 12.4k -> 14.9k
   Allegro 8.8k -> 9.6k | six together 99.5k -> 107.2k. Time on team jobs fell 5-8 points; time at the wave rose
   for Vaelos (21 -> 30%) but only 1-2 points for the side laners: the freed time became "in lane, >25 m from the wave".
@@ -667,9 +667,9 @@ off the dens in the laning phase - conflicts with Dan's Dec 9 den plan (side pai
 with farm-first the safe-play rule barely changes deaths any more; test gate left as is, asked Dan.
 Dec 11 (Dan: "side laners should rotate for basilisk if they have a good wave state"). good_wave (Claude's reading):
 the enemy wave of its lane is dead or past the middle of the lane, and no enemy trooper within 25 m. A farm-first
-laner joins its den (and, Claude's pick, the Data Cache) only then; once gone it sees a "go" call through; it never
+laner joins its den (and, Claude's pick, the Tithe) only then; once gone it sees a "go" call through; it never
 stands off on a "wait" call. Good wave is true ~14-24% of the time for side laners (seed 0, 5-14 min).
-test_every_objective_answered_on_time rewritten: Behemoth/Anomaly on time as before; Data Cache and dens must each be
+test_every_objective_answered_on_time rewritten: Manticore/Tarrasque on time as before; Tithe and dens must each be
 called at least once per team per game (rotation waits for the wave). Passes.
 8 games, souls at 30:00 (base / farm-first+meet / + den rotation / + no stand-offs):
   Vaelos 25.5k / 34.6k / 28.8k / 27.7k | Lilith 21.1k / 20.9k / 20.0k / 18.6k | Mara 17.4k / 19.3k / 17.8k / 18.0k
@@ -786,35 +786,35 @@ that follows his rule, but early skirmishes are deadlier for the losing side.
 Dec 11: docs caught up (Dan: "lets do the docs quickly"). Build Plan: new section after 6c-3 covering 6d-1 status, the six-Hero swap, economy, farming rules now standard (14:00 laning, power spikes, farm-first, good-wave rotations, meet positioning, 20% laning line, under-tower farming), results, tests changed and open items. Map Spec: structures hit troopers hard (30% / 50% of max health). Earlier today: Map Spec trooper waves (5th side trooper), camp numbers, 14:00 laning.
 Dec 11 (Dan: "go ahead"): Hero Roster power-spike rows for the six already matched Dan's calls (Grimstag, Mara, Lilith early-to-mid; Rev late; Vaelos late, hard-scaling; Allegro early); added the engine marks to each: 2 items / 3 items / level 6 (kits_o2.SPIKES).
 Dec 11 (Dan: "next is how games end?"). 8 full games (seeds 11-18, cap 50 min, everything standard,
-tools/o2_measure.py): no game ended. Anomaly fell at 35.7-40.3 min in every game (Dec 9: 23-28 min; forced fight is
-at 32:00), taken by the team behind on souls in 4 of 8; no Anomaly taker won. Structures lost per team by 50:00:
+tools/o2_measure.py): no game ended. Tarrasque fell at 35.7-40.3 min in every game (Dec 9: 23-28 min; forced fight is
+at 32:00), taken by the team behind on souls in 4 of 8; no Tarrasque taker won. Structures lost per team by 50:00:
 1-6 of 9; only 3 Batteries fell in 8 games; no Mainframe was ever hittable. First Pillar fell at 17-30 min.
-Kills 63-82 a game (target about 60). Behemoth 5-6 times a game. Structure numbers were never retuned to the O2
+Kills 63-82 a game (target about 60). Manticore 5-6 times a game. Structure numbers were never retuned to the O2
 Heroes' scale (Dan's "similar changes", Dec 10).
-Dec 11 (Dan: "AI should play giga aggressive with Anomaly and Anomaly buffs should be so large, buff havers should
-want to force fight at all costs"). ANOMALY_V2 (Claude's numbers): holders +25% damage, +50% more vs structures, 20%
+Dec 11 (Dan: "AI should play giga aggressive with Tarrasque and Tarrasque buffs should be so large, buff havers should
+want to force fight at all costs"). TARRASQUE_V2 (Claude's numbers): holders +25% damage, +50% more vs structures, 20%
 less damage taken, execute under 20% (was 15%), revive kept; holder AI: engage at 0.75 (normal 1.1), leave under 0.5
 (0.8), the buff counts in fight strength, closer push with 4+ at 0.6 of defenders down to 30% health, no farm-first,
-low line 15%. 8 full games (same seeds, cap 50): 4 ended (46.0, 48.8, 49.2, 49.6 min), every one won by the Anomaly
+low line 15%. 8 full games (same seeds, cap 50): 4 ended (46.0, 48.8, 49.2, 49.6 min), every one won by the Tarrasque
 holder; in 3 more the holder had destroyed both enemy Batteries (Mainframe open) by 45.7-47.8 but not finished; in
 all 8 the holder pushed hard after the take. Was 0 of 8. Made standard.
-Mismatch found: engine Anomaly spawns at 35:00 (Dan, Dec 10) but the Map Spec still says contestable from 22:00 and
+Mismatch found: engine Tarrasque spawns at 35:00 (Dan, Dec 10) but the Map Spec still says contestable from 22:00 and
 forced at 32:00; games end 46-50 min against the 25-35 min target (Dec 8).
-Full suite with ANOMALY_V2 standard: 201 passed. Dan heads-up (Dec 11): a planned character with a Rem-style Lil Helpers ability that empowers troopers; not built. Notes: trooper buffs are easy (statuses + _dealt_mult); interacts with good-wave rotations, meet positioning and tower % damage (decide whether tower % ignores the extra resist); the AI (where to send, enemy response) is the real work.
+Full suite with TARRASQUE_V2 standard: 201 passed. Dan heads-up (Dec 11): a planned character with a Rem-style Lil Helpers ability that empowers troopers; not built. Notes: trooper buffs are easy (statuses + _dealt_mult); interacts with good-wave rotations, meet positioning and tower % damage (decide whether tower % ignores the extra resist); the AI (where to send, enemy response) is the real work.
 Dec 11 (Dan: rescale the structures first). Structures like the camps: health x0.6 (Pillar 3,600, Bastion 5,400,
 Battery 7,200, Mainframe 10,800), damage x0.8 (96 / 128 / 160 / 208 a shot); O2_STRUCT_OLD=1 restores the old ones.
-8 full games (same seeds, cap 50): all 8 ended, at 38.4-45.8 min (median about 42), every one won by the Anomaly
-holder (Anomaly at 35.8-38.9 min; closing took 1.0-8.9 min). First structure falls at 16.9-21.8 min. Kills 51-71.
+8 full games (same seeds, cap 50): all 8 ended, at 38.4-45.8 min (median about 42), every one won by the Tarrasque
+holder (Tarrasque at 35.8-38.9 min; closing took 1.0-8.9 min). First structure falls at 16.9-21.8 min. Kills 51-71.
 Before the rescale: 4 of 8 ended at 46-50 min.
 Full suite with the structure rescale: 201 passed. Map Spec structure health and damage updated. Dan (Dec 11): target game length is now 30-40 minutes (was 25-35, Dec 8); Build Plan updated, plus a 'Games end' paragraph.
-Dec 11 (Dan: "move Anomaly to 30:00 and test on same games"). Anomaly spawn 35:00 -> 30:00. 8 full games: all 8
+Dec 11 (Dan: "move Tarrasque to 30:00 and test on same games"). Tarrasque spawn 35:00 -> 30:00. 8 full games: all 8
 ended at 34.2-44.6 min (median 39.3; 5 of 8 inside 30-40: 34.2, 35.6, 37.6, 38.6, 39.9; over: 41.5, 42.3, 44.6),
-every one won by the Anomaly holder (taken 30.9-33.9 min); closing took 3.4-11.8 min (longer than with a 35:00
-Anomaly, since teams are less built). Kills 49-71. Was: 38.4-45.8, median 41.8. Phase 3 and 6b tests pass (19).
-Map Spec updated: Anomaly spawns at 30:00; its buff text now has the Dec 11 holder buff.
-Dec 11 (Dan: "tighten closing a tiny bit"; 6 of 8 inside 30-40 is enough). Anomaly holders' bonus vs structures
+every one won by the Tarrasque holder (taken 30.9-33.9 min); closing took 3.4-11.8 min (longer than with a 35:00
+Tarrasque, since teams are less built). Kills 49-71. Was: 38.4-45.8, median 41.8. Phase 3 and 6b tests pass (19).
+Map Spec updated: Tarrasque spawns at 30:00; its buff text now has the Dec 11 holder buff.
+Dec 11 (Dan: "tighten closing a tiny bit"; 6 of 8 inside 30-40 is enough). Tarrasque holders' bonus vs structures
 +50% -> +65%. 8 games: all ended at 34.3-43.6 min (median 37.7), 7 of 8 inside 30-40 (only seed 12 at 43.6), every
-one won by the Anomaly holder; kills 40-69. Full suite: 201 passed. Map Spec and Build Plan updated.
+one won by the Tarrasque holder; kills 40-69. Full suite: 201 passed. Map Spec and Build Plan updated.
 Dec 11 (Dan: "im ready"). Rev check, 8 games each, souls at 30:00 (now / no tower penalty / 18% line):
   Vaelos 35.4k / 33.4k / 34.2k | Lilith 21.9k / 20.8k / 21.5k | Mara 20.9k / 20.1k / 20.5k | Rev 18.7k / 17.9k / 17.1k
   Grimstag 15.0k / 15.0k / 15.6k | Allegro 12.3k / 10.8k / 12.0k | six 124.3k / 117.9k / 120.9k (Rev sd 2.0-3.2k)
@@ -845,7 +845,7 @@ Grimstag 4.7k | Allegro 4.5k | Lilith 5.3k; team 39.6k (38.1k without step 2); s
 about 5k and Allegro 3.5-4k; Rev 7-7.5k+; a wider jungle spread (gank-heavy and poorer vs fed).
 Dec 12 (Dan: "yes"): roaming package standard (partner-only laning roams, 60 s cooldown, pushed-up rule, mid
 priority). 8 full games (cap 50): all 8 ended at 32.8-42.6 min (median 39.8; 5 of 8 inside 30-40, was 7), every one
-won by the Anomaly holder, kills 36-72 (mean 54, unchanged). Souls at 30:00 (8 games; before -> now): Vaelos 35.4k ->
+won by the Tarrasque holder, kills 36-72 (mean 54, unchanged). Souls at 30:00 (8 games; before -> now): Vaelos 35.4k ->
 21.9k | Mara 20.9k -> 24.6k | Rev 18.7k -> 17.4k | Grimstag 15.0k -> 14.3k | Allegro 12.3k -> 10.3k | Lilith 21.9k ->
 22.4k | six 124.3k -> 111.0k. Mara overtakes Vaelos after laning; team farm down 13k (zoned farm dies untouched).
 Full suite with the roaming package: 199 passed, 2 failed. Fixed: the mid priority shove chased the wave into enemy
@@ -862,7 +862,7 @@ with the rule off and meet positioning off too: 26 in 8 games. Rule retired (LOS
 test_enemy_taking_an_objective_draws_a_fight changed from "seed 61 has a contest" to "seeds 61-64 together have at
 least 6" (about 14 expected; these have 11: 4, 0, 7, 0). Fight tests pass.
 Dec 12 (Dan: "yes", post-laning farming). Switch O2_SOAKERS: listed Heroes stay farm-first all game (skip sieges,
-roams, dens, Data Cache and defending outside their lane; join the Behemoth within 60 m, the Anomaly always, closer
+roams, dens, Tithe and defending outside their lane; join the Manticore within 60 m, the Tarrasque always, closer
 pushes and fights that reach them). 8 games, souls at 30:00 (roaming now / Mara+Rev soak / Mara+Rev+Vaelos soak):
   Vaelos 21.9k / 23.0k / 28.7k | Mara 24.6k / 31.7k / 30.4k | Rev 17.4k / 19.2k / 18.5k | Grimstag 14.3k / 11.8k /
   10.9k | Allegro 10.3k / 9.3k / 9.6k | Lilith 22.4k / 21.4k / 18.6k | six 111.0k / 116.4k / 116.7k
@@ -883,7 +883,7 @@ Dec 12 (Dan: "yes"). Lane swap with all three carries farming after laning (O2_S
 10.0k -> 14.4k. Confirmed: Rev's low farm is the matchup (melee late carry farming against the ranged Mara).
 Note: in a mirror, both teams swapping cancel out (same matchups); a lane-swap rule needs one side to choose.
 Dec 12 (Dan: "yes", all three carries farm as standard + full-game check). 8 full games with Mara, Rev and Vaelos
-soaking after laning: all 8 ended at 34.1-47.7 min (median 38.8; 4 of 8 inside 30-40), every one won by the Anomaly
+soaking after laning: all 8 ended at 34.1-47.7 min (median 38.8; 4 of 8 inside 30-40), every one won by the Tarrasque
 holder, but kills fell to 14-37 a game (mean 27; was 54, target about 60). Soaking left back off (switch) pending Dan.
 Lane-swap rule built behind O2_LANE_SWAP (not yet tested).
 Dec 12 (Dan: what are the outcomes of most fights?). tools/o2_fights_out.py groups deaths into fights (within 12 s of
@@ -910,14 +910,14 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Dan: engine stays as is for now; items next. Targets "worth about": Tier 1 ~60% of a finished League item, Tier 2 ~120-125% (5 slots, no boots). Rework into a main stat plus a few smaller ones it normally wouldn't have, not a flat multiply.
 - Measured first: current items are 8-19% (Tier 1) and 10-59% (Tier 2) of a League item, priced with League's gold value per stat (AD 35, spell 20, health ~2.67, attack speed 25/1%) against ~3,000 gold. O2 spell ratios (0.5-0.95) and base damage are on League's scale.
 - 55 suggestion cards laid in "Project O2: Items" for all 50 items plus intro text; flat barriers/heals proposed as % of max health; lifesteal kept at League level (15% on Tier 2). Waiting on Dan's accept/reject. No tests until all items are settled (Dan).
-- Test (O2_ITEMS_V2, off; Tier 1-15 items only, 16-25 aren't built): 8 full games, seeds 11-18, current standard otherwise. Median end 31.4 min (was 40.9), range 26.2-35.3, 6 of 8 in 30-40, 2 end before the Anomaly. Kills 43.5 per game (54.6), about the same per minute (1.39 vs 1.34). Fights 14-25 min bigger: 3+ deaths 15% (7%), 4+ 6% (1%); 25-35 min about the same (4+ 4% vs 5%). Wins A 5 / B 3. Cause of the shorter games not measured yet (guess: structures fall faster).
+- Test (O2_ITEMS_V2, off; Tier 1-15 items only, 16-25 aren't built): 8 full games, seeds 11-18, current standard otherwise. Median end 31.4 min (was 40.9), range 26.2-35.3, 6 of 8 in 30-40, 2 end before the Tarrasque. Kills 43.5 per game (54.6), about the same per minute (1.39 vs 1.34). Fights 14-25 min bigger: 3+ deaths 15% (7%), 4+ 6% (1%); 25-35 min about the same (4+ 4% vs 5%). Wins A 5 / B 3. Cause of the shorter games not measured yet (guess: structures fall faster).
 
-## Dec 12 - structures, Anomaly, Behemoth with the reworked items (Dan: structures a little tougher, Anomaly back to ~35, Behemoth buff a tiny bit stronger/longer)
-- Switches (off): O2_STRUCT_HP_X (structure health multiplier), O2_ANOMALY_AT (seconds), O2_BEHEMOTH_V2 (buff 420 s, +35% vs structures, +20% vs troopers; was 360 s, +25%, +15%; Claude's picks).
-- New items speed sieges ~1.5x (4 games each, first to fall old -> new: Pillar 22.4 -> 16.7, Bastion 33.8 -> 22.4, Battery 38.3 -> 25.8 min). Behemoth already taken every spawn, takers don't track winners.
-- 8 games each (seeds 11-18, items v2, Anomaly 35:00): structures x1.3: median 34.6, 5 of 8 in 30-40, 3 under 30. Structures x1.5 + Behemoth v2: median 35.4 (26.8-41.2), 5 of 8 in 30-40, 2 under 30, kills 48.3.
-- The two short games (x1.5 + Behemoth v2) are stomps, not soft structures: seed 11 B won a fight at ~21:30 and took nine structures in 7 minutes (kills 24-15); seed 15 A lost its right lane by 16:42 and the kills were 26-10. Structure health won't fix those; defending/comebacks when behind would.
-- Dec 12 (Dan: "yes"): standard now - reworked items (O2_ITEMS_V2 default on), structure health x1.5 (5,400 / 8,100 / 10,800 / 16,200), Anomaly 35:00, Behemoth buff 7 min / +35% structures / +20% troopers. Items doc: all 55 suggestion cards accepted. Map Spec: structure health, Behemoth buff and Anomaly time updated. Tests: phase 3 Behemoth test and phase 5 item tests moved to the new numbers (item stat test now reads o2/items.py); full suite otherwise passed (166 + the updated phase 5 file, 50 pass).
+## Dec 12 - structures, Tarrasque, Manticore with the reworked items (Dan: structures a little tougher, Tarrasque back to ~35, Manticore buff a tiny bit stronger/longer)
+- Switches (off): O2_STRUCT_HP_X (structure health multiplier), O2_TARRASQUE_AT (seconds), O2_MANTICORE_V2 (buff 420 s, +35% vs structures, +20% vs troopers; was 360 s, +25%, +15%; Claude's picks).
+- New items speed sieges ~1.5x (4 games each, first to fall old -> new: Pillar 22.4 -> 16.7, Bastion 33.8 -> 22.4, Battery 38.3 -> 25.8 min). Manticore already taken every spawn, takers don't track winners.
+- 8 games each (seeds 11-18, items v2, Tarrasque 35:00): structures x1.3: median 34.6, 5 of 8 in 30-40, 3 under 30. Structures x1.5 + Manticore v2: median 35.4 (26.8-41.2), 5 of 8 in 30-40, 2 under 30, kills 48.3.
+- The two short games (x1.5 + Manticore v2) are stomps, not soft structures: seed 11 B won a fight at ~21:30 and took nine structures in 7 minutes (kills 24-15); seed 15 A lost its right lane by 16:42 and the kills were 26-10. Structure health won't fix those; defending/comebacks when behind would.
+- Dec 12 (Dan: "yes"): standard now - reworked items (O2_ITEMS_V2 default on), structure health x1.5 (5,400 / 8,100 / 10,800 / 16,200), Tarrasque 35:00, Manticore buff 7 min / +35% structures / +20% troopers. Items doc: all 55 suggestion cards accepted. Map Spec: structure health, Manticore buff and Tarrasque time updated. Tests: phase 3 Manticore test and phase 5 item tests moved to the new numbers (item stat test now reads o2/items.py); full suite otherwise passed (166 + the updated phase 5 file, 50 pass).
 - New standard + grouping + commitment curve (O2_GROUP, O2_COMMIT), 8 games seeds 11-18 vs new standard alone: median end 36.9 (35.4), 7 of 8 in 30-40 (5), shortest 29.4 (26.8); kills 51.1 (48.3); fights 25-35 min 3+ deaths 10% (6%), 4+ 4% (2%); after 35 min 3+ 12% (5%), 4+ 4% (0%). Much smaller fight gain than with the old items (13% / 12% 4+). Team A won 2 of 8 in both sets (same seeds) - watch for a side bias.
 - Dec 12 (Dan: "yes. We really need to figure out fights but we're in a great spot"): late-game grouping (O2_GROUP) and the commitment curve (O2_COMMIT: group pull-out 0.80/0.65/0.50/0.35, single Hero 30/27/24/20% at 14/25/35 min) are standard. Phase 6 tests pass (47). Next: fights.
 
@@ -926,21 +926,21 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Deadly late fights: the smaller side had 1 Hero within 30 m of the first hit in 78 of 95 (picks). Median 3.7 Heroes ever fight; 1.7 alive Heroes within 60 m never join. 62% end within 2 s of the first Hero hit (median 0.4 s, p75 4 s); joiners arrive a median 8.5 s after the start. Only 4 fights had 3+ deaths, and those had ~10 Heroes fighting.
 - Read: the late game is picks - a Hero caught alone dies in a burst before anyone can help; when both teams are all in, fights do get big. Caveat: the first Hero hit isn't the victim's first damage (troopers, towers, earlier pokes may have worn it down).
 
-## Dec 12 - must-contest objectives and an all-game Data Cache (Dan)
-- Found: 0 of 12 Behemoth/Anomaly takes in 4 games had any enemy Hero within 40 m (team plan conceded on strength).
-- Dan: Data Cache spawns all game (now every 6 min from 12:00; O2_CACHE_ALL). Anomaly is never given up. Behemoth is contested unless down a decent amount or the fight would lose the game. Built (O2_MUST_CONTEST, default on): Behemoth may be let go when down 15%+ souls, 2+ fewer Heroes alive, or both Batteries down (Claude's picks); the whole team goes (farm-first filter off after 14:00); no stand-off concede; fights at the objective at 0.5 (Anomaly) / 0.7 (Behemoth) of the enemy's strength (Claude's picks).
+## Dec 12 - must-contest objectives and an all-game Tithe (Dan)
+- Found: 0 of 12 Manticore/Tarrasque takes in 4 games had any enemy Hero within 40 m (team plan conceded on strength).
+- Dan: Tithe spawns all game (now every 6 min from 12:00; O2_TITHE_ALL). Tarrasque is never given up. Manticore is contested unless down a decent amount or the fight would lose the game. Built (O2_MUST_CONTEST, default on): Manticore may be let go when down 15%+ souls, 2+ fewer Heroes alive, or both Batteries down (Claude's picks); the whole team goes (farm-first filter off after 14:00); no stand-off concede; fights at the objective at 0.5 (Tarrasque) / 0.7 (Manticore) of the enemy's strength (Claude's picks).
 - 8 games, seeds 11-18, vs the standard before it: kills 67.5 (51.1); fights 25-35 min 3+ deaths 19% (10%), 4+ 6% (4%); after 35 min 3+ 24% (12%), 4+ 14% (4%); median end 40.8 (36.9), 4 of 8 in 30-40 (7), four games 41.7-42.4; A wins 5 / B 3.
-- Presence (4 games): the Anomaly is now taken after the defenders lose a fight there (1-3 of them left alive). Behemoths: about half contested (e.g. 4v5, 4v2, 2v5, 1v6); the rest still had 0 defenders near, some with all six alive - not yet traced.
+- Presence (4 games): the Tarrasque is now taken after the defenders lose a fight there (1-3 of them left alive). Manticores: about half contested (e.g. 4v5, 4v2, 2v5, 1v6); the rest still had 0 defenders near, some with all six alive - not yet traced.
 
-## Dec 12 - Behemoth contest rate in the game report (Dan: aim 50-60%, 50% is fine)
-- tools/o2_fights_out.py now reports each Behemoth/Anomaly take: Heroes of each team within 40 m, defenders who died within 50 m in the 60 s before, contested = either; plus the Behemoth team calls.
-- With that count the current standard already contests 20 of 25 Behemoths (80%) and 6 of 6 Anomalies over seeds 11-18. Claude's earlier 38% only counted defenders standing there when it fell; most "free" ones were fought for and lost (2-5 defender deaths just before). Trace of the rest: calls flip between wait and concede every 2 s as alive counts and soul lead cross the give-up lines.
-- Test O2_MUST_LOCK (off): once a team commits to a Behemoth contest it holds until it falls or the team is 3+ Heroes behind. 8 games: Behemoth contested 20 of 24 (83%); kills 71.0 (67.5); fights 25-35 min 3+ 24% (19%), 4+ 11% (6%); after 35 min 3+ 41% (24%), 4+ 18% (14%), biggest 8 deaths; median end 37.6 (40.8), 6 of 8 in 30-40 (4); A wins 2 / B 6.
-- Dan: 80% is a tiny bit too much (aim 55-60%). Tested with the lock on, 8 games each: give up the Behemoth at 10% souls behind (O2_BEHIND_SOULS=0.90): contested 78%, fights smaller (35+ 4+ 9%), kills 63.4. Give up at 1 Hero down (O2_BEHIND_ALIVE=1): contested 81%, median end 40.5, 2 of 8 in 30-40. Must-contest off (O2_MUST_CONTEST=0): contested 17% (1 of 24 with a defender there at the fall), kills 52.6. The give-up lines barely matter; the rate is all-or-nothing on whether the rule is on. Defaults unchanged (0.85 / 2), both now env switches.
-- Awareness test (O2_AWARE, off; Dan: contest "if you are aware of the Behemoth"): both teams know the timer from 45 s before it spawns; once up a team must see an enemy within 30 m of it, see it hurt, or have a Hero within 60 m. With the lock, 8 games: contested 17 of 23 (74%), kills 66.3, fights smaller (25-35 4+ 4%, 35+ 4+ 5%), median 37.9, 7 of 8 in 30-40. Most Behemoths are taken at spawn when both teams already know, so awareness barely bites, and it cost fight size.
-- Higher Behemoth fight line (O2_BEH_STAKE=0.85, with the lock): identical games to the lock alone (83%) - the stake never decides these fights.
+## Dec 12 - Manticore contest rate in the game report (Dan: aim 50-60%, 50% is fine)
+- tools/o2_fights_out.py now reports each Manticore/Tarrasque take: Heroes of each team within 40 m, defenders who died within 50 m in the 60 s before, contested = either; plus the Manticore team calls.
+- With that count the current standard already contests 20 of 25 Manticores (80%) and 6 of 6 Tarrasques over seeds 11-18. Claude's earlier 38% only counted defenders standing there when it fell; most "free" ones were fought for and lost (2-5 defender deaths just before). Trace of the rest: calls flip between wait and concede every 2 s as alive counts and soul lead cross the give-up lines.
+- Test O2_MUST_LOCK (off): once a team commits to a Manticore contest it holds until it falls or the team is 3+ Heroes behind. 8 games: Manticore contested 20 of 24 (83%); kills 71.0 (67.5); fights 25-35 min 3+ 24% (19%), 4+ 11% (6%); after 35 min 3+ 41% (24%), 4+ 18% (14%), biggest 8 deaths; median end 37.6 (40.8), 6 of 8 in 30-40 (4); A wins 2 / B 6.
+- Dan: 80% is a tiny bit too much (aim 55-60%). Tested with the lock on, 8 games each: give up the Manticore at 10% souls behind (O2_BEHIND_SOULS=0.90): contested 78%, fights smaller (35+ 4+ 9%), kills 63.4. Give up at 1 Hero down (O2_BEHIND_ALIVE=1): contested 81%, median end 40.5, 2 of 8 in 30-40. Must-contest off (O2_MUST_CONTEST=0): contested 17% (1 of 24 with a defender there at the fall), kills 52.6. The give-up lines barely matter; the rate is all-or-nothing on whether the rule is on. Defaults unchanged (0.85 / 2), both now env switches.
+- Awareness test (O2_AWARE, off; Dan: contest "if you are aware of the Manticore"): both teams know the timer from 45 s before it spawns; once up a team must see an enemy within 30 m of it, see it hurt, or have a Hero within 60 m. With the lock, 8 games: contested 17 of 23 (74%), kills 66.3, fights smaller (25-35 4+ 4%, 35+ 4+ 5%), median 37.9, 7 of 8 in 30-40. Most Manticores are taken at spawn when both teams already know, so awareness barely bites, and it cost fight size.
+- Higher Manticore fight line (O2_BEH_STAKE=0.85, with the lock): identical games to the lock alone (83%) - the stake never decides these fights.
 - Read: the contest rate comes from grouping plus must-contest, not from any give-up or fight line. Defaults unchanged.
-- Dec 12 (Dan: "for now"): the Behemoth contest commit (O2_MUST_LOCK) is standard; the Behemoth stays at ~80% contested until the Coach AI can decide when one isn't worth it. Tests: two phase 6b tests of the strength rule now run with must-contest off (the rule still applies to dens, the Data Cache and a Behemoth a team may give up); new test that a Behemoth isn't given up. Full suite: 208 passed.
+- Dec 12 (Dan: "for now"): the Manticore contest commit (O2_MUST_LOCK) is standard; the Manticore stays at ~80% contested until the Coach AI can decide when one isn't worth it. Tests: two phase 6b tests of the strength rule now run with must-contest off (the rule still applies to dens, the Tithe and a Manticore a team may give up); new test that a Manticore isn't given up. Full suite: 208 passed.
 
 ## Dec 12 - side-bias check (current standard)
 - 16 new games (seeds 21-36): team A won 4, B 12. With seeds 11-18 on the same standard: A 6 of 24 (two-sided binomial p ~0.02). Same roster on both sides and a mirrored map, so this is an engine asymmetry, not chance. Not traced yet; it matters before any balance or ability numbers are read from games.
@@ -948,11 +948,11 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 ## Dec 12 - ability catalogue started (Hero Roster, Hero profiles tab, read in full)
 - Kits written so far: the original six (in the engine) plus Uma, Nadaar, Maelyn, Ghasha. Ormund and Yago have stats but no kit; the other 16 named Heroes have no profile entry yet; slots 9 and 22 are empty.
 - Side-bias trace, 16 games each on seeds 21-36 (baseline A 4 / B 12):
-  - Team B's side lanes swapped (O2_SWAP_B, so the same duo faces the Behemoth on both sides): A 5 / B 11. Not the lane matchup.
-  - No Behemoth (O2_NO_BEH): A 7 / B 9.
-  - Decision order alternating every tick (O2_ALT_ORDER, off): A 9 / B 7; Behemoth takes 25 / 23. Every plan, fight and Hero decision ran team A first, then B; B reacted to A's same-tick choices.
+  - Team B's side lanes swapped (O2_SWAP_B, so the same duo faces the Manticore on both sides): A 5 / B 11. Not the lane matchup.
+  - No Manticore (O2_NO_MANTICORE): A 7 / B 9.
+  - Decision order alternating every tick (O2_ALT_ORDER, off): A 9 / B 7; Manticore takes 25 / 23. Every plan, fight and Hero decision ran team A first, then B; B reacted to A's same-tick choices.
   - Read: decision order is the likeliest cause. One 16-game set; worth a second set before calling it.
-- Confirmation (16 new seeds 37-52, alternating order): A 8 / B 8; Behemoth takes 24 / 22; median end 37.75, 10 of 16 in 30-40; kills 64.2; Behemoth contested 72%. Across both sets: A 17 / B 15.
+- Confirmation (16 new seeds 37-52, alternating order): A 8 / B 8; Manticore takes 24 / 22; median end 37.75, 10 of 16 in 30-40; kills 64.2; Manticore contested 72%. Across both sets: A 17 / B 15.
 - Dec 12 (Dan: "Yes"): alternating decision order (O2_ALT_ORDER) is standard. Full suite: 208 passed.
 
 ## Dec 13 - Hero Roster recheck (Dan: everyone made has final stats/abilities)
@@ -973,9 +973,9 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Found: the AI never pressed any item active but Blink (Guardian Banner, Duelist's Sash, Last Stand, Blessed Boots bought, never used). Added use rules (PICK, jobs.item_actives; switch O2_ITEM_ACTIVES, off): Sash under 0.5 s+ hard CC with an enemy Hero within 15 m; Last Stand under 25% and hit by a Hero in the last 1 s; Banner with 2+ allies within 10 m and one just hit; Reliquary when 2+ allies near are under 70% or one under 40%; Crook on an ally near under hard CC; Cloak, Warhorn, Boots on escapes.
 - New builds using the items (PICK, kits_o2.BUILDS16; switch O2_BUILDS16, off): Grimstag Barbed Gauntlet start; Rev Iron Will; Vaelos Witchbane Needle; Mara Hobbling Bolt, Longbow, Trollhunter's Edge; Allegro the doc's support path (Beggar's Purse, Healer's Charm, Saint's Reliquary, Banner, Crook, Echo Stone, Warhorn); Lilith Stiletto, Beastbane, Backstabber's, Reaper's Scythe.
 - With both switches off the game is unchanged: seed 37 matched the previous commit fight for fight.
-- 16 games each, seeds 37-52. Current standard (fresh, after the Dec 13 health sync): median end 39.5, 9/16 in 30-40, kills 70.0, Behemoth contested 88%, A 5 / B 10 / 1 unfinished (50:00 cap). New builds only: median 33.7, 7/16 in 30-40 (6 before 30:00), kills 59.8, contested 85%, A 6 / B 10. New builds + actives: median 38.45, 9/16 in 30-40, kills 67.0, contested 79%, 35+ fights 3+ 32% / 4+ 14% (standard 23% / 12%), A 6 / B 10. Actives per game: Reliquary 14.8, Banner 9.1, Last Stand 3.8, Blink 3.8, Crook 0.8, Sash 0.2. Cause of the shorter build-only games not measured. B won 10 of 16 in all three sets (same seeds, so not independent); the earlier 8-8 on these seeds was before the health sync.
+- 16 games each, seeds 37-52. Current standard (fresh, after the Dec 13 health sync): median end 39.5, 9/16 in 30-40, kills 70.0, Manticore contested 88%, A 5 / B 10 / 1 unfinished (50:00 cap). New builds only: median 33.7, 7/16 in 30-40 (6 before 30:00), kills 59.8, contested 85%, A 6 / B 10. New builds + actives: median 38.45, 9/16 in 30-40, kills 67.0, contested 79%, 35+ fights 3+ 32% / 4+ 14% (standard 23% / 12%), A 6 / B 10. Actives per game: Reliquary 14.8, Banner 9.1, Last Stand 3.8, Blink 3.8, Crook 0.8, Sash 0.2. Cause of the shorter build-only games not measured. B won 10 of 16 in all three sets (same seeds, so not independent); the earlier 8-8 on these seeds was before the health sync.
 - Dan: "yes and yes" - new builds + item actives are standard (O2_BUILDS16, O2_ITEM_ACTIVES default on), and check the side bias on new seeds.
-- New standard, 16 fresh seeds 53-68: median end 38.35, 8/16 in 30-40, kills 66.7, Behemoth contested 95% (41 of 43), takes A 19 / B 24, wins A 6 / B 10. With seeds 37-52 on the same build: A 12 / B 20 of 32 (two-sided p about 0.22): a lean to B, not proven. Actives per game: Reliquary 15.6, Banner 7.4, Last Stand 3.6, Blink 2.8, Crook 0.9.
+- New standard, 16 fresh seeds 53-68: median end 38.35, 8/16 in 30-40, kills 66.7, Manticore contested 95% (41 of 43), takes A 19 / B 24, wins A 6 / B 10. With seeds 37-52 on the same build: A 12 / B 20 of 32 (two-sided p about 0.22): a lean to B, not proven. Actives per game: Reliquary 15.6, Banner 7.4, Last Stand 3.6, Blink 2.8, Crook 0.9.
 - Full suite on the new defaults: 251 passed.
 - Iron Will narrowed to the Items doc ruling (Dan relayed, Dec 13): shortens stuns, roots, disarms and silences only, not slows, knock-ups, tethers or shreds. Item tests 93 passed (no other test touches Iron Will).
 - Dan sent the latest roster export (data/dragnarok_heroes.json, all 30 Heroes with builds, skill orders and spikes; reference copy for ability work). Checked against the engine: the six engine Heroes' builds match the new standard. Fixed per Dan: Lilith move speed 7.5 (was 7.55) and attack range 2.6 (was 2.5); crowd-control dispel (Duelist's Sash, Shepherd's Crook) now removes crowd control only (stun, root, disarm, knock-up, tether, silence) - slows, damage over time and shreds stay (Roster conventions). Skill orders differ for Grimstag, Rev, Allegro and Lilith; left as they are - Dan is revising skill orders and will say when done. Full suite: 251 passed.
@@ -983,18 +983,18 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Future order agreed (Dan, Dec 13), written in the Build Plan doc: phase 1 abilities (after adding Miyabi and Puck to the Ability Build Plan and agreeing spike marks), then speed up the engine (profile first; maybe decide 2-4 times a second; no separate quick-sim engine), then a week-runner for Dan's own computer, then a basic replay viewer. Polished visuals much later.
 - Ability Build Plan updated (Dan, Dec 13): Miyabi and Puck added (now 24 Heroes, 98 entries: 44 small, 6 small-medium, 42 medium, 6 large). Puck goes in phase 1 after weaken and a new full dispel; Miyabi in phase 2 (hold to charge). New rules listed: full dispel (also fits Qadir's Chalice), extra basic strikes, burn stacks, dash to an ally. Open questions updated: builds settled in the Roster, items 16-25 built, second positions noted; spike marks still open.
 - Spike ladder (Dan, Dec 13: "simple works"): marks set from each Hero's Roster label - Early level 6, Early/Mid 2 items, Mid 3, Mid/Late 4, Late 5 (kits_o2.SPIKE_LADDER / SPIKE_LABEL; O2_SPIKE_OLD=1 restores Late = 3 items). Only Rev and Vaelos change (3 -> 5 items). Game logs now record every buy with its minute.
-- Test, 16 games each on today's code, seeds 37-52. Old marks: median end 37.9, 8/16 in 30-40, kills 70.1, 35+ fights 3+ 38% / 4+ 25%, Behemoth contested 79%, A 7 / B 9. Ladder: median 38.2, 10/16 in 30-40, kills 61.9, 35+ fights 3+ 24% / 4+ 9%, contested 85%, A 5 / B 11. Rev and Vaelos reach 5 items sooner (26.5 vs 29.9 min; 21.4 vs 23.5) because they keep farm priority until then.
+- Test, 16 games each on today's code, seeds 37-52. Old marks: median end 37.9, 8/16 in 30-40, kills 70.1, 35+ fights 3+ 38% / 4+ 25%, Manticore contested 79%, A 7 / B 9. Ladder: median 38.2, 10/16 in 30-40, kills 61.9, 35+ fights 3+ 24% / 4+ 9%, contested 85%, A 5 / B 11. Rev and Vaelos reach 5 items sooner (26.5 vs 29.9 min; 21.4 vs 23.5) because they keep farm priority until then.
 - Measured item timings (median minute to hold N items, old marks): Vaelos 2/3/4/5 items at 6.6/12.6/19.5/23.5; Mara 8.8/15.7/21.2/23.3; Lilith 12.0/18.9/23.0/26.7; Rev 10.0/18.0/26.0/29.9; Grimstag 17.0/25.9/30.3/38.6; Allegro 14.9/24.6/30.6/36.7. The same item count comes 8-15 minutes later for the tank and support than for the carries, so an item ladder does not mean the same time for every role. Decision pending with Dan; ladder left uncommitted.
-- Dan chose option B: spike marks by game time, same for every role (Early level 6, Early/Mid 12 min, Mid 16, Mid/Late 20, Late 24; Claude's minutes from the measured timings). 16 games, seeds 37-52, against the old marks: median end 34.85 (37.9), 7/16 in 30-40 (8), 4 before 30:00, kills 53.8 (70.1), 25-35 fights 3+ 11% (21%), 35+ fights 2.9 a game (5.8), 3+ 26% (38%), Behemoth contested 58% (79%), A 8 / B 8. Late = 24 min keeps Rev and Vaelos farming (skipping team jobs) far longer than before (their 3-item mark came about 18 and 13 min): fewer kills and smaller fights; the lower contest rate comes from that too, not from better contest decisions. Not committed; next step pending Dan.
+- Dan chose option B: spike marks by game time, same for every role (Early level 6, Early/Mid 12 min, Mid 16, Mid/Late 20, Late 24; Claude's minutes from the measured timings). 16 games, seeds 37-52, against the old marks: median end 34.85 (37.9), 7/16 in 30-40 (8), 4 before 30:00, kills 53.8 (70.1), 25-35 fights 3+ 11% (21%), 35+ fights 2.9 a game (5.8), 3+ 26% (38%), Manticore contested 58% (79%), A 8 / B 8. Late = 24 min keeps Rev and Vaelos farming (skipping team jobs) far longer than before (their 3-item mark came about 18 and 13 min): fewer kills and smaller fights; the lower contest rate comes from that too, not from better contest decisions. Not committed; next step pending Dan.
 - Dan, after the two ladder tests: spikes should come from measured gameplay, not be assigned; a late spike means about 32-35 min in 30-40 min games; early Heroes should farm better than late ones (to revisit). Agreed: (1) code back to the saved standard - the ladders are removed, the current six keep their tested marks; (2) new Heroes borrow the closest existing Hero's mark by Roster label until power curves are measured (kits_o2.SPIKE_INTERIM: Early level 6, Early/Mid and Mid 2 items, Mid/Late and Late 3 items; Claude's pairing). Seed 37 matches the old-marks run fight for fight; targeted tests pass. Buy timings stay in tools/o2_fights_out.py. Power-curve measurement (equal-play batches) goes on the future list next to the replay viewer.
 
 ## Dec 13 - phase 1 abilities
-- Shared statuses built (tests/test_statuses.py, 10 tests): silence (no casts; walks, attacks, items; interrupts casts and channels - PICK for casts), grounding (no movement abilities or Blink), nearsight (sight and enemy targeting cut to own attack range; ground-aimed casts still allowed - PICK), taunt (forced to attack the taunter, no casts or orders), attack speed slow (strongest only), can't die (health floors at 1, blocks the Anomaly execute), full dispel (all non-ultimate enemy debuffs incl. damage over time and bleeds; debuffs from ultimates are tagged, projectiles from ultimates too), cooldown resets on takedowns (window after hitting the victim, or any takedown). Taunt, grounding and nearsight count as crowd control for item dispels. Weaken, true damage ("pure") and untargetable (Last Stand's state) already existed.
+- Shared statuses built (tests/test_statuses.py, 10 tests): silence (no casts; walks, attacks, items; interrupts casts and channels - PICK for casts), grounding (no movement abilities or Blink), nearsight (sight and enemy targeting cut to own attack range; ground-aimed casts still allowed - PICK), taunt (forced to attack the taunter, no casts or orders), attack speed slow (strongest only), can't die (health floors at 1, blocks the Tarrasque execute), full dispel (all non-ultimate enemy debuffs incl. damage over time and bleeds; debuffs from ultimates are tagged, projectiles from ultimates too), cooldown resets on takedowns (window after hitting the victim, or any takedown). Taunt, grounding and nearsight count as crowd control for item dispels. Weaken, true damage ("pure") and untargetable (Last Stand's state) already existed.
 - Rev's Ascendant Form now uses the full dispel (Roster: "Full dispel on cast"): clears damage over time, leaves ultimate debuffs. This is the only change to the current six; seed 37 differs only through it (checked by restoring the old dispel: identical).
 - Yago built (tests/test_yago.py, 7 tests): Liquid Courage (damage reduction + next 3 attacks within 5 s empowered), Cask Bomb (thrown, bursts on the first enemy, silence; speed 25 m/s PICK; bursts at max range if it hits nothing - PICK), Stumble Sway (fixed dash; weave is look only), Shared Round (stuns him and the nearest enemy Hero within 4 m, burn per Roster tick, T2 regen after). Base stats, skill order, job tags and build from the Roster; spike mark borrowed (Early/Mid: 2 items). Not yet in any game lineup.
 - Hester built (tests/test_hester.py, 5 tests): Bright Tonic (heal over time on an ally or himself; healing power applies), Whetstone Dust (attack speed and AD on an ally or himself), Hardening Powder (ground burst: barrier on allies, SD damage on enemies; bursts as the cast ends - PICK), Quarry Haze (a 12 m zone nearsighting every Hero inside, his team too, and burning enemies). Ally-target moves can now include the caster (SELF_OK_KINDS). Stats, skill order, job tags and build from the Roster; borrowed spike Mid/Late (3 items).
 - Maelyn built (tests/test_maelyn.py, 7 tests): Breach (SD burst + knockback in the direction she picks: away to peel or toward her to pull; a pull stops 1.5 m from her - PICK; AI: push away when the enemy is within 6 m of her or a back-line ally, else pull - PICK), Rushing Current (line damage, then a 4 s water line speeding her and allies, lingering 1 s), Deluge (zone: burn, 30% slow, +15% both resists for her only while inside), Maelstrom Shell (overhealth and speed on herself or an ally for 3.5 s, then a burst that stuns and heals; AI wraps the ally or herself with the most enemy Heroes within the burst, 2 at least - PICK). Also fixed: Liquid Courage and Shared Round weren't reachable by the fight AI (jobs._reach); now they are. Build: the Tank build from the Roster.
-- Thalia built (tests/test_thalia.py, 5 tests): Rune Shot (fixed 0.75 s charge-up she walks through at -40% speed - new cast_move rule; then a piercing line hitting every enemy once), Trailblazer (passive: +2% attack speed per landed attack, 5 stacks, gone 3 s after her last attack; active: reveals a 6 m strip across the map for 4 s - all at once, PICK: no speed given; AI: fires it at the Behemoth or Anomaly when her team is heading there and no enemy is seen near it - PICK), Wild Gallop (speed + flat AD - new ad_flat status; resets on any kill or assist), Rootbreaker (3 lines in a 30 degree fan, each enemy hit and rooted once). Stats, skill order, tags and build from the Roster; borrowed spike Mid (2 items).
+- Thalia built (tests/test_thalia.py, 5 tests): Rune Shot (fixed 0.75 s charge-up she walks through at -40% speed - new cast_move rule; then a piercing line hitting every enemy once), Trailblazer (passive: +2% attack speed per landed attack, 5 stacks, gone 3 s after her last attack; active: reveals a 6 m strip across the map for 4 s - all at once, PICK: no speed given; AI: fires it at the Manticore or Tarrasque when her team is heading there and no enemy is seen near it - PICK), Wild Gallop (speed + flat AD - new ad_flat status; resets on any kill or assist), Rootbreaker (3 lines in a 30 degree fan, each enemy hit and rooted once). Stats, skill order, tags and build from the Roster; borrowed spike Mid (2 items).
 - Kairon built (tests/test_kairon.py, 7 tests): Broad Stroke (6 m wide band over its range, all at once - PICK: no speed; 2 charges at T3 via the existing charges rule), Inkblot (projectile bursting on the first enemy or at range: full damage direct, half in the splash, disarm on all; speed 25 m/s PICK), Wet Paint (a wall across his aim, PICK; lines-you-cross rule: an enemy that walks through it is hurt and SD-shredded once per cast; AI paints it 2 m behind the target - PICK), Portrait Paint (ally: heal and +25% speed per second; enemy: damage and 25% slow; breaks on stun, silence, knockback/pull or past 20 m; AI: save an ally under 40% with an enemy within 8 m, else paint a seen enemy under 50% - PICK). New: any-Hero targets (ANY_HERO_KINDS). Stats, skill order, tags and build from the Roster; borrowed spike Late (3 items).
 - Bluffstone built (tests/test_bluffstone.py, 8 tests): Faultline (a line from his feet - PICK - that hits, then hits again 1 s later; new after() timer), Quicksand Pit (slow inside; root after 1.5 s without leaving, once per enemy per pit; leaving resets the clock), Inner Vessel (untargetable - Last Stand's state - then a burst where he went in; holds the full time, PICK; T2 speed after), Deep Wish (allies inside can't die; T1+ heal 5% max health per second; AI shelters an ally or himself under 35% with an enemy within 8 m - PICK). Stats, skill order, tags and build from the Roster; borrowed spike Mid/Late (3 items).
 - Ivar built (tests/test_ivar.py, 6 tests): Gloaming (invisible after a 1 s fade-in for 8 s, +10% speed; enemies within 3 m still see him; attacking or casting ends it and gives +15% damage for 4 s; resets if a Hero he hit within 5 s dies), Barbed Bolt (projectile at the first enemy Hero: damage and slow; T3 +40% vs Heroes under 40%; speed 30 m/s PICK), Murk Flask (zone nearsighting enemy Heroes inside; +15% speed for him inside), Nailstorm (+25 per attack, +2 m range, attacks pierce a 1 m line - width PICK - later targets 70%; casting it keeps him hidden). Lilith's Vanish uses the same invisibility code; attacking now ends any hide, even while fading in. Stats, skill order (ADC), tags and build (ADC) from the Roster; borrowed spike Mid/Late (3 items).
@@ -1004,7 +1004,7 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Dan (8): Shared Round recast ends it early - both stuns and the burn stop (recast works while Yago is stunned). AI recasts only if Yago is under 30% or no ally is within 12 m of the target (Dan: only those two). Tests pass (220 in the related files).
 - Full suite after the phase 1 review changes: 318 passed.
 - Random test lineups (Dan, Dec 13): each team rolls a random built Hero per position - 1 Jungle, 1 SDC, 1 ADC, 1 Tank, 1 Support and a flex Tank-or-Support slot; no duplicates within a team, overlap between teams allowed (o2/draft.py, tests/test_draft.py). Lanes (PICK, like the six-Hero lineup): SDC mid; ADC left (farmer) with the other Tank or Support; right lane a Tank (farmer) with a Support. Farmers are now set per Hero (Brain.is_farmer) instead of by name. Second positions: Grimstag and Ivar as Junglers and Maelyn as a Support use builds read from the Roster's notes (PICK), Ivar's Jungler skill order from the Roster. tools/o2_fights_out.py now uses random lineups by default (O2_LINEUP=o2 for the fixed six) and records them. Seed 37 random game ran clean (47.2 min, 82 kills); in a 25-min game every new Hero used all four moves.
-- First random-lineup batch, 16 games, seeds 37-52 (tools/o2_fights_out.py now records per-Hero K/D/A, souls and Hero damage): median end 35.5 (fixed six: 38.45), 9/16 in 30-40, 3 before 30:00, kills 57.4 (67.0), 25-35 fights 3+ 15% (19%), 35+ fights 3.8 a game (5.0), Behemoth contested 74%, A 4 / B 12 (lineups differ per side, so not a clean side test). Per-Hero win rates (9-20 games each, too few to judge balance): Thalia 62%, Hester 62%, Mara 57%, Grimstag 56%, Maelyn 55%, Allegro 54%, Ivar 53%, Vaelos 53%, Bluffstone 47%, Kairon 44%, Puck 44%, Yago 42%, Rev 31%, Lilith 27%. ADCs take most kills (Thalia 16.2, Mara 15.7 a game). Cause of the lower kill count not measured.
+- First random-lineup batch, 16 games, seeds 37-52 (tools/o2_fights_out.py now records per-Hero K/D/A, souls and Hero damage): median end 35.5 (fixed six: 38.45), 9/16 in 30-40, 3 before 30:00, kills 57.4 (67.0), 25-35 fights 3+ 15% (19%), 35+ fights 3.8 a game (5.0), Manticore contested 74%, A 4 / B 12 (lineups differ per side, so not a clean side test). Per-Hero win rates (9-20 games each, too few to judge balance): Thalia 62%, Hester 62%, Mara 57%, Grimstag 56%, Maelyn 55%, Allegro 54%, Ivar 53%, Vaelos 53%, Bluffstone 47%, Kairon 44%, Puck 44%, Yago 42%, Rev 31%, Lilith 27%. ADCs take most kills (Thalia 16.2, Mara 15.7 a game). Cause of the lower kill count not measured.
 - Phase 2: Torvar built (tests/test_torvar.py, 8 tests). Rage passive (new PASSIVES_O2): percent of health lost plus Frenzy, up to 100; +0.3% attack speed and 0.12% healing from all damage dealt per Rage. Headlong (leap, landing burst, +20 Frenzy on a Hero hit, +10 on minions only), Whirling Axe (spin, +50% to troopers, heal per enemy hit growing with Rage), Longhaul (chain-axe projectile, minions block - speed 30 m/s PICK; chain 4 s, breaks past 12 m or 3 m past the landing point; recast launches him beside the target - 1.5 m short, PICK - for damage and +15 Frenzy; cooldown starts when the chain ends, half if it missed; AI launches at once onto a chained Hero - PICK), Warpath (Rage floor 50, +30% attack speed, Rage healing x1.5, cleave 40% AD within 3 m, ignores slows). Joins random lineups as a Jungler.
 - Jiao built (tests/test_jiao.py, 6 tests): Still Point (next attack within 4 s reaches 4.5 m, adds bonus + missing-health damage and roots), Crane Vault (vault, slow around the landing; a Hero caught opens a 3 s recast that dashes onto an enemy Hero within 6 m - only toward a Hero; AI dashes at once - PICK), Deflection (blocks basic attacks from enemy Heroes, troopers and camp monsters - not towers or objectives - then attack speed; AI also uses it while clearing camps, per the Roster), Typhoon (spin: can move, can't attack or cast; knock-up on first touch, burn, damage reduction; T3 decaying speed). Joins random lineups as a Jungler.
 - Syrelle built (tests/test_syrelle.py, 7 tests). New mechanics: recasts that take a fresh aim (recast with a point), a hold-to-charge ultimate. Binding Curse (projectile stopping on the first enemy: damage + silence; 30 m/s PICK), Soulrend (three lunges, each aimed, each stopping on the first enemy, +25% per earlier hit on that target; 2 s windows; cooldown after the third or when the window runs out; lunge time 0.15 s PICK; AI keeps lunging at the Hero she hit - PICK), Soul Sentinels (each strikes whatever her abilities hit; Hexfall once per cast), Hexfall (charge up to 3 s at -60% speed; range, width and damage grow; release on recast or at full charge - at the nearest enemy Hero in reach, PICK; executes Heroes left under 12%; a stun or silence while charging loses it - PICK; AI releases early when the hit would execute a Hero in reach - PICK). Joins random lineups as a Jungler.
@@ -1019,8 +1019,8 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Ghasha built (tests/test_ghasha.py, 6 tests), without Emberwall's barrier (phase 3): Heat meter 0-100 (+per-hit from her moves' tables; +1 per 15 damage taken from enemy Heroes; fades 10/s after 5 s without dealing or taking damage), Kindle (arrow 35 m/s PICK, bursts on the first enemy or at range end, everyone in the burst takes full AD damage), Emberwall (rise damage to enemies on the 6 m line and the 30-Heat spend only - no barrier yet, so the spend currently buys nothing), Flicker (5 m dash, blast on arrival, +20% move; 40 Heat spent for a 70 heal), Flamewake (no button: lethal damage while it is ready -> 200 health, 0.5 s immune, 5 m SD burst, 25% more damage taken for 2 s (gone at T3); cooldown from when it fires; hooked into floor_hp so every death path checks it). AI PICK: Kindle on camp monsters while clearing (Roster calls it her main damage and Heat builder). Seed 37, 20 min: Kindle 1 cast before the camp rule, 55 after (23,269 to monsters, 121 to Heroes); Flicker 1, Emberwall 0.
 - Dan (Dec 13): the 'ultimates wait for 2+ enemies or a kill' rule was meant as what to look for, not a hard gate: 'try to use your ultimate in as efficient a way as you can'. Built jobs.ult_worth (tests/test_ult_worth.py, 3 tests), replacing the gate in the light rules, the Area job and the full rules (PICK rules): 2+ enemy Heroes or a kill; in a called fight the team's focus or an enemy Marksman/Caster, or a self-buff ultimate when committing with an enemy Hero within reach + 3 m; don't waste it when under 40% in a fight or when the retreat is called; never on minions or monsters alone. Dorla's Infestation also fires with 1 Infested enemy in a called fight or when she is under 40%. tools/o2_fights_out.py now lists ultimate casts. Before/after 16-game random batches running.
 - Ultimate rules batch (Dec 13, seeds 37-52, random lineups, same seeds both): before (2+/kill gate) median end 32.75 min, kills 50.8, fights 32.9, ultimates cast 67.2 a game, wins B 10 / A 6; after (ult_worth) median 34.0, kills 50.4, fights 32.3, ultimates 86.1 a game (+28%), wins B 12 / A 4. Per Hero-game: Dorla 1.8 -> 5.8, Miyabi 5.0 -> 8.0, Allegro 5.2 -> 8.6, Rev 3.6 -> 6.6, Vaelos 8.1 -> 13.4; least used still Puck 1.7, Syrelle 2.0, Torvar 2.0 (their own upkeep or held rules). Ghasha's Flamewake revived her 0-3 times a game (5 games; o2_fights_out now lists 'flamewakes'). Correction: Kitsunebi's 'almost never' came from 20-min check games; full games had 5.0 a game before. Side bias: B won 22 of 32 across both batches.
-- Dan (Dec 13): fix 2 for the side lean - both teams decide from the same snapshot (brain.tick, O2_SAME_SNAPSHOT on by default). Found: the Dec 12 alternation flips by tick parity; Hero decisions (every 5 ticks) alternated, but team plans (every 20 ticks from tick 0: objective calls, Behemoth, grouping, defend/push) always ran A first, so B planned seeing A's choices. Now the team that decides second sees the first team's Heroes (unit attributes and brain state) as they were before the tick; their own decisions are restored after. tests/test_same_snapshot.py (2): no leak now; the old order leaked on every plan, always to B. Cost: about 10% slower (10-min game 36.1 -> 39.6 s). tools/phase6a.py: O2_SWAP_LINEUPS gives each side the other's rolled lineup (for a clean side test). Running: full suite + 32-game side test (seeds 37-52, each lineup on both sides).
-- Side test after fix 2 (Dec 13, 32 games: seeds 37-52 random lineups, each played normally and with the two rolled lineups swapped between sides, O2_SWAP_LINEUPS): wins by side A 17 / B 15; by rolled lineup 15 / 17; Behemoth takes A 42 / B 39; median end 33.85, kills 52.0. Same 16 normal games vs the identical lineups just before the fix (ultimate 'after' batch): A 4 / B 12 -> A 8 / B 8. The same lineup won on both sides in only 9 of 16 pairs, so single games swing a lot on their own. Full suite 392 passed, 1 failed: test_phase2::test_speed (wall clock, World only - no team AI - failed while sharing 2 cores with the batch; passed alone in 18.2 s of its 20 s limit).
+- Dan (Dec 13): fix 2 for the side lean - both teams decide from the same snapshot (brain.tick, O2_SAME_SNAPSHOT on by default). Found: the Dec 12 alternation flips by tick parity; Hero decisions (every 5 ticks) alternated, but team plans (every 20 ticks from tick 0: objective calls, Manticore, grouping, defend/push) always ran A first, so B planned seeing A's choices. Now the team that decides second sees the first team's Heroes (unit attributes and brain state) as they were before the tick; their own decisions are restored after. tests/test_same_snapshot.py (2): no leak now; the old order leaked on every plan, always to B. Cost: about 10% slower (10-min game 36.1 -> 39.6 s). tools/phase6a.py: O2_SWAP_LINEUPS gives each side the other's rolled lineup (for a clean side test). Running: full suite + 32-game side test (seeds 37-52, each lineup on both sides).
+- Side test after fix 2 (Dec 13, 32 games: seeds 37-52 random lineups, each played normally and with the two rolled lineups swapped between sides, O2_SWAP_LINEUPS): wins by side A 17 / B 15; by rolled lineup 15 / 17; Manticore takes A 42 / B 39; median end 33.85, kills 52.0. Same 16 normal games vs the identical lineups just before the fix (ultimate 'after' batch): A 4 / B 12 -> A 8 / B 8. The same lineup won on both sides in only 9 of 16 pairs, so single games swing a lot on their own. Full suite 392 passed, 1 failed: test_phase2::test_speed (wall clock, World only - no team AI - failed while sharing 2 cores with the batch; passed alone in 18.2 s of its 20 s limit).
 - Phase 3 started (Dan: 'go ahead'). Emberwall's barrier built (tests/test_ghasha.py +2): a 1 m thick line that blocks walking for everyone (PICK; dashes, knockbacks, pulls and projectiles pass); a step that crosses it is undone after movement; paths (World._path) route past the nearer end 1.5 m beyond it, and a Hero stopped by it gets a path around; anyone on the line when it rises may walk out; 4 s (6 s at T3), +2 s when 30 Heat is spent. AI PICK: the wall 2 m behind the target, cutting off its retreat. Remaining phase 3 Heroes: Uma, Elowen, Zhari, Seira, Nia. Dan asked which 3 ultimates to loosen: only Puck's Respite has its own stricter rule; Syrelle's Hexfall and Torvar's Warpath already go through ult_worth, so their low counts (2.0 a game) have another, untraced cause.
 - Dan (Dec 14): 'yes for all those'. Puck's Respite loosened (PICK, tests/test_puck.py +1): also in a called fight with one held ally or 2+ enemy Heroes in range, and when Puck is under 40% with an enemy Hero in range. Trace (seed 66, 40 min, /tmp/ulttrace.py): Respite 8 casts with the new rule. Hexfall: ready 18+ min but in a called fight only 8 s (and 112 s with an enemy Hero within 12 m and no call) - Syrelle is rarely in called fights, so the count is about fight joining, not the ultimate rule; 6 harmless 'nothing to recast' order fails from the early-release check. Warpath: in called fights ult_worth said no 43 times, yes 2 - the self-buff check wants an enemy Hero within his reach + 3 m (6 m for melee Torvar), so it rarely passes while he closes in; 6 casts. Also seen: Puck logged 23 'stunned or moving' order fails (harmless retries).
 - Dan (Dec 14), three small things: (1) the den objective is now Basilisks everywhere (was Copperheads): names, events (basilisk_spawn/_down/_gone), map key basilisk_dens, the BASILISK constant, tests, tools and this log - 0 mentions of the old name left outside out/; (2) requirements.txt (numpy>=2.0, matplotlib>=3.8, pytest>=8.0): a fresh venv installs with 'pip install -r requirements.txt' and runs the tests; (3) tools/o2_batch.py, a batch runner: one process per game, --seeds 37-52, --jobs (default all cores), --tool (default o2_fights_out.py; o2_measure.py with --minutes), --env KEY=VALUE switches, --swap for side-swapped replays, start/end lines and a progress line each minute, results in out/batch/<tag>/ with summary.json (wins by side and rolled lineup, median end, kills, fights, ultimates); --summary TAG reprints. tests/test_batch.py (2). Tests: quick set 314 passed, test_phase6b 6 passed.
@@ -1032,3 +1032,4 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Done: o2_batch default --jobs 12 (capped at the machine's core count, so 2 in this workspace); usage examples say `python` (Windows) with a note for `python3`.
 - Requested next (after or alongside the coach/player AI): replay recording behind a switch, one file per game in out/replays/<tag>/<seed>.json (compressed fine): header (seed, map, teams, 12 Heroes with team/position, result); frames every 0.25-0.5 s (Heroes x, y, health, max health, alive, level/souls; troopers positions + team; structures' health; camps alive/dead); timestamped events (kills with killer/victim/assists, casts with Hero/ability/target or point, objectives, structures destroyed, recalls, item buys). Export one sample early for the browser viewer built in the design conversation.
 - Pro play structure (Dragnarok: Pro Play doc): 32 teams, 8 per region (Korea, China, Europe, Americas), regions may grow to 10-12, teams can form or disband; one event a month (8 regional tournaments, Spring Masters Seoul Apr, Summer Masters Berlin Jul, Worlds Los Angeles Nov, December offseason review); roster moves during the year, rolled by the engine (rules to design); signings stay in-region; Brightline Rebellion (Sao Paulo) and Wildfire (Buenos Aires) lean Latin American; a year is ~1,350 games, ~6 h on Dan's PC.
+- Dan (Dec 14): objective renames - Behemoth -> Manticore, Anomaly -> Tarrasque, Data Cache -> Tithe (names, events, constants and switches incl. O2_NO_MANTICORE and O2_TITHE_ALL, map files, tests, tools, this log); 0 old names left outside out/. Tests: 212 passed, 1 failed - test_phase6b::test_jungler_takes_its_jungle (Dan's rule: the jungler takes 70% of its own jungle's value; got 64%, 14,381 of 22,319). Not the rename: it passes with O2_JUNGLER_GROUPS=0 (6/6). The failure came in with the jungler-grouping commit 4d4cfbd, which was committed without running test_phase6b - my miss.

@@ -268,26 +268,26 @@ class AbilityMixin:
         return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
             sum(s[0] for s in self._st(u, "range_flat"))              # Vow Bind, Hailfire
 
-    def anomaly_resist(self, team):
-        """Dan, Dec 9: the Anomaly's resist depends on how many living Heroes of the attacking team are within
+    def tarrasque_resist(self, team):
+        """Dan, Dec 9: the Tarrasque's resist depends on how many living Heroes of the attacking team are within
         20 m of it: 6 -> 0%, 5 -> 20%, 4 -> 40%, 3 or fewer -> 60%. Dead Heroes don't count."""
-        from .world import ANOMALY
-        a = self.units.get(self.anomaly["uid"]) if self.anomaly["uid"] is not None else None
+        from .world import TARRASQUE
+        a = self.units.get(self.tarrasque["uid"]) if self.tarrasque["uid"] is not None else None
         if a is None:
-            return ANOMALY["resist_else"]
+            return TARRASQUE["resist_else"]
         n = sum(1 for h in self.units.values() if h.kind == "hero" and h.team == team and h.alive
-                and dist(h.pos, a.pos) <= ANOMALY["headcount_radius"] + 1e-9)
-        return ANOMALY["resist"].get(n, ANOMALY["resist_else"])
+                and dist(h.pos, a.pos) <= TARRASQUE["headcount_radius"] + 1e-9)
+        return TARRASQUE["resist"].get(n, TARRASQUE["resist_else"])
 
     def resist(self, u, dtype, src_team=None, src=None):
         """Dan, Dec 9: percentage resists; different sources multiply together; shreds subtract after that
-        and can take a target below 0%. src_team: the attacker's team (the Anomaly's resist depends on it).
+        and can take a target below 0%. src_team: the attacker's team (the Tarrasque's resist depends on it).
         src: the attacking unit; its penetration items (Stiletto etc.) ignore a share of the resist before shreds."""
         if dtype == "pure":
             return 0.0
         keep = 1.0
-        if u.kind == "neutral" and u.role == "anomaly" and src_team is not None:
-            keep *= 1 - self.anomaly_resist(src_team)
+        if u.kind == "neutral" and u.role == "tarrasque" and src_team is not None:
+            keep *= 1 - self.tarrasque_resist(src_team)
         if u.kind == "hero":                                           # O2 Heroes' base resists (a source)
             keep *= 1 - u.data.get(dtype + "_resist", 0.0)
             keep *= 1 - self.perm_bonus(u, dtype + "_resist")           # Ascendant Form's permanent bonus

@@ -11,7 +11,7 @@ w = World()
 g = w.map
 # Team A heroes and where they walk (Team B mirrors them)
 plan = [("Manzo", (44, 160)), ("Okafor", (308, 160)), ("Zofia", (60, 165)),
-        ("Nyra", g.objectives["behemoth"]), ("Krixx", (176, 160)), ("Cyrus", (110, 140))]
+        ("Nyra", g.objectives["manticore"]), ("Krixx", (176, 160)), ("Cyrus", (110, 140))]
 trails = {}
 for name, goal in plan:
     for team in "AB":
