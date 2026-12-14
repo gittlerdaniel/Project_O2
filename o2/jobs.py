@@ -634,7 +634,12 @@ class JobsMixin:
                 held = [m for m in near if self._hard_cc_left(m) > 0 or any(
                     s_[2] in w.units and w.units[s_[2]].team != u.team for s_ in w._st(m, "slow"))]
                 foes = [f for f in foes_all if _d(f.pos, u.pos) <= r]
-                if len(held) >= 2 or (held and len(foes) >= AREA_MIN):
+                fs = self.state.get(u.uid, {}).get("fight")
+                called = bool(fs) and fs.get("call") == "fight"
+                # Dan, Dec 13: use it efficiently, not only on the ideal case (PICK): in a called fight, one held ally
+                # or 2+ enemy Heroes in range is enough; and don't waste it when Puck is under 40% with a foe in range
+                if len(held) >= 2 or (held and len(foes) >= AREA_MIN) or \
+                        (called and (held or len(foes) >= AREA_MIN)) or (foes and u.hp < 0.40 * u.max_hp):
                     if w.order_cast(u.uid, i):
                         self._job_note(u, a, "Area")
         vs = getattr(u, "vessel", None)                      # Inner Vessel used as a dodge: come out once it has passed

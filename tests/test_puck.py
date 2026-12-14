@@ -115,3 +115,23 @@ def test_puck_ai_shelters_a_hurt_ally_and_bonds_the_marksman(gm, nav):
     p.cast = None
     b.o2_upkeep(p)
     assert p.cast is not None and p.cast["slot"] == 1 and p.cast["target"] == mara.uid    # rush to her
+
+
+def test_respite_used_in_a_called_fight_with_one_held_ally(gm, nav):
+    import collections
+    from o2.brain import Brain
+    from tests.test_phase4 import arena, hero
+    w = arena(gm, nav)
+    p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None, None, None, 0))
+    m = hero(w, "A", "Mara", (103.0, 220.0))
+    f = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    w.add_status(m, "stun", 1, 2.0, f)
+    b = Brain.__new__(Brain)
+    b.w = w
+    b.stats = collections.defaultdict(dict)
+    b.state = collections.defaultdict(dict)
+    b.o2_upkeep(p)
+    assert p.cast is None                                   # one held ally, no fight called: wait
+    b.state[p.uid]["fight"] = {"call": "fight", "target": f.uid}
+    b.o2_upkeep(p)
+    assert p.cast is not None and p.kit[p.cast["slot"]]["kind"] == "respite"
