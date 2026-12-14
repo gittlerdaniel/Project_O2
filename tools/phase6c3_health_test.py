@@ -17,7 +17,7 @@ def init(self, *a, **k):
 World.__init__ = init
 if mode == "lab":
     from phase6c3_fights import run
-    SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+    SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
     a = run("A", ("A", "B"), n=20); n_ = run(None, ("A", "B"), n=20)
     print(json.dumps({"opener_A": a[:3], "nobody": n_[:3]}))
 else:

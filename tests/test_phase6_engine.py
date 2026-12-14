@@ -38,9 +38,9 @@ def test_walls_all_inside_sector_boxes(arena):
 
 def test_sight_ranges(arena):
     w = arena
-    me = hero(w, "A", "Zofia", (176.0, 60.0))
-    near = hero(w, "B", "Krixx", (176.0, 87.0))       # 27 m: seen
-    far = hero(w, "B", "Cyrus", (204.5, 60.0))        # 28.5 m: not seen
+    me = hero(w, "A", "Diplomat", (176.0, 60.0))
+    near = hero(w, "B", "Captain", (176.0, 87.0))       # 27 m: seen
+    far = hero(w, "B", "Sunshine", (204.5, 60.0))        # 28.5 m: not seen
     w.update_vision(force=True)
     assert w.sees("A", near) and not w.sees("A", far)
     t = trooper(w, "A", (204.5, 75.0))                 # far is ~15 m from this trooper: troopers see 20 m
@@ -54,8 +54,8 @@ def test_sight_ranges(arena):
 def test_walls_block_sight_and_targeting(arena):
     w = arena
     p, q = across_wall(w, 8.0)
-    me = hero(w, "A", "Zofia", p)                      # ranged, 11.5 m reach
-    foe = hero(w, "B", "Krixx", q, dummy=True)
+    me = hero(w, "A", "Diplomat", p)                      # ranged, 11.5 m reach
+    foe = hero(w, "B", "Captain", q, dummy=True)
     w.update_vision(force=True)
     assert dist(p, q) < 11.5 and not w.sees("A", foe)
     w.order_attack_move(me.uid, p)
@@ -80,7 +80,7 @@ def test_walls_block_sight_and_targeting(arena):
 def test_structures_always_known(gm, nav):
     from o2.world import World
     w = World(gm, nav, waves=False, structures=True, jungle=False)
-    me = hero(w, "A", "Zofia", (20.0, 20.0))
+    me = hero(w, "A", "Diplomat", (20.0, 20.0))
     w.update_vision(force=True)
     assert all(w.sees("A", s) for s in w.units.values() if s.kind == "structure")
 
@@ -96,7 +96,7 @@ def test_vision_is_mirror_even(gm, nav):
 
 def test_recall_lands_at_mainframe(arena):
     w = arena
-    me = hero(w, "A", "Manzo", (176.0, 150.0))
+    me = hero(w, "A", "Warden", (176.0, 150.0))
     assert w.order_recall(me.uid)
     run(w, RECALL_TIME - 0.5)
     assert me.pos == (176.0, 150.0)
@@ -106,8 +106,8 @@ def test_recall_lands_at_mainframe(arena):
 
 def test_recall_cancelled_by_damage_order_and_cc(arena):
     w = arena
-    me = hero(w, "A", "Manzo", (176.0, 150.0))
-    foe = hero(w, "B", "Zofia", (176.0, 158.0))
+    me = hero(w, "A", "Warden", (176.0, 150.0))
+    foe = hero(w, "B", "Diplomat", (176.0, 158.0))
     w.order_recall(me.uid)
     run(w, 2.0)
     w.order_attack(foe.uid, me.uid)
@@ -130,7 +130,7 @@ def test_recall_cancelled_by_damage_order_and_cc(arena):
 
 def test_shops(arena):
     w = arena
-    me = hero(w, "A", "Manzo", (176.0, 150.0))
+    me = hero(w, "A", "Warden", (176.0, 150.0))
     me.souls = 10000
     assert not w.buy(me.uid, "Hearty Charm")                      # in the field
     for s in SHOPS:
@@ -148,8 +148,8 @@ def test_shops(arena):
 
 def test_rating_default_and_set(arena):
     w = arena
-    assert hero(w, "A", "Manzo", (176.0, 150.0)).rating == 75
-    assert w.add_hero("B", "Krixx", pos=(176.0, 160.0), slot=99, rating=80).rating == 80
+    assert hero(w, "A", "Warden", (176.0, 150.0)).rating == 75
+    assert w.add_hero("B", "Captain", pos=(176.0, 160.0), slot=99, rating=80).rating == 80
 
 
 def test_structures_heat_up_on_heroes(gm, nav):
@@ -159,7 +159,7 @@ def test_structures_heat_up_on_heroes(gm, nav):
     w = W(gm, nav, waves=False, structures=True, jungle=False)
     pil = next(s for s in w.units.values() if s.kind == "structure" and s.team == "B" and s.skind == "pillar"
                and s.lane == "mid")
-    me = hero(w, "A", "Manzo", (pil.pos[0], pil.pos[1] - 10.0), dummy=True)
+    me = hero(w, "A", "Warden", (pil.pos[0], pil.pos[1] - 10.0), dummy=True)
     me.max_hp = me.hp = 1e6
     hits = []
     for _ in range(int(6.0 / 0.1)):
@@ -184,8 +184,8 @@ def test_dodging_depends_on_seeing_the_engage_coming(gm, nav):
     """Dan, Dec 9 (6c-2): x1.25 if the caster was in sight for 2 s before it struck, x0.75 if it came from fog."""
     from o2.world import World as W
     w = W(gm, nav, waves=False, structures=False, jungle=False)
-    src = w.add_hero("A", "Krixx", pos=(176.0, 150.0))
-    v = w.add_hero("B", "Zofia", pos=(176.0, 165.0))
+    src = w.add_hero("A", "Captain", pos=(176.0, 150.0))
+    v = w.add_hero("B", "Diplomat", pos=(176.0, 165.0))
     w.dodging = True
     for _ in range(40):                                    # 4 s with each other in sight
         w.step()

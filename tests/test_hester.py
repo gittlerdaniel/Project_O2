@@ -38,7 +38,7 @@ def test_hester_stats_match_roster(gm, nav):
 def test_bright_tonic_heals_over_time_on_an_ally_or_himself(gm, nav):
     w = arena(gm, nav)
     h = quiet(hero(w, "A", "Hester", (100.0, 220.0), tiers=(0, None, None, None)))
-    m = quiet(hero(w, "A", "Manzo", (108.0, 220.0)))
+    m = quiet(hero(w, "A", "Warden", (108.0, 220.0)))
     m.hp = 300.0
     cast(w, h, 0, target=m.uid)
     run(w, 0.25 + 4.0)
@@ -54,7 +54,7 @@ def test_bright_tonic_heals_over_time_on_an_ally_or_himself(gm, nav):
 def test_whetstone_dust_attack_speed_and_ad(gm, nav):
     w = arena(gm, nav)
     h = hero(w, "A", "Hester", (100.0, 220.0), tiers=(None, 0, None, None))
-    m = hero(w, "A", "Zofia", (106.0, 220.0))
+    m = hero(w, "A", "Diplomat", (106.0, 220.0))
     as0, ad0 = w.eff_attack_speed(m), m.damage
     cast(w, h, 1, target=m.uid)
     run(w, 0.3)
@@ -66,9 +66,9 @@ def test_whetstone_dust_attack_speed_and_ad(gm, nav):
 def test_hardening_powder_shields_allies_and_hurts_enemies(gm, nav):
     w = arena(gm, nav)
     h = hero(w, "A", "Hester", (100.0, 220.0), tiers=(None, None, 0, None))
-    m = hero(w, "A", "Manzo", (107.0, 220.0))
-    v = hero(w, "B", "Krixx", (109.0, 220.0), dummy=True)
-    far = hero(w, "B", "Zofia", (113.0, 220.0), dummy=True)
+    m = hero(w, "A", "Warden", (107.0, 220.0))
+    v = hero(w, "B", "Captain", (109.0, 220.0), dummy=True)
+    far = hero(w, "B", "Diplomat", (113.0, 220.0), dummy=True)
     cast(w, h, 2, point=(108.0, 220.0))
     run(w, 0.3)
     assert m.barriers and math.isclose(m.barriers[-1][0], 70 + 0.30 * w.spirit(h))
@@ -78,9 +78,9 @@ def test_hardening_powder_shields_allies_and_hurts_enemies(gm, nav):
 def test_quarry_haze_nearsights_everyone_inside_and_burns_enemies(gm, nav):
     w = arena(gm, nav)
     h = hero(w, "A", "Hester", (100.0, 220.0), tiers=(None, None, None, 0))
-    m = hero(w, "A", "Manzo", (104.0, 220.0))
-    v = quiet(hero(w, "B", "Krixx", (108.0, 220.0), dummy=True))
-    out = hero(w, "B", "Zofia", (125.0, 220.0), dummy=True)        # outside the 12 m cloud
+    m = hero(w, "A", "Warden", (104.0, 220.0))
+    v = quiet(hero(w, "B", "Captain", (108.0, 220.0), dummy=True))
+    out = hero(w, "B", "Diplomat", (125.0, 220.0), dummy=True)        # outside the 12 m cloud
     cast(w, h, 3, point=(106.0, 220.0))
     run(w, 0.6)
     assert w.nearsighted(h) and w.nearsighted(m) and w.nearsighted(v) and not w.nearsighted(out)

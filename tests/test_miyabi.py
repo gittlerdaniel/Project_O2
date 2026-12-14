@@ -33,7 +33,7 @@ def test_miyabi_stats_match_roster(gm, nav):
 def test_echo_strike_adds_a_second_strike_for_60_percent(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     cast(w, m, 0)
     run(w, 0.1)
     w.order_attack(m.uid, v.uid)
@@ -67,7 +67,7 @@ def test_stillness_cancel_forfeits_refund(gm, nav):
 def test_flash_draw_charges_to_reach_then_cuts_through(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     v2 = hero(w, "B", "Mara", (108.0, 220.0), dummy=True)
     cast(w, m, 2, point=(108.0, 220.0))
     run(w, 0.1)
@@ -81,7 +81,7 @@ def test_flash_draw_charges_to_reach_then_cuts_through(gm, nav):
 def test_flash_draw_stun_cancels_and_resets_cooldown(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None, None, 0, None))
-    foe = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    foe = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, m, 2, point=(110.0, 220.0))
     run(w, 0.3)
     w.add_status(m, "stun", 1, 0.3, foe)
@@ -92,7 +92,7 @@ def test_flash_draw_stun_cancels_and_resets_cooldown(gm, nav):
 def test_kitsunebi_overhealth_speed_and_stacking_burn(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     cast(w, m, 3)
     run(w, 0.1)
     assert math.isclose(sum(b[0] for b in m.barriers), 0.15 * m.max_hp) and math.isclose(w.eff_speed(m), m.speed * 1.2)

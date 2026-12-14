@@ -37,7 +37,7 @@ def test_ivar_stats_match_roster(gm, nav):
 def test_gloaming_fades_in_hides_and_comes_out_hitting_harder(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Manzo", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (108.0, 220.0), dummy=True)
     cast(w, i, 0)
     run(w, 0.5)
     assert not w.invisible(i)                                        # 1 s fade-in
@@ -60,7 +60,7 @@ def test_gloaming_fades_in_hides_and_comes_out_hitting_harder(gm, nav):
 def test_gloaming_resets_when_a_hero_he_hit_dies_within_5_s(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Manzo", (104.0, 220.0))
+    v = hero(w, "B", "Warden", (104.0, 220.0))
     cast(w, i, 0)
     run(w, 0.1)
     v.hero_hits[i.uid] = w.t - 3.0
@@ -71,14 +71,14 @@ def test_gloaming_resets_when_a_hero_he_hit_dies_within_5_s(gm, nav):
 def test_barbed_bolt_slows_and_finishes_the_weak_at_t3(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, i, 1, point=(110.0, 220.0))
     run(w, 0.8)
     assert math.isclose(lost(v), (50 + 0.9 * i.damage) * keep(w, v))
     assert math.isclose(w.eff_speed(v), v.speed * 0.75)
     w2 = arena(gm, nav)
     i2 = hero(w2, "A", "Ivar", (100.0, 220.0), tiers=(None, 3, None, None))
-    v2 = hero(w2, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)
     v2.hp = 0.30 * v2.max_hp
     h0 = v2.hp
     cast(w2, i2, 1, point=(110.0, 220.0))
@@ -89,8 +89,8 @@ def test_barbed_bolt_slows_and_finishes_the_weak_at_t3(gm, nav):
 def test_murk_flask_nearsights_enemies_and_speeds_him(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (102.0, 222.0), dummy=True)
-    mate = hero(w, "A", "Manzo", (101.0, 219.0))
+    v = hero(w, "B", "Captain", (102.0, 222.0), dummy=True)
+    mate = hero(w, "A", "Warden", (101.0, 219.0))
     cast(w, i, 2, point=(101.0, 220.0))
     run(w, 0.4)
     assert w.nearsighted(v) and not w.nearsighted(i) and not w.nearsighted(mate)
@@ -100,8 +100,8 @@ def test_murk_flask_nearsights_enemies_and_speeds_him(gm, nav):
 def test_nailstorm_harder_longer_piercing_attacks_without_ending_the_hide(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(0, None, None, 0))
-    v = hero(w, "B", "Manzo", (106.0, 220.0), dummy=True)
-    behind = hero(w, "B", "Krixx", (109.0, 220.2), dummy=True)        # in the line behind v
+    v = hero(w, "B", "Warden", (106.0, 220.0), dummy=True)
+    behind = hero(w, "B", "Captain", (109.0, 220.2), dummy=True)        # in the line behind v
     cast(w, i, 0)
     run(w, 1.2)
     assert w.invisible(i)

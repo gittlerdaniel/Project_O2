@@ -33,14 +33,14 @@ def test_maelyn_stats_match_roster(gm, nav):
 def test_breach_pushes_away_or_pulls_toward_her(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, m, 0, point=(110.0, 220.0), direction="away")
     run(w, 0.6 + 1.1)
     assert math.isclose(v.pos[0], 114.0, abs_tol=0.05)              # 4 m away from her
     assert math.isclose(lost(v), (70 + 0.6 * w.spirit(m)) * (1 - w.resist(v, "sd")))
     w2 = arena(gm, nav)
     m2 = hero(w2, "A", "Maelyn", (100.0, 220.0), tiers=(0, None, None, None))
-    v2 = hero(w2, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w2, m2, 0, point=(110.0, 220.0), direction="toward")
     run(w2, 0.6 + 1.1)
     assert math.isclose(v2.pos[0], 106.0, abs_tol=0.05)             # 4 m toward her
@@ -52,7 +52,7 @@ def test_breach_direction_choice(gm, nav):
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(0, None, None, None))
     carry = hero(w, "A", "Mara", (90.0, 220.0))
     near_carry = hero(w, "B", "Lilith", (93.0, 220.0))
-    far = hero(w, "B", "Zofia", (114.0, 220.0))
+    far = hero(w, "B", "Diplomat", (114.0, 220.0))
     b = Brain.__new__(Brain)
     b.w = w
     assert b.breach_direction(m, near_carry) == "away"             # peel: diving her carry
@@ -62,9 +62,9 @@ def test_breach_direction_choice(gm, nav):
 def test_rushing_current_damages_then_speeds_allies(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None, 0, None, None))
-    mate = hero(w, "A", "Manzo", (104.0, 221.0))
-    v = hero(w, "B", "Krixx", (108.0, 220.5), dummy=True)
-    off = hero(w, "B", "Zofia", (108.0, 226.0), dummy=True)        # off the 3 m wide line
+    mate = hero(w, "A", "Warden", (104.0, 221.0))
+    v = hero(w, "B", "Captain", (108.0, 220.5), dummy=True)
+    off = hero(w, "B", "Diplomat", (108.0, 226.0), dummy=True)        # off the 3 m wide line
     cast(w, m, 1, point=(120.0, 220.0))
     run(w, 0.6)
     assert math.isclose(lost(v), (60 + 0.4 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(off) == 0
@@ -81,7 +81,7 @@ def test_rushing_current_damages_then_speeds_allies(gm, nav):
 def test_deluge_slows_and_burns_and_toughens_her_inside(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (104.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     r0 = w.resist(m, "ad")
     cast(w, m, 2, point=(103.0, 220.0))
     run(w, 0.6)
@@ -98,9 +98,9 @@ def test_deluge_slows_and_burns_and_toughens_her_inside(gm, nav):
 def test_maelstrom_shell_wraps_then_bursts(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None, None, None, 0))
-    mate = hero(w, "A", "Manzo", (108.0, 220.0))
-    v = hero(w, "B", "Krixx", (113.0, 220.0), dummy=True)
-    far = hero(w, "B", "Zofia", (120.0, 220.0), dummy=True)
+    mate = hero(w, "A", "Warden", (108.0, 220.0))
+    v = hero(w, "B", "Captain", (113.0, 220.0), dummy=True)
+    far = hero(w, "B", "Diplomat", (120.0, 220.0), dummy=True)
     mate.hp = 400.0
     cast(w, m, 3, target=mate.uid)
     run(w, 0.6)
@@ -116,9 +116,9 @@ def test_maelstrom_shell_ai_picks_the_ally_among_enemies(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None, None, None, 0))
-    diver = hero(w, "A", "Manzo", (110.0, 220.0))
-    hero(w, "B", "Krixx", (113.0, 220.0))
-    hero(w, "B", "Zofia", (112.0, 223.0))
+    diver = hero(w, "A", "Warden", (110.0, 220.0))
+    hero(w, "B", "Captain", (113.0, 220.0))
+    hero(w, "B", "Diplomat", (112.0, 223.0))
     b = Brain.__new__(Brain)
     b.w = w
     import collections

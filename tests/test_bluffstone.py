@@ -38,8 +38,8 @@ def test_bluffstone_stats_match_roster(gm, nav):
 def test_faultline_hits_twice_a_second_apart(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 221.5), dummy=True)            # inside the 5 m wide line
-    off = hero(w, "B", "Zofia", (110.0, 224.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 221.5), dummy=True)            # inside the 5 m wide line
+    off = hero(w, "B", "Diplomat", (110.0, 224.0), dummy=True)
     cast(w, b, 0, point=(120.0, 220.0))
     run(w, 0.5)
     first = (55 + 0.7 * w.spirit(b)) * keep(w, v)
@@ -51,7 +51,7 @@ def test_faultline_hits_twice_a_second_apart(gm, nav):
 def test_quicksand_pit_slows_then_roots_once_after_lingering(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, b, 1, point=(110.0, 220.0))
     run(w, 0.4)
     assert math.isclose(w.eff_speed(v), v.speed * 0.65) and not w._has(v, "root")
@@ -66,7 +66,7 @@ def test_quicksand_pit_slows_then_roots_once_after_lingering(gm, nav):
 def test_quicksand_timer_resets_on_leaving(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, b, 1, point=(110.0, 220.0))
     run(w, 1.2)                                                       # about 1 s inside
     v.pos = (130.0, 220.0)
@@ -79,7 +79,7 @@ def test_quicksand_timer_resets_on_leaving(gm, nav):
 def test_inner_vessel_untargetable_then_bursts_where_he_went_in(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     cast(w, b, 2)
     run(w, 0.3)
     assert w.untouchable(b)
@@ -94,8 +94,8 @@ def test_inner_vessel_untargetable_then_bursts_where_he_went_in(gm, nav):
 def test_deep_wish_allies_inside_cannot_die(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, None, 0))
-    m = hero(w, "A", "Manzo", (104.0, 220.0))
-    out = hero(w, "A", "Zofia", (120.0, 220.0))
+    m = hero(w, "A", "Warden", (104.0, 220.0))
+    out = hero(w, "A", "Diplomat", (120.0, 220.0))
     cast(w, b, 3, point=(104.0, 220.0))
     run(w, 0.6)
     for x in (m, out):
@@ -111,7 +111,7 @@ def test_deep_wish_allies_inside_cannot_die(gm, nav):
 def test_deep_wish_t1_heals_inside(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, None, 1))
-    m = hero(w, "A", "Manzo", (104.0, 220.0))
+    m = hero(w, "A", "Warden", (104.0, 220.0))
     m.data = dict(m.data, health_regen=0.0)
     m.hp = 300.0
     cast(w, b, 3, point=(104.0, 220.0))
@@ -125,8 +125,8 @@ def test_deep_wish_ai_shelters_a_dying_ally(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, None, 0))
-    m = hero(w, "A", "Manzo", (106.0, 220.0))
-    hero(w, "B", "Krixx", (110.0, 220.0))
+    m = hero(w, "A", "Warden", (106.0, 220.0))
+    hero(w, "B", "Captain", (110.0, 220.0))
     m.hp = 0.25 * m.max_hp
     br = Brain.__new__(Brain)
     br.w = w
@@ -139,7 +139,7 @@ def test_inner_vessel_recast_ends_it_early(gm, nav):
     """Roster: any action ends it early - the recast brings him out and the burst goes off at once."""
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     cast(w, b, 2)
     run(w, 0.6)
     assert w.untouchable(b) and lost(v) == 0
@@ -161,8 +161,8 @@ def _brain(w):
 def test_inner_vessel_ai_full_time_when_dived(gm, nav):
     w = arena(gm, nav)
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None, None, 0, None))
-    hero(w, "B", "Krixx", (103.0, 220.0))
-    hero(w, "B", "Zofia", (102.0, 223.0))
+    hero(w, "B", "Captain", (103.0, 220.0))
+    hero(w, "B", "Diplomat", (102.0, 223.0))
     b.hp = 0.30 * b.max_hp
     br = _brain(w)
     br.o2_upkeep(b)

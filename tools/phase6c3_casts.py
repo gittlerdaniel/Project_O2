@@ -21,8 +21,8 @@ def ev(self, _k, **kw):
             r["first2s"] += self.t - START[0] <= 2.0
     return orig(self, _k, **kw)
 World.event = ev
-NAMES = {"Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"}; START = [0.0]
-six = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+NAMES = {"Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"}; START = [0.0]
+six = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
 for s in range(20):
     fight(six, six, seed=s, opener="A", formation=True, secs=40)
 print("%-8s %-20s %5s %8s %10s %9s %6s" % ("Hero", "Ability", "casts", "own hp", "enemies<6m", "in 1st 2s", "fails"))

@@ -21,7 +21,7 @@ def on_tick(w, b):
                       "jg_souls": round(jg.souls_earned), "lane_souls": round(sum(h.souls_earned for h in lan) / len(lan)),
                       "jg_deaths": jg.deaths}
         snaps.append(row)
-w, b, x = run_laning(seed, 75, 75, minutes=mins, jungle=True, roster=None if roster == "test" else "o2", on_tick=on_tick)
+w, b, x = run_laning(seed, 75, 75, minutes=mins, jungle=True, roster="dummies" if roster == "test" else "o2", on_tick=on_tick)
 clears, start = [], {}
 kinds = {c["id"]: c["kind"] for c in w.camps}
 for e in w.log:

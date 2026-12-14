@@ -1,4 +1,6 @@
-"""Phase 6a: a 10-minute laning game run by the laning brain. Nyra (jungle) sits out until 6b.
+"""Phase 6a: a 10-minute laning game run by the laning brain. Default lineup (Dan, Dec 14): the Dragnarok six
+(o2/kits_o2.py O2_LANES, O2_JUNGLER); roster="random" rolls Heroes per position; roster="dummies" plays the six test
+dummies (data/test_dummies.json), which are never picked in a draft or real game.
 
 python3 tools/phase6a.py [seed] [ratingA] [ratingB]   -> out/phase6a_game.txt
 """
@@ -11,13 +13,13 @@ from o2.brain import Brain                                    # noqa: E402
 from o2.geometry import dist                                  # noqa: E402
 from o2.world import World, STRUCT_RANGE                      # noqa: E402
 
-LANES = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "right"), ("Okafor", "right")]
+LANES = [("Warden", "left"), ("Sunshine", "left"), ("Captain", "mid"), ("Diplomat", "right"), ("Firefighter", "right")]
 TEAM = {"A": "Team A", "B": "Team B"}
 
 
 def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None,
                 swap_b=False, swap_a=False, roster=None):
-    """jungle=True adds Nyra in the jungle and turns on camps and objectives (step 6b).
+    """jungle=True adds the jungler and turns on camps and objectives (step 6b).
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
@@ -45,11 +47,11 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 lanes[u.uid] = lane
             w.event("lineup", team=team, heroes=[(n, l, p) for n, l, p in lineup])
         roster = []
-    elif roster == "o2" or (roster is None and os.environ.get("O2_ROSTER") == "o2"):   # Dan's six baseline Heroes
+    elif roster in (None, "o2"):      # Dan's six baseline Heroes; the default since Dec 14 (OVERDRIVE removal)
         from o2.kits_o2 import O2_LANES, O2_JUNGLER
         roster = O2_LANES + ([(O2_JUNGLER, "jungle")] if jungle else [])
     else:
-        roster = LANES + ([("Nyra", "jungle")] if jungle else [])
+        roster = LANES + ([("Peace", "jungle")] if jungle else [])   # roster="dummies": the six test dummies
     for team, r in (("A", rating_a), ("B", rating_b)):
         for slot, (name, lane) in enumerate(roster):
             sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
@@ -151,7 +153,7 @@ if __name__ == "__main__":
     ra = int(sys.argv[2]) if len(sys.argv) > 2 else 75
     rb = int(sys.argv[3]) if len(sys.argv) > 3 else 75
     w, b, extra = run_laning(seed, ra, rb)
-    txt = "Phase 6a laning game: seed %d, Team A rated %d, Team B rated %d, 10 minutes, jungle off (Nyra out)\n\n" % (
+    txt = "Phase 6a laning game: seed %d, Team A rated %d, Team B rated %d, 10 minutes, jungle off (Peace out)\n\n" % (
         seed, ra, rb) + report(w, b, extra)
     os.makedirs("out", exist_ok=True)
     name = "out/phase6a_game.txt" if ra == rb else "out/phase6a_skill_%d_vs_%d.txt" % (ra, rb)

@@ -76,7 +76,7 @@ def test_empty_lanes_stay_even_for_10_minutes(gm, nav):
 def test_lanes_with_heroes_stay_mirrored(gm, nav):
     """One Hero per lane per team, mirrored orders: after 10 minutes everything is still a mirror image."""
     w = World(gm, nav)
-    spots = {"Manzo": (44, 212), "Krixx": (176, 210), "Zofia": (308, 210)}
+    spots = {"Warden": (44, 212), "Captain": (176, 210), "Diplomat": (308, 210)}
     for i, (n, s) in enumerate(spots.items()):
         for team in "AB":
             u = w.add_hero(team, n, slot=i)
@@ -95,10 +95,10 @@ def test_lanes_with_heroes_stay_mirrored(gm, nav):
 
 def test_structure_kills_a_hero_on_schedule(gm, nav):
     """Map Spec: a Pillar shoots 120 per second, heating up on Heroes (Dan, Dec 9: +40% of base per consecutive
-    shot, up to +120%): 120, 168, 216, 264, 264... Manzo (797 health, 2/s regen) standing 13 m from an enemy
+    shot, up to +120%): 120, 168, 216, 264, 264... Warden (797 health, 2/s regen) standing 13 m from an enemy
     Pillar takes his first shot at 0.1 s and dies to the 5th, at 4.1 s: 1,032 > 797 + 4 s of regen."""
     w = bare(gm, nav)
-    h = w.add_hero("A", "Manzo", pos=(176.0, 262.0))
+    h = w.add_hero("A", "Warden", pos=(176.0, 262.0))
     w.order_hold(h.uid)
     w.run_until(20.0)
     deaths = [e for e in w.log if e["e"] == "hero_death"]
@@ -119,7 +119,7 @@ def test_structure_range_is_league_750_units(gm, nav):
     """15.75 m: a Hero at 15.7 m is shot, one at 15.8 m is not."""
     for d, shot in ((15.7, True), (15.8, False)):
         w = bare(gm, nav)
-        h = w.add_hero("A", "Manzo", pos=(176.0, 275.0 - d))
+        h = w.add_hero("A", "Warden", pos=(176.0, 275.0 - d))
         w.order_hold(h.uid)
         w.run_until(1.0)
         assert (h.hp < h.max_hp) == shot
@@ -129,7 +129,7 @@ def test_structure_gating(gm, nav):
     """Map Spec: a Bastion can't be hit while its lane's Pillar stands; the Mainframe only after both
     Batteries; destroying the Mainframe ends the game."""
     w = bare(gm, nav)
-    h = w.add_hero("A", "Nyra", pos=(176.0, 333.0))
+    h = w.add_hero("A", "Peace", pos=(176.0, 333.0))
     w.order_hold(h.uid)
     bas = struct(w, "B-bastion-mid")
     w.run_until(3.0)
@@ -143,7 +143,7 @@ def test_structure_gating(gm, nav):
     for s in w.structs:
         if s.team == "B" and s.skind != "mainframe":
             s.alive, s.hp = False, 0.0
-    h = w.add_hero("A", "Nyra", pos=(176.0, 414.0))
+    h = w.add_hero("A", "Peace", pos=(176.0, 414.0))
     w.order_hold(h.uid)
     struct(w, "B-mainframe").hp = 100.0
     w.run_until(5.0)
@@ -154,13 +154,13 @@ def test_structure_shoots_troopers_first_then_switches(gm, nav):
     """Map Spec: troopers first, but switch to an enemy Hero who damages an allied Hero in range."""
     w = bare(gm, nav)
     tr = lone_trooper(w, "A", "close", (176.0, 262.0), hp=1e6, damage=0.0, speed=0.0)
-    za = w.add_hero("A", "Zofia", pos=(176.0, 265.0))
-    kb = w.add_hero("B", "Krixx", pos=(176.0, 272.0), slot=1)
+    za = w.add_hero("A", "Diplomat", pos=(176.0, 265.0))
+    kb = w.add_hero("B", "Captain", pos=(176.0, 272.0), slot=1)
     w.order_hold(kb.uid)
-    w.units[kb.uid].range = 0.0                     # Krixx doesn't fight back in this test
+    w.units[kb.uid].range = 0.0                     # Captain doesn't fight back in this test
     w.step()
     pil = struct(w, "B-pillar-mid")
-    assert pil.target == tr.uid                     # trooper first, though Zofia is nearer
+    assert pil.target == tr.uid                     # trooper first, though Diplomat is nearer
     w.order_attack(za.uid, kb.uid)
     w.run_until(1.0)
     assert pil.target == za.uid
@@ -176,8 +176,8 @@ def test_trooper_call_for_help(gm, nav):
         if u.kind == "trooper" and u not in (ta, tb):
             del w.units[u.uid]
     ta.pos, ta.progress, ta.path, ta.speed, ta.damage = (176.0, 243.0), 0.0, [], 0.0, 0.0
-    za = w.add_hero("A", "Zofia", pos=(176.0, 250.0))
-    kb = w.add_hero("B", "Krixx", pos=(176.0, 245.0), slot=1)
+    za = w.add_hero("A", "Diplomat", pos=(176.0, 250.0))
+    kb = w.add_hero("B", "Captain", pos=(176.0, 245.0), slot=1)
     w.order_hold(kb.uid)
     kb.range = 0.0
     w.step()
@@ -189,7 +189,7 @@ def test_trooper_call_for_help(gm, nav):
 
 # ---------- Hero attacks ----------
 
-@pytest.mark.parametrize("name", ["Manzo", "Okafor", "Nyra", "Zofia", "Krixx", "Cyrus"])
+@pytest.mark.parametrize("name", ["Warden", "Firefighter", "Peace", "Diplomat", "Captain", "Sunshine"])
 def test_hero_dps_matches_roster(gm, nav, name):
     """Dan: attack speed from fire rate, damage per hit set so the Hero keeps its Roster DPS."""
     w = bare(gm, nav)
@@ -203,7 +203,7 @@ def test_hero_dps_matches_roster(gm, nav, name):
     assert math.isclose(d["attack_damage"] * d["attack_speed"], d["roster_dps"], rel_tol=0.002)
 
 
-@pytest.mark.parametrize("name,reach", [("Manzo", 2.6), ("Zofia", 11.5)])
+@pytest.mark.parametrize("name,reach", [("Warden", 2.6), ("Diplomat", 11.5)])
 def test_attack_ranges(gm, nav, name, reach):
     """League ratios at 0.021 m per unit: melee 2.6 m (125), ranged 11.5 m (550)."""
     for d, hit in ((reach - 0.05, True), (reach + 0.05, False)):
@@ -220,7 +220,7 @@ def test_walls_block_line_of_sight(gm, nav):
     w = bare(gm, nav)
     a, b = (60.0, 120.0), (69.0, 120.0)
     assert any(segs_intersect(a, b, p, q) for p, q in gm.walls)
-    h = w.add_hero("A", "Zofia", pos=a)
+    h = w.add_hero("A", "Diplomat", pos=a)
     tr = lone_trooper(w, "B", "close", b, damage=0.0, speed=0.0)
     w.order_hold(h.uid)
     w.run_until(3.0)
@@ -233,7 +233,7 @@ def test_last_hits_pay_souls_and_nothing_else_does(gm, nav):
     """Dan: souls from last hits (League style), close 120 / ranged 160, +3% every 2 minutes.
     Troopers killed by troopers pay nobody. Every soul a Hero earned traces to a log line."""
     w = World(gm, nav)
-    spots = {"Manzo": (44, 212), "Krixx": (176, 210), "Zofia": (308, 210)}
+    spots = {"Warden": (44, 212), "Captain": (176, 210), "Diplomat": (308, 210)}
     for i, (n, s) in enumerate(spots.items()):
         for team in "AB":
             u = w.add_hero(team, n, slot=i)
@@ -263,7 +263,7 @@ def test_level_table_and_stats():
     assert [level_for(x) for x in (0, 499, 500, 1149, 1150, 23799, 23800, 10 ** 9)] == [1, 1, 2, 2, 3, 15, 16, 16]
     assert len(LEVEL_SOULS) == 16
     w = World(waves=False, structures=False)
-    h = w.add_hero("A", "Manzo")
+    h = w.add_hero("A", "Warden")
     w._give(h, 3000)                                   # level 5
     assert h.level == 5
     assert h.max_hp == 797 + 48 * 4
@@ -278,7 +278,7 @@ def test_respawn_timer(gm, nav):
     assert math.isclose(respawn_time(30 * 60), 53.0)
     assert respawn_time(60 * 60) == 60.0
     w = bare(gm, nav)
-    h = w.add_hero("A", "Manzo", pos=(176.0, 262.0))
+    h = w.add_hero("A", "Warden", pos=(176.0, 262.0))
     w.order_hold(h.uid)
     w.run_until(20.0)
     death = next(e for e in w.log if e["e"] == "hero_death")
@@ -291,7 +291,7 @@ def test_respawn_timer(gm, nav):
 def test_base_heals(gm, nav):
     """Map Spec: within 15 m of its own Mainframe a Hero heals 5% of max health per second."""
     w = bare(gm, nav)
-    h = w.add_hero("A", "Manzo")
+    h = w.add_hero("A", "Warden")
     h.hp = 100.0
     w.run_until(1.0)
     assert math.isclose(h.hp, 100.0 + 0.05 * 797 + 2.0, rel_tol=1e-9)
@@ -302,7 +302,7 @@ def test_base_heals(gm, nav):
 def test_deterministic_with_heroes(gm, nav):
     def run():
         w = World(gm, nav)
-        for i, n in enumerate(("Manzo", "Krixx")):
+        for i, n in enumerate(("Warden", "Captain")):
             for team in "AB":
                 u = w.add_hero(team, n, slot=i)
                 s = (44, 212) if i == 0 else (176, 210)
@@ -315,7 +315,7 @@ def test_deterministic_with_heroes(gm, nav):
 def test_speed(gm, nav):
     """Build Plan speed check: 10 minutes of game time with 6 Heroes, waves and structures."""
     w = World(gm, nav)
-    spots = {"Manzo": (44, 212), "Krixx": (176, 210), "Zofia": (308, 210)}
+    spots = {"Warden": (44, 212), "Captain": (176, 210), "Diplomat": (308, 210)}
     for i, (n, s) in enumerate(spots.items()):
         for team in "AB":
             u = w.add_hero(team, n, slot=i)
@@ -335,7 +335,7 @@ def test_trooper_prefers_troopers_over_heroes(gm, nav):
         if u.kind == "trooper" and u not in (ta, tb):
             del w.units[u.uid]
     ta.pos, ta.progress, ta.path, ta.speed, ta.damage = (176.0, 249.0), 0.0, [], 0.0, 0.0
-    h = w.add_hero("A", "Manzo", pos=(176.0, 237.0))      # 3 m away, the trooper is 9 m away
+    h = w.add_hero("A", "Warden", pos=(176.0, 237.0))      # 3 m away, the trooper is 9 m away
     w.order_hold(h.uid)
     h.range = 0.0
     w.run_until(1.0)

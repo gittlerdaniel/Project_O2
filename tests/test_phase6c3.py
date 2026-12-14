@@ -5,7 +5,7 @@ sys.path.insert(0, "tools")
 from fightlab import fight
 from o2.kits import JOBS
 
-SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
 
 
 def _logs(n=8):

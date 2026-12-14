@@ -33,7 +33,7 @@ def test_nadaar_stats_match_roster(gm, nav):
 def test_iron_scales_barrier_and_thorns_outlast_the_barrier(gm, nav):
     w = arena(gm, nav)
     n = hero(w, "A", "Nadaar", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (102.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (102.0, 220.0), dummy=True)
     cast(w, n, 0)
     run(w, 0.4)
     assert math.isclose(sum(b[0] for b in n.barriers), 80 + 0.5 * w.spirit(n))
@@ -48,7 +48,7 @@ def test_warding_bond_takes_a_share_and_bursts_with_what_he_stored(gm, nav):
     w = arena(gm, nav)
     n = hero(w, "A", "Nadaar", (100.0, 220.0), tiers=(None, 0, None, None))
     mate = hero(w, "A", "Mara", (104.0, 220.0))
-    foe = hero(w, "B", "Krixx", (103.0, 222.0), dummy=True)
+    foe = hero(w, "B", "Captain", (103.0, 222.0), dummy=True)
     cast(w, n, 1)
     run(w, 0.4)
     hp_m, hp_n = mate.hp, n.hp
@@ -65,7 +65,7 @@ def test_warding_bond_takes_a_share_and_bursts_with_what_he_stored(gm, nav):
 def test_quelling_roar_weakens_and_slows_enemy_heroes(gm, nav):
     w = arena(gm, nav)
     n = hero(w, "A", "Nadaar", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (104.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     cast(w, n, 2)
     run(w, 0.5)
     assert math.isclose(w.eff_speed(v), v.speed * 0.8) and math.isclose(w._st(v, "weaken")[0][0], 0.12)

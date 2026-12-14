@@ -11,7 +11,7 @@ def rec(self, hit_ok):
     return orig(self, hit_ok)
 World._resolve=rec
 from fightlab import fight
-six=["Manzo","Okafor","Krixx","Zofia","Cyrus","Nyra"]
+six=["Warden","Firefighter","Captain","Diplomat","Sunshine","Peace"]
 dead=Counter()
 for s in range(20):
     r,w=fight(six,six,seed=s,formation=True); dead.update(e['name'] for e in w.log if e['e']=='hero_death'); wins[r.get('winner') if isinstance(r,dict) else r]+=1

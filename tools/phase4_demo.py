@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 from o2.world import World, LEVEL_SOULS
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out")
-NAMES = ["Manzo", "Okafor", "Zofia", "Nyra", "Krixx", "Cyrus"]
+NAMES = ["Warden", "Firefighter", "Diplomat", "Peace", "Captain", "Sunshine"]
 SPOTS = [(150.0, 200.0), (162.0, 196.0), (170.0, 192.0), (182.0, 198.0), (192.0, 193.0), (202.0, 196.0)]
 USE_RANGE = {"self_barrier": 10, "aura": 7, "leap_slam": 20, "tether": 12, "spin": 5, "chill_cone": 18,
              "drain_cone": 9, "self_bomb": 10, "self_buff": 13, "reflect_barrier": 10, "net": 24, "trap": 3,

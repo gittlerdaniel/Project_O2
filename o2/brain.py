@@ -95,17 +95,17 @@ LEAP_KINDS = ("leap_slam", "launch")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
 BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
-    "Manzo": ["Hearty Charm", "Chainmail", "Titan Carapace", "Resilience", "Guardian Banner", "Warded Bulwark",
+    "Warden": ["Hearty Charm", "Chainmail", "Titan Carapace", "Resilience", "Guardian Banner", "Warded Bulwark",
               "Duelist's Sash"],
-    "Cyrus": ["Focus Charm", "Magic Talisman", "Guardian Banner", "Echo Stone", "Titan Carapace", "Archmage's Orb",
+    "Sunshine": ["Focus Charm", "Magic Talisman", "Guardian Banner", "Echo Stone", "Titan Carapace", "Archmage's Orb",
               "Last Stand"],
-    "Krixx": ["Crystal Essence", "Focus Charm", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
+    "Captain": ["Crystal Essence", "Focus Charm", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
               "Last Stand"],
-    "Zofia": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Bloodthirst", "Wound Fester",
+    "Diplomat": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Bloodthirst", "Wound Fester",
               "Resilience"],
-    "Okafor": ["Hearty Charm", "Crystal Essence", "Warded Bulwark", "Soul Drinker", "Duelist's Sash",
+    "Firefighter": ["Hearty Charm", "Crystal Essence", "Warded Bulwark", "Soul Drinker", "Duelist's Sash",
                "Titan Carapace", "Resilience"],
-    "Nyra": ["Hunter's Knife", "Squire's Sword", "Wound Fester", "Giant's Blade", "Blink", "Bloodthirst",
+    "Peace": ["Hunter's Knife", "Squire's Sword", "Wound Fester", "Giant's Blade", "Blink", "Bloodthirst",
              "Resilience"],
 }
 BUILDS.update(BUILDS_O2)
@@ -424,7 +424,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     break
 
     def _escape(self, u, foe, away):
-        """Simple escape (6c will do more): a leap, a launch, Krixx's jet (it pushes him backwards) or Blink."""
+        """Simple escape (6c will do more): a leap, a launch, Captain's jet (it pushes him backwards) or Blink."""
         w = self.w
         used = self.escape_ability(u, foe, away)        # 6c-3: only abilities tagged Escape (Dan, Dec 10)
         if used:

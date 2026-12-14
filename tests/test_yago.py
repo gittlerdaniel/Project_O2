@@ -38,7 +38,7 @@ def test_yago_stats_match_roster(gm, nav):
 def test_liquid_courage_damage_reduction_and_three_empowered_attacks(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(0, 0, 0, None))
-    v = hero(w, "B", "Manzo", (102.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (102.0, 220.0), dummy=True)
     v.hp = v.max_hp = 10 ** 6
     r0 = w.resist(y, "ad")
     cast(w, y, 0)
@@ -62,8 +62,8 @@ def test_cask_bomb_bursts_on_the_first_enemy_and_silences(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, 0, None, None))
     t = trooper(w, "B", (103.0, 220.0))                             # in front: the cask bursts on it
-    v = hero(w, "B", "Krixx", (104.0, 221.0), dummy=True)           # within the 2 m burst
-    far = hero(w, "B", "Zofia", (106.0, 220.0), dummy=True)         # outside it
+    v = hero(w, "B", "Captain", (104.0, 221.0), dummy=True)           # within the 2 m burst
+    far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)         # outside it
     cast(w, y, 1, point=(106.0, 220.0))
     run(w, 0.6)
     dmg = 40 + 0.4 * y.damage
@@ -83,7 +83,7 @@ def test_stumble_sway_fixed_dash(gm, nav):
 def test_shared_round_stuns_both_and_burns_the_enemy(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (103.0, 220.0), dummy=True)
     cast(w, y, 3)
     run(w, 0.6)
     assert w.stunned(v) and w.stunned(y)
@@ -99,7 +99,7 @@ def test_shared_round_t2_regen_afterwards(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 2))
     y.data = dict(y.data, health_regen=0.0)
-    hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    hero(w, "B", "Warden", (103.0, 220.0), dummy=True)
     y.hp = 500.0
     cast(w, y, 3)
     run(w, 0.6 + 3.0)                                              # through the 3 s stun
@@ -111,7 +111,7 @@ def test_shared_round_t2_regen_afterwards(gm, nav):
 def test_shared_round_needs_an_enemy_hero_in_4_m(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (106.0, 220.0), dummy=True)
     cast(w, y, 3)
     run(w, 0.6)
     assert not w.stunned(v) and not w.stunned(y)
@@ -121,7 +121,7 @@ def test_shared_round_recast_ends_both_stuns_and_the_burn(gm, nav):
     """Dan, Dec 13: Yago can recast Shared Round to end it early."""
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (103.0, 220.0), dummy=True)
     cast(w, y, 3)
     run(w, 0.6)
     assert w.stunned(y) and w.stunned(v)
@@ -141,7 +141,7 @@ def _brain(w):
 def test_shared_round_ai_ends_it_only_when_low_or_alone(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (103.0, 220.0), dummy=True)
     mate = hero(w, "A", "Mara", (108.0, 220.0))                       # within 12 m of the target: hold it
     cast(w, y, 3)
     run(w, 0.6)
@@ -153,7 +153,7 @@ def test_shared_round_ai_ends_it_only_when_low_or_alone(gm, nav):
     assert not w.stunned(v) and not w.stunned(y)
     w2 = arena(gm, nav)
     y2 = hero(w2, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v2 = hero(w2, "B", "Manzo", (103.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Warden", (103.0, 220.0), dummy=True)
     hero(w2, "A", "Mara", (130.0, 220.0))                             # no ally within 12 m to follow up
     cast(w2, y2, 3)
     run(w2, 0.6)

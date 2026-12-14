@@ -30,7 +30,7 @@ def brain(w):
 def test_self_buff_ult_in_a_called_fight_with_an_enemy_in_reach(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None, None, None, 0))
-    f = hero(w, "B", "Krixx", (104.0, 220.0), dummy=True)
+    f = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     b = brain(w)
     a = m.kit[3]
     assert b.ult_worth(m, a, 0, f, [f], [], {"call": "fight", "target": f.uid})

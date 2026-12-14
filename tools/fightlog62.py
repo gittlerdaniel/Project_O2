@@ -12,8 +12,8 @@ from fightlab import fight            # noqa: E402
 from fightlog import narrate, TEAM    # noqa: E402
 from phase6a import run_laning        # noqa: E402
 
-SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
-ROLES = "Manzo Frontliner, Okafor Bruiser, Krixx Caster, Zofia Marksman, Cyrus Support, Nyra Assassin"
+SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
+ROLES = "Warden Frontliner, Firefighter Bruiser, Captain Caster, Diplomat Marksman, Sunshine Support, Peace Assassin"
 
 
 def mmss(t):

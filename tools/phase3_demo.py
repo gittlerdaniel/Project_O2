@@ -1,10 +1,10 @@
 """Phase 3 demo: one scripted 30-minute game showing every timer, camp and objective in action.
 The Heroes make no decisions (that's Phase 5): this script tells them what to do.
-  Laners hold their lane spots (as in Phase 2). Each team's Nyra clears its own camps, nearest first, and
+  Laners hold their lane spots (as in Phase 2). Each team's Peace clears its own camps, nearest first, and
   goes home to heal under 35% health.
   6:05  each team's left and right pairs attack the Basilisk on their own side of the river.
-  6:50  Team A's Krixx and Nyra meet, then at 7:00 attack the centre Basilisk.
-  12:00 Team A's Zofia walks to the Tithe.
+  6:50  Team A's Captain and Peace meet, then at 7:00 attack the centre Basilisk.
+  12:00 Team A's Diplomat walks to the Tithe.
   13:40 all of Team A gathers, then at 14:00 attacks the Manticore.
   21:40 all of Team B gathers, then at 22:00 attacks the Tarrasque.  Everyone else keeps laning."""
 import json, os, sys, time
@@ -17,8 +17,8 @@ from o2.geometry import dist
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out")
 LANE_X = {"left": 44, "mid": 176, "right": 308}
-PLAN = [("Manzo", "left", 216), ("Cyrus", "left", 213), ("Krixx", "mid", 213), ("Okafor", "right", 216),
-        ("Zofia", "right", 213), ("Nyra", "jungle", None)]
+PLAN = [("Warden", "left", 216), ("Sunshine", "left", 213), ("Captain", "mid", 213), ("Firefighter", "right", 216),
+        ("Diplomat", "right", 213), ("Peace", "jungle", None)]
 
 
 def mmss(t):
@@ -50,7 +50,7 @@ def to_lane(u):
 
 
 def jungle(u):
-    """Script for each Nyra: clear the nearest own camp that is up; go home to heal under 35% health."""
+    """Script for each Peace: clear the nearest own camp that is up; go home to heal under 35% health."""
     if not u.alive:
         healing.discard(u.uid)
         return
@@ -99,16 +99,16 @@ while w.t + 1e-9 < 1800 and not w.winner:
     t = round(w.t, 1)
     if t == 365.0:                       # side Basilisks: each team's lane pairs, own side of the river
         for tm in "AB":
-            for pair in (("Manzo", "Cyrus"), ("Okafor", "Zofia")):
+            for pair in (("Warden", "Sunshine"), ("Firefighter", "Diplomat")):
                 us = [hero[(tm, n)] for n in pair]
                 den = min(w.map.objectives["basilisk_dens"], key=lambda p: dist(p, home[us[0].uid]))
                 attack_obj(us, monster_at("basilisk", den))
     if t == 410.0:
-        rally([hero[("A", "Krixx")], hero[("A", "Nyra")]], (176.0, 208.0))
+        rally([hero[("A", "Captain")], hero[("A", "Peace")]], (176.0, 208.0))
     if t == 420.0:
-        attack_obj([hero[("A", "Krixx")], hero[("A", "Nyra")]], monster_at("basilisk", w.map.objectives["centre"]))
+        attack_obj([hero[("A", "Captain")], hero[("A", "Peace")]], monster_at("basilisk", w.map.objectives["centre"]))
     if t == 720.0:
-        u = hero[("A", "Zofia")]
+        u = hero[("A", "Diplomat")]
         busy[u.uid] = "tithe"
         w.order_move(u.uid, w.map.objectives["tithe"])
     if t == 820.0:
@@ -137,7 +137,7 @@ while w.t + 1e-9 < 1800 and not w.winner:
         elif u.mode == "idle" and home[u.uid] is not None:
             to_lane(u)
     for tm in "AB":
-        u = hero[(tm, "Nyra")]
+        u = hero[(tm, "Peace")]
         if u.uid not in busy:
             jungle(u)
     if abs(t % 60) < 1e-6:
@@ -237,7 +237,7 @@ plt.tight_layout(); plt.savefig(os.path.join(OUT, "phase3_map.png"), dpi=100); p
 fig, ax = plt.subplots(figsize=(10, 5.5))
 for (team, name), pts in sorted(souls_curve.items()):
     xs, ys = zip(*pts)
-    ax.plot(xs, ys, color="#2e86c1" if team == "A" else "#c0392b", lw=1.2, ls="-" if name != "Nyra" else "--")
+    ax.plot(xs, ys, color="#2e86c1" if team == "A" else "#c0392b", lw=1.2, ls="-" if name != "Peace" else "--")
     ax.annotate("%s %s" % (team, name), (xs[-1], ys[-1]), fontsize=6, xytext=(3, 0), textcoords="offset points")
 for m, lab in ((6, "Basilisks"), (12, "Tithe"), (14, "Manticore"), (22, "Tarrasque")):
     ax.axvline(m, color="#999", lw=.8, ls=":"); ax.text(m + .1, ax.get_ylim()[1] * .97, lab, fontsize=7, color="#666")

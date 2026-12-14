@@ -8,8 +8,8 @@ from tests.test_phase4 import gm, nav  # noqa: F401
 from tools.phase6a import run_laning
 from tools.phase6b import jungle_share
 
-ROSTER = [("Manzo", "left"), ("Cyrus", "left"), ("Krixx", "mid"), ("Zofia", "right"), ("Okafor", "right"),
-          ("Nyra", "jungle")]
+ROSTER = [("Warden", "left"), ("Sunshine", "left"), ("Captain", "mid"), ("Diplomat", "right"), ("Firefighter", "right"),
+          ("Peace", "jungle")]
 
 
 def _teams(gm, nav, n_a=6, n_b=6, near_a=None, near_b=None):
@@ -96,13 +96,14 @@ def games():
 
 
 def test_jungler_takes_its_jungle(games):
-    """Nyra takes most of her own jungle's value; her team takes at least 80% of it. Judged up to 25:00 (Dan,
-    Dec 14), when the jungler joins the late-game group."""
+    """The jungler (Lilith since the Dec 14 OVERDRIVE removal; was the Peace dummy) takes most of her own jungle's
+    value; her team takes at least 80% of it. Judged up to 25:00 (Dan, Dec 14), when the jungler joins the group."""
+    from o2.kits_o2 import O2_JUNGLER
     for calls, spawns, dens, share, ry in games:
         for team, (full, took) in share.items():
-            nyra = took.get((team, "Nyra"), 0.0)
+            peace = took.get((team, O2_JUNGLER), 0.0)
             mine = sum(v for (t, n), v in took.items() if t == team)
-            assert nyra >= 0.70 * full, (team, nyra, full)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
+            assert peace >= 0.70 * full, (team, peace, full)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
             assert mine >= 0.80 * full, (team, mine, full)   # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
 
 

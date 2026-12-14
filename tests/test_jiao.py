@@ -38,7 +38,7 @@ def test_jiao_stats_match_roster(gm, nav):
 def test_still_point_reach_missing_health_and_root(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (104.2, 220.0), dummy=True)             # 4.2 m: only in reach with Still Point
+    v = hero(w, "B", "Captain", (104.2, 220.0), dummy=True)             # 4.2 m: only in reach with Still Point
     v.hp = 0.5 * v.max_hp
     h0 = v.hp
     cast(w, j, 0)
@@ -54,7 +54,7 @@ def test_still_point_reach_missing_health_and_root(gm, nav):
 def test_crane_vault_slows_and_opens_a_dash_only_onto_a_hero(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (107.0, 221.0), dummy=True)
+    v = hero(w, "B", "Captain", (107.0, 221.0), dummy=True)
     cast(w, j, 1, point=(106.0, 220.0))
     run(w, 0.7)
     assert lost(v) == 0 and math.isclose(w.eff_speed(v), v.speed * 0.55)     # no landing damage, 45% slow
@@ -73,7 +73,7 @@ def test_deflection_blocks_hero_and_minion_attacks_then_attack_speed(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None, None, 0, None))
     j.data = dict(j.data, health_regen=0.0)
-    z = hero(w, "B", "Zofia", (108.0, 220.0))
+    z = hero(w, "B", "Diplomat", (108.0, 220.0))
     w.order_attack(z.uid, j.uid)
     base = w.eff_attack_speed(j)
     cast(w, j, 2)
@@ -86,7 +86,7 @@ def test_deflection_blocks_hero_and_minion_attacks_then_attack_speed(gm, nav):
 def test_typhoon_spins_knocks_up_once_burns_and_guards(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(0, None, None, 0))
-    v = hero(w, "B", "Krixx", (102.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (102.0, 220.0), dummy=True)
     r0 = w.resist(j, "ad")
     cast(w, j, 3)
     run(w, 0.1)
@@ -105,7 +105,7 @@ def test_jiao_ai_dashes_in_when_the_vault_catches_a_hero(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (107.0, 221.0), dummy=True)
+    v = hero(w, "B", "Captain", (107.0, 221.0), dummy=True)
     cast(w, j, 1, point=(106.0, 220.0))
     run(w, 0.7)
     b = Brain.__new__(Brain)

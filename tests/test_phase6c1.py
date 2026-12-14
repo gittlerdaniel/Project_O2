@@ -1,7 +1,7 @@
 """Phase 6c-1: small fights. Set-up fights in an empty arena (tools/fightlab.py), 10-20 seeds each."""
 from tools.fightlab import fight
 
-THREE = ["Manzo", "Cyrus", "Krixx"]
+THREE = ["Warden", "Sunshine", "Captain"]
 
 
 def _wins(results, team):
@@ -19,12 +19,12 @@ def _many(a, b, n=10, **kw):
 def test_stronger_side_wins():
     # 3v2, even when the smaller side opens
     for opener in ("A", "B"):
-        res = _many(["Manzo", "Cyrus", "Zofia"], ["Krixx", "Okafor"], opener=opener)
+        res = _many(["Warden", "Sunshine", "Diplomat"], ["Captain", "Firefighter"], opener=opener)
         assert sum(r["A"]["kills"] for r in res) > 3 * sum(r["B"]["kills"] for r in res)
         assert _wins(res, "B") <= 1                       # the smaller side almost never wins on kills
     # 2v1: the lone Hero gets out, but loses more health than the pair (since Dec 9 reactions he runs on the
     # first hit, so the gap is smaller than before: about 80% vs 62% left on average)
-    res = _many(["Zofia", "Cyrus"], ["Krixx"])
+    res = _many(["Diplomat", "Sunshine"], ["Captain"])
     assert sum(r["A"]["hp"] for r in res) > sum(r["B"]["hp"] for r in res) + 1.0
 
 
@@ -39,7 +39,7 @@ def test_focus_beats_spread():
     opener wins almost every fight, so Team A's few kills couldn't show anything. Now: lined-up 6v6 fights with
     nobody forced to open; Team B's kill margin must be clearly smaller when it spreads its damage than when it
     focuses (40 fights: about +14 spreading vs +31 focusing)."""
-    SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+    SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
 
     def margin(spread):
         # fights at 15:00 (Dec 11): 6v6 teamfights happen after the laning phase, whose 20% low line is for lanes
@@ -51,7 +51,7 @@ def test_focus_beats_spread():
 
 
 def test_retreating_saves_heroes():
-    beaten = ["Krixx", "Okafor"], ["Manzo", "Cyrus", "Zofia"]
+    beaten = ["Captain", "Firefighter"], ["Warden", "Sunshine", "Diplomat"]
     # 40 fights (was 10): the saving is small, 3-6 deaths in 40 fights, so 10 fights was noise (Dec 10)
     run = _many(*beaten, opener="B", n=40)
     stay = _many(*beaten, opener="B", no_retreat="A", n=40)
@@ -67,10 +67,10 @@ def test_chase_stops_at_a_tower():
     pil = next(s for s in w.units.values() if s.kind == "structure" and s.team == "B" and s.skind == "pillar"
                and s.lane == "mid")
     lanes = {}
-    vic = w.add_hero("B", "Krixx", pos=(176.0, pil.pos[1] - 18.0), slot=0)
+    vic = w.add_hero("B", "Captain", pos=(176.0, pil.pos[1] - 18.0), slot=0)
     lanes[vic.uid] = "mid"
     att = []
-    for i, n in enumerate(["Zofia", "Cyrus"]):
+    for i, n in enumerate(["Diplomat", "Sunshine"]):
         a = w.add_hero("A", n, pos=(174.0 + 4 * i, pil.pos[1] - 30.0), slot=i + 1)
         lanes[a.uid] = "mid"
         att.append(a)
@@ -106,9 +106,9 @@ def _lab(team_a, team_b, pos_a, pos_b, level=9):
 
 
 def test_defenders_react_on_the_tick_they_are_hit():
-    w, b = _lab(["Zofia"], ["Krixx"], [(176.0, 200.0)], [(176.0, 209.0)])
-    z = next(u for u in w.units.values() if u.name == "Zofia")
-    k = next(u for u in w.units.values() if u.name == "Krixx")
+    w, b = _lab(["Diplomat"], ["Captain"], [(176.0, 200.0)], [(176.0, 209.0)])
+    z = next(u for u in w.units.values() if u.name == "Diplomat")
+    k = next(u for u in w.units.values() if u.name == "Captain")
     b.next_decide = 99.0                                     # no regular half-second decision in this window
     w.order_attack(z.uid, k.uid)
     for _ in range(3):
@@ -119,32 +119,32 @@ def test_defenders_react_on_the_tick_they_are_hit():
 
 
 def test_a_missed_engage_is_punished():
-    """Team A's Manzo leaps in alone and stuns nobody; Team B turns on him (punish)."""
+    """Team A's Warden leaps in alone and stuns nobody; Team B turns on him (punish)."""
     from o2.kits import stat
-    w, b = _lab(["Manzo", "Cyrus"], ["Manzo", "Cyrus", "Krixx"],
+    w, b = _lab(["Warden", "Sunshine"], ["Warden", "Sunshine", "Captain"],
                 [(176.0, 170.0), (176.0, 150.0)], [(170.0, 200.0), (176.0, 203.0), (182.0, 200.0)])
-    am = next(u for u in w.units.values() if u.name == "Manzo" and u.team == "A")
+    am = next(u for u in w.units.values() if u.name == "Warden" and u.team == "A")
     slot = next(i for i, a in enumerate(am.kit) if a["name"] == "Freight Drop")
     assert w.order_cast(am.uid, slot, point=(176.0, 193.0))   # lands 7-10 m from them: misses (6 m radius)
     for _ in range(30):
         b.tick()
         w.step()
     # Team B turns on him within 1.5 s (as a pick, punish or follow-up) and locks him down; nobody of B is stunned
-    calls = [e for e in w.log if e["e"] in ("fight_call", "react") and e["team"] == "B" and e.get("target") == "Manzo"]
+    calls = [e for e in w.log if e["e"] in ("fight_call", "react") and e["team"] == "B" and e.get("target") == "Warden"]
     assert calls and calls[0]["t"] <= 1.5
-    assert any(e["e"] in ("stun", "root") and e["team"] == "A" and e["name"] == "Manzo" for e in w.log)
+    assert any(e["e"] in ("stun", "root") and e["team"] == "A" and e["name"] == "Warden" for e in w.log)
     assert not any(e["e"] == "stun" and e["team"] == "B" for e in w.log)
 
 
 def test_peel_for_a_locked_down_teammate():
-    """Team A's Krixx is rooted with Team B's Manzo on top of him; Team A's Manzo peels: it targets the diver."""
-    w, b = _lab(["Krixx", "Manzo"], ["Manzo"], [(176.0, 200.0), (176.0, 192.0)], [(176.0, 203.0)])
-    ak = next(u for u in w.units.values() if u.name == "Krixx" and u.team == "A")
-    bm = next(u for u in w.units.values() if u.name == "Manzo" and u.team == "B")
+    """Team A's Captain is rooted with Team B's Warden on top of him; Team A's Warden peels: it targets the diver."""
+    w, b = _lab(["Captain", "Warden"], ["Warden"], [(176.0, 200.0), (176.0, 192.0)], [(176.0, 203.0)])
+    ak = next(u for u in w.units.values() if u.name == "Captain" and u.team == "A")
+    bm = next(u for u in w.units.values() if u.name == "Warden" and u.team == "B")
     w.add_status(ak, "root", 1, 2.0)
     w.order_attack(bm.uid, ak.uid)
     for _ in range(5):
         b.tick()
         w.step()
-    assert any(e["e"] == "react" and e["team"] == "A" and e["kind"] == "peel" and e["target"] == "Manzo"
+    assert any(e["e"] == "react" and e["team"] == "A" and e["kind"] == "peel" and e["target"] == "Warden"
                for e in w.log)

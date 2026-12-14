@@ -1,6 +1,6 @@
 {
- "_source": "OVERDRIVE Roster (Claude Doc 2a77037b), base stats tables read Dec 8 2026 (Pt1 rev 4983, Pt2 rev 2240). Test characters only, not part of O2's cast.",
- "Manzo": {
+ "_source": "Test dummies only (Dan, Dec 14): the six OVERDRIVE test Heroes renamed - Okafor -> Firefighter, Krixx -> Captain, Cyrus -> Sunshine, Manzo -> Warden, Nyra -> Peace, Zofia -> Diplomat. They keep their kits, stats and ability names as a library of mechanics and are never picked in a draft or a real game. Base stats from the OVERDRIVE Roster (Claude Doc 2a77037b), read Dec 8 2026 (Pt1 rev 4983, Pt2 rev 2240).",
+ "Warden": {
   "role": "Frontline",
   "health": 797,
   "health_per_level": 48,
@@ -16,7 +16,7 @@
   "roster_fire_rate": 7.7,
   "roster_dps": 61.6
  },
- "Okafor": {
+ "Firefighter": {
   "role": "Bruiser",
   "health": 798,
   "health_per_level": 47,
@@ -32,7 +32,7 @@
   "roster_fire_rate": 9.5,
   "roster_dps": 55.1
  },
- "Zofia": {
+ "Diplomat": {
   "role": "Marksman",
   "health": 772,
   "health_per_level": 39,
@@ -48,7 +48,7 @@
   "roster_fire_rate": 2.2,
   "roster_dps": 58.5
  },
- "Nyra": {
+ "Peace": {
   "role": "Assassin",
   "health": 824,
   "health_per_level": 43,
@@ -64,7 +64,7 @@
   "roster_fire_rate": 1.7,
   "roster_dps": 65.1
  },
- "Krixx": {
+ "Captain": {
   "role": "Caster",
   "health": 825,
   "health_per_level": 44,
@@ -80,7 +80,7 @@
   "roster_fire_rate": 4.4,
   "roster_dps": 65.6
  },
- "Cyrus": {
+ "Sunshine": {
   "role": "Support",
   "health": 778,
   "health_per_level": 52,

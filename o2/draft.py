@@ -36,7 +36,8 @@ POSITION_SKILL_ORDER = {
 def built_heroes():
     from .kits import KITS
     data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
-    return [n for n in data if n != "_source" and n in KITS]
+    dummies = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
+    return [n for n in data if n != "_source" and n in KITS and n not in dummies]   # dummies never picked (Dec 14)
 
 
 def pools():

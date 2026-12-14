@@ -33,7 +33,7 @@ def test_dorla_stats_match_roster(gm, nav):
 def test_rot_bloom_poisons_cuts_healing_and_infests(gm, nav):
     w = arena(gm, nav)
     d = hero(w, "A", "Dorla", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     cast(w, d, 0, target=v.uid)
     run(w, 6.5)
     assert math.isclose(lost(v), 6 * (15 + 0.10 * w.spirit(d)) * (1 - w.resist(v, "sd")), rel_tol=0.03)
@@ -43,7 +43,7 @@ def test_rot_bloom_poisons_cuts_healing_and_infests(gm, nav):
 def test_rot_bloom_cuts_healing(gm, nav):
     w = arena(gm, nav)
     d = hero(w, "A", "Dorla", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     cast(w, d, 0, target=v.uid)
     run(w, 0.4)
     assert math.isclose(w.heal_mult(v), 0.70)
@@ -68,7 +68,7 @@ def test_puffball_arms_bursts_slows_reveals_and_has_charges(gm, nav):
     cast(w, d, 2, point=(106.0, 224.0))
     assert d.ab[2]["charges"] == 0
     run(w, 1.5)
-    v = hero(w, "B", "Krixx", (106.5, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.5, 220.0), dummy=True)
     run(w, 0.3)
     assert math.isclose(w.eff_speed(v), v.speed * 0.7) and w.infested_by(v, d) and w._has(v, "revealed")
     run(w, 4.2)
@@ -79,8 +79,8 @@ def test_infestation_bursts_enemies_heals_allies_and_splashes(gm, nav):
     w = arena(gm, nav)
     d = hero(w, "A", "Dorla", (100.0, 220.0), tiers=(0, 0, None, 0))
     m = hero(w, "A", "Mara", (104.0, 220.0))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
-    v2 = hero(w, "B", "Zofia", (109.5, 220.0), dummy=True)          # not Infested, 1.5 m from v
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
+    v2 = hero(w, "B", "Diplomat", (109.5, 220.0), dummy=True)          # not Infested, 1.5 m from v
     cast(w, d, 0, target=v.uid)
     run(w, 0.4)
     cast(w, d, 1, target=m.uid)

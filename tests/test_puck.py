@@ -34,8 +34,8 @@ def test_puck_stats_match_roster(gm, nav):
 def test_ripple_slam_damages_and_knocks_up_around_him(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
-    far = hero(w, "B", "Zofia", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
+    far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)
     cast(w, p, 0)
     run(w, 0.1)
     assert math.isclose(lost(v), (70 + 0.5 * p.damage) * (1 - w.resist(v, "ad"))) and lost(far) == 0
@@ -76,7 +76,7 @@ def test_kinship_resists_double_up_close(gm, nav):
     m.pos = (109.0, 220.0)
     run(w, 0.3)
     assert math.isclose(1 - w.resist(m, "ad"), (1 - r0) * (1 - (0.04 + scale)))
-    m2 = hero(w, "A", "Zofia", (102.0, 222.0))
+    m2 = hero(w, "A", "Diplomat", (102.0, 222.0))
     p.ab[2]["cd_until"] = 0.0
     cast(w, p, 2, target=m2.uid)                                       # bonding someone new ends the old bond
     run(w, 0.3)
@@ -87,7 +87,7 @@ def test_respite_full_dispels_allies_and_weakens_enemies(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None, None, None, 0))
     m = hero(w, "A", "Mara", (104.0, 220.0))
-    v = hero(w, "B", "Krixx", (105.0, 222.0))
+    v = hero(w, "B", "Captain", (105.0, 222.0))
     w.cc(m, "stun", 1, 3.0, v)
     w.cc(m, "slow", 0.3, 3.0, v)
     w._apply_cc()
@@ -102,8 +102,8 @@ def test_puck_ai_shelters_a_hurt_ally_and_bonds_the_marksman(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None, 0, 0, None))
     mara = hero(w, "A", "Mara", (106.0, 220.0))
-    tank = hero(w, "A", "Manzo", (98.0, 222.0))
-    v = hero(w, "B", "Krixx", (110.0, 220.0))
+    tank = hero(w, "A", "Warden", (98.0, 222.0))
+    v = hero(w, "B", "Captain", (110.0, 220.0))
     b = Brain.__new__(Brain)
     b.w = w
     b.stats = collections.defaultdict(dict)
@@ -124,7 +124,7 @@ def test_respite_used_in_a_called_fight_with_one_held_ally(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None, None, None, 0))
     m = hero(w, "A", "Mara", (103.0, 220.0))
-    f = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    f = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     w.add_status(m, "stun", 1, 2.0, f)
     b = Brain.__new__(Brain)
     b.w = w

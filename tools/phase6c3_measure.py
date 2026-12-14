@@ -147,7 +147,7 @@ def report():
 if __name__ == "__main__":
     if sys.argv[1] == "lab":
         from fightlab import fight
-        six = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+        six = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
         for s in range(20):
             HP.clear(); CHASE.clear()
             fight(six, six, seed=s, opener=None, formation=True, secs=40, dump=("A", "B"))

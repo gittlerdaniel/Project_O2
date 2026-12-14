@@ -28,16 +28,16 @@ def test_last_hit_chance_curve():
     w = World(waves=False, structures=False, jungle=False, seed=3)
     for r in (70, 80):
         n = 5000
-        ok = sum(w.roll("lh", "Cyrus", "left", ("t", k // 4, "right", k % 4), round(k * 0.1, 1)) < lh_chance(r)
+        ok = sum(w.roll("lh", "Sunshine", "left", ("t", k // 4, "right", k % 4), round(k * 0.1, 1)) < lh_chance(r)
                  for k in range(n))
         assert abs(ok / n - lh_chance(r)) < 0.02
 
 
 def _lane_setup(w):
-    me = hero(w, "A", "Cyrus", (45.5, 150.0))
+    me = hero(w, "A", "Sunshine", (45.5, 150.0))
     b = Brain(w, {me.uid: "left"})
     t = trooper(w, "B", (45.5, 160.0))
-    t.hp = 60.0                                   # Cyrus hits for ~100: last-hittable
+    t.hp = 60.0                                   # Sunshine hits for ~100: last-hittable
     w.update_vision(force=True)
     return me, b, t
 
@@ -73,14 +73,14 @@ def test_no_last_hit_on_a_healthy_trooper(arena):
 
 def test_low_health_recalls_or_retreats(arena):
     w = arena
-    me = hero(w, "A", "Manzo", (45.5, 150.0))
+    me = hero(w, "A", "Warden", (45.5, 150.0))
     b = Brain(w, {me.uid: "left"})
     me.hp = 0.15 * me.max_hp                         # under the laning-phase low line (18%, Dan, Dec 11)
     w.update_vision(force=True)
     b._decide(me)
     assert me.mode == "recall"
-    me2 = hero(w, "A", "Cyrus", (60.0, 150.0))
-    foe = hero(w, "B", "Zofia", (60.0, 160.0))
+    me2 = hero(w, "A", "Sunshine", (60.0, 150.0))
+    foe = hero(w, "B", "Diplomat", (60.0, 160.0))
     b2 = Brain(w, {me2.uid: "left"})
     me2.hp = 0.15 * me2.max_hp
     w.update_vision(force=True)
@@ -90,12 +90,12 @@ def test_low_health_recalls_or_retreats(arena):
 
 def test_shop_follows_build_and_sells_cheapest_tier1(arena):
     w = arena
-    me = hero(w, "A", "Zofia", None)                 # at the Mainframe
+    me = hero(w, "A", "Diplomat", None)                 # at the Mainframe
     b = Brain(w, {me.uid: "right"})
     b.state[me.uid]["started"] = True                # starter buys: tests/test_starters.py (Dan, Dec 14)
     me.souls = 2 * TIER_COST[1] + 100
     b.shop(me)
-    assert me.items == BUILDS["Zofia"][:2]
+    assert me.items == BUILDS["Diplomat"][:2]
     me.items = ["Hip Dagger", "Squire's Sword", "Chainmail", "Hearty Charm", "Focus Charm"]
     me.souls = TIER_COST[2]
     b.shop(me)
@@ -173,7 +173,7 @@ def test_skills_default_to_overall_and_seeded_spread():
     from o2.world import seeded_skills
     from o2.abilities import SKILLS
     w = World(waves=False, structures=False, jungle=False)
-    u = w.add_hero("A", "Krixx", rating=80)
+    u = w.add_hero("A", "Captain", rating=80)
     assert u.skills == {k: 80 for k in SKILLS}
     sk = seeded_skills(75, seed=4, team="A", slot=2)
     assert set(sk) == set(SKILLS) and all(70 <= v <= 80 for v in sk.values())
@@ -184,8 +184,8 @@ def test_skills_default_to_overall_and_seeded_spread():
 # ---------------- dodging ----------------
 def _duel(gm, nav, dodge=75, aim=75):
     w = World(gm, nav, waves=False, structures=False, jungle=False)
-    src = w.add_hero("A", "Krixx", pos=(176.0, 150.0), skills={"aim": aim})
-    v = w.add_hero("B", "Zofia", pos=(176.0, 180.0), skills={"dodge": dodge})
+    src = w.add_hero("A", "Captain", pos=(176.0, 150.0), skills={"aim": aim})
+    v = w.add_hero("B", "Diplomat", pos=(176.0, 180.0), skills={"dodge": dodge})
     w.last_seen["B"][src.uid] = (src.pos, w.t)              # neutral sight (6c-2): seen recently, not for 2 s
     return w, src, v
 
@@ -205,7 +205,7 @@ def test_dodge_chance_shape(gm, nav):
 
 
 def test_broadside_blast_dodged_at_the_expected_rate(gm, nav):
-    """Fire Broadside Blast at a standing Zofia 30 m away many times: the share dodged matches the formula."""
+    """Fire Broadside Blast at a standing Diplomat 30 m away many times: the share dodged matches the formula."""
     from o2.kits import stat
     n, dodged = 300, 0
     w, src, v = _duel(gm, nav)
@@ -238,12 +238,12 @@ def test_dodged_shot_deals_nothing_and_flies_on(gm, nav):
 
 
 def test_escape_leaps_away_when_in_danger(gm, nav):
-    # Dec 10 (6c-3): escapes use only Escape-tagged abilities, so Nyra's Rising Palm (Engage, Escape), not
-    # Manzo's Freight Drop (Engage, Lock-down), which this test used before
+    # Dec 10 (6c-3): escapes use only Escape-tagged abilities, so Peace's Rising Palm (Engage, Escape), not
+    # Warden's Freight Drop (Engage, Lock-down), which this test used before
     w = World(gm, nav, waves=False, structures=False, jungle=False)
-    me = w.add_hero("A", "Nyra", pos=(45.5, 160.0))
+    me = w.add_hero("A", "Peace", pos=(45.5, 160.0))
     w.set_kit(me, [None, 0, None, None])          # Rising Palm ready
-    foe = w.add_hero("B", "Zofia", pos=(45.5, 166.0))
+    foe = w.add_hero("B", "Diplomat", pos=(45.5, 166.0))
     b = Brain(w, {me.uid: "left"})
     me.hp = 0.2 * me.max_hp
     me.hero_hits[foe.uid] = w.t

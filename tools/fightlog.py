@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fightlab import fight      # noqa: E402
 
 TEAM = {"A": "Team A", "B": "Team B", "N": "Monster"}
-HERO_NAMES = {"Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"}
+HERO_NAMES = {"Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"}
 WHY = {"opener": "ordered to attack", "pick": "a pick", "skirmish": "a fight", "defend": "fighting back",
        "contest": "stopping the enemy taking an objective"}
 MOMENT = {"peel": "peels for a teammate: goes after", "punish": "punishes the over-extended",
@@ -87,13 +87,13 @@ def narrate(w, until=12.0, start=0.0, names=None):
 
 
 if __name__ == "__main__":
-    three = ["Manzo", "Cyrus", "Krixx"]
+    three = ["Warden", "Sunshine", "Captain"]
     blocks = []
     for title, args, kw in [
         ("Mirrored 3v3, Team A attacks first (seed 6)", (three, three), {"seed": 6}),
         ("Mirrored 3v3, Team A attacks first, defenders win (seed 11)", (three, three), {"seed": 11}),
-        ("2v1: Zofia and Cyrus jump a lone Krixx (seed 1)", (["Zofia", "Cyrus"], ["Krixx"]), {"seed": 1}),
-        ("3v2: the two-Hero side attacks first (seed 0)", (["Manzo", "Cyrus", "Zofia"], ["Krixx", "Okafor"]),
+        ("2v1: Diplomat and Sunshine jump a lone Captain (seed 1)", (["Diplomat", "Sunshine"], ["Captain"]), {"seed": 1}),
+        ("3v2: the two-Hero side attacks first (seed 0)", (["Warden", "Sunshine", "Diplomat"], ["Captain", "Firefighter"]),
          {"seed": 0, "opener": "B"}),
     ]:
         r, w = fight(*args, **kw)

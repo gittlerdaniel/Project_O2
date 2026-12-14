@@ -77,20 +77,20 @@ def test_the_set_is_25_and_25_at_the_right_costs():
 def test_buying_rules(gm, nav):
     """Pay the cost; 5 items at most; no duplicates (Dan, Dec 9); not without the souls; sell for half."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), souls=30000)
+    u = hero(w, "A", "Warden", (176.0, 220.0), souls=30000)
     assert w.buy(u.uid, "Hearty Charm", anywhere=True) and u.souls == 30000 - 2400
     assert not w.buy(u.uid, "Hearty Charm", anywhere=True) and w.log[-1]["why"] == "already has it"
     for n in ("Titan Carapace", "Resilience", "Giant's Blade", "Bloodthirst"):
         assert w.buy(u.uid, n, anywhere=True)
     assert not w.buy(u.uid, "Blink", anywhere=True) and w.log[-1]["why"] == "no free slot"
     assert w.sell(u.uid, "Hearty Charm", anywhere=True) and u.souls == 30000 - 2400 - 4 * 4800 + 1200
-    poor = hero(w, "B", "Zofia", (180.0, 220.0), souls=4000)
+    poor = hero(w, "B", "Diplomat", (180.0, 220.0), souls=4000)
     assert not w.buy(poor.uid, "Blink", anywhere=True) and w.log[-1]["why"] == "not enough souls"
 
 
 def test_bought_health_is_added_to_current_health(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0))
+    u = hero(w, "A", "Warden", (176.0, 220.0))
     u.hp = 500.0
     w.buy(u.uid, "Hearty Charm", anywhere=True)
     assert u.max_hp == 797 + 450 and u.hp == 950.0      # Hearty Charm +450 (Items doc, Dec 12 rework)
@@ -99,7 +99,7 @@ def test_bought_health_is_added_to_current_health(gm, nav):
 def test_cooldown_reduction_adds_and_caps(gm, nav):
     """Dan, Dec 9: cooldown reduction adds up, capped at 40%."""
     w = arena(gm, nav)
-    k = hero(w, "A", "Krixx", (176.0, 220.0), items=("Focus Charm", "Echo Stone"))
+    k = hero(w, "A", "Captain", (176.0, 220.0), items=("Focus Charm", "Echo Stone"))
     assert math.isclose(w.cdr(k), 0.35)
     t0 = w.t
     w.order_cast(k.uid, 0, point=(190.0, 220.0))
@@ -116,7 +116,7 @@ def test_cooldown_reduction_adds_and_caps(gm, nav):
 def test_levels_keep_item_stats(gm, nav):
     from o2.world import LEVEL_SOULS
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Squire's Sword", "Hearty Charm"))
+    u = hero(w, "A", "Warden", (176.0, 220.0), items=("Squire's Sword", "Hearty Charm"))
     w._give(u, LEVEL_SOULS[4])
     assert math.isclose(u.damage, 84.8 * (1 + 0.0225 * 4) + 35) and u.max_hp == 797 + 48 * 4 + 200 + 450
 
@@ -133,7 +133,7 @@ def test_item_stats(gm, nav, item):
     """Every stat on an item lands (Dec 12 rework: items carry several stats; numbers from o2/items.py)."""
     it = ITEMS[item]
     w = arena(gm, nav)
-    u = hero(w, "A", "Zofia", (176.0, 220.0))
+    u = hero(w, "A", "Diplomat", (176.0, 220.0))
     b = {"damage": u.damage, "as": w.eff_attack_speed(u), "max_hp": u.max_hp, "speed": w.eff_speed(u),
          "range": w.eff_range(u)}
     w.buy(u.uid, item, anywhere=True)
@@ -149,13 +149,13 @@ def test_item_stats(gm, nav, item):
 
 def test_item_resists_multiply_with_each_other(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Chainmail", "Resilience", "Last Stand"))
+    u = hero(w, "A", "Warden", (176.0, 220.0), items=("Chainmail", "Resilience", "Last Stand"))
     assert math.isclose(w.resist(u, "ad"), 1 - 0.82 * 0.70 * 0.82)
 
 
 def test_regen_items(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 200.0), items=("Mender's Band", "Titan Carapace"))
+    u = hero(w, "A", "Warden", (176.0, 200.0), items=("Mender's Band", "Titan Carapace"))
     u.hp = 300.0
     run(w, 1.0)
     assert math.isclose(u.hp, 300.0 + 2.0 + 6.0 + 6.0, rel_tol=1e-9)
@@ -166,7 +166,7 @@ def test_regen_items(gm, nav):
 def test_lifesteal_items(gm, nav):
     """Leech Fang heals 12% of AD damage dealt; Spell Siphon 12% of SD damage (Dec 12 rework)."""
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Leech Fang",))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Leech Fang",))
     z.data = dict(z.data, health_regen=0.0)
     z.hp = 300.0
     t = trooper(w, "B", (186.0, 220.0))
@@ -174,10 +174,10 @@ def test_lifesteal_items(gm, nav):
     run(w, 0.1)
     assert math.isclose(z.hp, 300.0 + 0.12 * z.damage)
     w2 = arena(gm, nav)
-    k = hero(w2, "A", "Krixx", (176.0, 220.0), items=("Spell Siphon",))
+    k = hero(w2, "A", "Captain", (176.0, 220.0), items=("Spell Siphon",))
     k.data = dict(k.data, health_regen=0.0)
     k.hp = 300.0
-    v = hero(w2, "B", "Manzo", (196.0, 220.0), dummy=True)
+    v = hero(w2, "B", "Warden", (196.0, 220.0), dummy=True)
     w2.order_cast(k.uid, 0, point=(196.0, 220.0))
     run(w2, 0.6)
     assert lost(v) > 125 and math.isclose(k.hp, 300.0 + 0.12 * lost(v))     # +35 spell power hits harder
@@ -187,14 +187,14 @@ def test_hunters_knife(gm, nav):
     """+20% damage to troopers and monsters, and heals 10% of that damage (full power, from 20:00: Dan, Dec 14)."""
     w = arena(gm, nav)
     w.t = 1200.0
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Hunter's Knife",))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Hunter's Knife",))
     z.data = dict(z.data, health_regen=0.0)
     z.hp = 300.0
     t = trooper(w, "B", (186.0, 220.0))
     w.order_attack(z.uid, t.uid)
     run(w, 0.1)
     assert math.isclose(lost(t), z.damage * 1.2) and math.isclose(z.hp, 300.0 + 0.1 * z.damage * 1.2)
-    v = hero(w, "B", "Manzo", (176.0, 228.0), dummy=True)
+    v = hero(w, "B", "Warden", (176.0, 228.0), dummy=True)
     w.order_attack(z.uid, v.uid)
     z.cd = 0.0
     run(w, 0.1)
@@ -203,7 +203,7 @@ def test_hunters_knife(gm, nav):
 
 def test_blessed_boots(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Zofia", (176.0, 220.0), items=("Blessed Boots",))
+    u = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Blessed Boots",))
     assert w.order_item(u.uid, "Blessed Boots")
     assert math.isclose(w.eff_speed(u), (7.3 + 0.5) * 1.3)
     assert not w.order_item(u.uid, "Blessed Boots")             # 30 s cooldown
@@ -215,9 +215,9 @@ def test_blessed_boots(gm, nav):
 
 def test_armor_cracker_stacks_three_times(gm, nav):
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Armor Cracker",))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Armor Cracker",))
     z.attack_speed = 3.0                     # test only: fast enough to put on many 3 s stacks at once
-    v = hero(w, "B", "Manzo", (176.0, 228.0), dummy=True)
+    v = hero(w, "B", "Warden", (176.0, 228.0), dummy=True)
     v.hp = v.max_hp = 10 ** 6
     w.order_attack(z.uid, v.uid)
     run(w, 2.0)
@@ -227,7 +227,7 @@ def test_armor_cracker_stacks_three_times(gm, nav):
 
 def test_giants_blade_every_third_attack(gm, nav):
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Giant's Blade",))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Giant's Blade",))
     t = trooper(w, "B", (186.0, 220.0))
     t.hp = t.max_hp = 10 ** 6
     w.order_attack(z.uid, t.uid)
@@ -243,7 +243,7 @@ def test_giants_blade_every_third_attack(gm, nav):
 def test_spirit_bulwark(gm, nav):
     """Below 30% health: a barrier worth 15% of max health for 5 s, once per 60 s (Dec 12 rework; was 300)."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Warded Bulwark",))
+    u = hero(w, "A", "Warden", (176.0, 220.0), items=("Warded Bulwark",))
     w.deal(None, u, 0.75 * u.max_hp, "pure")
     w._resolve({})
     assert u.barriers and math.isclose(u.barriers[0][0], 0.15 * u.max_hp)
@@ -256,7 +256,7 @@ def test_spirit_bulwark(gm, nav):
 
 def test_bloodthirst_and_soul_drinker_lifesteal(gm, nav):
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Bloodthirst",))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Bloodthirst",))
     z.data = dict(z.data, health_regen=0.0)
     z.hp = 300.0
     t = trooper(w, "B", (186.0, 220.0))
@@ -268,8 +268,8 @@ def test_bloodthirst_and_soul_drinker_lifesteal(gm, nav):
 def test_wound_fester_cuts_healing(gm, nav):
     """Damaging an enemy Hero cuts its healing by 40% for 3 s (regen and heals alike)."""
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Wound Fester",))
-    v = hero(w, "B", "Manzo", (176.0, 228.0))
+    z = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Wound Fester",))
+    v = hero(w, "B", "Warden", (176.0, 228.0))
     w.order_attack(z.uid, v.uid)
     run(w, 0.1)
     w.order_hold(z.uid)
@@ -286,8 +286,8 @@ def test_wound_fester_cuts_healing(gm, nav):
 def test_duelists_sash(gm, nav):
     """Usable while stunned: removes crowd control (not slows or shreds) and makes the Hero unstoppable for 2 s."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (176.0, 220.0), items=("Duelist's Sash",))
-    e = hero(w, "B", "Zofia", (186.0, 220.0))
+    u = hero(w, "A", "Warden", (176.0, 220.0), items=("Duelist's Sash",))
+    e = hero(w, "B", "Diplomat", (186.0, 220.0))
     w.cc(u, "stun", 1, 3.0, e)
     w.cc(u, "slow", 0.4, 3.0, e)
     w._apply_cc()
@@ -303,19 +303,19 @@ def test_duelists_sash(gm, nav):
 def test_blink(gm, nav):
     """12 m toward the point, stopped by walls like dashes."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Zofia", (176.0, 220.0), items=("Blink",))
+    u = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Blink",))
     assert w.order_item(u.uid, "Blink", point=(200.0, 220.0))
     assert math.isclose(u.pos[0], 188.0)
     w2 = arena(gm, nav)
-    u2 = hero(w2, "A", "Zofia", (160.0, 120.0), items=("Blink",))   # the West Sector's east wall at x = 154
+    u2 = hero(w2, "A", "Diplomat", (160.0, 120.0), items=("Blink",))   # the West Sector's east wall at x = 154
     w2.order_item(u2.uid, "Blink", point=(140.0, 120.0))
     assert u2.pos[0] > 154.0
 
 
 def test_spellshredder(gm, nav):
     w = arena(gm, nav)
-    k = hero(w, "A", "Krixx", (176.0, 220.0), items=("Spellshredder",))
-    v = hero(w, "B", "Manzo", (196.0, 220.0), dummy=True)
+    k = hero(w, "A", "Captain", (176.0, 220.0), items=("Spellshredder",))
+    v = hero(w, "B", "Warden", (196.0, 220.0), dummy=True)
     w.order_cast(k.uid, 0, point=(196.0, 220.0))
     run(w, 0.6)
     assert math.isclose(w.resist(v, "sd"), -0.15) and w.resist(v, "ad") == 0
@@ -324,8 +324,8 @@ def test_spellshredder(gm, nav):
 def test_last_stand(gm, nav):
     """2.5 s untouchable: no damage, no crowd control, can't move, attack or cast."""
     w = arena(gm, nav)
-    u = hero(w, "A", "Krixx", (176.0, 220.0), items=("Last Stand",))
-    e = hero(w, "B", "Zofia", (184.0, 220.0))
+    u = hero(w, "A", "Captain", (176.0, 220.0), items=("Last Stand",))
+    e = hero(w, "B", "Diplomat", (184.0, 220.0))
     w.order_item(u.uid, "Last Stand")
     w.order_attack(e.uid, u.uid)
     w.cc(u, "stun", 1, 1.0, e)
@@ -338,9 +338,9 @@ def test_last_stand(gm, nav):
 
 def test_guardian_banner(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Cyrus", (176.0, 220.0), items=("Guardian Banner",))
-    near = hero(w, "A", "Manzo", (184.0, 220.0))
-    far = hero(w, "A", "Zofia", (190.0, 220.0))
+    u = hero(w, "A", "Sunshine", (176.0, 220.0), items=("Guardian Banner",))
+    near = hero(w, "A", "Warden", (184.0, 220.0))
+    far = hero(w, "A", "Diplomat", (190.0, 220.0))
     w.order_item(u.uid, "Guardian Banner")
     assert math.isclose(u.barriers[0][0], 0.10 * u.max_hp) and math.isclose(near.barriers[0][0], 0.10 * near.max_hp) \
         and not far.barriers                                     # 10% of each Hero's max health (Dec 12)

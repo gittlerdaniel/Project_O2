@@ -53,7 +53,7 @@ def test_rage_follows_lost_health_attack_speed_and_healing(gm, nav):
 def test_headlong_leaps_lands_and_frenzies(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (106.0, 221.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 221.0), dummy=True)
     cast(w, t, 0, point=(106.0, 220.0))
     run(w, 0.8)
     assert math.isclose(t.pos[0], 106.0, abs_tol=0.05)
@@ -67,7 +67,7 @@ def test_whirling_axe_hits_around_him_and_heals_per_enemy(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None, 0, None, None))
     t.data = dict(t.data, health_regen=0.0)
-    a = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
+    a = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     tr = trooper(w, "B", (98.0, 222.0))
     t.hp = 0.5 * t.max_hp
     h0 = t.hp
@@ -81,7 +81,7 @@ def test_whirling_axe_hits_around_him_and_heals_per_enemy(gm, nav):
 def test_longhaul_chain_recast_launch_and_cooldown_rules(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, t, 2, point=(110.0, 220.0))
     run(w, 0.8)
     assert math.isclose(lost(v), (50 + 0.35 * t.damage) * keep(w, v)) and w.chains
@@ -102,7 +102,7 @@ def test_longhaul_miss_costs_half_and_distance_breaks_it(gm, nav):
     assert math.isclose(t.ab[2]["cd_until"] - w.t, 9.0, abs_tol=0.6)
     w2 = arena(gm, nav)
     t2 = hero(w2, "A", "Torvar", (100.0, 220.0), tiers=(None, None, 0, None))
-    v2 = hero(w2, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w2, t2, 2, point=(110.0, 220.0))
     run(w2, 0.8)
     v2.pos = (124.0, 220.0)                                          # past 13 m (at least 3 m past where it landed)
@@ -113,8 +113,8 @@ def test_longhaul_miss_costs_half_and_distance_breaks_it(gm, nav):
 def test_warpath_floor_cleave_and_slow_immunity(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (102.0, 220.0), dummy=True)
-    side = hero(w, "B", "Krixx", (103.0, 222.0), dummy=True)        # within 3 m of the target
+    v = hero(w, "B", "Warden", (102.0, 220.0), dummy=True)
+    side = hero(w, "B", "Captain", (103.0, 222.0), dummy=True)        # within 3 m of the target
     v.hp = v.max_hp = side.hp = side.max_hp = 10 ** 5
     cast(w, t, 3)
     run(w, 0.1)
@@ -131,7 +131,7 @@ def test_torvar_ai_launches_onto_a_chained_hero(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, t, 2, point=(110.0, 220.0))
     run(w, 0.8)
     b = Brain.__new__(Brain)

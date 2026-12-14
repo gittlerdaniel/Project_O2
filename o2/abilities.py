@@ -577,7 +577,7 @@ class AbilityMixin:
             tu = self.units[target]
             d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
             self._start_motion(u, _add(tu.pos, d, -1.0), max(0.1, delay), kind="strike_dash")
-        if a["kind"] == "kick":                                   # Nyra closes on the target during the wind-up
+        if a["kind"] == "kick":                                   # Peace closes on the target during the wind-up
             tu = self.units[target]
             d = self._dir(u, (tu.pos[0] - u.pos[0], tu.pos[1] - u.pos[1]))
             self._start_motion(u, _add(tu.pos, d, -1.5), delay, kind="kick_dash")
@@ -831,7 +831,7 @@ class AbilityMixin:
     # =================================================================
     #                         the 24 abilities
     # =================================================================
-    # ---- Manzo ----
+    # ---- Warden ----
     def _fire_self_barrier(self, u, a, c):                               # Discipline
         tier = c["tier"]
         dur = stat(a, "duration", tier)
@@ -877,7 +877,7 @@ class AbilityMixin:
                              "until": self.t + dur, "tier": tier})
         self.event("tether", name=u.name, team=u.team, targets=[v.name for v in targets])
 
-    # ---- Okafor ----
+    # ---- Firefighter ----
     def _fire_spin(self, u, a, c):                                       # Splinter Spin
         tier = c["tier"]
         for v in self.enemies_near(u, u.pos, stat(a, "radius", tier)):
@@ -933,7 +933,7 @@ class AbilityMixin:
         self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": boom})
         self.add_status(u, "unstoppable", 1, stat(a, "delay", tier), u)    # "the cast cannot be interrupted"
 
-    # ---- Zofia ----
+    # ---- Diplomat ----
     def _fire_self_buff(self, u, a, c):                                  # Forward March
         tier = c["tier"]
         dur = stat(a, "duration", tier)
@@ -972,7 +972,7 @@ class AbilityMixin:
         tr.owner_uid, tr.tier, tr.expires, tr.revealed = u.uid, tier, self.t + stat(a, "life", tier), False
         self.event("trap_laid", name=u.name, team=u.team, pos=(round(u.pos[0], 2), round(u.pos[1], 2)))
 
-    # ---- Nyra ----
+    # ---- Peace ----
     def _fire_cone_strike(self, u, a, c):                                # Reprimand
         tier = c["tier"]
         d = self._aim_dir(u, c)
@@ -1051,7 +1051,7 @@ class AbilityMixin:
                 self.cc(v, "knockup", 1, stat(a, "kb_time", tier), u)
         self.event("kick", name=u.name, target=tu.name, line=[v.name for v in line])
 
-    # ---- Krixx ----
+    # ---- Captain ----
     def _fire_bolt(self, u, a, c):                                       # Anchor Bolt
         tier = c["tier"]
         pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
@@ -1112,7 +1112,7 @@ class AbilityMixin:
                        hit=[v.name for v in hit])
         self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": pulse})
 
-    # ---- Cyrus ----
+    # ---- Sunshine ----
     def _fire_spray(self, u, a, c):                                      # Pressure Relief
         tier = c["tier"]
 

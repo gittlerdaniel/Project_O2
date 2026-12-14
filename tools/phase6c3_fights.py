@@ -2,7 +2,7 @@
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from fightlab import fight
-SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
+SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
 
 
 def score(r):

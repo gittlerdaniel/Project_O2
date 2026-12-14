@@ -38,8 +38,8 @@ def test_kairon_stats_match_roster(gm, nav):
 def test_broad_stroke_wide_band_and_two_charges_at_t3(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(0, None, None, None))
-    a = hero(w, "B", "Krixx", (110.0, 222.5), dummy=True)            # 2.5 m off the line: inside the 6 m band
-    b = hero(w, "B", "Zofia", (110.0, 224.0), dummy=True)            # 4 m off: outside
+    a = hero(w, "B", "Captain", (110.0, 222.5), dummy=True)            # 2.5 m off the line: inside the 6 m band
+    b = hero(w, "B", "Diplomat", (110.0, 224.0), dummy=True)            # 4 m off: outside
     cast(w, k, 0, point=(120.0, 220.0))
     run(w, 0.3)
     assert math.isclose(lost(a), (25 + 0.2 * w.spirit(k)) * keep(w, a)) and lost(b) == 0
@@ -56,7 +56,7 @@ def test_inkblot_full_on_the_first_enemy_half_around_and_disarms(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, 0, None, None))
     v = hero(w, "B", "Mara", (106.0, 220.0), dummy=True)
-    near = hero(w, "B", "Zofia", (107.5, 221.5), dummy=True)          # within 3 m of the impact
+    near = hero(w, "B", "Diplomat", (107.5, 221.5), dummy=True)          # within 3 m of the impact
     cast(w, k, 1, point=(110.0, 220.0))
     run(w, 0.8)
     full = 80 + 0.5 * w.spirit(k)
@@ -67,7 +67,7 @@ def test_inkblot_full_on_the_first_enemy_half_around_and_disarms(gm, nav):
 def test_wet_paint_hurts_and_shreds_whoever_crosses_once(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     cast(w, k, 2, point=(108.0, 220.0))                               # a wall across his aim, 8 m at x = 108
     run(w, 0.3)
     assert lost(v) == 0
@@ -85,7 +85,7 @@ def test_wet_paint_hurts_and_shreds_whoever_crosses_once(gm, nav):
 def test_portrait_paint_heals_an_ally_or_hurts_an_enemy(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    m = hero(w, "A", "Manzo", (108.0, 220.0))
+    m = hero(w, "A", "Warden", (108.0, 220.0))
     m.data = dict(m.data, health_regen=0.0)
     m.hp = 300.0
     cast(w, k, 3, target=m.uid)
@@ -94,7 +94,7 @@ def test_portrait_paint_heals_an_ally_or_hurts_an_enemy(gm, nav):
     assert math.isclose(w.eff_speed(m), m.speed * 1.25)
     w2 = arena(gm, nav)
     k2 = hero(w2, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w2, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w2, k2, 3, target=v.uid)
     run(w2, 1.0)
     assert math.isclose(lost(v), (40 + 0.15 * w2.spirit(k2)) * keep(w2, v), rel_tol=0.05)
@@ -104,7 +104,7 @@ def test_portrait_paint_heals_an_ally_or_hurts_an_enemy(gm, nav):
 def test_portrait_paint_breaks_on_silence_or_distance(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, k, 3, target=v.uid)
     run(w, 0.3)
     w.cc(k, "silence", 1, 1.0, v)
@@ -115,7 +115,7 @@ def test_portrait_paint_breaks_on_silence_or_distance(gm, nav):
     assert math.isclose(v.hp, h0)                                     # the painting stopped
     w2 = arena(gm, nav)
     k2 = hero(w2, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    v2 = hero(w2, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w2, k2, 3, target=v2.uid)
     run(w2, 0.3)
     v2.pos = (125.0, 220.0)                                           # past 20 m
@@ -129,8 +129,8 @@ def test_portrait_paint_ai_saves_a_low_ally_first(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    m = hero(w, "A", "Manzo", (108.0, 220.0))
-    f = hero(w, "B", "Krixx", (112.0, 220.0))
+    m = hero(w, "A", "Warden", (108.0, 220.0))
+    f = hero(w, "B", "Captain", (112.0, 220.0))
     m.hp = 0.30 * m.max_hp
     f.hp = 0.30 * f.max_hp
     w.update_vision(force=True)
@@ -148,8 +148,8 @@ def test_portrait_paint_ai_pick_off_on_an_isolated_enemy(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
-    hero(w, "A", "Manzo", (106.0, 220.0))
-    lone = hero(w, "B", "Krixx", (112.0, 220.0))                       # alone, 90% health, an ally of Kairon near it
+    hero(w, "A", "Warden", (106.0, 220.0))
+    lone = hero(w, "B", "Captain", (112.0, 220.0))                       # alone, 90% health, an ally of Kairon near it
     lone.hp = 0.90 * lone.max_hp
     w.update_vision(force=True)
     b = Brain.__new__(Brain)

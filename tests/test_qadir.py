@@ -33,7 +33,7 @@ def test_qadir_stats_match_roster(gm, nav):
 def test_shooting_stars_arrow_hit_then_stars_scatter_in_the_open(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     cast(w, q, 0, point=(108.0, 220.0))
     run(w, 1.5)
     one = (20 + 0.15 * w.spirit(q)) * (1 - w.resist(v, "sd"))
@@ -44,7 +44,7 @@ def test_shooting_stars_arrow_hit_then_stars_scatter_in_the_open(gm, nav):
 def test_shooting_stars_stars_hit_a_second_enemy_near_the_burst(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     v2 = hero(w, "B", "Mara", (110.5, 222.5), dummy=True)               # on a star's diagonal
     cast(w, q, 0, point=(108.0, 220.0))
     run(w, 1.5)
@@ -55,7 +55,7 @@ def test_starlit_chalice_heal_dispel_and_passive(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(None, 0, None, None))
     q.data = dict(q.data, health_regen=0.0)
-    foe = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    foe = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     q.hp = 200.0
     run(w, 1.0)
     assert math.isclose(q.hp - 200.0, 0.004 * q.max_hp * 1.0, rel_tol=0.15)   # passive under 50%
@@ -70,7 +70,7 @@ def test_starlit_chalice_heal_dispel_and_passive(gm, nav):
 def test_starfire_breath_burns_in_the_cone_and_lingers(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (105.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (105.0, 220.0), dummy=True)
     cast(w, q, 2, point=v.pos)
     run(w, 1.05)
     per_s = (25 + 0.15 * w.spirit(q)) * (1 - w.resist(v, "sd"))
@@ -82,7 +82,7 @@ def test_starfire_breath_burns_in_the_cone_and_lingers(gm, nav):
 def test_celestial_blessing_empowers_chalice_with_immunity_and_refunds_if_lapsed(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(None, 0, None, 0))
-    foe = hero(w, "B", "Krixx", (104.0, 220.0), dummy=True)
+    foe = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     cast(w, q, 3)
     run(w, 0.1)
     cast(w, q, 1)

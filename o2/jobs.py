@@ -396,7 +396,7 @@ class JobsMixin:
             elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
-            elif k in ("ink", "net", "kickback"):          # Krixx's jet, Zofia's net, Wickward's recoil: backwards
+            elif k in ("ink", "net", "kickback"):          # Captain's jet, Diplomat's net, Wickward's recoil: backwards
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}

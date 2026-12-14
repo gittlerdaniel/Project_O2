@@ -3,9 +3,9 @@ import sys
 sys.path.insert(0, "tools")
 from fightlab import fight
 
-SIX = ["Manzo", "Okafor", "Krixx", "Zofia", "Cyrus", "Nyra"]
-FRONT = {"Manzo", "Okafor", "Nyra"}          # Frontliner, Bruiser, Assassin (the Assassin dives in)
-BACK = {"Krixx", "Zofia", "Cyrus"}           # Caster, Marksman, Support
+SIX = ["Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace"]
+FRONT = {"Warden", "Firefighter", "Peace"}          # Frontliner, Bruiser, Assassin (the Assassin dives in)
+BACK = {"Captain", "Diplomat", "Sunshine"}           # Caster, Marksman, Support
 
 
 def _score(r):

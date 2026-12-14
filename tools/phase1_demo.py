@@ -10,8 +10,8 @@ OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 w = World()
 g = w.map
 # Team A heroes and where they walk (Team B mirrors them)
-plan = [("Manzo", (44, 160)), ("Okafor", (308, 160)), ("Zofia", (60, 165)),
-        ("Nyra", g.objectives["manticore"]), ("Krixx", (176, 160)), ("Cyrus", (110, 140))]
+plan = [("Warden", (44, 160)), ("Firefighter", (308, 160)), ("Diplomat", (60, 165)),
+        ("Peace", g.objectives["manticore"]), ("Captain", (176, 160)), ("Sunshine", (110, 140))]
 trails = {}
 for name, goal in plan:
     for team in "AB":

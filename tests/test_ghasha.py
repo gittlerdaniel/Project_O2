@@ -33,7 +33,7 @@ def test_ghasha_stats_match_roster(gm, nav):
 def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     v2 = hero(w, "B", "Mara", (111.0, 221.0), dummy=True)
     cast(w, g, 0, point=v.pos)
     run(w, 0.8)
@@ -45,7 +45,7 @@ def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):
 def test_heat_from_damage_taken_and_fades_after_5_s(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(0, None, None, None))
-    foe = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    foe = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     w.deal(foe, g, 150.0, "pure")
     w._resolve({})
     assert math.isclose(g.heat, 10.0)
@@ -58,7 +58,7 @@ def test_heat_from_damage_taken_and_fades_after_5_s(gm, nav):
 def test_flicker_dash_blast_speed_and_heat_heal(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     g.heat, g.hp, g.heat_at = 50.0, 400.0, w.t
     cast(w, g, 2, point=(105.0, 220.0))
     run(w, 0.5)
@@ -69,7 +69,7 @@ def test_flicker_dash_blast_speed_and_heat_heal(gm, nav):
 def test_emberwall_rise_damage_and_heat_spend(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 221.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 221.0), dummy=True)
     g.heat, g.heat_at = 35.0, w.t
     cast(w, g, 1, point=(108.0, 220.0))
     run(w, 0.6)
@@ -80,7 +80,7 @@ def test_emberwall_rise_damage_and_heat_spend(gm, nav):
 def test_flamewake_revives_once_then_waits_for_its_cooldown(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, None, None, 0))
-    foe = hero(w, "B", "Krixx", (103.0, 220.0), dummy=True)
+    foe = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     assert not w.order_cast(g.uid, 3)                                  # no button
     w.deal(foe, g, 5000.0, "pure")
     w._resolve({})
@@ -96,7 +96,7 @@ def test_flamewake_revives_once_then_waits_for_its_cooldown(gm, nav):
 def test_emberwall_blocks_walking_and_lets_people_inside_walk_out(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 221.0))          # on the line when it rises: may walk out
+    v = hero(w, "B", "Captain", (108.0, 221.0))          # on the line when it rises: may walk out
     x = hero(w, "B", "Mara", (112.0, 220.0))           # beyond it
     cast(w, g, 1, point=(108.0, 220.0))
     run(w, 0.5)

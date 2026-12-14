@@ -231,7 +231,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self.next_wave = WAVE_FIRST
         self.wave_n = 0
         self.winner = None
-        self.heroes_data = json.load(open(os.path.join(ROOT, "data", "test_heroes.json")))
+        self.heroes_data = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
         o2 = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))         # Dan's six baseline Heroes
         self.heroes_data.update({k: v for k, v in o2.items() if not k.startswith("_")})
         self.structs = []

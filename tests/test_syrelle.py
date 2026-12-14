@@ -38,8 +38,8 @@ def test_syrelle_stats_match_roster(gm, nav):
 def test_binding_curse_stops_on_the_first_enemy_and_silences(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
-    behind = hero(w, "B", "Zofia", (109.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
+    behind = hero(w, "B", "Diplomat", (109.0, 220.0), dummy=True)
     cast(w, s, 0, point=(110.0, 220.0))
     run(w, 0.6)
     assert math.isclose(lost(v), (50 + 0.35 * w.spirit(s)) * keep(w, v)) and lost(behind) == 0
@@ -49,7 +49,7 @@ def test_binding_curse_stops_on_the_first_enemy_and_silences(gm, nav):
 def test_soulrend_three_lunges_same_target_bonus_and_cooldown_after(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Manzo", (102.5, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (102.5, 220.0), dummy=True)
     v.hp = v.max_hp = 10 ** 5
     base = (20 + 0.25 * w.spirit(s)) * keep(w, v)
     cast(w, s, 1, point=(110.0, 220.0))
@@ -76,7 +76,7 @@ def test_soulrend_window_runs_out(gm, nav):
 def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(0, None, 0, None))
-    v = hero(w, "B", "Manzo", (102.5, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (102.5, 220.0), dummy=True)
     v.hp = v.max_hp = 10 ** 5
     cast(w, s, 2)
     run(w, 0.1)
@@ -94,7 +94,7 @@ def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
 def test_hexfall_charges_while_slowed_grows_and_executes(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Krixx", (107.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (107.0, 220.0), dummy=True)
     cast(w, s, 3, point=(107.0, 220.0))
     run(w, 0.1)
     assert math.isclose(w.eff_speed(s), s.speed * 0.40)              # -60% while charging
@@ -106,7 +106,7 @@ def test_hexfall_charges_while_slowed_grows_and_executes(gm, nav):
     assert math.isclose(lost(v), dmg * keep(w, v), rel_tol=1e-6)
     w2 = arena(gm, nav)
     s2 = hero(w2, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
-    v2 = hero(w2, "B", "Krixx", (107.0, 220.0), dummy=True)
+    v2 = hero(w2, "B", "Captain", (107.0, 220.0), dummy=True)
     v2.hp = 0.20 * v2.max_hp                                          # the hit leaves it under 12%: executed
     cast(w2, s2, 3, point=(107.0, 220.0))
     run(w2, 0.2)
@@ -118,7 +118,7 @@ def test_hexfall_charges_while_slowed_grows_and_executes(gm, nav):
 def test_hexfall_releases_itself_at_full_charge(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Manzo", (112.0, 220.0), dummy=True)            # in full-charge reach (14 m)
+    v = hero(w, "B", "Warden", (112.0, 220.0), dummy=True)            # in full-charge reach (14 m)
     v.hp = v.max_hp = 10 ** 5
     cast(w, s, 3, point=(112.0, 220.0))
     run(w, 3.4)

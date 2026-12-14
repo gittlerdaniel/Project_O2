@@ -13,18 +13,18 @@ import matplotlib.pyplot as plt
 from o2.world import World, LEVEL_SOULS
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out")
-NAMES = ["Manzo", "Okafor", "Zofia", "Nyra", "Krixx", "Cyrus"]
+NAMES = ["Warden", "Firefighter", "Diplomat", "Peace", "Captain", "Sunshine"]
 SPOTS = [(150.0, 200.0), (162.0, 196.0), (170.0, 192.0), (182.0, 198.0), (192.0, 193.0), (202.0, 196.0)]
 USE_RANGE = {"self_barrier": 10, "aura": 7, "leap_slam": 20, "tether": 12, "spin": 5, "chill_cone": 18,
              "drain_cone": 9, "self_bomb": 10, "self_buff": 13, "reflect_barrier": 10, "net": 24, "trap": 3,
              "cone_strike": 18, "launch": 0, "stance": 5, "kick": 12, "bolt": 28, "ink": 7, "orb": 30,
              "global_pulse": 40, "spray": 13, "pulse": 7, "rally": 10, "slam": 11}
-BUILDS = {"Manzo": ["Titan Carapace", "Resilience", "Guardian Banner", "Chainmail", "Mender's Band"],
-          "Okafor": ["Spirit Bulwark", "Soul Drinker", "Duelist's Sash", "Hearty Charm", "Crystal Essence"],
-          "Zofia": ["Giant's Blade", "Storm Gauntlet", "Bloodthirst", "Hip Dagger", "Long Sight"],
-          "Nyra": ["Wound Fester", "Giant's Blade", "Blink", "Squire's Sword", "Armor Cracker"],
-          "Krixx": ["Archmage's Orb", "Echo Stone", "Spellshredder", "Crystal Essence", "Focus Charm"],
-          "Cyrus": ["Guardian Banner", "Echo Stone", "Titan Carapace", "Magic Talisman", "Blessed Boots"]}
+BUILDS = {"Warden": ["Titan Carapace", "Resilience", "Guardian Banner", "Chainmail", "Mender's Band"],
+          "Firefighter": ["Spirit Bulwark", "Soul Drinker", "Duelist's Sash", "Hearty Charm", "Crystal Essence"],
+          "Diplomat": ["Giant's Blade", "Storm Gauntlet", "Bloodthirst", "Hip Dagger", "Long Sight"],
+          "Peace": ["Wound Fester", "Giant's Blade", "Blink", "Squire's Sword", "Armor Cracker"],
+          "Captain": ["Archmage's Orb", "Echo Stone", "Spellshredder", "Crystal Essence", "Focus Charm"],
+          "Sunshine": ["Guardian Banner", "Echo Stone", "Titan Carapace", "Magic Talisman", "Blessed Boots"]}
 w = World(waves=False, structures=False, jungle=False)
 hs = {}
 for i, (n, p) in enumerate(zip(NAMES, SPOTS)):

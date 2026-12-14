@@ -32,7 +32,7 @@ def test_growth_runs_from_20_percent_to_full_at_20_minutes():
 
 def test_hunters_knife_starts_at_20_percent(gm, nav):
     w = arena(gm, nav)
-    z = quiet(hero(w, "A", "Zofia", (176.0, 220.0), items=("Hunter's Knife",)))
+    z = quiet(hero(w, "A", "Diplomat", (176.0, 220.0), items=("Hunter's Knife",)))
     assert math.isclose(w.item_total(z, "ad"), 3.0) and math.isclose(w.item_total(z, "health"), 30.0)
     z.hp = 300.0
     t = trooper(w, "B", (186.0, 220.0))
@@ -43,7 +43,7 @@ def test_hunters_knife_starts_at_20_percent(gm, nav):
 
 def test_growing_health_is_added_to_current_health(gm, nav):
     w = arena(gm, nav)
-    u = quiet(hero(w, "A", "Cyrus", (176.0, 220.0), items=("Beggar's Purse",)))
+    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Beggar's Purse",)))
     m0, h0 = u.max_hp, u.hp
     w.t = 600.0
     w.step()
@@ -53,8 +53,8 @@ def test_growing_health_is_added_to_current_health(gm, nav):
 
 def _flask_fight(gm, nav, drink):
     w = arena(gm, nav)
-    u = quiet(hero(w, "A", "Cyrus", (176.0, 220.0), items=("Regen Flask",)))
-    e = quiet(hero(w, "B", "Manzo", (176.0, 228.0)))
+    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Regen Flask",)))
+    e = quiet(hero(w, "B", "Warden", (176.0, 228.0)))
     u.hp = 500.0
     if drink:
         assert w.order_item(u.uid, "Regen Flask")
@@ -78,7 +78,7 @@ def test_flask_keeps_healing_through_damage_and_refills_in_base(gm, nav):
 
 def test_flask_heal_total_is_75(gm, nav):
     w = arena(gm, nav)
-    u = quiet(hero(w, "A", "Cyrus", (176.0, 220.0), items=("Regen Flask",)))
+    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Regen Flask",)))
     u.hp = 300.0
     w.order_item(u.uid, "Regen Flask")
     run(w, 6.0)
@@ -87,10 +87,10 @@ def test_flask_heal_total_is_75(gm, nav):
 
 def test_safeguard_shields_the_nearest_ally_once_per_30_s(gm, nav):
     w = arena(gm, nav)
-    s = hero(w, "A", "Cyrus", (176.0, 220.0), items=("Safeguard",))
-    v = quiet(hero(w, "A", "Manzo", (180.0, 220.0)))
-    far = quiet(hero(w, "A", "Zofia", (186.0, 220.0)))
-    e = quiet(hero(w, "B", "Okafor", (180.0, 226.0)))
+    s = hero(w, "A", "Sunshine", (176.0, 220.0), items=("Safeguard",))
+    v = quiet(hero(w, "A", "Warden", (180.0, 220.0)))
+    far = quiet(hero(w, "A", "Diplomat", (186.0, 220.0)))
+    e = quiet(hero(w, "B", "Firefighter", (180.0, 226.0)))
     v.hp = 0.31 * v.max_hp
     w.order_attack(e.uid, v.uid)
     for _ in range(30):
@@ -106,8 +106,8 @@ def test_safeguard_shields_the_nearest_ally_once_per_30_s(gm, nav):
 
 def test_safeguard_barrier_size(gm, nav):
     w = arena(gm, nav)
-    s = hero(w, "A", "Cyrus", (176.0, 220.0), items=("Safeguard",))
-    v = quiet(hero(w, "A", "Manzo", (180.0, 220.0)))
+    s = hero(w, "A", "Sunshine", (176.0, 220.0), items=("Safeguard",))
+    v = quiet(hero(w, "A", "Warden", (180.0, 220.0)))
     v.hp = 0.25 * v.max_hp
     w._item_low_health(v)
     assert math.isclose(v.barriers[-1][0], 120.0 + 0.05 * s.max_hp)
@@ -116,8 +116,8 @@ def test_safeguard_barrier_size(gm, nav):
 
 def test_prowler_slows_on_the_first_hit_after_5_s_quiet(gm, nav):
     w = arena(gm, nav)
-    a = hero(w, "A", "Zofia", (176.0, 220.0), items=("Prowler",))
-    v = hero(w, "B", "Manzo", (176.0, 228.0), dummy=True)
+    a = hero(w, "A", "Diplomat", (176.0, 220.0), items=("Prowler",))
+    v = hero(w, "B", "Warden", (176.0, 228.0), dummy=True)
     v.hp = v.max_hp = 10 ** 6
     s0 = w.eff_speed(v)
     w.order_attack(a.uid, v.uid)

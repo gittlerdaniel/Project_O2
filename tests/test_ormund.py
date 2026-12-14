@@ -37,7 +37,7 @@ def test_ormund_stats_match_roster(gm, nav):
 def test_overcharge_speed_regen_and_bonus_on_basic_attacks(gm, nav):
     w = arena(gm, nav)
     o = hero(w, "A", "Ormund", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (108.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     cast(w, o, 0)
     run(w, 0.2)
     assert math.isclose(w.eff_speed(o), o.speed * 1.2)
@@ -65,7 +65,7 @@ def test_thunderclap_damages_all_but_taunts_heroes_only(gm, nav):
 def test_ball_lightning_slows_down_on_first_enemy_and_burns_inside(gm, nav):
     w = arena(gm, nav)
     o = hero(w, "A", "Ormund", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Krixx", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
     cast(w, o, 2, point=(114.0, 220.0))
     run(w, 0.6)
     b = w.balls[0]

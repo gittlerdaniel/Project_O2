@@ -26,8 +26,8 @@ def put(w, v, kind, value, dur, src, extra=None):
 
 def test_silence_blocks_casts_not_attacks_or_items(gm, nav):
     w = arena(gm, nav)
-    k = hero(w, "A", "Krixx", (100.0, 220.0), tiers=(1, 1, 1, 0))
-    e = hero(w, "B", "Zofia", (105.0, 220.0))
+    k = hero(w, "A", "Captain", (100.0, 220.0), tiers=(1, 1, 1, 0))
+    e = hero(w, "B", "Diplomat", (105.0, 220.0))
     put(w, k, "silence", 1, 2.0, e)
     assert not w.order_cast(k.uid, 0, point=(110.0, 220.0)) and w.log[-1]["why"] == "silenced"
     assert w.can_attack(k) and w.can_move(k)
@@ -37,8 +37,8 @@ def test_silence_blocks_casts_not_attacks_or_items(gm, nav):
 
 def test_silence_interrupts_a_cast_and_a_channel(gm, nav):
     w = arena(gm, nav)
-    o = hero(w, "A", "Okafor", (100.0, 220.0), tiers=(1, 1, 1, 0))
-    e = hero(w, "B", "Zofia", (106.0, 220.0))
+    o = hero(w, "A", "Firefighter", (100.0, 220.0), tiers=(1, 1, 1, 0))
+    e = hero(w, "B", "Diplomat", (106.0, 220.0))
     assert w.order_cast(o.uid, 2, point=(106.0, 220.0))           # Smoke Eater: a channel
     run(w, 0.3)
     assert o.channel is not None or o.cast is not None
@@ -51,7 +51,7 @@ def test_grounding_blocks_movement_abilities_and_blink(gm, nav):
     m = hero(w, "A", "Mara", (100.0, 220.0), tiers=(1, 1, 1, 0))
     m.souls = 10 ** 5
     assert w.buy(m.uid, "Blink", anywhere=True)
-    e = hero(w, "B", "Zofia", (106.0, 220.0))
+    e = hero(w, "B", "Diplomat", (106.0, 220.0))
     put(w, m, "ground", 1, 2.0, e)
     assert not w.order_cast(m.uid, 2, point=(95.0, 220.0)) and w.log[-1]["why"] == "grounded"   # Slip Roll
     assert not w.order_item(m.uid, "Blink", (95.0, 220.0))
@@ -62,7 +62,7 @@ def test_grounding_blocks_movement_abilities_and_blink(gm, nav):
 def test_nearsight_limits_sight_and_targets(gm, nav):
     w = arena(gm, nav)
     a = hero(w, "A", "Allegro", (100.0, 220.0), tiers=(1, 1, 1, 0))
-    e = hero(w, "B", "Zofia", (114.0, 220.0))                      # beyond Allegro's 10.5 m range, inside 16 m Heckle
+    e = hero(w, "B", "Diplomat", (114.0, 220.0))                      # beyond Allegro's 10.5 m range, inside 16 m Heckle
     put(w, a, "nearsight", 1, 3.0, e)
     assert not w.order_cast(a.uid, 0, target=e.uid) and w.log[-1]["why"] == "nearsighted"
     w.update_vision(force=True)
@@ -74,9 +74,9 @@ def test_nearsight_limits_sight_and_targets(gm, nav):
 
 def test_taunt_forces_attacks_on_the_taunter_and_blocks_casts(gm, nav):
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (100.0, 220.0), tiers=(1, 1, 1, 0))
-    g = hero(w, "B", "Manzo", (120.0, 220.0))                       # beyond her 11.5 m range
-    other = hero(w, "B", "Krixx", (102.0, 224.0))
+    z = hero(w, "A", "Diplomat", (100.0, 220.0), tiers=(1, 1, 1, 0))
+    g = hero(w, "B", "Warden", (120.0, 220.0))                       # beyond her 11.5 m range
+    other = hero(w, "B", "Captain", (102.0, 224.0))
     w.order_attack(z.uid, other.uid)
     put(w, z, "taunt", 1, 2.0, g)
     assert not w.order_cast(z.uid, 0) and w.log[-1]["why"] == "taunted"
@@ -92,8 +92,8 @@ def test_taunt_forces_attacks_on_the_taunter_and_blocks_casts(gm, nav):
 
 def test_attack_speed_slow_strongest_only(gm, nav):
     w = arena(gm, nav)
-    z = hero(w, "A", "Zofia", (100.0, 220.0))
-    e = hero(w, "B", "Krixx", (106.0, 220.0))
+    z = hero(w, "A", "Diplomat", (100.0, 220.0))
+    e = hero(w, "B", "Captain", (106.0, 220.0))
     base = w.eff_attack_speed(z)
     put(w, z, "as_slow", 0.40, 3.0, e)
     put(w, z, "as_slow", 0.20, 3.0, e)
@@ -102,7 +102,7 @@ def test_attack_speed_slow_strongest_only(gm, nav):
 
 def test_cant_die_holds_at_one_health(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (100.0, 220.0))
+    u = hero(w, "A", "Warden", (100.0, 220.0))
     w.add_status(u, "no_die", 1, 2.0, u)
     w.deal(None, u, 10 ** 5, "pure")
     w._resolve({})
@@ -115,9 +115,9 @@ def test_cant_die_holds_at_one_health(gm, nav):
 
 def test_full_dispel_removes_non_ultimate_enemy_debuffs(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (100.0, 220.0))
-    e = hero(w, "B", "Zofia", (106.0, 220.0))
-    mate = hero(w, "A", "Krixx", (96.0, 220.0))
+    u = hero(w, "A", "Warden", (100.0, 220.0))
+    e = hero(w, "B", "Diplomat", (106.0, 220.0))
+    mate = hero(w, "A", "Captain", (96.0, 220.0))
     put(w, u, "stun", 1, 3.0, e)
     put(w, u, "slow", 0.3, 3.0, e)
     put(w, u, "shred", 0.1, 3.0, e, {"type": "ad"})
@@ -131,8 +131,8 @@ def test_full_dispel_removes_non_ultimate_enemy_debuffs(gm, nav):
 
 def test_ultimate_debuffs_are_tagged(gm, nav):
     w = arena(gm, nav)
-    u = hero(w, "A", "Manzo", (100.0, 220.0))
-    e = hero(w, "B", "Zofia", (106.0, 220.0))
+    u = hero(w, "A", "Warden", (100.0, 220.0))
+    e = hero(w, "B", "Diplomat", (106.0, 220.0))
     w._ult_ctx = True
     put(w, u, "root", 1, 2.0, e)
     w._ult_ctx = False
@@ -142,8 +142,8 @@ def test_ultimate_debuffs_are_tagged(gm, nav):
 
 def test_cooldown_resets_on_takedowns(gm, nav):
     w = arena(gm, nav)
-    a = hero(w, "A", "Zofia", (100.0, 220.0), tiers=(1, 1, 1, 0))
-    v = hero(w, "B", "Manzo", (104.0, 220.0))
+    a = hero(w, "A", "Diplomat", (100.0, 220.0), tiers=(1, 1, 1, 0))
+    v = hero(w, "B", "Warden", (104.0, 220.0))
     a.kit = [dict(a.kit[0], takedown_reset=(5, 5, 5, 5))] + a.kit[1:]       # test only: a 5 s window, like Ivar's Gloaming
     a.ab[0]["cd_until"] = w.t + 10.0
     v.hero_hits[a.uid] = w.t - 6.0                                  # hit 6 s ago: outside the window

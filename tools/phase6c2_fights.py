@@ -1,7 +1,7 @@
 """Phase 6c-2 measurement script (kept for re-running the numbers in PROJECT_LOG)."""
 import sys; sys.path.insert(0,'tools'); sys.path.insert(0,'.')
 from fightlab import fight
-six=["Manzo","Okafor","Krixx","Zofia","Cyrus","Nyra"]; five=six[:5]
+six=["Warden","Firefighter","Captain","Diplomat","Sunshine","Peace"]; five=six[:5]
 def run(a,b,opener,n=20):
     res=[];K=[0,0]
     for s in range(n):

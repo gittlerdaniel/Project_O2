@@ -94,6 +94,6 @@ World.event = event2
 seed = int(sys.argv[2]) if sys.argv[1] == "game" else int(sys.argv[1])
 w, b, x = run_laning(seed, minutes=30, jungle=True, on_tick=on_tick2)
 close(w.t)
-k = next(u for u in w.units.values() if u.kind == "hero" and u.team == "A" and u.name == "Krixx")
-print(json.dumps({"fights": fights, "ttk": ttk, "mid_time": dict(mid), "krixx_lh": k.last_hits,
+k = next(u for u in w.units.values() if u.kind == "hero" and u.team == "A" and u.name == "Captain")
+print(json.dumps({"fights": fights, "ttk": ttk, "mid_time": dict(mid), "captain_lh": k.last_hits,
                   "running_deaths": running_deaths}))

@@ -91,7 +91,7 @@ def fight(team_a, team_b, seed=0, level=9, gap=16.0, opener="A", spread=None, no
 
 
 if __name__ == "__main__":
-    r, w = fight(["Zofia", "Cyrus"], ["Krixx"], seed=1)
+    r, w = fight(["Diplomat", "Sunshine"], ["Captain"], seed=1)
     print(r)
     print([(e["t"], e["e"], e.get("name"), e.get("call"), e.get("target"), e.get("ratio")) for e in w.log
            if e["e"] in ("fight_call", "hero_death", "chase_stop", "escape")][:30])

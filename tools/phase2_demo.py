@@ -12,8 +12,8 @@ from o2.world import World
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "out")
 LANE_X = {"left": 44, "mid": 176, "right": 308}
 # Team A's plan (Team B mirrors it): two Heroes per lane, holding just short of the river
-PLAN = [("Manzo", "left", 216), ("Cyrus", "left", 213), ("Krixx", "mid", 213), ("Nyra", "mid", 216),
-        ("Okafor", "right", 216), ("Zofia", "right", 213)]
+PLAN = [("Warden", "left", 216), ("Sunshine", "left", 213), ("Captain", "mid", 213), ("Peace", "mid", 216),
+        ("Firefighter", "right", 216), ("Diplomat", "right", 213)]
 
 
 def mmss(t):
@@ -27,8 +27,8 @@ def run(uneven):
         for team in "AB":
             u = w.add_hero(team, n, slot=i)
             spot = (LANE_X[lane], y)
-            if uneven and team == "A" and n == "Cyrus":
-                spot = (176, 213)                       # Team A sends Cyrus mid instead
+            if uneven and team == "A" and n == "Sunshine":
+                spot = (176, 213)                       # Team A sends Sunshine mid instead
             spot = spot if team == "A" else w.map.rot(spot)
             orders[u.uid] = spot
             w.order_attack_move(u.uid, spot)

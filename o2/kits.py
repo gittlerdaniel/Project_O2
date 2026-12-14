@@ -1,4 +1,7 @@
-"""The six test Heroes' OVERDRIVE kits, converted to Project O2 (Dan, Dec 9).
+"""The six test dummies' kits (Dan, Dec 14: the OVERDRIVE test Heroes renamed - Okafor -> Firefighter, Krixx -> Captain,
+Cyrus -> Sunshine, Manzo -> Warden, Nyra -> Peace, Zofia -> Diplomat). They keep their kits, stats and ability names as a
+library of mechanics for tests and future Heroes and are never picked in a draft or real game (o2/draft.py).
+Converted from OVERDRIVE to Project O2 on Dan, Dec 9.
 
 Source: the OVERDRIVE Roster export of Dec 8 (Roster Pt1 rev 4983, Pt2 rev 2240). Every number below is the
 Roster's own number. Each stat is written as its value at (Base, T1, T2, T3): the value after that many tiers,
@@ -8,9 +11,9 @@ Conversions (Dan, Dec 9):
 - Gun Scaling -> Attack Damage Scaling ("ad"): a share of the Hero's basic attack hit (League style).
 - Spirit Scaling -> Spell Damage Scaling ("sd"; SD = Spell Damage, its resist is SD Resist, Dan Dec 10): per point of spell power (2 per level).
 - Damage type follows what it scales with: gun / AD scaling -> AD damage; spirit / SD scaling -> SD damage.
-- Fire rate -> attack speed; weapon range -> attack range; Zofia's +3 per bullet -> +11.4 per hit.
-- Stamina drain -> +10% slow (Manzo's Aura Farm T1: 20% -> 30%; Cyrus's Solar Flare T1: 30% -> 40%).
-- Nyra's Staggering Blow: +100% attack range and her next basic attack stuns; heavy-melee stun dropped.
+- Fire rate -> attack speed; weapon range -> attack range; Diplomat's +3 per bullet -> +11.4 per hit.
+- Stamina drain -> +10% slow (Warden's Aura Farm T1: 20% -> 30%; Sunshine's Solar Flare T1: 30% -> 40%).
+- Peace's Staggering Blow: +100% attack range and her next basic attack stuns; heavy-melee stun dropped.
 - Bullet Resist shred -> AD Resist shred.
 
 Numbers NOT in the Roster are marked PLACEHOLDER (they were never needed in OVERDRIVE's dice sim).
@@ -19,7 +22,7 @@ Numbers NOT in the Roster are marked PLACEHOLDER (they were never needed in OVER
 T = lambda *v: tuple(v) if len(v) == 4 else (v[0],) * 4       # T(x) = the same at every tier
 
 KITS = {
-    "Manzo": [
+    "Warden": [
         {"name": "Discipline", "kind": "self_barrier", "cd": T(36, 36, 16, 16),
          "barrier": T(200, 200, 200, 320), "sd": T(0.8), "duration": T(5, 5, 8, 8),
          "move_pct": T(0.15, 0.30, 0.30, 0.30), "attack_speed": T(0, 0, 0, 0.20)},
@@ -34,7 +37,7 @@ KITS = {
          "damage": T(120, 210, 210, 210), "sd": T(0.8), "unstoppable": T(False, False, False, True),
          "pull_time": T(0.3)},                                                   # pull_time: PLACEHOLDER
     ],
-    "Okafor": [
+    "Firefighter": [
         {"name": "Splinter Spin", "kind": "spin", "cd": T(19, 13, 13, 13), "delay": T(0.2),
          "radius": T(5, 5, 7.5, 7.5), "damage": T(95, 95, 150, 150), "sd": T(0.6),
          "disarm": T(1.25, 1.25, 1.25, 2.0), "move_decay": T(0, 0, 0, 0.25), "decay_time": T(2.5)},
@@ -48,7 +51,7 @@ KITS = {
          "radius": T(13, 13, 19.5, 19.5), "damage": T(175, 175, 175, 290), "sd": T(0.9, 0.9, 0.9, 1.25),
          "stun": T(1.25, 1.25, 1.25, 1.75), "lifesteal": T(0, 1.0, 1.0, 1.0)},
     ],
-    "Zofia": [
+    "Diplomat": [
         {"name": "Forward March", "kind": "self_buff", "cd": T(28, 28, 16, 16), "duration": T(6),
          "range_pct": T(0.20, 0.20, 0.20, 0.40), "attack_speed": T(0.25, 0.25, 0.25, 0.40),
          "move_flat": T(1.5, 1.5, 1.5, 3.0), "bonus_hit": T(0, 11.4, 11.4, 11.4), "bonus_ad": T(0, 0.10, 0.10, 0.10)},
@@ -63,7 +66,7 @@ KITS = {
          "disarm": T(2), "root": T(0, 0, 2, 2), "radius": T(15), "hp": T(110), "life": T(90),
          "charges": T(1, 1, 1, 3), "cdr_trigger": T(0, 0, 0, 3), "trigger": T(1.0)},   # trigger: PLACEHOLDER
     ],
-    "Nyra": [
+    "Peace": [
         {"name": "Reprimand", "kind": "cone_strike", "cd": T(13, 13, 7, 7), "range": T(21), "angle": T(60),
          "damage": T(145, 250, 250, 250), "ad": T(1.55), "close": T(8), "close_bonus": T(40), "sd_bonus": T(1.4),
          "attack_speed_after": T(0, 0, 0, 0.45), "after_time": T(4)},
@@ -78,7 +81,7 @@ KITS = {
          "knockback": T(12, 18, 18, 18), "kb_time": T(0.8), "line": T(0.8), "wall_stun": T(2),
          "line_width": T(2.0)},                                                  # line_width: PLACEHOLDER
     ],
-    "Krixx": [
+    "Captain": [
         {"name": "Anchor Bolt", "kind": "bolt", "cd": T(20, 10, 10, 10), "range": T(28),
          "speed": T(60, 60, 60, 75), "radius": T(5), "root": T(1.5), "damage": T(125, 125, 250, 250),
          "sd": T(0.85, 0.85, 0.85, 1.25)},
@@ -93,7 +96,7 @@ KITS = {
          "radius": T(24, 34, 34, 34), "damage": T(290, 290, 530, 530), "sd": T(1.2),
          "disarm": T(2.25, 2.25, 3, 3)},
     ],
-    "Cyrus": [
+    "Sunshine": [
         {"name": "Pressure Relief", "kind": "spray", "cd": T(24, 14, 14, 14), "dps": T(55, 70, 70, 70),
          "sd": T(0.25, 0.25, 0.25, 0.25), "shred": T(0, 0, 0.10, 0.10), "backblast": T(95, 95, 170, 170),
          "bb_sd": T(0.65, 0.65, 0.65, 0.95), "range": T(14), "duration": T(4.5, 4.5, 4.5, 6),
@@ -113,12 +116,12 @@ KITS = {
 # Skill order (Dan, Dec 9): the basic abilities (slots 0-2) in the order each character raises them; any character
 # not listed raises slot 0, then 1, then 2. Test Heroes' orders approved by Dan, Dec 9.
 SKILL_ORDER = {
-    "Manzo": [1, 2, 0],      # Aura Farm, Freight Drop, Discipline (Dan: Aura Farm first for farming)
-    "Cyrus": [0, 1, 2],      # Pressure Relief, Radiation Throb, Revel
-    "Krixx": [2, 0, 1],      # Broadside Blast, Anchor Bolt, Skarn Inkjet (one point in the escape until late)
-    "Zofia": [0, 2, 1],      # Forward March, Detain, Diplomatic Immunity
-    "Okafor": [2, 0, 1],     # Smoke Eater, Splinter Spin, Frost Foam
-    "Nyra": [0, 2, 1],       # Reprimand, Staggering Blow, Rising Palm
+    "Warden": [1, 2, 0],      # Aura Farm, Freight Drop, Discipline (Dan: Aura Farm first for farming)
+    "Sunshine": [0, 1, 2],      # Pressure Relief, Radiation Throb, Revel
+    "Captain": [2, 0, 1],      # Broadside Blast, Anchor Bolt, Skarn Inkjet (one point in the escape until late)
+    "Diplomat": [0, 2, 1],      # Forward March, Detain, Diplomatic Immunity
+    "Firefighter": [2, 0, 1],     # Smoke Eater, Splinter Spin, Frost Foam
+    "Peace": [0, 2, 1],       # Reprimand, Staggering Blow, Rising Palm
 }
 
 PROJECTILE_HIT_RADIUS = 1.0      # m: a projectile hits a unit whose centre passes within this distance
@@ -134,17 +137,17 @@ def stat(ab, key, tier):
 # The brain uses an ability for its primary job when that job is called for; a secondary job only when the
 # primary isn't, and a held primary (Escape, Peel, Self-defence, Finisher) isn't likely to be needed soon.
 JOBS = {
-    "Manzo": {"Discipline": ("Self-defence", ()), "Aura Farm": ("Area", ("Waveclear",)),
+    "Warden": {"Discipline": ("Self-defence", ()), "Aura Farm": ("Area", ("Waveclear",)),
               "Freight Drop": ("Engage", ("Lock-down",)), "Tether Shackles": ("Engage", ("Lock-down",))},
-    "Okafor": {"Splinter Spin": ("Area", ("Peel",)), "Frost Foam": ("Lock-down", ("Peel",)),
+    "Firefighter": {"Splinter Spin": ("Area", ("Peel",)), "Frost Foam": ("Lock-down", ("Peel",)),
                "Smoke Eater": ("Self-defence", ("Area",)), "Flashover": ("Area", ())},
-    "Zofia": {"Forward March": ("Burst", ("Escape",)), "Diplomatic Immunity": ("Self-defence", ()),
+    "Diplomat": {"Forward March": ("Burst", ("Escape",)), "Diplomatic Immunity": ("Self-defence", ()),
               "Detain": ("Peel", ("Escape", "Poke")), "Fig Leaf Trap": ("Zone", ("Peel",))},
-    "Nyra": {"Reprimand": ("Burst", ("Poke", "Finisher")), "Rising Palm": ("Engage", ("Escape",)),
+    "Peace": {"Reprimand": ("Burst", ("Poke", "Finisher")), "Rising Palm": ("Engage", ("Escape",)),
              "Staggering Blow": ("Lock-down", ()), "Harsh Discipline": ("Finisher", ("Peel",))},
-    "Krixx": {"Anchor Bolt": ("Lock-down", ("Peel", "Poke")), "Skarn Inkjet": ("Escape", ()),
+    "Captain": {"Anchor Bolt": ("Lock-down", ("Peel", "Poke")), "Skarn Inkjet": ("Escape", ()),
               "Broadside Blast": ("Poke", ("Finisher", "Waveclear")), "Dread Tide": ("Area", ())},
-    "Cyrus": {"Pressure Relief": ("Poke", ("Waveclear",)), "Radiation Throb": ("Team buff", ("Area",)),
+    "Sunshine": {"Pressure Relief": ("Poke", ("Waveclear",)), "Radiation Throb": ("Team buff", ("Area",)),
               "Revel": ("Team buff", ()), "Solar Flare": ("Area", ("Peel",))},
 }
 

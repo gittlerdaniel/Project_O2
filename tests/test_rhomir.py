@@ -38,7 +38,7 @@ def test_rhomir_stats_match_roster(gm, nav):
 def test_grand_salvo_four_missiles_one_after_another(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, r, 0, point=(110.0, 220.0))
     run(w, 0.6)
     one = (30 + 0.05 * w.spirit(r)) * keep(w, v)
@@ -50,8 +50,8 @@ def test_grand_salvo_four_missiles_one_after_another(gm, nav):
 def test_forcecage_slows_whoever_crosses_the_edge_not_allies(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None, 0, None, None))
-    v = hero(w, "B", "Krixx", (110.0, 220.0), dummy=True)
-    mate = hero(w, "A", "Manzo", (110.0, 222.0))
+    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
+    mate = hero(w, "A", "Warden", (110.0, 222.0))
     cast(w, r, 1, point=(110.0, 220.0))
     run(w, 0.9)                                                         # risen around them
     assert not w._has(v, "slow")
@@ -63,7 +63,7 @@ def test_forcecage_slows_whoever_crosses_the_edge_not_allies(gm, nav):
 def test_shove_off_damage_knockback_and_attack_speed_slow(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Zofia", (103.0, 220.0), dummy=True)
+    v = hero(w, "B", "Diplomat", (103.0, 220.0), dummy=True)
     as0 = w.eff_attack_speed(v)
     cast(w, r, 2)
     run(w, 1.0)
@@ -76,7 +76,7 @@ def test_change_of_scenery_swaps_locks_both_and_heals_from_damage_taken(gm, nav)
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None, None, None, 0))
     r.data = dict(r.data, health_regen=0.0)
-    v = hero(w, "B", "Krixx", (112.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (112.0, 220.0), dummy=True)
     w.deal(v, r, 200.0, "pure")
     w._resolve({})
     hp0 = r.hp
@@ -94,7 +94,7 @@ def test_change_of_scenery_ai_drops_an_enemy_carry_into_his_team(gm, nav):
     from o2.brain import Brain
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None, None, None, 0))
-    hero(w, "A", "Manzo", (102.0, 220.0))
+    hero(w, "A", "Warden", (102.0, 220.0))
     hero(w, "A", "Yago", (98.0, 222.0))
     carry = hero(w, "B", "Mara", (112.0, 220.0))
     w.update_vision(force=True)
