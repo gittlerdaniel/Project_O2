@@ -105,6 +105,10 @@ class JobsMixin:
             return d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
         if k == "stillness":
             return False, {}                               # o2_upkeep decides it (PICK)
+        if k == "emberwall":                               # Ghasha (PICK): the wall 2 m behind the Hero, cutting off its retreat
+            L = d or 1.0
+            pt = (v.pos[0] + (v.pos[0] - u.pos[0]) / L * 2.0, v.pos[1] + (v.pos[1] - u.pos[1]) / L * 2.0)
+            return _d(u.pos, pt) <= stat(a, "range", t), {"point": pt}
         if k == "flicker":                                 # Ghasha: dash at the Hero, blast on arrival (PICK)
             return d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
         if k == "flamewake":

@@ -334,9 +334,11 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         """Team B's paths are found in Team A's frame and turned back, so mirrored requests get mirrored
         routes (the path finder breaks ties between equal routes in a fixed direction)."""
         if u.team != "B":
-            return self.nav.find_path(a, b)
-        W, H = self.map.W, self.map.H
-        return [(W - p[0], H - p[1]) for p in self.nav.find_path((W - a[0], H - a[1]), (W - b[0], H - b[1]))]
+            path = self.nav.find_path(a, b)
+        else:
+            W, H = self.map.W, self.map.H
+            path = [(W - p[0], H - p[1]) for p in self.nav.find_path((W - a[0], H - a[1]), (W - b[0], H - b[1]))]
+        return self.wall_detours(u, path) if getattr(self, "walls", None) else path
 
     # ---------------- orders (Heroes) ----------------
     def order_move(self, uid, goal):
@@ -534,6 +536,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 self._neutral_home(u)                   # (a monster hit this tick already has aggro: no reset)
         if getattr(self, "dominions", None):
             self._leash_clamp()                         # Draconic Dominion: the target can't get far from him
+        if getattr(self, "walls", None):
+            self._walls_block(start)                    # Emberwall: no walking through it
 
         # ---- 5. burn, regen and base healing ----
         for u in list(self.units.values()):
@@ -858,7 +862,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _move_hero(self, u, tgt, aim):
         if tgt is not None:
             stop = self._reach(u, tgt)
-            if self.nav.walkable_line(u.pos, aim):
+            if self.nav.walkable_line(u.pos, aim) and not (getattr(self, "walls", None) and self.wall_between(u, u.pos, aim)):
                 self._step_toward(u, aim, stop)
             else:
                 if self.t >= u.next_repath or not u.path:

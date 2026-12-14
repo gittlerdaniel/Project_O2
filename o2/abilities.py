@@ -471,6 +471,7 @@ class AbilityMixin:
         u.pos = (m["from"][0] + (m["to"][0] - m["from"][0]) * f, m["from"][1] + (m["to"][1] - m["from"][1]) * f)
         if f >= 1.0 - 1e-9:
             u.motion = None
+            u.motion_done_at = self.t                                  # Emberwall lets a dash that just ended stand
             if m["wall_stun"]:
                 self.cc(u, "stun", 1, m["wall_stun"], m["src"])
                 self.event("wall_slam", name=u.name, team=u.team)

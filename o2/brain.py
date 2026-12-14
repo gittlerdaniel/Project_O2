@@ -445,6 +445,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     ok = False
             elif a["kind"] in ("chalice", "blessing", "infestation", "cannon", "turret", "stillness", "flamewake"):
                 continue                                          # o2_upkeep decides these
+            elif a["kind"] == "emberwall":
+                L = d or 1.0
+                pt = (v.pos[0] + (v.pos[0] - u.pos[0]) / L * 2.0, v.pos[1] + (v.pos[1] - u.pos[1]) / L * 2.0)
+                ok, kw = dist(u.pos, pt) <= stat(a, "range", t), {"point": pt}
             elif a["kind"] == "flicker":
                 ok, kw = d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
             elif a["kind"] == "draw":

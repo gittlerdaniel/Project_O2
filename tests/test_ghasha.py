@@ -91,3 +91,33 @@ def test_flamewake_revives_once_then_waits_for_its_cooldown(gm, nav):
     w.deal(foe, g, 5000.0, "pure")
     w._resolve({})
     assert not g.alive
+
+
+def test_emberwall_blocks_walking_and_lets_people_inside_walk_out(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Krixx", (108.0, 221.0))          # on the line when it rises: may walk out
+    x = hero(w, "B", "Mara", (112.0, 220.0))           # beyond it
+    cast(w, g, 1, point=(108.0, 220.0))
+    run(w, 0.5)
+    assert len(w.walls) == 1 and v.uid in w.walls[0]["inside"] and x.uid not in w.walls[0]["inside"]
+    w.order_move(x.uid, (100.0, 220.0))                # straight at Ghasha: the wall is in the way
+    w.order_move(v.uid, (104.0, 221.0))
+    crossed_inside = False
+    for _ in range(40):
+        run(w, 0.1)
+        if 107.4 < x.pos[0] < 108.6 and abs(x.pos[1] - 220.0) < 3.0:
+            crossed_inside = True
+    assert not crossed_inside and x.pos[0] < 106.0      # it went round an end
+    assert v.pos[0] < 106.0                             # the one caught inside walked out
+    run(w, 4.0)
+    assert w.walls == []
+
+
+def test_emberwall_heat_spend_makes_it_stand_two_seconds_longer(gm, nav):
+    w = arena(gm, nav)
+    g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, 0, None, None))
+    g.heat, g.heat_at = 40.0, w.t
+    cast(w, g, 1, point=(108.0, 220.0))
+    run(w, 0.5)
+    assert math.isclose(w.walls[0]["until"] - w.t, 6.0 - 0.1, abs_tol=0.11)

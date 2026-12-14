@@ -12,6 +12,17 @@ from .geometry import dist, point_seg_dist
 from .kits import stat
 
 DT = 0.1
+WALL_BODY = 0.4            # m: a unit's half-width against Emberwall (PICK)
+
+
+def _seg_seg_dist(a, b, c, d):
+    """Shortest distance between segments a-b and c-d."""
+    def cross(o, p, q):
+        return (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+    d1, d2, d3, d4 = cross(c, d, a), cross(c, d, b), cross(a, b, c), cross(a, b, d)
+    if ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 * d2 != 0 and d3 * d4 != 0:
+        return 0.0
+    return min(point_seg_dist(a, c, d), point_seg_dist(b, c, d), point_seg_dist(c, a, b), point_seg_dist(d, a, b))
 CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its cast
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
@@ -36,7 +47,7 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -225,6 +236,7 @@ class O2AbilityMixin:
         self._cannons_tick()
         self._draws_tick()
         self._heat_tick()
+        self.walls = [z for z in self.walls if self.t + 1e-9 < z["until"]]
         self._timers_tick()
         self._banner_tick()
         self._wards_tick()
@@ -2408,8 +2420,14 @@ class O2AbilityMixin:
             self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
         spent = u.heat >= stat(a, "heat_cost", tier) - 1e-9
         if spent:
-            u.heat -= stat(a, "heat_cost", tier)                         # the wall would stand 2 s longer (phase 3)
+            u.heat -= stat(a, "heat_cost", tier)                         # the wall stands 2 s longer
         self._heat_hits(u, a, tier, got)
+        half_t = stat(a, "thick", tier) / 2
+        inside = {v.uid for v in self.units.values() if v.alive and v.kind in ("hero", "trooper", "neutral")
+                  and point_seg_dist(v.pos, p0, p1) <= half_t + WALL_BODY}         # not trapped: may walk out
+        self._o2_lists()
+        self.walls.append({"owner": u.uid, "p0": p0, "p1": p1, "half": half_t, "inside": inside,
+                           "until": self.t + stat(a, "duration", tier) + (stat(a, "heat_time", tier) if spent else 0.0)})
         self.event("emberwall", name=u.name, hit=[v.name for v in got], heat_spent=spent)
 
     def _fire_flicker(self, u, a, c):                                    # Flicker
@@ -2428,6 +2446,62 @@ class O2AbilityMixin:
         self._start_motion(u, _add(u.pos, d, stat(a, "distance", tier)), stat(a, "dash_time", tier), on_end=blast,
                            kind="flicker")
         self.event("flicker", name=u.name)
+
+    # ---- Emberwall's barrier (phase 3, Dec 13): blocks walking for everyone, not projectiles or dashes (PICK) ----
+    def wall_between(self, u, a, b):
+        for z in self.walls:
+            if u.uid in z["inside"]:
+                continue
+            if _seg_seg_dist(a, b, z["p0"], z["p1"]) <= z["half"] + WALL_BODY:
+                return z
+        return None
+
+    def wall_detours(self, u, path):
+        """Route a path around standing walls: past the nearer end of the wall, 1.5 m beyond it."""
+        if not path:
+            return path
+        out = [path[0]]
+        for q in path[1:]:
+            a = out[-1]
+            for _ in range(3):
+                z = self.wall_between(u, a, q)
+                if z is None:
+                    break
+                d = self._dir(u, (z["p1"][0] - z["p0"][0], z["p1"][1] - z["p0"][1]))
+                ends = [_add(z["p0"], d, -(WALL_BODY + 1.5)), _add(z["p1"], d, WALL_BODY + 1.5)]
+                e = min(ends, key=lambda e: (round(dist(a, e) + dist(e, q), 4), e))
+                if e in out:
+                    break
+                out.append(e)
+                a = e
+            out.append(q)
+        return out
+
+    def _walls_block(self, start):
+        """After everyone has walked this tick: a step that crosses a standing wall is undone (dashes, knockbacks
+        and pulls pass); a Hero stopped by it gets a path around."""
+        for u in self.units.values():
+            if not u.alive or u.kind not in ("hero", "trooper", "neutral") or u.motion is not None \
+                    or getattr(u, "motion_done_at", None) == self.t:
+                continue
+            a = start.get(u.uid)
+            if a is None or a == u.pos:
+                continue
+            for z in self.walls:
+                if u.uid in z["inside"]:
+                    if point_seg_dist(u.pos, z["p0"], z["p1"]) > z["half"] + WALL_BODY:
+                        z["inside"].discard(u.uid)                  # out: the wall holds it from now on
+                    continue
+                if _seg_seg_dist(a, u.pos, z["p0"], z["p1"]) <= z["half"] + WALL_BODY:
+                    u.pos = a
+                    if u.kind == "hero":
+                        goal = u.path[-1] if u.path and u.wp < len(u.path) else None
+                        tgt = self.units.get(u.target) if u.target is not None else None
+                        goal = goal or (tgt.pos if tgt is not None else None)
+                        if goal is not None:
+                            u.path, u.wp = self.wall_detours(u, [u.pos, goal]), 1
+                            u.next_repath = self.t + 1.0
+                    break
 
     def flamewake(self, u):
         """When something would kill her and Flamewake is learned and ready: back up with health, 0.5 s untouchable,
