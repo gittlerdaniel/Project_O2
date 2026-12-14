@@ -36,6 +36,9 @@ JUNGLE_LOW = 0.35
 GANK_HP = 0.50
 GANK_HELP = 15.0             # m: an allied laner this close to the target makes a gank worth it
 GANK_RANGE = 50.0            # m: how far the jungler will travel for a gank
+GANK_RANGE_LOW = 70.0        # m: ...or this far for a target under GANK_LOW_HP (Dan, Dec 14: C)
+GANK_LOW_HP = 0.30
+GANK_FIGHTING = 3.0          # s: our laner hit the target this recently = a fight already on (Dan, Dec 14: A)
 GANK_COMMIT = 8.0            # s: once started, the jungler keeps at a gank this long at most (Dan, Dec 14; PICK)
 GANK_LEASH = 60.0            # m: ...unless the target gets this far away (PICK)
 GANK_LOST = 2.0              # s: ...or is out of sight this long (PICK)
@@ -570,13 +573,20 @@ class TeamPlanMixin:
         allies = [w.units[x] for x in self.lanes if w.units[x].team == u.team and w.units[x].alive
                   and self.lanes[x] != "jungle"]
         best = None
-        for f in self._visible_enemies(u, "hero", GANK_RANGE):
+        for f in self._visible_enemies(u, "hero", GANK_RANGE_LOW):
             if self._under_enemy_tower(u.team, f.pos):
                 continue
+            # Dan, Dec 14 (gank target choice): walk up to 70 m for a target under 30%, 50 m otherwise (C); go when
+            # the target is under 50%, or our laner is already fighting it (A); a healthy target on our half only
+            # when it is slowed or held, or our laner is fighting it (B)
+            if _d(u.pos, f.pos) > (GANK_RANGE_LOW if f.hp < GANK_LOW_HP * f.max_hp else GANK_RANGE):
+                continue
             weak = f.hp < GANK_HP * f.max_hp
-            past = self._own_half(u.team, f.pos)
+            fighting = any(f.hero_hits.get(a.uid, -1e9) >= w.t - GANK_FIGHTING for a in allies)
+            held = bool(w._has(f, "slow") or w.stunned(f) or w._has(f, "root"))
+            past = self._own_half(u.team, f.pos) and (held or fighting)
             helper = any(_d(a.pos, f.pos) <= GANK_HELP for a in allies)
-            if (weak or past) and helper:
+            if (weak or fighting or past) and helper:
                 key = (round(f.hp / f.max_hp, 4), f.sym)
                 if best is None or key < best[0]:
                     best = (key, f)
