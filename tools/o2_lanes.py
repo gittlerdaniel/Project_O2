@@ -57,7 +57,7 @@ W.World._die = die
 stack_s = Counter(); dens_by = Counter()
 _down = W.World._monster_down
 def monster_down(self, v, killer):
-    if v.role == "copperhead" and self.t < LIMIT:
+    if v.role == "basilisk" and self.t < LIMIT:
         b = ref.get("b")
         dens_by[("jungler" if b and killer is not None and b.lanes.get(killer.uid) == "jungle" else
                  "laner" if killer is not None and killer.kind == "hero" else "other")] += 1

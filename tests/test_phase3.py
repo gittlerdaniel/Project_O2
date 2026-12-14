@@ -7,7 +7,7 @@ import pytest
 from o2.gamemap import GameMap
 from o2.nav import Nav
 from o2 import world as W
-from o2.world import World, DT, STRAY, COPPER, BEHEMOTH, CACHE, ANOMALY, round_of
+from o2.world import World, DT, STRAY, BASILISK, BEHEMOTH, CACHE, ANOMALY, round_of
 
 
 @pytest.fixture(scope="module")
@@ -102,24 +102,24 @@ def test_monster_resets_when_pulled_away(gm, nav):
     assert z.souls_earned == 0
 
 
-# ---------- Copperheads ----------
+# ---------- Basilisks ----------
 
-def test_copperheads_spawn_once_and_give_stacks(gm, nav):
+def test_basilisks_spawn_once_and_give_stacks(gm, nav):
     """Dan: five dens at 6:00 (moved from 4:00 on Dec 9), once; each kill gives a stack to every killing-team Hero within 20 m
     (max 3); +4% damage dealt and 3% less damage taken per stack; lost on death; all end at 22:00."""
     w = World(gm, nav, waves=False, structures=False)
-    jump(w, COPPER["spawn"])
+    jump(w, BASILISK["spawn"])
     w.step()
-    assert len(events(w, "copperhead_spawn")) == 5 and events(w, "copperhead_spawn")[0]["t"] == 360.0
-    den = w.map.objectives["copperhead_dens"][0]
-    cop = next(u for u in w.units.values() if u.role == "copperhead" and u.home == den)
+    assert len(events(w, "basilisk_spawn")) == 5 and events(w, "basilisk_spawn")[0]["t"] == 360.0
+    den = w.map.objectives["basilisk_dens"][0]
+    cop = next(u for u in w.units.values() if u.role == "basilisk" and u.home == den)
     near = [w.add_hero("A", n, pos=(den[0], den[1] - 8.0), slot=i) for i, n in enumerate(("Krixx", "Cyrus"))]
     far = w.add_hero("A", "Zofia", pos=(den[0] + 25.0, den[1] - 20.0), slot=2)
     for h in near:
         w.order_attack(h.uid, cop.uid)
     cop.hp = 150.0
     w.run_until(w.t + 3.0)
-    down = events(w, "copperhead_down")
+    down = events(w, "basilisk_down")
     assert len(down) == 1 and down[0]["team"] == "A"
     assert [h.stacks for h in near] == [1, 1] and far.stacks == 0
     k = near[0]
@@ -128,11 +128,11 @@ def test_copperheads_spawn_once_and_give_stacks(gm, nav):
     assert math.isclose(w.resist(k, "ad"), 1 - 0.97 ** 3) and math.isclose(w.resist(k, "sd"), 1 - 0.97 ** 3)
     # (Dan, Dec 9: each stack is +3% AD and SD Resist; resists from separate sources multiply together)
     w.run_until(w.t + 300.0)
-    assert len(events(w, "copperhead_spawn")) == 5                      # never respawns
-    jump(w, COPPER["end"])
+    assert len(events(w, "basilisk_spawn")) == 5                      # never respawns
+    jump(w, BASILISK["end"])
     w.step()
     assert k.stacks == 0 and any(e["e"] == "stacks_end" for e in w.log)
-    assert not any(u.role == "copperhead" for u in w.units.values() if u.kind == "neutral")
+    assert not any(u.role == "basilisk" for u in w.units.values() if u.kind == "neutral")
 
 
 def test_stacks_are_lost_on_death(gm, nav):
@@ -142,7 +142,7 @@ def test_stacks_are_lost_on_death(gm, nav):
     w.order_hold(h.uid)
     w.run_until(10.0)
     d = events(w, "hero_death")[0]
-    assert h.stacks == 0 and d["lost"] == ["2 Copperhead stacks"]
+    assert h.stacks == 0 and d["lost"] == ["2 Basilisk stacks"]
 
 
 # ---------- Data Cache ----------

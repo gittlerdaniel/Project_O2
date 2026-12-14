@@ -37,7 +37,7 @@ class GameMap:
             self.sectors[("B", "East" if name == "West" else "West")] = (bx0, by0, bx1, by1)
         self.structures = self._structures(m)
         self.camps = self._camps(m)
-        self.objectives = {"copperhead_dens": [tuple(p) for p in m["dens"]], "centre": tuple(m["centre"]),
+        self.objectives = {"basilisk_dens": [tuple(p) for p in m["dens"]], "centre": tuple(m["centre"]),
                            "behemoth": tuple(m["beh"]), "data_cache": tuple(m["cache"])}
         self.lane_paths = self._lane_paths(m)
 

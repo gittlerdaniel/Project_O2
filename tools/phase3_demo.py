@@ -2,8 +2,8 @@
 The Heroes make no decisions (that's Phase 5): this script tells them what to do.
   Laners hold their lane spots (as in Phase 2). Each team's Nyra clears its own camps, nearest first, and
   goes home to heal under 35% health.
-  6:05  each team's left and right pairs attack the Copperhead on their own side of the river.
-  6:50  Team A's Krixx and Nyra meet, then at 7:00 attack the centre Copperhead.
+  6:05  each team's left and right pairs attack the Basilisk on their own side of the river.
+  6:50  Team A's Krixx and Nyra meet, then at 7:00 attack the centre Basilisk.
   12:00 Team A's Zofia walks to the Data Cache.
   13:40 all of Team A gathers, then at 14:00 attacks the Behemoth.
   21:40 all of Team B gathers, then at 22:00 attacks the Anomaly.  Everyone else keeps laning."""
@@ -97,16 +97,16 @@ team = lambda tm: [hero[(tm, n)] for n, *_ in PLAN]
 while w.t + 1e-9 < 1800 and not w.winner:
     w.step()
     t = round(w.t, 1)
-    if t == 365.0:                       # side Copperheads: each team's lane pairs, own side of the river
+    if t == 365.0:                       # side Basilisks: each team's lane pairs, own side of the river
         for tm in "AB":
             for pair in (("Manzo", "Cyrus"), ("Okafor", "Zofia")):
                 us = [hero[(tm, n)] for n in pair]
-                den = min(w.map.objectives["copperhead_dens"], key=lambda p: dist(p, home[us[0].uid]))
-                attack_obj(us, monster_at("copperhead", den))
+                den = min(w.map.objectives["basilisk_dens"], key=lambda p: dist(p, home[us[0].uid]))
+                attack_obj(us, monster_at("basilisk", den))
     if t == 410.0:
         rally([hero[("A", "Krixx")], hero[("A", "Nyra")]], (176.0, 208.0))
     if t == 420.0:
-        attack_obj([hero[("A", "Krixx")], hero[("A", "Nyra")]], monster_at("copperhead", w.map.objectives["centre"]))
+        attack_obj([hero[("A", "Krixx")], hero[("A", "Nyra")]], monster_at("basilisk", w.map.objectives["centre"]))
     if t == 720.0:
         u = hero[("A", "Zofia")]
         busy[u.uid] = "cache"
@@ -149,7 +149,7 @@ while w.t + 1e-9 < 1800 and not w.winner:
 secs = time.time() - t0
 
 # ---------------- readable log ----------------
-keep = {"camp_cleared", "copperhead_spawn", "copperhead_down", "stacks_end", "copperhead_gone", "data_cache_spawn",
+keep = {"camp_cleared", "basilisk_spawn", "basilisk_down", "stacks_end", "basilisk_gone", "data_cache_spawn",
         "data_cache_taken", "behemoth_spawn", "behemoth_down", "behemoth_buff_end", "anomaly_spawn", "anomaly_down",
         "execute", "revive", "hero_death", "structure_down", "game_over", "monster_leash"}
 lines = ["Phase 3 demo game (scripted Heroes, no decisions yet). Simulated 30:00 in %.1f s." % secs, ""]
@@ -163,15 +163,15 @@ for e in w.log:
         continue
     if k == "camp_cleared":
         lines.append("%s camp %s cleared; back at %s" % (t, e["camp"], mmss(e["back_at"])))
-    elif k == "copperhead_spawn":
+    elif k == "basilisk_spawn":
         if e["den"] == "den-0":
-            lines.append("%s five Copperheads spawn" % t)
-    elif k == "copperhead_down":
+            lines.append("%s five Basilisks spawn" % t)
+    elif k == "basilisk_down":
         lines.append("%s %s killed by %s (Team %s); stacks: %s" % (t, e["name"], e["by"], e["team"], ", ".join(e["stacks"]) or "none"))
     elif k == "stacks_end":
-        lines.append("%s %s (Team %s) loses %d stacks: Copperheads end at 22:00" % (t, e["name"], e["team"], e["stacks"]))
-    elif k == "copperhead_gone":
-        lines.append("%s untaken Copperhead at %s leaves" % (t, e["den"]))
+        lines.append("%s %s (Team %s) loses %d stacks: Basilisks end at 22:00" % (t, e["name"], e["team"], e["stacks"]))
+    elif k == "basilisk_gone":
+        lines.append("%s untaken Basilisk at %s leaves" % (t, e["den"]))
     elif k == "data_cache_spawn":
         lines.append("%s Data Cache %d appears" % (t, e["n"]))
     elif k == "data_cache_taken":
@@ -225,7 +225,7 @@ for ax, (t, snap) in zip(axes, sorted(snaps.items())):
         elif u["kind"] == "trooper":
             ax.plot(*u["pos"], marker=".", ms=3, color=c)
         elif u["kind"] == "neutral":
-            big = u["role"] in ("behemoth", "anomaly", "copperhead")
+            big = u["role"] in ("behemoth", "anomaly", "basilisk")
             ax.plot(*u["pos"], marker="*" if big else "o", ms=12 if big else 4, color="#8e44ad" if big else c)
             if big:
                 ax.annotate(u["role"], u["pos"], fontsize=6, xytext=(5, 4), textcoords="offset points", color="#8e44ad")
@@ -239,7 +239,7 @@ for (team, name), pts in sorted(souls_curve.items()):
     xs, ys = zip(*pts)
     ax.plot(xs, ys, color="#2e86c1" if team == "A" else "#c0392b", lw=1.2, ls="-" if name != "Nyra" else "--")
     ax.annotate("%s %s" % (team, name), (xs[-1], ys[-1]), fontsize=6, xytext=(3, 0), textcoords="offset points")
-for m, lab in ((6, "Copperheads"), (12, "Data Cache"), (14, "Behemoth"), (22, "Anomaly")):
+for m, lab in ((6, "Basilisks"), (12, "Data Cache"), (14, "Behemoth"), (22, "Anomaly")):
     ax.axvline(m, color="#999", lw=.8, ls=":"); ax.text(m + .1, ax.get_ylim()[1] * .97, lab, fontsize=7, color="#666")
 ax.set_xlabel("minute"); ax.set_ylabel("souls earned"); ax.set_title("Souls earned per Hero (blue Team A, red Team B; dashed = jungler)")
 plt.tight_layout(); plt.savefig(os.path.join(OUT, "phase3_souls.png"), dpi=110); plt.close()

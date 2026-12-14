@@ -39,7 +39,7 @@ def base(ax, title):
     for c in g.camps:
         ax.plot(*c["pos"], marker="o", ms={"small": 3, "medium": 4, "large": 6}[c["kind"]], color="#7d6608", alpha=.6)
     for k, p in g.objectives.items():
-        for q in (p if k == "copperhead_dens" else [p]):
+        for q in (p if k == "basilisk_dens" else [p]):
             ax.plot(*q, marker="*", ms=11, color="#8e44ad", ls="none")
 
 fig, axes = plt.subplots(1, 3, figsize=(15, 7))

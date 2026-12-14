@@ -2,12 +2,12 @@
 
 Team plan, every 2 s, for each team, using only what that team sees (enemies it can't see count where they
 were last seen):
-  * Copperhead dens (6:00): each side-lane pair takes the den on its own team's half of the river; mid and
+  * Basilisk dens (6:00): each side-lane pair takes the den on its own team's half of the river; mid and
     the jungler take the centre den (Dan, Dec 9).
   * Data Cache (12, 18, 24 min): the one or two nearest Heroes.
   * Behemoth (14:00, then 6-10 min after it falls): the whole team.
   * Anomaly (22:00): the whole team.
-  Precedence when one Hero is wanted twice: Anomaly, Behemoth, Data Cache, Copperheads.
+  Precedence when one Hero is wanted twice: Anomaly, Behemoth, Data Cache, Basilisks.
 
 Contest check (Phase 6 plan, numbers PLACEHOLDERS): each side's strength at the objective is the sum, over its
 living Heroes that can walk there within 15 s, of effective health x damage per second. At 90% or more of the
@@ -24,7 +24,7 @@ Laners take the small camp beside their lane when no enemy trooper is near and n
 """
 import os
 from .kits import stat
-from .world import COPPER, CACHE, BEHEMOTH, ANOMALY, DT
+from .world import BASILISK, CACHE, BEHEMOTH, ANOMALY, DT
 
 PLAN_EVERY = 2.0
 LANE_PHASE_T = 14 * 60       # = siege.LANE_PHASE (no import cycle)
@@ -110,9 +110,9 @@ class TeamPlanMixin:
         for dn in w.dens:
             u = w.units.get(dn["uid"]) if dn["uid"] is not None else None
             up = u is not None and u.alive
-            nxt = None if dn["spawned"] or w.t >= COPPER["end"] else COPPER["spawn"]
+            nxt = None if dn["spawned"] or w.t >= BASILISK["end"] else BASILISK["spawn"]
             out.append({"key": dn["id"], "kind": "den", "pos": dn["pos"], "up": up, "at": nxt, "unit": u,
-                        "hp": COPPER["hp"], "mdps": COPPER["dps"]})
+                        "hp": BASILISK["hp"], "mdps": BASILISK["dps"]})
         k = w.cache["spawned"]
         out.append({"key": "cache", "kind": "cache", "pos": w.map.objectives["data_cache"], "up": w.cache["up"],
                     "at": CACHE["times"][k] if k < len(CACHE["times"]) else None, "unit": None})
@@ -262,7 +262,7 @@ class TeamPlanMixin:
         if free and self._soon(ob, free):
             free.sort(key=lambda h: (_d(h.pos, ob["pos"]), h.sym))
             decide(ob, free[:2])
-        # Copperheads (Dan, Dec 9: the original plan): each side-lane pair takes the den on its own team's half
+        # Basilisks (Dan, Dec 9: the original plan): each side-lane pair takes the den on its own team's half
         # of the river; mid and the jungler take the centre den
         for o in sorted((o for o in obs.values() if o["kind"] == "den"), key=lambda o: o["key"]):
             if not (o["up"] or o["at"] is not None):

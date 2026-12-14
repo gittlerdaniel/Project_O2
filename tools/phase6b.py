@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from phase6a import run_laning, report, TEAM     # noqa: E402
 from o2.world import STRAY                       # noqa: E402
 
-OBJ_EVENTS = {"copperhead_spawn": "Copperheads up", "copperhead_down": "Copperhead taken",
+OBJ_EVENTS = {"basilisk_spawn": "Basilisks up", "basilisk_down": "Basilisk taken",
               "data_cache_spawn": "Data Cache up", "data_cache_taken": "Data Cache taken",
               "behemoth_spawn": "Behemoth up", "behemoth_down": "Behemoth taken",
               "anomaly_spawn": "Anomaly up", "anomaly_down": "Anomaly taken"}

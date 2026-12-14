@@ -24,10 +24,10 @@ attack-move leash 12 m.
 Phase 2 signed off by Dan, Dec 8 ("ok cool phase 3").
 
 ## Phase 3: jungle and objectives (built Dec 8 2026, awaiting Dan's sign-off)
-Decisions (Dan, Dec 8): camp timers start when a camp is cleared; Copperheads spawn once at 4:00; a den kill
+Decisions (Dan, Dec 8): camp timers start when a camp is cleared; Basilisks spawn once at 4:00; a den kill
 stacks every killing-team Hero within 20 m (max 3, +4% damage dealt, -3% damage taken until resists exist,
 lost on death, end at 22:00); Data Cache = 3 s on it, no enemy Hero within 10 m, damage interrupts; monster
-numbers (placeholders) Small 300/12, Medium 700/25, Large 1800/45, Copperhead 2500/40, Behemoth 12000/100,
+numbers (placeholders) Small 300/12, Medium 700/25, Large 1800/45, Basilisk 2500/40, Behemoth 12000/100,
 Anomaly 20000/160 (HP / dps), all reset if pulled past a 12 m leash; Anomaly burn 3%/s for 3 s; Hero kills
 300 + 125 per victim level above 1, bounty 25% of the lead over the 12-Hero average (max 1,500), OVERDRIVE
 assist table. Kept from OVERDRIVE's engine: Data Cache 2,000 + 100/round x1.25 behind, Behemoth 3,000 +
@@ -37,7 +37,7 @@ Built: o2/world.py Phase 3 section, tests/test_phase3.py (13 tests; 52 total), t
 Known: monsters are tuned for Heroes with abilities and items; with basic attacks only, the Behemoth costs a
 team 3 deaths and the Anomaly wipes a full team; a no-sustain jungler falls far behind laners.
 
-Phase 3 signed off by Dan, Dec 9, with changes: Large camps first spawn at 8:00 (was 10:00); Copperheads spawn
+Phase 3 signed off by Dan, Dec 9, with changes: Large camps first spawn at 8:00 (was 10:00); Basilisks spawn
 at 6:00 (was 4:00, still end 22:00); Stray souls to the last hit (confirmed); Anomaly revive at 75% health.
 Monster numbers stay as they are until abilities and items exist. Data Cache payout change pending Dan's answers.
 Dec 9 (Dan): phase order is now 4 Abilities, 5 Items, 6 Decisions, 7 Full games, 8 O2 characters, 9 viewer.
@@ -237,7 +237,7 @@ it and not fighting (A 414 s, B 406 s); before 6c-2 jungler objective time was 1
 12-27 s of her game. Cause: fight first, take after - both teams wait for a fight that the fight rules never start
 (under 1.1, or no engage ready). Asked Dan how stand-offs should end.
 Objective split by side, 16 mirror games (Dan asked about the Cache, Dec 9): Behemoth A 32 / B 3; Data Cache A 6 /
-B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Copperheads A 28 / B 28; Anomaly A 6 / B 10.
+B 42 (souls from it A 21,120 / B 149,120, about +8,000 a game to B); Basilisks A 28 / B 28; Anomaly A 6 / B 10.
 Behemoth (3,000+ souls and a 6-minute push buff, about 2 a game) and Cache roughly cancel in souls; the Behemoth's
 edge is its buff. Souls ahead at 30 min: B 10 / A 6; kills 524-517.
 Soulless Behemoth trial (Dan's idea, Dec 9), 16 mirror games each, same seeds. Current rules: souls ahead at 30 min
@@ -645,7 +645,7 @@ The problem is time at the wave.
 Dec 11 (Dan: farming ties to power spikes; Rev and Vaelos late, Grimstag/Lilith/Mara early-mid, Allegro early).
 Spikes (Claude's picks): Allegro level 6; Grimstag, Lilith, Mara 2 items; Rev, Vaelos 3 items (kits_o2.SPIKES).
 Farm-first (switch O2_FARM_FIRST, off by default): a laner before LANE_PHASE (engine 14:00) or before its spike skips
-the Data Cache, Copperhead dens, roams, sieges and defending outside its own lane; joins the Behemoth only within 60 m;
+the Data Cache, Basilisk dens, roams, sieges and defending outside its own lane; joins the Behemoth only within 60 m;
 always the Anomaly. 8 games vs the same 8 seeds without it, souls at 30:00:
   Vaelos 25.5k -> 27.7k | Lilith 21.1k -> 20.9k | Mara 17.4k -> 19.9k | Rev 14.3k -> 14.2k | Grimstag 12.4k -> 14.9k
   Allegro 8.8k -> 9.6k | six together 99.5k -> 107.2k. Time on team jobs fell 5-8 points; time at the wave rose
@@ -665,7 +665,7 @@ lane; passes. (2) test_every_objective_answered_on_time: den-0 not taken at 6:00
 off the dens in the laning phase - conflicts with Dan's Dec 9 den plan (side pairs take their half's dens); asked Dan.
 (3) test_losing_lane_plays_safe: 3 seeds now 55 on vs 50 off. 8 seeds: 129 on vs 134 off (Okafor + Zofia deaths) -
 with farm-first the safe-play rule barely changes deaths any more; test gate left as is, asked Dan.
-Dec 11 (Dan: "side laners should rotate for copperhead if they have a good wave state"). good_wave (Claude's reading):
+Dec 11 (Dan: "side laners should rotate for basilisk if they have a good wave state"). good_wave (Claude's reading):
 the enemy wave of its lane is dead or past the middle of the lane, and no enemy trooper within 25 m. A farm-first
 laner joins its den (and, Claude's pick, the Data Cache) only then; once gone it sees a "go" call through; it never
 stands off on a "wait" call. Good wave is true ~14-24% of the time for side laners (seed 0, 5-14 min).
@@ -675,7 +675,7 @@ called at least once per team per game (rotation waits for the wave). Passes.
   Vaelos 25.5k / 34.6k / 28.8k / 27.7k | Lilith 21.1k / 20.9k / 20.0k / 18.6k | Mara 17.4k / 19.3k / 17.8k / 18.0k
   Rev 14.3k / 15.4k / 14.7k / 15.4k | Grimstag 12.4k / 10.8k / 10.5k / 12.5k | Allegro 8.8k / 9.4k / 8.4k / 8.4k
   six together 99.5k / 110.4k / 100.2k / 100.7k. Den task time ~3-5% per laner (was 1-4%); Vaelos' wave time 33% -> 25%.
-  Den rotations cost ~10k team souls by 30:00, in exchange for Copperhead stacks (not counted in souls).
+  Den rotations cost ~10k team souls by 30:00, in exchange for Basilisk stacks (not counted in souls).
 Dec 11 (Dan: "yes" to Claude's three changes). good_wave v2: own wave's front trooper within an enemy structure's
 range + 5 m (pushing into it) and no enemy trooper within 25 m of the laner; mid follows the same rule for the centre
 den (jungler alone otherwise). Den control measured (tools/o2_lanes.py: stack-minutes held, dens taken by whom).
@@ -683,7 +683,7 @@ den (jungler alone otherwise). Den control measured (tools/o2_lanes.py: stack-mi
   Vaelos 25.5k / 33.5k / 27.7k / 35.6k | Lilith 21.1k / 19.9k / 18.6k / 20.4k | Mara 17.4k / 18.6k / 18.0k / 16.6k
   Rev 14.3k / 15.5k / 15.4k / 14.7k | Grimstag 12.4k / 11.1k / 12.5k / 12.0k | Allegro 8.8k / 9.1k / 8.4k / 9.3k
   six together 99.5k / 107.9k / 100.7k / 108.5k
-  Copperheads: no rotation 2.9 dens taken a game (2.5 by laners after their spike), 18.1 stack-minutes held (both
+  Basilisks: no rotation 2.9 dens taken a game (2.5 by laners after their spike), 18.1 stack-minutes held (both
   teams); strict 4.4 dens (4.0 by laners), 30.7 stack-minutes. Strict = same farm as no rotation, ~70% more den control.
   Objective tests pass. Kept (strict on by default; O2_DEN_ROTATE=0 turns rotation off).
 Dec 11: Dan confirmed the laning phase ends at 14:00 (engine already 14:00); Map Spec updated (was 10:00).
@@ -1023,3 +1023,4 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Side test after fix 2 (Dec 13, 32 games: seeds 37-52 random lineups, each played normally and with the two rolled lineups swapped between sides, O2_SWAP_LINEUPS): wins by side A 17 / B 15; by rolled lineup 15 / 17; Behemoth takes A 42 / B 39; median end 33.85, kills 52.0. Same 16 normal games vs the identical lineups just before the fix (ultimate 'after' batch): A 4 / B 12 -> A 8 / B 8. The same lineup won on both sides in only 9 of 16 pairs, so single games swing a lot on their own. Full suite 392 passed, 1 failed: test_phase2::test_speed (wall clock, World only - no team AI - failed while sharing 2 cores with the batch; passed alone in 18.2 s of its 20 s limit).
 - Phase 3 started (Dan: 'go ahead'). Emberwall's barrier built (tests/test_ghasha.py +2): a 1 m thick line that blocks walking for everyone (PICK; dashes, knockbacks, pulls and projectiles pass); a step that crosses it is undone after movement; paths (World._path) route past the nearer end 1.5 m beyond it, and a Hero stopped by it gets a path around; anyone on the line when it rises may walk out; 4 s (6 s at T3), +2 s when 30 Heat is spent. AI PICK: the wall 2 m behind the target, cutting off its retreat. Remaining phase 3 Heroes: Uma, Elowen, Zhari, Seira, Nia. Dan asked which 3 ultimates to loosen: only Puck's Respite has its own stricter rule; Syrelle's Hexfall and Torvar's Warpath already go through ult_worth, so their low counts (2.0 a game) have another, untraced cause.
 - Dan (Dec 14): 'yes for all those'. Puck's Respite loosened (PICK, tests/test_puck.py +1): also in a called fight with one held ally or 2+ enemy Heroes in range, and when Puck is under 40% with an enemy Hero in range. Trace (seed 66, 40 min, /tmp/ulttrace.py): Respite 8 casts with the new rule. Hexfall: ready 18+ min but in a called fight only 8 s (and 112 s with an enemy Hero within 12 m and no call) - Syrelle is rarely in called fights, so the count is about fight joining, not the ultimate rule; 6 harmless 'nothing to recast' order fails from the early-release check. Warpath: in called fights ult_worth said no 43 times, yes 2 - the self-buff check wants an enemy Hero within his reach + 3 m (6 m for melee Torvar), so it rarely passes while he closes in; 6 casts. Also seen: Puck logged 23 'stunned or moving' order fails (harmless retries).
+- Dan (Dec 14), three small things: (1) the den objective is now Basilisks everywhere (was Copperheads): names, events (basilisk_spawn/_down/_gone), map key basilisk_dens, the BASILISK constant, tests, tools and this log - 0 mentions of the old name left outside out/; (2) requirements.txt (numpy>=2.0, matplotlib>=3.8, pytest>=8.0): a fresh venv installs with 'pip install -r requirements.txt' and runs the tests; (3) tools/o2_batch.py, a batch runner: one process per game, --seeds 37-52, --jobs (default all cores), --tool (default o2_fights_out.py; o2_measure.py with --minutes), --env KEY=VALUE switches, --swap for side-swapped replays, start/end lines and a progress line each minute, results in out/batch/<tag>/ with summary.json (wins by side and rolled lineup, median end, kills, fights, ultimates); --summary TAG reprints. tests/test_batch.py (2). Tests: quick set 314 passed, test_phase6b 6 passed.

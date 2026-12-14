@@ -291,7 +291,7 @@ class AbilityMixin:
         if u.kind == "hero":                                           # O2 Heroes' base resists (a source)
             keep *= 1 - u.data.get(dtype + "_resist", 0.0)
             keep *= 1 - self.perm_bonus(u, dtype + "_resist")           # Ascendant Form's permanent bonus
-        for _ in range(u.stacks if u.kind == "hero" else 0):          # Copperhead stack: +3% AD and SD each
+        for _ in range(u.stacks if u.kind == "hero" else 0):          # Basilisk stack: +3% AD and SD each
             keep *= 1 - 0.03
         for v, _, _, ex in self._st(u, "resist"):
             if ex.get("type") in (dtype, "both"):

@@ -703,7 +703,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
 
     def farm_first(self, h):
         """Dan, Dec 11: farming is the core of the laning phase, and a laner farms until its power spike. A
-        farm-first laner skips team jobs: the Data Cache, the Copperhead dens, roams, sieges, and defending
+        farm-first laner skips team jobs: the Data Cache, the Basilisk dens, roams, sieges, and defending
         structures outside its own lane; it joins the Behemoth only when close to it, and the Anomaly always."""
         from .siege import LANE_PHASE
         if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_anomaly(h.team):
@@ -713,7 +713,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return self.w.t < LANE_PHASE or not self.spiked(h)
 
     def good_wave(self, h):
-        """Dan, Dec 11: a laner rotates for a Copperhead den (or the Data Cache) when its wave state is good.
+        """Dan, Dec 11: a laner rotates for a Basilisk den (or the Data Cache) when its wave state is good.
         Claude's reading (second version, Dan "yes"): its own wave is pushing into an enemy structure (its front
         trooper within that structure's range + 5 m), so the enemy has to stay and clear it, and no enemy trooper
         is within 25 m of the laner."""

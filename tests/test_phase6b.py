@@ -3,7 +3,7 @@ full value; teams contest when stronger and concede when weaker; every objective
 import pytest
 
 from o2.brain import Brain
-from o2.world import World, BEHEMOTH, COPPER, CACHE, ANOMALY
+from o2.world import World, BEHEMOTH, BASILISK, CACHE, ANOMALY
 from tests.test_phase4 import gm, nav  # noqa: F401
 from tools.phase6a import run_laning
 from tools.phase6b import jungle_share
@@ -76,7 +76,7 @@ def _game(seed):
     calls = [(e["t"], e["team"], e["objective"], e["call"]) for e in w.log if e["e"] == "team_call"]
     spawns = []
     for e in w.log:
-        if e["e"] == "copperhead_spawn":
+        if e["e"] == "basilisk_spawn":
             spawns.append((e["t"], e["den"]))
         elif e["e"] == "data_cache_spawn":
             spawns.append((e["t"], "cache"))
@@ -106,7 +106,7 @@ def test_jungler_takes_its_jungle(games):
 
 def test_every_objective_answered_on_time(games):
     """The Behemoth and the Anomaly: each team has made its call by the time they appear. The Data Cache and the
-    Copperhead dens (Dan, Dec 11): laners farm first and rotate for these only with a good wave state, so a call
+    Basilisk dens (Dan, Dec 11): laners farm first and rotate for these only with a good wave state, so a call
     can wait or never come; each team still calls the Data Cache and at least one den of its own during the game."""
     for calls, spawns, dens, share, ry in games:
         for t, key in spawns:

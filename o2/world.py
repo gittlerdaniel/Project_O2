@@ -13,7 +13,7 @@ Not in Phase 2 (said plainly so nothing is oversold):
 - Attacks land instantly: no wind-up, no projectile travel time.
 - Units have no body size or collision (they can stand on the same spot), except structures,
   which have a 3 m radius for reach.
-Phase 3: the jungle and objectives. 11 Stray camps per team, five Copperhead dens, the Behemoth,
+Phase 3: the jungle and objectives. 11 Stray camps per team, five Basilisk dens, the Behemoth,
 the Data Cache and the Anomaly, with their timers, rewards and effects. Hero kills pay souls.
 - The "enemy Heroes take heavy damage in the enemy base" rule is not built yet.
 """
@@ -102,7 +102,7 @@ NEUTRAL_SPEED = 7.0                       # placeholder
 LEASH = 12.0                              # a monster pulled this far from home walks back and heals (Dan)
 SWITCH_MEMORY = 3.0                       # s: a monster whose target dies turns on another recent attacker
 RESET_HEAL = 0.10                         # of max health per second while walking home (placeholder)
-COPPER = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
+BASILISK = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
           "dmg": 0.04, "taken": 0.03}
 BEHEMOTH = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
             "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
@@ -193,7 +193,7 @@ class Unit:
         self.attackers = {}           # monsters: Hero uid -> last time it hit this monster (or its camp)
         self.damaged_at = -1e9        # last time this unit took damage
         self.hero_hits = {}           # Heroes: enemy Hero uid -> last time it damaged this Hero
-        self.stacks = 0               # Copperhead stacks
+        self.stacks = 0               # Basilisk stacks
         self.behemoth_until = -1.0
         self.revive_ready = False     # Anomaly: one free revive
         self.burn_until, self.burn_by = -1.0, None
@@ -258,7 +258,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                                "team": c["team"], "kind": c["kind"], "pos": c["pos"], "members": [],
                                "next": st["first"], "key": n[c["team"]]})
             n[c["team"]] += 1
-        dens = list(self.map.objectives["copperhead_dens"]) + [self.map.objectives["centre"]]
+        dens = list(self.map.objectives["basilisk_dens"]) + [self.map.objectives["centre"]]
         self.dens = [{"id": "den-%d" % i, "pos": p, "uid": None, "spawned": False} for i, p in enumerate(dens)]
         self.behemoth = {"next": BEHEMOTH["first"], "uid": None}
         self.cache = {"up": False, "progress": {}, "spawned": 0}
@@ -917,7 +917,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.target, v.path, v.mode = None, [], "dead"
             lost = []
             if v.stacks:
-                lost.append("%d Copperhead stack%s" % (v.stacks, "s" if v.stacks > 1 else ""))
+                lost.append("%d Basilisk stack%s" % (v.stacks, "s" if v.stacks > 1 else ""))
             if self.t < v.behemoth_until:
                 lost.append("Behemoth buff")
             v.stacks, v.behemoth_until, v.burn_until = 0, -1.0, -1.0
@@ -1001,21 +1001,21 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                                         k, ("n", "camp", c["kind"], c["key"], k))
                 c["next"] = None
                 self.event("camp_spawn", camp=c["id"], kind=c["kind"])
-        for d in self.dens:                                    # Copperheads: once, 4:00 to 22:00
-            if not d["spawned"] and t >= COPPER["spawn"]:
+        for d in self.dens:                                    # Basilisks: once, 4:00 to 22:00
+            if not d["spawned"] and t >= BASILISK["spawn"]:
                 d["spawned"] = True
                 i = int(d["id"].split("-")[1])
-                u = self._spawn_monster("Copperhead-%d" % i, "copperhead", d["pos"], COPPER["hp"], COPPER["dps"],
+                u = self._spawn_monster("Basilisk-%d" % i, "basilisk", d["pos"], BASILISK["hp"], BASILISK["dps"],
                                         d["id"], 0, ("n", "den", i))
                 d["uid"] = u.uid
-                self.event("copperhead_spawn", den=d["id"], pos=_r(d["pos"]))
-        if t >= COPPER["end"] and not self.stacks_ended:
+                self.event("basilisk_spawn", den=d["id"], pos=_r(d["pos"]))
+        if t >= BASILISK["end"] and not self.stacks_ended:
             self.stacks_ended = True
             for d in self.dens:
                 u = self.units.get(d["uid"]) if d["uid"] else None
                 if u is not None and u.alive:
                     u.alive = False
-                    self.event("copperhead_gone", den=d["id"])
+                    self.event("basilisk_gone", den=d["id"])
             for h in self.units.values():
                 if h.kind == "hero" and h.stacks:
                     self.event("stacks_end", name=h.name, team=h.team, stacks=h.stacks)
@@ -1089,15 +1089,15 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 c = next(c for c in self.camps if c["id"] == v.group)
                 c["next"] = round(self.t + STRAY[c["kind"]]["every"], 6)
                 self.event("camp_cleared", camp=c["id"], back_at=round(c["next"], 1))
-        elif v.role == "copperhead":
+        elif v.role == "basilisk":
             got = []
             if team is not None:
                 for h in self.units.values():
-                    if h.kind == "hero" and h.team == team and h.alive and dist(h.pos, v.home) <= COPPER["radius"] + 1e-9:
-                        if h.stacks < COPPER["max"]:
+                    if h.kind == "hero" and h.team == team and h.alive and dist(h.pos, v.home) <= BASILISK["radius"] + 1e-9:
+                        if h.stacks < BASILISK["max"]:
                             h.stacks += 1
                         got.append("%s (%d)" % (h.name, h.stacks))
-            self.event("copperhead_down", name=v.name, by=killer.name if killer else None, team=team, stacks=got)
+            self.event("basilisk_down", name=v.name, by=killer.name if killer else None, team=team, stacks=got)
         elif v.role == "behemoth":
             b = self.behemoth
             b["uid"] = None
@@ -1165,7 +1165,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         if a.st.get("dmg_out"):
             m *= 1 + sum(s_[0] for s_ in self._st(a, "dmg_out"))        # Gloaming's coming-out bonus
         if a.kind == "hero":
-            m *= 1 + COPPER["dmg"] * a.stacks
+            m *= 1 + BASILISK["dmg"] * a.stacks
             if self.t < a.behemoth_until:
                 if v.kind == "structure":
                     m *= 1 + BEHEMOTH["vs_structure"]
@@ -1184,7 +1184,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         return m
 
     def _taken_mult(self, v):
-        return 1 - COPPER["taken"] * v.stacks if v.kind == "hero" else 1.0
+        return 1 - BASILISK["taken"] * v.stacks if v.kind == "hero" else 1.0
 
     def _give(self, h, value, xp=True):
         h.souls += value
