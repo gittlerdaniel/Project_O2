@@ -829,6 +829,11 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             st["busy"] = True
             st["why"] = "fight"
             return
+        # 1a0. Dan, Dec 14: follow up the jungler's gank
+        if hp >= LOW_HP and not st.get("low") and self.gank_follow(u):
+            st["busy"] = True
+            st["why"] = "gank follow"
+            return
         # 1a1. roaming to a fight elsewhere (6c-2)
         if st.get("roam") and hp >= LOW_HP and self.roam_act(u):
             st["busy"] = True

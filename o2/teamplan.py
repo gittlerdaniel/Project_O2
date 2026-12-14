@@ -36,6 +36,14 @@ JUNGLE_LOW = 0.35
 GANK_HP = 0.50
 GANK_HELP = 15.0             # m: an allied laner this close to the target makes a gank worth it
 GANK_RANGE = 50.0            # m: how far the jungler will travel for a gank
+GANK_COMMIT = 8.0            # s: once started, the jungler keeps at a gank this long at most (Dan, Dec 14; PICK)
+GANK_LEASH = 60.0            # m: ...unless the target gets this far away (PICK)
+GANK_LOST = 2.0              # s: ...or is out of sight this long (PICK)
+GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank target joins in (Dan, Dec 14; PICK)
+GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "strike", "dot", "hook", "appraise",
+              "heckle", "mark", "chain", "fireball", "sweep", "empower", "salvo", "cask", "pierce_line", "band",
+              "ink_blot", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle", "roar", "thunderclap",
+              "shove", "magnet", "cage")
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
 STAGE_RADIUS = 8
@@ -430,16 +438,20 @@ class TeamPlanMixin:
             return self.do_task(u, st["task"])
         if st.get("roam") and hp >= JUNGLE_LOW and self.roam_act(u):   # Dan, Dec 14 (C): to a fight elsewhere
             return
-        # gank
-        tgt = self._gank_target(u)
+        # gank: Dan, Dec 14 - once started, the jungler commits (up to GANK_COMMIT s) instead of re-checking the
+        # entry conditions every half second
+        tgt = self.gank_committed(u)
+        if tgt is None:
+            tgt = self._gank_target(u)
+            if tgt is not None:
+                st["gank"] = {"to": tgt.uid, "start": w.t, "until": w.t + GANK_COMMIT, "seen": w.t}
         if tgt is not None:
             if u.mode != "attack" or u.target != tgt.uid:
-                self.stats[u.uid]["ganks"] += 1
-                w.event("gank", name=u.name, team=u.team, at=tgt.name, uid=u.uid, at_uid=tgt.uid)
+                if st["gank"]["start"] == w.t:
+                    self.stats[u.uid]["ganks"] += 1
+                    w.event("gank", name=u.name, team=u.team, at=tgt.name, uid=u.uid, at_uid=tgt.uid)
                 w.order_attack(u.uid, tgt.uid)
-            self._cast_at(u, tgt, ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net",
-                                   "strike", "dot", "hook", "appraise", "heckle", "mark", "chain", "fireball",
-                                   "sweep", "empower"))
+            self._cast_at(u, tgt, GANK_CASTS)
             return
         # keep clearing a camp already started
         if u.mode == "camp" and w._group(u.goal):
@@ -514,6 +526,44 @@ class TeamPlanMixin:
                 continue
             out.append(c)
         return out
+
+    def gank_committed(self, u):
+        """The target of the gank this jungler is committed to, or None once it is over: target dead, out of
+        sight for GANK_LOST s, beyond GANK_LEASH, back under its own structure, or GANK_COMMIT s gone by."""
+        w, st = self.w, self.state[u.uid]
+        g = st.get("gank")
+        if not g:
+            return None
+        t = w.units.get(g["to"])
+        if t is not None and t.alive and w.sees(u.team, t):
+            g["seen"] = w.t
+        over = t is None or not t.alive or w.t > g["until"] or w.t - g["seen"] > GANK_LOST or \
+            _d(u.pos, t.pos) > GANK_LEASH or self._under_enemy_tower(u.team, t.pos)
+        if over:
+            w.event("gank_end", name=u.name, team=u.team, at=t.name if t else None, after=round(w.t - g["start"], 1),
+                    why="dead" if t is None or not t.alive else "time" if w.t > g["until"] else
+                    "lost" if w.t - g["seen"] > GANK_LOST else "far" if _d(u.pos, t.pos) > GANK_LEASH else "tower")
+            st["gank"] = None
+            return None
+        return t
+
+    def gank_follow(self, u):
+        """Dan, Dec 14: a laner follows up its jungler's gank - when an allied jungler is committed to a target
+        within GANK_FOLLOW m of this laner (and not under the target's structure), it attacks that target too."""
+        w = self.w
+        for j in w.units.values():
+            if j.kind != "hero" or j.team != u.team or j is u or not j.alive:
+                continue
+            g = self.state[j.uid].get("gank")
+            t = w.units.get(g["to"]) if g else None
+            if t is None or not t.alive or _d(u.pos, t.pos) > GANK_FOLLOW or self._under_enemy_tower(u.team, t.pos):
+                continue
+            if u.mode != "attack" or u.target != t.uid:
+                w.order_attack(u.uid, t.uid)
+                w.event("gank_follow", name=u.name, team=u.team, at=t.name)
+            self._cast_at(u, t, GANK_CASTS)
+            return True
+        return False
 
     def _gank_target(self, u):
         w = self.w

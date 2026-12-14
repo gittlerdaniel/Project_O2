@@ -36,22 +36,88 @@ W.World.event = event
 if os.environ.get("O2_NO_MANTICORE"):                      # test: no Manticore at all (side-bias trace, Dec 12)
     W.MANTICORE["first"] = 1e9
 LINEUP = os.environ.get("O2_LINEUP", "random")        # Dan, Dec 13: random Heroes per position; "o2" = the fixed six
+# Dan, Dec 14: what counts as a successful gank. Tracked live (measurement only): each gank from its start to its
+# end (the jungler's commitment ending), plus a short window after.
+GANK_AFTER = 5.0       # s after the gank ends that still count for chunks, recalls and escapes
+GANK_DEATH = 12.0      # s after the end that a death still counts (the assist window)
+GANK_CHUNK = 0.25      # share of max health lost = a successful gank
+GANK_OFF = 20.0        # s: the target is "off its wave" if 20 s after the gank it is >25 m from where it was
+_G = {"open": [], "done": []}
+_real_event = W.World.event
+
+
+def _gank_event(self, *a, **kw):
+    r = _real_event(self, *a, **kw)
+    if not a:
+        return r
+    k = a[0]
+    if k == "gank":
+        t = self.units[kw["at_uid"]]
+        _G["open"].append({"t": self.t, "team": kw["team"], "jungler": kw["name"], "juid": kw["uid"], "target": kw["at"],
+                           "tuid": kw["at_uid"], "hp0": t.hp, "pos0": t.pos, "end": None, "low": t.hp,
+                           "recalled": False, "escaped": False, "died": False, "jungler_died": False})
+    elif k == "gank_end":
+        for g in _G["open"]:
+            if g["end"] is None and g["jungler"] == kw["name"] and g["team"] == kw["team"]:
+                g["end"] = self.t
+    elif k in ("recall_start", "escape", "hero_death"):
+        for g in _G["open"]:
+            lim = (g["end"] if g["end"] is not None else self.t) + (GANK_DEATH if k == "hero_death" else GANK_AFTER)
+            if self.t > lim:
+                continue
+            if kw.get("name") == g["target"] and kw.get("team") != g["team"]:
+                g["recalled"] |= k == "recall_start"
+                g["escaped"] |= k == "escape"
+                g["died"] |= k == "hero_death"
+            elif k == "hero_death" and kw.get("name") == g["jungler"] and kw.get("team") == g["team"]:
+                g["jungler_died"] = True
+    return r
+
+
+W.World.event = _gank_event
+_real_step = W.World.step
+
+
+def _gank_step(self, *a, **kw):
+    r = _real_step(self, *a, **kw)
+    for g in list(_G["open"]):
+        t = self.units[g["tuid"]]
+        end = g["end"]
+        if end is None and self.t > g["t"] + 10.0:           # no gank_end seen: treat 10 s as the end
+            g["end"] = end = self.t
+        if end is None or self.t <= end + GANK_AFTER:
+            if t.alive:
+                g["low"] = min(g["low"], t.hp)
+        if end is not None and self.t >= end + max(GANK_DEATH, GANK_OFF):
+            g["off"] = t.alive and not g["recalled"] and dist(t.pos, g["pos0"]) > 25.0
+            _G["open"].remove(g)
+            _G["done"].append(g)
+    return r
+
+
+W.World.step = _gank_step
+
+
 def _ganks(w):
-    """Dan, Dec 14: each gank the jungler starts (a new target), and what came of it within GANK_WINDOW s:
-    the target died with the jungler as killer or assister ('takedown'), the target died without the jungler
-    ('died, no credit'), the jungler died, or nothing."""
-    GANK_WINDOW = 15.0
-    deaths = [e for e in w.log if e.get("e") == "hero_death"]
     out = []
-    for g in (e for e in w.log if e.get("e") == "gank"):
-        foe_team = "B" if g["team"] == "A" else "A"
-        later = [d for d in deaths if g["t"] < d["t"] <= g["t"] + GANK_WINDOW]
-        tdie = next((d for d in later if d["name"] == g["at"] and d["team"] == foe_team), None)
-        jdie = next((d for d in later if d["name"] == g["name"] and d["team"] == g["team"]), None)
-        took = tdie is not None and (tdie.get("killer") == g["name"] or g["name"] in tdie.get("assists", []))
-        out.append({"t": round(g["t"] / 60, 2), "team": g["team"], "jungler": g["name"], "target": g["at"],
-                    "result": "takedown" if took else "died, no credit" if tdie else "nothing",
-                    "jungler_died": jdie is not None})
+    for g in _G["done"] + _G["open"]:
+        t = w.units[g["tuid"]]
+        chunk = (g["hp0"] - g["low"]) / t.max_hp
+        if g["died"]:
+            res = "great: target died"
+        elif chunk >= GANK_CHUNK:
+            res = "success: chunked"
+        elif g["recalled"]:
+            res = "success: forced recall"
+        elif g.get("off"):
+            res = "success: off its wave"
+        elif g["escaped"]:
+            res = "success: burned an escape"
+        else:
+            res = "failed"
+        out.append({"t": round(g["t"] / 60, 2), "team": g["team"], "jungler": g["jungler"], "target": g["target"],
+                    "result": res, "chunk": round(chunk, 3), "jungler_died": g["jungler_died"],
+                    "length": round((g["end"] or w.t) - g["t"], 1)})
     return out
 
 

@@ -24,3 +24,16 @@ def test_summary_counts_sides_and_swapped_lineups(tmp_path, monkeypatch):
     assert s["games"] == 3 and s["wins_by_side"] == {"A": 2, "B": 1}
     assert s["wins_by_rolled_lineup"] == {"A": 1, "B": 2}
     assert s["median_end_min"] == 34.0 and s["kills_per_game"] == 5 and s["ultimates_per_game"] == 1
+
+
+def test_summary_reports_gank_results(tmp_path, monkeypatch):
+    import o2_batch
+    monkeypatch.setattr(o2_batch, "OUT", str(tmp_path))
+    d = tmp_path / "g"
+    d.mkdir()
+    ganks = [{"result": "great: target died"}, {"result": "success: chunked"}, {"result": "failed", "jungler_died": True},
+             {"result": "success: forced recall"}]
+    json.dump({"winner": "A", "end": 30.0, "heroes": [], "ganks": ganks}, open(d / "37.json", "w"))
+    s = o2_batch.summarise("g")
+    assert s["ganks_per_game"] == 4 and s["gank_results"] == {"success": "50%", "great": "25%", "failed": "25%"}
+    assert s["gank_jungler_died"] == "25%"

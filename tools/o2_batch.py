@@ -81,6 +81,12 @@ def summarise(tag):
            "kills_per_game": round(statistics.mean(kills), 1) if kills else None,
            "fights_per_game": round(statistics.mean(fights), 1) if fights else None,
            "ultimates_per_game": round(statistics.mean(ults), 1) if ults else None}
+    gk = [x for g in games.values() for x in g.get("ganks", []) if "result" in x]
+    if gk:                                             # Dan, Dec 14: great = target died; success = 25%+ chunk,
+        res = collections.Counter(x["result"].split(":")[0] for x in gk)     # recall, off its wave, escape burned
+        out["ganks_per_game"] = round(len(gk) / len(games), 1)
+        out["gank_results"] = {k: "%d%%" % round(100 * v / len(gk)) for k, v in res.most_common()}
+        out["gank_jungler_died"] = "%d%%" % round(100 * sum(1 for x in gk if x.get("jungler_died")) / len(gk))
     if any(k.endswith("s") for k in games):
         out["wins_by_rolled_lineup"] = dict(roll)
     return out
