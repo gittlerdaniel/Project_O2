@@ -94,6 +94,7 @@ def test_field_rations_heals_the_nearest_ally(gm, nav):
 
 def test_beggars_purse_gives_souls_not_xp(gm, nav):
     w = arena(gm, nav)
+    w.t = 1200.0                                                   # full power from 20:00 (Dan, Dec 14)
     u = hero(w, "A", "Cyrus", (176.0, 220.0), items=("Beggar's Purse",), souls=10000)
     s0, e0, x0 = u.souls, u.souls_earned, u.xp_earned
     run(w, 10.0)

@@ -182,6 +182,7 @@ class Unit:
         self.deaths = 0
         self.respawn_at = None
         self.hit_hero_at = -1e9       # last time this Hero damaged an enemy Hero
+        self.flask_charges = 0        # Regen Flask charges (Dan, Dec 14)
         self.hit_hero_victim = None
         # structures
         self.skind = None
@@ -672,8 +673,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 ls = e["heal_frac"] + (sum(s_[0] for s_ in self._st(a, "sd_lifesteal")) if e["type"] == "sd" else 0.0)
                 if e["type"] in ("ad", "sd"):
                     ls += self.item_total(a, e["type"] + "_lifesteal")
-                if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
-                    ls += ITEMS["Hunter's Knife"]["npc_heal"]
+                if v.kind in ("trooper", "neutral") and a.kind == "hero":
+                    ls += self.item_total(a, "npc_heal")              # Hunter's Knife (grows, Dan Dec 14)
                 if a.kind == "hero" and self.passive(a, "heal_per"):          # Torvar's Rage: heals from all damage
                     wp = self._st(a, "warpath")
                     ls += self.rage(a) * self.passive(a, "heal_per") * (wp[0][3].get("heal_mult", 1.0) if wp else 1.0)
@@ -1171,8 +1172,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     m *= 1 + MANTICORE["vs_structure"]
                 elif v.kind == "trooper":
                     m *= 1 + MANTICORE["vs_trooper"]
-            if v.kind in ("trooper", "neutral") and self.has_item(a, "Hunter's Knife"):
-                m *= 1 + ITEMS["Hunter's Knife"]["npc_damage"]
+            if v.kind in ("trooper", "neutral"):
+                m *= 1 + self.item_total(a, "npc_damage")      # Hunter's Knife (grows, Dan Dec 14)
             if a.items:
                 m *= self.item_dealt_mult(a, v)          # items 16-25 (Finisher's Edge, Kobold Cleaver, ...)
             if TARRASQUE_V2 and self.tarrasque["team"] == a.team:

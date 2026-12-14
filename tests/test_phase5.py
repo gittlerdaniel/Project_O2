@@ -69,6 +69,9 @@ def lost(u):
 def test_the_set_is_25_and_25_at_the_right_costs():
     assert sum(1 for i in ITEMS.values() if i["tier"] == 1 and i["cost"] == 2400) == 25
     assert sum(1 for i in ITEMS.values() if i["tier"] == 2 and i["cost"] == 4800) == 25
+    assert sorted(n for n, i in ITEMS.items() if i["tier"] == 0 and i["cost"] == 500) == \
+        ["Beggar's Purse", "Blade", "Hunter's Knife", "Ring", "Shield"]          # starters (Dan, Dec 14)
+    assert ITEMS["Regen Flask"]["cost"] == 100
 
 
 def test_buying_rules(gm, nav):
@@ -121,7 +124,8 @@ def test_levels_keep_item_stats(gm, nav):
 # ======================= stat items =======================
 
 STAT_ITEMS = [n for n, it in ITEMS.items() if not n.startswith("_") and
-              any(x in it for x in ("ad", "attack_speed", "spirit", "health", "ad_resist", "sd_resist", "move", "range", "cdr"))]
+              any(x in it for x in ("ad", "attack_speed", "spirit", "health", "ad_resist", "sd_resist", "move", "range", "cdr"))
+              and not it.get("grows")]                        # growing starters: tests/test_starters.py
 
 
 @pytest.mark.parametrize("item", STAT_ITEMS)
@@ -180,8 +184,9 @@ def test_lifesteal_items(gm, nav):
 
 
 def test_hunters_knife(gm, nav):
-    """+20% damage to troopers and monsters, and heals 10% of that damage."""
+    """+20% damage to troopers and monsters, and heals 10% of that damage (full power, from 20:00: Dan, Dec 14)."""
     w = arena(gm, nav)
+    w.t = 1200.0
     z = hero(w, "A", "Zofia", (176.0, 220.0), items=("Hunter's Knife",))
     z.data = dict(z.data, health_regen=0.0)
     z.hp = 300.0

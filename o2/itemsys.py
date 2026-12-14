@@ -3,7 +3,7 @@
 Where a Hero may buy is not decided yet (asked in the Phase 5 report), so buying works anywhere for now.
 """
 from .geometry import dist
-from .items import ITEMS, MAX_ITEMS, CDR_CAP, SELL_SHARE, PEN_CAP, TENACITY_KINDS
+from .items import ITEMS, MAX_ITEMS, CDR_CAP, SELL_SHARE, PEN_CAP, TENACITY_KINDS, FLASK, GROW_KEYS, grow_frac
 
 # Crowd-control dispel (Duelist's Sash, Shepherd's Crook): crowd control only (Hero Roster conventions, Dec 13); slows,
 # damage over time and shreds stay (only a full dispel removes those).
@@ -33,6 +33,8 @@ class ItemMixin:
         u.souls -= it["cost"]
         old_max = u.max_hp
         u.items.append(name)
+        if name == FLASK:
+            u.flask_charges = it["flask_charges"]
         self._refresh_stats(u)
         u.hp += u.max_hp - old_max                       # bought health is added to current health too
         self.event("buy", name=u.name, team=u.team, item=name, cost=it["cost"], bank=round(u.souls, 1))
@@ -48,6 +50,8 @@ class ItemMixin:
             return False
         u.items.remove(name)
         refund = ITEMS[name]["cost"] * SELL_SHARE        # half back (Dan, Dec 8)
+        if name == FLASK:
+            u.flask_charges = 0
         u.souls += refund
         self._refresh_stats(u)
         u.hp = min(u.hp, u.max_hp)
@@ -55,7 +59,14 @@ class ItemMixin:
         return True
 
     def item_total(self, u, key):
-        return sum(ITEMS[n].get(key, 0.0) for n in getattr(u, "items", ()))
+        tot = 0.0
+        for n in getattr(u, "items", ()):
+            it = ITEMS[n]
+            v = it.get(key, 0.0)
+            if v and it.get("grows") and key in GROW_KEYS:
+                v *= grow_frac(self.t)                   # Hunter's Knife, Beggar's Purse (Dan, Dec 14)
+            tot += v
+        return tot
 
     def has_item(self, u, name):
         return name in getattr(u, "items", ())
@@ -113,11 +124,20 @@ class ItemMixin:
         return m
 
     def item_upkeep_tick(self):
-        """Per tick: Beggar's Purse soul income and Field Rations' regen on the nearest ally."""
+        """Per tick: Beggar's Purse soul income, Field Rations' regen on the nearest ally, growing starters' stats
+        (their added max health is added to current health too, like a buy) and flask refills in base."""
         dt = self._dt()
         for u in self.units.values():
             if u.kind != "hero" or not getattr(u, "items", None):
                 continue
+            if any(ITEMS[n].get("grows") for n in u.items):
+                old_max = u.max_hp
+                self._refresh_stats(u)
+                if u.alive:
+                    u.hp = min(u.max_hp, u.hp + max(0.0, u.max_hp - old_max))
+            if FLASK in u.items and getattr(u, "flask_charges", 0) < ITEMS[FLASK]["flask_charges"] \
+                    and self.at_shop(u) == "base":
+                u.flask_charges = ITEMS[FLASK]["flask_charges"]
             rate = self.item_total(u, "soul_rate")
             if rate:
                 u.souls += rate * dt                     # souls only, no XP (PICK); not counted as earned
@@ -181,8 +201,15 @@ class ItemMixin:
             return self._item_fail(u, name, "stunned")
         if kind == "blink" and self.grounded(u):          # grounding: no dashes, blinks or leaps
             return self._item_fail(u, name, "grounded")
+        if kind == "flask":
+            if getattr(u, "flask_charges", 0) <= 0:
+                return self._item_fail(u, name, "no charges")
+            u.flask_charges -= 1
         u.item_cd[name] = round(self.t + it["cd"], 6)
-        if kind == "haste":
+        if kind == "flask":                                  # keeps healing through damage (Dan, Dec 14)
+            self.add_status(u, "regen", it["flask_heal"] / it["flask_time"], it["flask_time"] + 0.5 * self._dt(), u,
+                            {"from": "flask"})             # +half a tick: exactly flask_time worth of ticks
+        elif kind == "haste":
             self.add_status(u, "move_pct", it["move_pct"], it["duration"], u)
         elif kind == "cleanse":
             self._dispel(u)                              # remove every crowd control enemies put on the Hero
@@ -253,6 +280,14 @@ class ItemMixin:
             hob = self.item_total(a, "hobble")                  # Hobbling Bolt
             if hob:
                 self.cc(v, "slow", hob, max(ITEMS[n].get("hobble_time", 0.0) for n in a.items), a)
+            pr = self.item_total(a, "prowl")                    # Prowler (Dan, Dec 14)
+            if pr:
+                quiet = max(ITEMS[n].get("prowl_quiet", 0.0) for n in a.items)
+                last = max([a.hit_hero_at] + list(a.hero_hits.values()))
+                if self.t - last >= quiet - 1e-9:
+                    self.cc(v, "slow", pr, max(ITEMS[n].get("prowl_time", 0.0) for n in a.items), a,
+                            {"from": "prowler"})
+                    entry["prowl"] = True
             amb = self.item_total(a, "ambush")                  # Backstabber's Blade
             if amb:
                 quiet = max(ITEMS[n].get("ambush_quiet", 0.0) for n in a.items)
@@ -293,13 +328,34 @@ class ItemMixin:
             self.cc(v, "shred", it["shred"], it["duration"], a, {"type": "sd", "from": "spellshred"})
 
     def _item_low_health(self, v):
-        """Warded Bulwark: dropping below 30% health gives a 300 barrier for 5 s (60 s cooldown)."""
+        """Warded Bulwark: dropping below 30% health gives a 300 barrier for 5 s (60 s cooldown).
+        Safeguard (Dan, Dec 14): an allied holder whose nearest allied Hero within 12 m is v shields v."""
+        if v.kind == "hero" and v.alive:
+            self._safeguard(v)
         if v.kind == "hero" and v.alive and self.has_item(v, "Warded Bulwark"):
             it = ITEMS["Warded Bulwark"]
             if v.hp < it["below"] * v.max_hp and self.t + 1e-9 >= v.item_cd.get("Warded Bulwark", 0.0):
                 v.item_cd["Warded Bulwark"] = round(self.t + it["cd"], 6)
                 v.barriers.append([it["barrier"] + it.get("barrier_pct", 0.0) * v.max_hp, self.t + it["duration"], 0.0])
                 self.event("item_trigger", name=v.name, team=v.team, item="Warded Bulwark")
+
+    def _safeguard(self, v):
+        it = ITEMS["Safeguard"]
+        if v.hp >= it["guard_below"] * v.max_hp:
+            return
+        for h in sorted(self.units.values(), key=lambda x: x.sym):
+            if h.kind != "hero" or h is v or not h.alive or h.team != v.team or "Safeguard" not in h.items:
+                continue
+            if self.t + 1e-9 < h.item_cd.get("Safeguard", 0.0):
+                continue
+            mates = [m for m in self.units.values() if m.kind == "hero" and m.team == h.team and m.alive
+                     and m is not h and dist(m.pos, h.pos) <= it["guard_radius"] + 1e-9]
+            if not mates or min(mates, key=lambda x: (round(dist(x.pos, h.pos), 6), x.sym)) is not v:
+                continue
+            h.item_cd["Safeguard"] = round(self.t + it["guard_cd"], 6)
+            self.grant_barrier(v, it["guard"] + it["guard_pct"] * h.max_hp, self.t + it["guard_time"], h, power=False)
+            self.event("item_trigger", name=h.name, team=h.team, item="Safeguard", on=v.name)
+            return
 
     def _cap_cracker(self, v):
         """Armor Cracker stacks up to 3 times: keep the 3 newest stacks from each source."""

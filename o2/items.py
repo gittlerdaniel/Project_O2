@@ -9,7 +9,7 @@ regen (health per second), ad_resist / sd_resist (% resist, each item a separate
 ad_lifesteal / sd_lifesteal, move (m/s), range (+% attack range), cdr (cooldown reduction).
 """
 
-TIER_COST = {1: 2400, 2: 4800}
+TIER_COST = {0: 500, 1: 2400, 2: 4800}      # tier 0 = starter items (Dan, Dec 14)
 MAX_ITEMS = 5
 CDR_CAP = 0.40
 SELL_SHARE = 0.5
@@ -152,8 +152,47 @@ ITEMS.update(ITEMS_16)
 PEN_CAP = 0.25                                            # penetration from different items adds, capped at 25%
 TENACITY_KINDS = ("stun", "root", "disarm", "silence")   # Items doc ruling (Dec 13): not slows, knock-ups, tethers or shreds
 
+# Starter items (Dan, Dec 14; Items doc "Starter items"). Every Hero starts with 600 souls and buys one starter (500)
+# and the Regen Flask (100) before leaving base. Hunter's Knife and Beggar's Purse moved here from Tier 1: they start
+# at 20% of their full numbers and grow evenly to full at 20:00 ("grows"); junglers and supports keep them all game.
+# Blade, Ring and Shield are flat; laners sell them (and the flask) when their slots are full and they want an item.
+# New keys:
+#   grows        every number on the item is scaled by grow_frac(t) (20% at 0:00 -> 100% at 20:00)
+#   npc_damage / npc_heal  +% damage to troopers and monsters / heal this share of that damage (Hunter's Knife)
+#   flask        Regen Flask: an active that heals flask_heal over flask_time (keeps healing through damage);
+#                flask_charges charges, refilled in base
+#   guard        Safeguard: when the holder's nearest allied Hero within guard_radius drops below guard_below, that
+#                ally gets a barrier of guard + guard_pct x the holder's max health for guard_time (guard_cd cooldown)
+#   prowl        Prowler: the first basic attack on a Hero after prowl_quiet s without hitting or being hit by a Hero
+#                slows it by prowl for prowl_time
+STARTERS = {
+    "Blade":          {"tier": 0, "ad": 7, "ad_lifesteal": 0.04, "health": 40},
+    "Ring":           {"tier": 0, "spirit": 12, "sd_lifesteal": 0.04, "health": 40},
+    "Shield":         {"tier": 0, "health": 180, "ad_resist": 0.04, "sd_resist": 0.04},
+    "Hunter's Knife": {"tier": 0, "grows": True, "npc_damage": 0.20, "npc_heal": 0.10, "ad": 15, "health": 150},
+    "Beggar's Purse": {"tier": 0, "grows": True, "soul_rate": 3.0, "health": 200, "move": 0.3},
+}
+FLASK = "Regen Flask"
+ITEMS.pop("Hunter's Knife", None)
+ITEMS.pop("Beggar's Purse", None)
+ITEMS.update(STARTERS)
+ITEMS[FLASK] = {"tier": 0, "cost": 100, "active": "flask", "flask_heal": 75.0, "flask_time": 5.0,
+                "flask_charges": 2, "cd": 5.0}
+ITEMS["Safeguard"] = {"tier": 1, "guard": 120.0, "guard_pct": 0.05, "guard_radius": 12.0, "guard_below": 0.30,
+                      "guard_time": 3.0, "guard_cd": 30.0, "health": 250, "cdr": 0.05}
+ITEMS["Prowler"] = {"tier": 1, "prowl": 0.25, "prowl_time": 1.5, "prowl_quiet": 5.0, "ad": 12, "spirit": 15,
+                    "health": 150}
+GROW_FROM, GROW_FULL_AT = 0.20, 1200.0
+GROW_KEYS = ("npc_damage", "npc_heal", "ad", "health", "soul_rate", "move")
+KEEPS = ("Hunter's Knife", "Beggar's Purse")              # never sold (Dan, Dec 14: kept all game for now)
+
+
+def grow_frac(t):
+    return GROW_FROM + (1.0 - GROW_FROM) * min(1.0, max(0.0, t) / GROW_FULL_AT)
+
+
 for _n, _it in ITEMS.items():
-    _it["cost"] = TIER_COST[_it["tier"]]
+    _it.setdefault("cost", TIER_COST[_it["tier"]])
 
 assert sum(1 for i in ITEMS.values() if i["tier"] == 1) == 25
 assert sum(1 for i in ITEMS.values() if i["tier"] == 2) == 25

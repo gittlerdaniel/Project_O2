@@ -28,7 +28,7 @@ from .geometry import dist as _raw_dist
 def dist(a, b):
     """Distances the brain compares are rounded, so mirrored positions (equal up to float noise) decide alike."""
     return round(_raw_dist(a, b), 4)
-from .items import ITEMS, TIER_COST, MAX_ITEMS
+from .items import ITEMS, TIER_COST, MAX_ITEMS, FLASK, KEEPS
 from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
 from .teamplan import TeamPlanMixin, PLAN_EVERY
@@ -109,6 +109,20 @@ BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
              "Resilience"],
 }
 BUILDS.update(BUILDS_O2)
+# Dan, Dec 14: starter items. O2_STARTERS=0 skips the starter and flask buys (Hunter's Knife and Beggar's Purse are
+# starters either way).
+STARTERS_ON = __import__("os").environ.get("O2_STARTERS", "1") not in ("", "0")
+BUILD_SWAP = {"Hunter's Knife": "Prowler", "Beggar's Purse": "Safeguard"}
+DRINK_AT = 0.65                                   # PICK
+_ROSTER = {}
+
+
+def _roster():
+    if not _ROSTER:
+        import json as _j, os as _o
+        p = _o.path.join(_o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))), "data", "dragnarok_heroes.json")
+        _ROSTER.update(_j.load(open(p))["heroes"])
+    return _ROSTER
 
 
 LH_CURVE = [(45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)]     # Dan, Dec 9 (straight lines between points)
@@ -506,8 +520,37 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return next((n for n in self.build_of(u) if n not in u.items and n not in sold), None)
 
     def build_of(self, u):
-        """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own."""
-        return getattr(u, "build", None) or BUILDS.get(u.name, [])
+        """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own. Dan, Dec 14:
+        Hunter's Knife and Beggar's Purse are starters now, so a build's Tier 1 slot for them buys Prowler and
+        Safeguard, the Tier 1 items that replaced them."""
+        b = getattr(u, "build", None) or BUILDS.get(u.name, [])
+        return [BUILD_SWAP.get(n, n) for n in b]
+
+    def position_of(self, u):
+        """The Hero's position: set by the random lineups, else its lane and the Hero Roster."""
+        p = getattr(u, "position", None)
+        if p:
+            return p
+        if self.lanes.get(u.uid) == "jungle":
+            return "Jungle"
+        r = _roster().get(u.name)
+        if r and r.get("positions"):
+            return r["positions"][0]
+        role = (u.data.get("role") or "").lower()
+        return {"support": "Support", "frontline": "Tank", "frontliner": "Tank", "marksman": "ADC"}.get(role, "SDC")
+
+    def starter_of(self, u):
+        """Dan, Dec 14 (Items doc, Starter items): junglers Hunter's Knife, supports Beggar's Purse, Tanks and
+        mid/late or late laners Shield, other ADCs Blade and other SDCs Ring (a hybrid by the position it plays)."""
+        pos = self.position_of(u)
+        if pos == "Jungle":
+            return "Hunter's Knife"
+        if pos == "Support":
+            return "Beggar's Purse"
+        spike = (_roster().get(u.name) or {}).get("power_spike", "Mid")
+        if pos == "Tank" or spike in ("Mid/Late", "Late"):
+            return "Shield"
+        return "Blade" if pos == "ADC" else "Ring"
 
     def is_farmer(self, h):
         """The lane's farmer: set per Hero by the random lineups (Dec 13), else the six-Hero lineup's FARMERS."""
@@ -517,24 +560,49 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
 
     def _next_cost(self, u):
         n = self._next_item(u)
-        return TIER_COST[ITEMS[n]["tier"]] if n else None
+        return ITEMS[n]["cost"] if n else None
 
     def shop(self, u):
+        st = self.state[u.uid]
+        if STARTERS_ON and not st.get("started"):        # Dan, Dec 14: a starter and the flask, once, at the start
+            st["started"] = True
+            for n in (self.starter_of(u), FLASK):
+                if n not in u.items and len(u.items) < MAX_ITEMS and u.souls + 1e-9 >= ITEMS[n]["cost"]:
+                    self.w.buy(u.uid, n)
         while True:
             n = self._next_item(u)
             if n is None:
                 return
-            cost = TIER_COST[ITEMS[n]["tier"]]
+            cost = ITEMS[n]["cost"]
             if len(u.items) >= MAX_ITEMS:
-                t1 = [x for x in u.items if ITEMS[x]["tier"] == 1]
-                if ITEMS[n]["tier"] == 1 or not t1 or u.souls + TIER_COST[1] * 0.5 < cost:
-                    return
-                build = self.build_of(u)
-                out = min(t1, key=lambda x: (x in build, build.index(x) if x in build else 0, x))   # off-build first
-                if self.w.sell(u.uid, out):
-                    self.state[u.uid].setdefault("sold", set()).add(out)
+                cheap = [x for x in (FLASK,) + tuple(x for x in u.items if ITEMS[x]["tier"] == 0)
+                         if x in u.items and x not in KEEPS]
+                if cheap:                                # the flask first, then a laner's starter (Dan, Dec 14)
+                    out = cheap[0]
+                    if u.souls + ITEMS[out]["cost"] * 0.5 + 1e-9 < cost:
+                        return
+                    if not self.w.sell(u.uid, out):
+                        return
+                else:
+                    t1 = [x for x in u.items if ITEMS[x]["tier"] == 1]
+                    if ITEMS[n]["tier"] == 1 or not t1 or u.souls + TIER_COST[1] * 0.5 < cost:
+                        return
+                    build = self.build_of(u)
+                    out = min(t1, key=lambda x: (x in build, build.index(x) if x in build else 0, x))   # off-build first
+                    if self.w.sell(u.uid, out):
+                        self.state[u.uid].setdefault("sold", set()).add(out)
             if u.souls + 1e-9 < cost or not self.w.buy(u.uid, n):
                 return
+
+    def _drink(self, u):
+        """Dan, Dec 14: the Regen Flask (75 health over 5 s, keeps healing through damage). PICK: drink under
+        DRINK_AT of max health, away from base, not while recalling, one charge at a time."""
+        w = self.w
+        if not u.alive or FLASK not in u.items or u.flask_charges <= 0 or u.mode == "recall":
+            return
+        if u.hp >= DRINK_AT * u.max_hp or w.t + 1e-9 < u.item_cd.get(FLASK, 0.0) or w.at_shop(u) == "base":
+            return
+        w.order_item(u.uid, FLASK)
 
     # ---------------- per tick ----------------
     def lane_swaps(self):
@@ -657,6 +725,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     self._decide(w.units[uid])
             for uid in mine:
                 self._last_hit(w.units[uid])
+                if STARTERS_ON:
+                    self._drink(w.units[uid])
         for uid, (d, st) in held.items():           # their own decisions stand
             w.units[uid].__dict__ = d
             self.state[uid] = st

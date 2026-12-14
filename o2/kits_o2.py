@@ -463,13 +463,13 @@ if _os.environ.get("O2_BUILDS16", "1") not in ("", "0"):
 BUILDS_O2.update({
     "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
              "Warded Bulwark"],
-    "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
+    "Hester": ["Safeguard", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
                "Warhorn of Marching"],
     "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
                "Resilience"],                             # the Tank build (Support: Shepherd's Crook for Titan Carapace)
     "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
                "Trollhunter's Edge"],
-    "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder",
+    "Kairon": ["Safeguard", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder",
                "Shepherd's Crook"],
     "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
                    "Soul Drinker"],

@@ -92,6 +92,7 @@ def test_shop_follows_build_and_sells_cheapest_tier1(arena):
     w = arena
     me = hero(w, "A", "Zofia", None)                 # at the Mainframe
     b = Brain(w, {me.uid: "right"})
+    b.state[me.uid]["started"] = True                # starter buys: tests/test_starters.py (Dan, Dec 14)
     me.souls = 2 * TIER_COST[1] + 100
     b.shop(me)
     assert me.items == BUILDS["Zofia"][:2]
