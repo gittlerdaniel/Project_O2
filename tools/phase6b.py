@@ -18,20 +18,23 @@ OBJ_EVENTS = {"basilisk_spawn": "Basilisks up", "basilisk_down": "Basilisk taken
               "tarrasque_spawn": "Tarrasque up", "tarrasque_down": "Tarrasque taken"}
 
 
-def jungle_share(w):
-    """Each team's own-jungle value spawned, and how much of it each team took (souls)."""
+def jungle_share(w, until=None):
+    """Each team's own-jungle value spawned, and how much of it each team took (souls). With `until` (s), only
+    camps that spawned and kills made before then count (Dan, Dec 14: the jungler's 70% is judged up to 25:00,
+    when it joins the late-game group)."""
     out = {}
     for team in ("A", "B"):
         full = 0.0
         for e in w.log:
-            if e["e"] == "camp_spawn":
+            if e["e"] == "camp_spawn" and (until is None or e["t"] < until):
                 c = next(c for c in w.camps if c["id"] == e["camp"])
                 if c["team"] == team:
                     st = STRAY[c["kind"]]
                     full += st["n"] * (st["souls"] + st["grow"] * e["t"] / 60.0)
         took = {}
         for e in w.log:
-            if e["e"] == "stray_death" and e.get("team") and e["camp"].startswith(team + "-"):
+            if e["e"] == "stray_death" and e.get("team") and e["camp"].startswith(team + "-") and \
+                    (until is None or e["t"] < until):
                 k = (e["team"], e["by"])
                 took[k] = took.get(k, 0.0) + e["souls"]
         out[team] = (full, took)

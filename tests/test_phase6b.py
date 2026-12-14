@@ -83,7 +83,8 @@ def _game(seed):
         elif e["e"] in ("manticore_spawn", "tarrasque_spawn"):
             spawns.append((e["t"], e["e"].split("_")[0]))
     dens = {d["id"]: d["pos"] for d in w.dens}
-    share = jungle_share(w)
+    from o2.brain import GROUP_LATE, JUNGLER_GROUPS, GROUP_FROM
+    share = jungle_share(w, until=GROUP_FROM if GROUP_LATE and JUNGLER_GROUPS else None)   # Dan, Dec 14
     return calls, spawns, dens, share, w.map.river_y
 
 
@@ -95,7 +96,8 @@ def games():
 
 
 def test_jungler_takes_its_jungle(games):
-    """Nyra takes most of her own jungle's value; her team takes at least 80% of it."""
+    """Nyra takes most of her own jungle's value; her team takes at least 80% of it. Judged up to 25:00 (Dan,
+    Dec 14), when the jungler joins the late-game group."""
     for calls, spawns, dens, share, ry in games:
         for team, (full, took) in share.items():
             nyra = took.get((team, "Nyra"), 0.0)
