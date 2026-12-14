@@ -62,6 +62,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     dive_ticks = {uid: 0 for uid in lanes}
     last_fight = {}
     low_samples = []                                          # (uid, t) when a Hero first dips under its low line
+    back_up = []                                              # (uid, t) when a low Hero heals back over the line
     was_low = {uid: False for uid in lanes}
     end = minutes * 60.0
     while w.t + 1e-9 < end and not w.winner:
@@ -88,8 +89,10 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
             low = u.hp < line * u.max_hp                              # the low line in effect (Dec 11: 18% in laning)
             if low and not was_low[uid]:
                 low_samples.append((uid, w.t))
+            elif was_low[uid] and not low:
+                back_up.append((uid, w.t))                        # healed back over the line (Regen Flask, Dec 14)
             was_low[uid] = low
-    return w, b, {"tower_ticks": tower_ticks, "dive_ticks": dive_ticks, "low": low_samples}
+    return w, b, {"tower_ticks": tower_ticks, "dive_ticks": dive_ticks, "low": low_samples, "back_up": back_up}
 
 
 def report(w, b, extra):

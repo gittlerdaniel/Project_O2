@@ -137,12 +137,14 @@ def test_mirrored_laning_game_basics():
     by = {(w.units[u].team, w.units[u].name): w.units[u] for u in b.lanes}
     assert sum(u.last_hits for u in by.values()) > 100
     assert any(e["e"] == "buy" for e in w.log) and any(e["e"] == "recall_done" for e in w.log)
-    # every dip under the low line (18% in laning, 30% after; Dan, Dec 11) ends in a recall or a death within 20 s
+    # every dip under the low line (20% in laning, 30% after; Dan, Dec 11) ends within 20 s in a recall, a death, or
+    # healing back over the line (the Regen Flask, Dan, Dec 14)
     for uid, t in extra["low"]:
         u = w.units[uid]
-        nxt = [e for e in w.log if e["t"] >= t - 0.05 and e.get("team") == u.team and e.get("name") == u.name
-               and e["e"] in ("recall_start", "hero_death")]
-        assert nxt and nxt[0]["t"] - t <= 20.0
+        ends = [e["t"] for e in w.log if e["t"] >= t - 0.05 and e.get("team") == u.team and e.get("name") == u.name
+                and e["e"] in ("recall_start", "hero_death")]
+        ends += [t2 for uid2, t2 in extra["back_up"] if uid2 == uid and t2 >= t]
+        assert ends and min(ends) - t <= 20.0
 
 
 def _skill_game(seed):
