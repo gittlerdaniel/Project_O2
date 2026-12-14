@@ -60,6 +60,7 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                                                                                    w.dmg_stats.items()
                                                                                    if uid == h.uid and kind == "hero"))}
                              for h in w.units.values() if h.kind == "hero"],
+                  "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
                                 for e in w.log if e.get("e") == "cast" and e.get("tier") is not None
                                 and any(h.name == e["name"] and h.kind == "hero" and h.kit and h.kit[3]["name"] == e["ability"]
