@@ -3,17 +3,18 @@
 Each game is its own Python process, so games can't affect each other and a crash loses one game, not the batch.
 Results go to out/batch/<tag>/<seed>[s].json (s = the side-swapped replay), plus summary.json.
 
-Usage examples
-  python3 tools/o2_batch.py --seeds 37-52 --tag base                 # 16 random-lineup games, 2 at a time
-  python3 tools/o2_batch.py --seeds 37-52 --tag side --swap          # each lineup also played on the other side
-  python3 tools/o2_batch.py --seeds 37,41,45 --jobs 1 --env O2_LINEUP=o2 --tag six
-  python3 tools/o2_batch.py --seeds 11-18 --tool o2_measure.py --minutes 50 --tag measure
-  python3 tools/o2_batch.py --summary base side                      # re-print summaries of earlier batches
+Usage examples (Windows: `python`; Linux and Mac: `python3`)
+  python tools/o2_batch.py --seeds 37-52 --tag base                 # 16 random-lineup games, 2 at a time
+  python tools/o2_batch.py --seeds 37-52 --tag side --swap          # each lineup also played on the other side
+  python tools/o2_batch.py --seeds 37,41,45 --jobs 1 --env O2_LINEUP=o2 --tag six
+  python tools/o2_batch.py --seeds 11-18 --tool o2_measure.py --minutes 50 --tag measure
+  python tools/o2_batch.py --summary base side                      # re-print summaries of earlier batches
 
 Options
   --seeds   list and ranges: 37-52 or 37,40,44-46
   --tag     batch name (folder under out/batch)
-  --jobs    games at once (default: the number of CPU cores)
+  --jobs    games at once (default 12, or fewer if the machine has fewer cores; Dan's PC measured best at 8-12,
+            16 is fine for overnight runs)
   --tool    game script in tools/ (default o2_fights_out.py, which plays a 50-minute game)
   --minutes passed as the tool's 2nd argument (o2_measure.py needs it; o2_fights_out.py ignores it)
   --env     KEY=VALUE test switches for every game (repeatable), e.g. O2_SAME_SNAPSHOT=0
@@ -34,6 +35,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "out", "batch")
+DEFAULT_JOBS = 12          # Dan, Dec 14: his PC (20 cores / 28 threads) gains little past 8-12 games at once
 
 
 def parse_seeds(text):
@@ -95,7 +97,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds")
     ap.add_argument("--tag")
-    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
+    ap.add_argument("--jobs", type=int, default=min(DEFAULT_JOBS, os.cpu_count() or 1))
     ap.add_argument("--tool", default="o2_fights_out.py")
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("--env", action="append", default=[])
