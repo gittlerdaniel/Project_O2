@@ -79,6 +79,8 @@ KITE_STEP = 2.0           # m it steps between basic attacks (Dec 10: was 3.5)
 BACK_GAP = 6.0            # m a back-liner keeps behind its front-liner
 ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a fight elsewhere (others 15 s)
 ROAM_DEFAULT = 15.0
+JUNGLER_ROAM_TIME = 20.0    # s: the jungler walks this long to join a fight (Dan, Dec 14: C; the number is Claude's PICK)
+JUNGLER_ROAMS = __import__("os").environ.get("O2_JUNGLER_ROAMS", "0") not in ("", "0")   # off (Dan, Dec 14: batch)
 import os as _os
 ROAM_COOLDOWN = float(_os.environ.get("O2_ROAM_CD", "60") or 0)   # standard 60 s (Dan, Dec 12)   # s after a roam ends before the next (Dec 12 test)
 ROAM_PUSHED_ONLY = _os.environ.get("O2_ROAM_PUSHED", "1") not in ("", "0")   # standard (Dan, Dec 12)   # mid worth only when pushed up (test)
@@ -453,30 +455,33 @@ class FightMixin:
             lane = self.lanes[uid]
             from .siege import LANE_PHASE
             laning = _roam_laning() and w.t < LANE_PHASE
-            if laning:
+            jg = lane == "jungle"                        # Dan, Dec 14 (C): the jungler roams to fights too
+            if jg and not JUNGLER_ROAMS:
+                continue
+            if laning and not jg:
                 # Dan, Dec 12: in the laning phase only the side-lane partners (support / flex) roam; the carries
                 # and mid stay, and the carry gets the lane to itself while its partner is away
                 from .kits_o2 import FARMERS
                 if lane == "mid" or self.is_farmer(h):
                     continue
-            if h.team != team or not h.alive or lane == "jungle" or st.get("fight") or st.get("task") or \
+            if h.team != team or not h.alive or st.get("fight") or st.get("task") or \
                     st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp or \
                     (self.farm_first(h) and not laning):
                 continue
-            if self._visible_enemies(h, "trooper", 25.0):
+            if not jg and self._visible_enemies(h, "trooper", 25.0):
                 continue                                 # its wave needs it
-            if self._lane_threatened(h, lane, foes):
+            if not jg and self._lane_threatened(h, lane, foes):
                 continue
-            limit = ROAM_TIME.get(getattr(h, "role", None), ROAM_DEFAULT)
-            if laning:
+            limit = JUNGLER_ROAM_TIME if jg else ROAM_TIME.get(getattr(h, "role", None), ROAM_DEFAULT)
+            if laning and not jg:
                 limit = max(limit, ROAM_TIME_LANING)        # a side lane to mid is ~24 s by this estimate
                 if w.t < st.get("roam_ready", 0.0):
                     continue                                 # roam cooldown (Dec 12)
             best = None
             for f in sorted(foes, key=lambda x: x.sym):
                 d = _d(h.pos, f.pos)
-                if d <= 40.0 or d * 1.3 / max(1.0, w.eff_speed(h)) > limit:
-                    continue                             # its own lane, or too far
+                if d <= (FIGHT_RADIUS if jg else 40.0) or d * 1.3 / max(1.0, w.eff_speed(h)) > limit:
+                    continue                             # its own lane (a jungler: already in reach), or too far
                 if self._protected(team, f.pos):
                     continue
                 mates = [m for m in w.units.values() if m.kind == "hero" and m.team == team and m.alive

@@ -65,6 +65,7 @@ SOAK_GROUP = tuple(x for x in _os.environ.get("O2_SOAK_GROUP", "").split(",") if
 SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 12 test: after laning, teammates leave
                            # last hits to a late-spike carry who hasn't spiked yet   # Dec 12 test: Heroes who
                            # stay farm-first all game (e.g. "Mara,Rev")
+JUNGLER_GROUPS = _os.environ.get("O2_JUNGLER_GROUPS", "1") not in ("", "0")   # Dan, Dec 14 (C)
 GROUP_LATE = _os.environ.get("O2_GROUP", "1") not in ("", "0")   # standard (Dan, Dec 12): late game the team groups up
 GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
 GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
@@ -593,7 +594,12 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             w.event("group_lane", team=team, lane=best, scores={k: round(v, 2) for k, v in scores.items()})
         lane = self.group_lane[team]
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
-            if w.units[uid].team == team and self.lanes[uid] != "jungle":
+            if w.units[uid].team == team:
+                if self.lanes[uid] == "jungle":          # Dan, Dec 14 (C): the jungler joins the group too
+                    if not JUNGLER_GROUPS:
+                        continue
+                    self.was_jungler = getattr(self, "was_jungler", set()) | {uid}
+                    w.event("jungler_groups", name=w.units[uid].name, team=team, lane=lane)
                 self.lanes[uid] = lane
 
     def tick(self):

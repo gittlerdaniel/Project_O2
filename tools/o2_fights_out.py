@@ -36,6 +36,25 @@ W.World.event = event
 if os.environ.get("O2_NO_BEH"):                      # test: no Behemoth at all (side-bias trace, Dec 12)
     W.BEHEMOTH["first"] = 1e9
 LINEUP = os.environ.get("O2_LINEUP", "random")        # Dan, Dec 13: random Heroes per position; "o2" = the fixed six
+def _ganks(w):
+    """Dan, Dec 14: each gank the jungler starts (a new target), and what came of it within GANK_WINDOW s:
+    the target died with the jungler as killer or assister ('takedown'), the target died without the jungler
+    ('died, no credit'), the jungler died, or nothing."""
+    GANK_WINDOW = 15.0
+    deaths = [e for e in w.log if e.get("e") == "hero_death"]
+    out = []
+    for g in (e for e in w.log if e.get("e") == "gank"):
+        foe_team = "B" if g["team"] == "A" else "A"
+        later = [d for d in deaths if g["t"] < d["t"] <= g["t"] + GANK_WINDOW]
+        tdie = next((d for d in later if d["name"] == g["at"] and d["team"] == foe_team), None)
+        jdie = next((d for d in later if d["name"] == g["name"] and d["team"] == g["team"]), None)
+        took = tdie is not None and (tdie.get("killer") == g["name"] or g["name"] in tdie.get("assists", []))
+        out.append({"t": round(g["t"] / 60, 2), "team": g["team"], "jungler": g["name"], "target": g["at"],
+                    "result": "takedown" if took else "died, no credit" if tdie else "nothing",
+                    "jungler_died": jdie is not None})
+    return out
+
+
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")))
 fights = []
@@ -60,6 +79,7 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                                                                                    w.dmg_stats.items()
                                                                                    if uid == h.uid and kind == "hero"))}
                              for h in w.units.values() if h.kind == "hero"],
+                  "ganks": _ganks(w),
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
                                 for e in w.log if e.get("e") == "cast" and e.get("tier") is not None

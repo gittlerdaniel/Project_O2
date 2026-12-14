@@ -428,12 +428,14 @@ class TeamPlanMixin:
             return
         if st.get("task"):
             return self.do_task(u, st["task"])
+        if st.get("roam") and hp >= JUNGLE_LOW and self.roam_act(u):   # Dan, Dec 14 (C): to a fight elsewhere
+            return
         # gank
         tgt = self._gank_target(u)
         if tgt is not None:
             if u.mode != "attack" or u.target != tgt.uid:
                 self.stats[u.uid]["ganks"] += 1
-                w.event("gank", name=u.name, team=u.team, at=tgt.name)
+                w.event("gank", name=u.name, team=u.team, at=tgt.name, uid=u.uid, at_uid=tgt.uid)
                 w.order_attack(u.uid, tgt.uid)
             self._cast_at(u, tgt, ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net",
                                    "strike", "dot", "hook", "appraise", "heckle", "mark", "chain", "fireball",
