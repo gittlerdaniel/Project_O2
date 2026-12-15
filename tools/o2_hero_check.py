@@ -81,7 +81,8 @@ def play(seed):
     return {"seed": seed, "A": [n for n, _, _ in forced(seed)["A"][0]], "B": [n for n, _, _ in forced(seed)["B"][0]],
             "k": u.kills, "d": u.deaths, "a": u.assists, "souls": round(u.souls_earned), "level": u.level,
             "opp": opp.name if opp else None, "opp_souls": round(opp.souls_earned) if opp else None,
-            "opp_level": opp.level if opp else None, "casts": casts, "dmg": dmg, "evs": evs, "kit": u.kit}
+            "opp_level": opp.level if opp else None, "casts": casts, "dmg": dmg, "evs": evs, "kit": u.kit,
+            "swing_why": dict(getattr(w, "swing_why", {}))}
 
 
 games = [play(s) for s in SEEDS]
@@ -93,6 +94,9 @@ for g in games:
             print("  %-18s casts %3d   damage %s%s" % (a["name"], g["casts"].get(a["name"], 0), g["dmg"][a["name"]] or "-",
                                                      "   (passive)" if a.get("passive") else ""))
         print("  events: %s" % ", ".join("%s %d" % kv for kv in sorted(g["evs"].items())))
+        if g.get("swing_why"):
+            print("  swing checks (decision passes with an enemy Hero within 16 m): %s" %
+                  ", ".join("%s %d" % kv for kv in sorted(g["swing_why"].items())))
     else:
         print("seed %d: K/D/A %d/%d/%d, souls %d, level %d | lane opponent %s: souls %s, level %s | casts %s" % (
             g["seed"], g["k"], g["d"], g["a"], g["souls"], g["level"], g["opp"], g["opp_souls"], g["opp_level"],

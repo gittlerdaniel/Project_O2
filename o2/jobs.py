@@ -884,13 +884,18 @@ class JobsMixin:
             if not foes:
                 return
             tgt = min(foes, key=lambda f: (_d(f.pos, u.pos), f.sym))
-            plan = self._swing_plan(u, a, t, tgt)
+            why = {}
+            plan = self._swing_plan(u, a, t, tgt, why)
+            tally = w.__dict__.setdefault("swing_why", {})               # measures only (hero check tool)
+            k = "planned" if plan else "no hook point" if not why.get("anchor") else \
+                "3+ shots but ends at enemy tower" if why.get("tower") else "under 3 shots"
+            tally[k] = tally.get(k, 0) + 1
             if plan and w.order_cast(u.uid, i, point=plan["aim"]):
                 self._job_note(u, a, "Engage")
                 u.swing_ai = {"target": tgt.uid, "point": plan["point"]}     # read once the hook lands
             return
 
-    def _swing_plan(self, u, a, t, tgt):
+    def _swing_plan(self, u, a, t, tgt, why=None):
         import math
         w = self.w
         R, speed, T = stat(a, "hook_range", t), stat(a, "speed", t), stat(a, "swing_time", t)
@@ -903,6 +908,8 @@ class JobsMixin:
             pivot, _ = w.swing_anchor(u, d, R)
             if pivot is None:
                 continue
+            if why is not None:
+                why["anchor"] = True
             rel = (u.pos[0] - pivot[0], u.pos[1] - pivot[1])
             r = max(3.0, math.hypot(*rel))
             a0 = math.atan2(rel[1], rel[0])
@@ -923,7 +930,11 @@ class JobsMixin:
                         break
                 from .world import STRUCT_RANGE, STRUCT_RADIUS
                 if any(_d(pos, s.pos) <= STRUCT_RANGE + STRUCT_RADIUS for s in towers):
+                    if why is not None and shots >= 3:
+                        why["tower"] = True
                     continue
+                if why is not None and shots < 3:
+                    why["short"] = True
                 if shots >= 3 and (best is None or shots > best[0]):
                     tang = (-rel[1] * sense, rel[0] * sense)
                     best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
