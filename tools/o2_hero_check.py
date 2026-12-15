@@ -25,12 +25,26 @@ _roll = draft.roll_game
 def forced(s):
     g = _roll(s)
     la, fa = g["A"]
+    if any(n == hero and p == pos for n, l, p in la):
+        return _no_mirror(g)                       # Team A already rolled HERO at POSITION: play it as rolled
+    if any(n == hero for n, l, p in la):           # Team A rolled HERO elsewhere: swap it for another Hero there
+        j = next(k for k, (n, _, _) in enumerate(la) if n == hero)
+        spare = [n for n in draft.pools()[la[j][2]] if n != hero and n not in {x for x, _, _ in la}
+                 and n not in {x for x, _, _ in g["B"][0]}]
+        old = la[j][0]
+        la = [(spare[0], l, p) if k == j else (n, l, p) for k, (n, l, p) in enumerate(la)]
+        fa = {spare[0] if n == old else n for n in fa}
     i = next((k for k, (n, l, p) in enumerate(la) if p == pos), None)
     if i is None:
         raise SystemExit("Team A's lineup has no %s slot this seed (it rolls Tank or Support as its flex)" % pos)
     old = la[i][0]
     la = [(hero, l, p) if k == i else (n, l, p) for k, (n, l, p) in enumerate(la)]
     fa = {hero if n == old else n for n in fa}
+    return _no_mirror({"A": (la, fa), "B": g["B"]})
+
+
+def _no_mirror(g):
+    la, fa = g["A"]
     lb, fb = g["B"]
     taken = {n for n, _, _ in la}
     if hero in {n for n, _, _ in lb}:
