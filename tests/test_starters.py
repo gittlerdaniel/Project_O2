@@ -164,8 +164,15 @@ def test_junglers_and_supports_keep_their_starter(gm, nav):
     assert "Hunter's Knife" in u.items
 
 
-def test_builds_swap_knife_and_purse_for_prowler_and_safeguard(gm, nav):
+def test_builds_hold_no_starters_and_junglers_buy_no_prowler(gm, nav):
+    """Dec 15 (Roster builds): starters are bought apart from the build lists, and Junglers and Supports keep theirs
+    with one Tier 2 fewer, so no build lists a starter, Prowler or Safeguard."""
+    from o2.kits_o2 import BUILDS_O2
+    from o2.draft import POSITION_BUILDS
+    starters = {"Blade", "Ring", "Shield", "Hunter's Knife", "Beggar's Purse", "Prowler", "Safeguard"}
+    for b_ in list(BUILDS_O2.values()) + list(POSITION_BUILDS.values()):
+        assert not starters & set(b_)
     w = arena(gm, nav)
     u = hero(w, "A", "Torvar", None)
     b = Brain(w, {u.uid: "jungle"})
-    assert b.build_of(u)[0] == "Prowler" and "Hunter's Knife" not in b.build_of(u)
+    assert b.build_of(u) == ["Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Reaper's Scythe"]

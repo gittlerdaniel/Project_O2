@@ -17,20 +17,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Roster: "start ... (as a Jungler, Hunter's Knife)", "finish ... (as a Jungler, Beastbane Harness first, in place of
 # Resilience)", "core ... (as a Support, Shepherd's Crook in place of Titan Carapace)", etc.
-POSITION_BUILDS = {
+POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 15 sync; see kits_o2.BUILDS_O2)
     ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
-                        "Spellshredder", "Last Stand"],                     # Roster (Dec 15)
-    ("Nia", "SDC"): ["Crystal Essence", "Archmage's Orb", "Shadow Cloak", "Spellshredder", "Echo Stone", "Last Stand"],
-    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches",
-                       "Bloodthirst", "Trollhunter's Edge"],                # Roster (Dec 15)
-    ("Grimstag", "Jungle"): ["Hunter's Knife", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
-                             "Beastbane Harness", "Duelist's Sash"],
-    ("Ivar", "Jungle"): ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe",
-                         "Storm Gauntlet"],
+        "Spellshredder", "Last Stand"],
+    ("Grimstag", "Jungle"): ["Titan Carapace", "Warded Bulwark", "Guardian Banner", "Beastbane Harness"],
+    ("Ivar", "Jungle"): ["Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe"],
+    ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner", "Warded Bulwark"],
     ("Miyabi", "Tank"): ["Squire's Sword", "Pit Fighter's Belt", "Trollhunter's Edge", "Duelist's Sash", "Titan Carapace",
-                         "Bloodthirst"],
-    ("Maelyn", "Support"): ["Safeguard", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
-                            "Warded Bulwark", "Resilience"],
+        "Bloodthirst"],
+    ("Nia", "SDC"): ["Crystal Essence", "Archmage's Orb", "Shadow Cloak", "Spellshredder", "Echo Stone", "Last Stand"],
+    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
+        "Trollhunter's Edge"],
 }
 POSITION_SKILL_ORDER = {
     ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)

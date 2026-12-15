@@ -70,7 +70,7 @@ def test_rough_estimate_full_tier_and_out_of_range(gm, nav):
     far.pos = (108.0, 220.0)
     cast(w, g, 0, target=far.uid)
     run(w, 0.2)
-    assert abs(w.resist(far, "ad") - (0.103 - 0.30)) < 1e-6             # 30% at full tier
+    assert abs(w.resist(far, "ad") - (0.103 - 0.20)) < 1e-6             # 20% at full tier (Dec 15; was 30%)
     assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 8) < 0.3
 
 
@@ -374,3 +374,16 @@ def test_assassinate_missing_health(gm, nav):
     cast(w, l1, 3, target=v.uid)
     run(w, 0.6)
     assert abs((h0 - v.hp) - (200 + 1.5 * 60 + 0.25 * 300) * keep(w, v, "ad")) < 0.5
+
+
+def test_item_dispel_removes_fear(gm, nav):
+    """Dec 15 (Design Decisions, Dispels): fear is hard crowd control, so an item dispel removes it."""
+    from o2.itemsys import CC_KINDS
+    w = arena(gm, nav)
+    u = hero(w, "A", "Mara", (100.0, 220.0), dummy=True)
+    f = hero(w, "B", "Grimstag", (104.0, 220.0), dummy=True)
+    w.cc(u, "fear", 1, 2.0, f)
+    run(w, 0.1)
+    assert "fear" in CC_KINDS and w._has(u, "fear")
+    w._dispel(u)
+    assert not w._has(u, "fear")

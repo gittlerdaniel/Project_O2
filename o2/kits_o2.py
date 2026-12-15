@@ -15,7 +15,7 @@ T = lambda *v: tuple(v) if len(v) == 4 else (v[0],) * 4
 KITS_O2 = {
     "Grimstag": [
         {"name": "Rough Estimate", "kind": "appraise", "range": T(9), "cd": T(12, 12, 8, 8),
-         "damage": T(90, 90, 135, 135), "ad": T(0.6), "shred": T(0.10, 0.10, 0.10, 0.30),
+         "damage": T(90, 90, 135, 135), "ad": T(0.6), "shred": T(0.10, 0.10, 0.10, 0.20),    # T3 +10% (Dec 15; was +20%)
          "shred_rich": T(0.02), "shred_time": T(5), "slow": T(0, 0.10, 0.10, 0.10),
          "self_move": T(0, 0.10, 0.10, 0.10), "move_time": T(5)},                # shred_rich, move_time: PICK
         {"name": "Hook Drag", "kind": "hook", "range": T(9, 9, 12, 12), "width": T(1.5), "cast": T(0.3),
@@ -510,90 +510,64 @@ JOBS_O2 = {
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
 }
 
-# Item builds (PICK, from the current item list; bought in order, 5 slots).
-BUILDS_O2 = {
-    "Grimstag": ["Hearty Charm", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
-                 "Resilience", "Duelist's Sash"],          # AD tank who needs his SD Resist from items
-    "Rev": ["Crystal Essence", "Hearty Charm", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
-            "Echo Stone"],                                  # late SD tank carry
-    "Vaelos": ["Crystal Essence", "Focus Charm", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
-               "Soul Drinker"],                             # hard-scaling SD caster
-    "Mara": ["Hip Dagger", "Squire's Sword", "Storm Gauntlet", "Giant's Blade", "Bloodthirst", "Wound Fester",
-             "Resilience"],                                 # attack-speed marksman
-    "Allegro": ["Focus Charm", "Magic Talisman", "Guardian Banner", "Echo Stone", "Archmage's Orb",
-                "Titan Carapace", "Last Stand"],            # support
-    "Lilith": ["Hunter's Knife", "Squire's Sword", "Giant's Blade", "Wound Fester", "Blink", "Bloodthirst",
-               "Resilience"],                               # AD jungle assassin
-}
-
-# Builds that use items 16-25 (PICK). Standard (Dan, Dec 13); O2_BUILDS16=0 restores the old builds.
-BUILDS16 = {
-    "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
-                 "Resilience", "Duelist's Sash"],          # thorns against his lane's marksman
-    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
-            "Echo Stone"],
-    "Vaelos": ["Crystal Essence", "Witchbane Needle", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
-               "Soul Drinker"],
-    "Mara": ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet", "Longbow of the Marches", "Giant's Blade",
-             "Trollhunter's Edge", "Bloodthirst"],
-    "Allegro": ["Beggar's Purse", "Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook",
-                "Echo Stone", "Warhorn of Marching"],     # the Items doc's support path
-    "Lilith": ["Hunter's Knife", "Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink",
-               "Wound Fester"],
-}
+# Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
+# skill order" table for its first position - the early buys, then the core, then the finish, bought in that order.
+# The starter and the regen flask are bought separately at the start (brain.starter_of); Junglers keep Hunter's
+# Knife and Supports keep Beggar's Purse all game, so their lists hold one Tier 2 fewer. Situational swaps in the
+# Roster ("Wound Fester in place of Reaper's Scythe against healers" and the like) are not modelled.
+# Second positions: draft.POSITION_BUILDS.
 import os as _os
-if _os.environ.get("O2_BUILDS16", "1") not in ("", "0"):
-    BUILDS_O2.update(BUILDS16)
-# New Heroes' builds come from the Hero Roster (start, core, finish), bought in that order.
-BUILDS_O2.update({
-    "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
-             "Warded Bulwark"],
-    "Hester": ["Safeguard", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner",
-               "Warhorn of Marching"],
-    "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
-               "Resilience"],                             # the Tank build (Support: Shepherd's Crook for Titan Carapace)
-    "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
-               "Trollhunter's Edge"],
-    "Kairon": ["Safeguard", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder",
-               "Shepherd's Crook"],
+BUILDS_O2 = {
+    "Allegro": ["Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook", "Echo Stone"],          # Support
     "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
-                   "Soul Drinker"],
-    "Ivar": ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe",
-             "Storm Gauntlet"],                           # the ADC build (Roster: one starter)
-    "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
-             "Warhorn of Marching", "Pit Fighter's Belt"],
-    "Torvar": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Pit Fighter's Belt",
-               "Reaper's Scythe"],                        # Roster: one starter
-    "Jiao": ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink", "Duelist's Sash"],
-    "Syrelle": ["Hunter's Knife", "Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb",
-                "Spellshredder", "Last Stand"],
-    "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
-               "Soul Drinker"],
-    "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
-               "Guardian Banner"],
-    "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Echo Stone", "Resilience", "Guardian Banner",
-               "Warded Bulwark"],
-    "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
-              "Last Stand"],
-    "Dorla": ["Focus Charm", "Field Rations", "Echo Stone", "Saint's Reliquary", "Shepherd's Crook", "Archmage's Orb",
-              "Guardian Banner"],
-    "Wickward": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge",
-                 "Longbow of the Marches", "Bloodthirst"],
-    "Miyabi": ["Hunter's Knife", "Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Pit Fighter's Belt",
-               "Bloodthirst"],
-    "Ghasha": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Reaper's Scythe",
-               "Warded Bulwark"],
+        "Soul Drinker"],          # SDC
+    "Dorla": ["Focus Charm", "Field Rations", "Echo Stone", "Saint's Reliquary", "Shepherd's Crook", "Archmage's Orb"],          # Support
     "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
-               "Spellshredder", "Last Stand"],           # Roster build as a Support (SDC: Archmage's Orb, in draft.py)
-    "Nia": ["Hunter's Knife", "Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb", "Last Stand"],
-                                                               # Roster build as a Jungler (SDC: in draft.py)
+        "Spellshredder"],          # Support
+    "Ghasha": ["Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Warded Bulwark"],          # Jungle
+    "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner", "Resilience",
+        "Duelist's Sash"],          # Tank
+    "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner"],          # Support
+    "Ivar": ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe",
+        "Storm Gauntlet"],          # ADC
+    "Jiao": ["Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
+    "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder"],          # Support
+    "Lilith": ["Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
+    "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
+        "Resilience"],          # Tank
+    "Mara": ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet", "Longbow of the Marches", "Giant's Blade",
+        "Trollhunter's Edge", "Bloodthirst"],          # ADC
+    "Miyabi": ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],          # Jungle
+    "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
+        "Guardian Banner"],          # Tank
+    "Nia": ["Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb"],          # Jungle
+    "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Echo Stone", "Resilience", "Guardian Banner",
+        "Warded Bulwark"],          # Tank
+    "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
+        "Pit Fighter's Belt"],          # Support
+    "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
+        "Last Stand"],          # SDC
+    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
+        "Echo Stone"],          # Tank
+    "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
+        "Soul Drinker"],          # SDC
     "Seira": ["Crystal Essence", "Kobold Cleaver", "Archmage's Orb", "Storm Gauntlet", "Spellshredder", "Echo Stone",
-              "Last Stand"],                                   # Roster build as an SDC (ADC: in draft.py)
-    "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
-              "Warded Bulwark"],                               # Roster build (Dec 15)
+        "Last Stand"],          # SDC
+    "Syrelle": ["Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb", "Spellshredder"],          # Jungle
+    "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
+        "Trollhunter's Edge"],          # ADC
+    "Torvar": ["Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Reaper's Scythe"],          # Jungle
     "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
-            "Warded Bulwark"],                                 # Roster build (Dec 14)
-})
+        "Warded Bulwark"],          # Tank
+    "Vaelos": ["Crystal Essence", "Witchbane Needle", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
+        "Soul Drinker"],          # SDC
+    "Wickward": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge",
+        "Longbow of the Marches", "Bloodthirst"],          # ADC
+    "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
+        "Warded Bulwark"],          # Tank
+    "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
+        "Warded Bulwark"],          # ADC
+}
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]
 # Dan, Dec 11: Mara + Grimstag and Rev + Allegro; Mara and Rev are their lanes' farmers.

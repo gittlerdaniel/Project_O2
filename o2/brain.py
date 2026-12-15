@@ -113,7 +113,6 @@ BUILDS.update(BUILDS_O2)
 # Dan, Dec 14: starter items. O2_STARTERS=0 skips the starter and flask buys (Hunter's Knife and Beggar's Purse are
 # starters either way).
 STARTERS_ON = __import__("os").environ.get("O2_STARTERS", "1") not in ("", "0")
-BUILD_SWAP = {"Hunter's Knife": "Prowler", "Beggar's Purse": "Safeguard"}
 DRINK_AT = 0.65                                   # PICK
 _ROSTER = {}
 
@@ -527,11 +526,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return next((n for n in self.build_of(u) if n not in u.items and n not in sold), None)
 
     def build_of(self, u):
-        """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own. Dan, Dec 14:
-        Hunter's Knife and Beggar's Purse are starters now, so a build's Tier 1 slot for them buys Prowler and
-        Safeguard, the Tier 1 items that replaced them."""
-        b = getattr(u, "build", None) or BUILDS.get(u.name, [])
-        return [BUILD_SWAP.get(n, n) for n in b]
+        """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own. The lists hold
+        no starters (Dec 15, synced to the Hero Roster); the Dec 14 swap of Hunter's Knife and Beggar's Purse for
+        Prowler and Safeguard is gone with them."""
+        return list(getattr(u, "build", None) or BUILDS.get(u.name, []))
 
     def position_of(self, u):
         """The Hero's position: set by the random lineups, else its lane and the Hero Roster."""

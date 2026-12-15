@@ -14,13 +14,13 @@ from .geometry import dist
 from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL, SKILL_ORDER
 
 DT = 0.1
-HARD_CC = ("stun", "root", "disarm", "knockup", "displace", "silence", "taunt", "ground")   # stats (Dec 14)
+HARD_CC = ("stun", "root", "disarm", "knockup", "displace", "silence", "taunt", "ground", "fear")   # stats (Dec 14)
 CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed",
-      "silence", "taunt", "ground", "nearsight", "as_slow")                   # phase 1 statuses (Dec 13)
+      "silence", "taunt", "ground", "nearsight", "as_slow", "fear")           # phase 1 statuses (Dec 13); fear Dec 15
 # Debuffs a full dispel removes when an enemy put them on and they didn't come from an ultimate (Hero Roster conventions:
 # "Full dispel removes all non-ultimate debuffs (crowd control, slows, damage over time, resist shreds)").
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
-           "silence", "taunt", "ground", "nearsight", "as_slow")
+           "silence", "taunt", "ground", "nearsight", "as_slow", "fear")     # fear: groundwork (Dec 15)
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
                   "soulrend", "draw", "kickback", "flicker", "swing", "phase_shot", "door", "carve", "flight")        # abilities a root or tether blocks
 ULT_LEVEL = 6
