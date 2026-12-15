@@ -255,6 +255,7 @@ def _hero_rows(w, b):
                      "heal_ally": round(st["heal_ally"]), "heal_self": round(st["heal_self"]),
                      "shield_ally": round(st["shield_ally"]), "cc_secs": round(st["cc_secs"], 1),
                      "slow_secs": round(st["slow_secs"], 1),
+                     "downtime": {k: v for k, v in b.stats[h.uid].get("downtime", {}).items() if k != "_t"} or None,
                      "souls_10": st["souls_10"], "souls_14": st["souls_14"],
                      "opp": opp.name if opp else None,
                      "souls_10_vs": round(st["souls_10"] - opp.stats["souls_10"], 1)

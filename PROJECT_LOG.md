@@ -1114,3 +1114,14 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - 46s after the fix: A wins at 38.8 min; first Manticore 16:11 to B as before (early game unchanged).
 - Batch findings to follow up: Dorla Support 1-15, Zhari ADC 1-13, Kairon Support 1-7; ADCs take 13.2 kills/game
   (others 1.3-3.3); Basilisk dens aren't counted in first_objective; comeback X still open (Claude suggested 10,000).
+
+## Dec 15 — jungle-downtime (behind O2_JG_DOWNTIME, default off)
+- Merged close-fix (06db1f6) after the full suite passed (475 passed, 1 xfailed). fix15 batch: 32/32 games end,
+  longest 40.0 min, median 29.95; Hero records swung a lot from the fix alone (Dorla 1-15 -> 6-10), so 32 games
+  can't judge Heroes; only Zhari ADC 1-13 held in both.
+- Downtime (Dan: "a jungler never sits waiting for camps"): from 2:00, when the next camp spawns more than 20 s
+  after the jungler could reach it, it (B, Dan's lean) waits at the staging spot of the Manticore / Tarrasque /
+  centre den if it appears within 45 s, else recalls under 70% health, else hovers 18 m back from the most
+  gankable lane (enemy laner's missing health + 0.5 if trading + 0.3 if past the river, -1 under their tower,
+  minus distance/200). "A" = reset first. Logged per Hero: downtime {obj s, reset count, hover s}.
+- Seed 46 (20 min) check: ganks 6 -> 12, kills 8 -> 14. Test: tests/test_jungle_downtime.py.

@@ -31,6 +31,15 @@ LANE_PHASE_T = 14 * 60       # = siege.LANE_PHASE (no import cycle)
 REACH_TIME = 15.0            # s: Heroes that can get there in this time count toward a side's strength
 GO_AT, CONCEDE_UNDER = 0.90, 0.75
 KILL_TIME, KILL_HP_SHARE = 60.0, 0.5
+# Jungle downtime (Dan, Dec 15): when the jungler's next camp is still a while off, it uses the time instead of waiting
+# at the camp. "B" = objective set-up, then reset, then gank hover (Dan's lean); "A" = reset first; "0" = off (old).
+JG_DOWNTIME = os.environ.get("O2_JG_DOWNTIME", "0")
+DOWNTIME_FROM = 120.0        # s: not before the first camps spawn (2:00): the opening clear comes first
+DOWNTIME_AT = 20.0           # s: the next camp spawns more than this after the jungler could get there = downtime
+DOWNTIME_OBJ = 45.0          # s: an objective appearing within this goes to its staging spot to wait
+DOWNTIME_RESET_HP = 0.70     # under this share of health a jungler in downtime recalls
+HOVER_NEAR = 25.0            # m: enemy Heroes this close to one of our laners count for that lane's hover score
+HOVER_BACK = 18.0            # m: the hover spot sits this far back from our laner along the jungler's path to it
 ARRIVE_EARLY = 5.0           # s: be there this long before an objective appears
 JUNGLE_LOW = 0.35
 GANK_HP = 0.50
@@ -488,6 +497,8 @@ class TeamPlanMixin:
             w.event("recall_why", name=u.name, team=u.team, why="shop", wave_pushed=False)
             return
         camp = self._pick_camp(u)
+        if JG_DOWNTIME not in ("", "0") and self._jungle_downtime(u, camp, threats):
+            return
         if camp is None:
             return
         if _d(u.pos, camp["pos"]) > 6.0:
@@ -499,6 +510,104 @@ class TeamPlanMixin:
         else:
             w.order_clear_camp(u.uid, camp["id"])
             self._camp_casts(u)
+
+    def _jungle_downtime(self, u, camp, threats):
+        """Dan, Dec 15: "a jungler never sits waiting for camps". With nothing up to clear soon, it sets up for an
+        objective that is about to appear, resets (recall) when hurt, or hovers by the most gankable lane, where the
+        gank rules above fire from much closer. Returns True when it gave an order."""
+        w, st = self.w, self.state[u.uid]
+        if w.t < DOWNTIME_FROM:
+            return False
+        if camp is not None:
+            if w._group(camp["id"]) or camp.get("next") is None:
+                return False                             # a camp is up: farm it
+            travel = _d(u.pos, camp["pos"]) * 1.3 / max(1.0, w.eff_speed(u))
+            if camp["next"] - w.t <= travel + DOWNTIME_AT:
+                return False                             # it will be up by the time we get there: go
+        order = ("obj", "reset", "hover") if JG_DOWNTIME == "B" else ("reset", "obj", "hover")
+        for what in order:
+            if what == "obj" and self._downtime_objective(u):
+                return self._downtime_count(u, "obj")
+            if what == "reset" and u.hp < DOWNTIME_RESET_HP * u.max_hp and not threats and \
+                    w.at_shop(u) != "base" and self._can_recall(u):
+                if w.order_recall(u.uid):
+                    self.stats[u.uid]["recalls_low"] += 1
+                    w.event("recall_why", name=u.name, team=u.team, why="downtime", wave_pushed=False)
+                    return self._downtime_count(u, "reset")
+            if what == "hover" and self._downtime_hover(u):
+                return self._downtime_count(u, "hover")
+        return False
+
+    def _downtime_count(self, u, what):
+        s = self.stats[u.uid].setdefault("downtime", {"obj": 0.0, "reset": 0, "hover": 0.0, "_t": {}})
+        if what == "reset":
+            s["reset"] += 1
+        else:                                            # seconds spent: time since its last decision, at most 0.5 s
+            last = s["_t"].get(what)
+            s[what] = round(s[what] + (min(0.5, self.w.t - last) if last is not None else 0.5), 1)
+            s["_t"][what] = self.w.t
+        return True
+
+    def _downtime_objective(self, u):
+        """The Manticore, the Tarrasque or the centre Basilisk den appears within DOWNTIME_OBJ s: wait at its
+        staging spot (our side of it)."""
+        w = self.w
+        for ob in self.objectives():
+            if ob["kind"] not in ("manticore", "tarrasque", "den") or ob["up"] or ob["at"] is None:
+                continue
+            if ob["kind"] == "den" and abs(ob["pos"][0] - w.map.W / 2) >= 1.0:
+                continue                                 # side dens belong to the side-lane pairs
+            if ob["kind"] == "manticore" and not self.must_contest(u.team, "manticore"):
+                continue
+            if 0.0 < ob["at"] - w.t <= DOWNTIME_OBJ:
+                p = ob["pos"]
+                spot = (p[0], p[1] - 12.0) if u.team == "A" else (p[0], p[1] + 12.0)
+                self._goto(u, spot)
+                return True
+        return False
+
+    def _downtime_hover(self, u):
+        """Wait at the jungle edge by the lane that is most gankable now: an enemy laner low on health, our laner
+        already trading with it, or it pushed past the river; nearer lanes win ties."""
+        w = self.w
+        best = None
+        for uid, lane in self.lanes.items():
+            a = w.units[uid]
+            if a.team != u.team or lane == "jungle" or not a.alive or w.at_shop(a) == "base":
+                continue
+            score = 0.0
+            for f in self._visible_enemies(a, "hero", HOVER_NEAR):
+                score += 1.0 - f.hp / f.max_hp
+                if f.hero_hits.get(a.uid, -1e9) >= w.t - GANK_FIGHTING or a.hero_hits.get(f.uid, -1e9) >= w.t - GANK_FIGHTING:
+                    score += 0.5
+                if self._own_half(u.team, f.pos):
+                    score += 0.3
+            if self._under_enemy_tower(u.team, a.pos):
+                score -= 1.0                             # a gank under their tower won't fire anyway
+            key = (-round(score - _d(u.pos, a.pos) / 200.0, 4), a.sym)    # best score first; ties by sym (mirrors)
+            if best is None or key < best[0]:
+                best = (key, a)
+        if best is None:
+            return False
+        a = best[1]
+        if _d(u.pos, a.pos) <= HOVER_BACK + 2.0:
+            if u.mode not in ("hold", "idle"):
+                w.order_hold(u.uid)
+            return True
+        path = w._path(u, u.pos, a.pos) or [a.pos]
+        pts = [u.pos] + list(path)
+        left = HOVER_BACK                                # walk back from the laner along the path
+        spot = pts[-1]
+        for i in range(len(pts) - 1, 0, -1):
+            seg = _d(pts[i - 1], pts[i])
+            if seg >= left:
+                k = left / seg if seg else 0.0
+                spot = (pts[i][0] + (pts[i - 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i - 1][1] - pts[i][1]) * k)
+                break
+            left -= seg
+            spot = pts[i - 1]
+        self._goto(u, spot)
+        return True
 
     def _camp_casts(self, u):
         ms = self.w._group(u.goal)
