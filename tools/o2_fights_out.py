@@ -275,9 +275,30 @@ def _hero_rows(w, b):
     return rows
 
 
+TRACE_FROM = float(os.environ.get("O2_TRACE_FROM", "-1"))   # Dec 15: end-game trace to stderr every 30 s from this second
+_tr = {"next": TRACE_FROM}
+def _trace_tick(w, b):
+    if TRACE_FROM < 0 or w.t < _tr["next"]:
+        return
+    _tr["next"] += 30.0
+    st = {t: [f"{s.name.split('-', 1)[1]}:{round(100 * s.hp / s.max_hp)}" for s in w.structs if s.team == t and s.alive]
+          for t in "AB"}
+    print(f"== {int(w.t // 60)}:{int(w.t % 60):02d}  A up {st['A']}  B up {st['B']}", file=sys.stderr)
+    for t in "AB":
+        print(f"   plan {t}: {json.dumps({k: (v.get('call'), v.get('ratio')) for k, v in b.plan.get(t, {}).items()})}",
+              file=sys.stderr)
+    for h in [u for u in w.units.values() if u.kind == "hero"]:
+        ms = b.state.get(h.uid, {})
+        print(f"   {h.team} {h.name:9} {'up ' if h.alive else 'DEAD'} hp {round(100 * h.hp / max(h.max_hp, 1)):3}% "
+              f"at ({h.pos[0]:.0f},{h.pos[1]:.0f}) mode {h.mode} "
+              f"tgt {getattr(w.units.get(h.target), 'name', None) if h.target is not None else None} "
+              f"| " + " ".join(f"{k}={ms[k]}" for k in ("task", "fight", "roam", "siege", "defend", "goal") if ms.get(k)),
+              file=sys.stderr)
+
+
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
-                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
+                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)

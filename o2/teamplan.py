@@ -51,6 +51,7 @@ GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
 STAGE_RADIUS = 8
+PULL_STUCK = 15.0              # s (Dec 15, B): the puller waits this long at the staging spot at most, then pulls anyway
 STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
 PRIORITY_AT = 1.0              # strength at the objective that gives a team priority after a stand-off
 STANDOFF_LEAVE = 0.9           # under this after a stand-off, a team leaves
@@ -375,8 +376,22 @@ class TeamPlanMixin:
         tank = max(group, key=lambda h: (round(self._ehp(h), 3), h.sym)) if group else u
         aggro = w.units.get(m.aggro) if m.aggro is not None else None
         engaged = aggro is not None and aggro.team == u.team
+        # Dec 15 (seed 46s, 13 min stuck): the puller walking in to reach the monster left the staging radius, which
+        # cancelled the pull every second. (A) once the group has gathered, the pull is locked in for this monster;
+        # (B) safety net: the puller has waited PULL_STUCK s at the staging spot without the monster on us: pull anyway.
+        ps = self.__dict__.setdefault("pull_state", {}).setdefault(u.team, {})
+        rec = ps.get(task["key"])
+        if rec is None or rec["uid"] != m.uid:
+            rec = ps[task["key"]] = {"uid": m.uid, "arrived": None, "locked": False}
+        if not any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
+            rec["locked"] = True
+        tback = 4.0 if getattr(tank, "role", None) in ("Caster", "Marksman", "Support") else 0.0
+        tank_spot = (pos[0], pos[1] - 12.0 - tback) if u.team == "A" else (pos[0], pos[1] + 12.0 + tback)
+        if rec["arrived"] is None and _d(tank.pos, tank_spot) <= STAGE_RADIUS:
+            rec["arrived"] = w.t
+        stuck = rec["arrived"] is not None and w.t - rec["arrived"] >= PULL_STUCK
         if not engaged and not self.standoff.get(u.team, {}).get(("started", task["key"])) and \
-                any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
+                not rec["locked"] and not stuck:
             self._goto(u, foe_side)                      # gather: the whole group reaches the staging spot first
             return
         if engaged or tank is u:                 # the toughest Hero pulls; once it's on any of us, everyone hits

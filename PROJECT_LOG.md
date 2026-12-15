@@ -1096,3 +1096,18 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - Dec 15, Squire4Hire identity signals (Dan: "judge this yourself" for 1-4; logging only): (1) damage to enemy Heroes by the target's resist band, on the resist that applied to the hit (pure: the target's higher resist) - low < 20% <= mid < 35% <= high (world.RESIST_BANDS; base resists run 6.7-16.2%, one defensive item lifts past 20%, a built tank past 35%). (2) Engage ultimates = an ultimate whose Roster job tags include Engage (Grimstag Rally, Jiao Typhoon, Maelyn Maelstrom Shell, Miyabi Kitsunebi, Ormund Magnet Pull, Rhomir Change of Scenery, Seira Dimension Door, Uma Stampede); per caster: casts, enemy Heroes its team killed within 6 s of a cast, and the caster's own kills + assists among them. (3) Split-pushing from 14:00 (after laning): alone = no allied Hero within 40 m, on the enemy half, within 25 m of a lane path (seconds); structures taken while alone (the killer had no ally within 40 m). (4) Comp style per team from the Roster job tags (a move's main tag 2, others 1): poke = Poke + Zone; dive = Engage + Burst from Assassins and Bruisers; front_to_back = Peel + Team buff + 4 per Frontliner + 2 per Marksman; pick = Lock-down + Finisher; split = 6 per Hero with Escape, Self-defence and Waveclear; top score is the tag, "mixed" when the runner-up is within 10%; scores kept. (6) Dan: for each Manticore / Tarrasque taken, minutes from it to the game's end and whether its taker won. (5) comeback threshold: Dan answered "yes" - asked what X is. Late-game (30+) win rate comes from game length + winner in reports. Seed 41, 18 min run here: all fields fill.
 - Dan (Dec 15) on comebacks: a fixed X in souls, picked later from completed games; until then each record keeps winner_max_deficit (the deepest team soul deficit the winner came back from, from the 30 s soul lead) and comeback stays None (COMEBACK_X = None in o2_fights_out).
 - squire-log: full suite on Dan's PC 474 passed, 1 xfailed, 1 failed (test_speed 23.0 s CPU in a 26:58 run with other programs running); test_speed alone passed in 10.47 s on his PC (here: main 10.6-11.0 s, squire-log 10.8-12.2 s CPU - the logging costs about nothing). Merged to main and 6d1-wip.
+
+## Dec 15 — close-fix: objective pull deadlock (seed 46s)
+- Baseline batch base15 (seeds 37-52, swapped, patch 1.0): 31/32 games ended; 46s hit the 50-min cap with Team A
+  ~27k souls ahead and B down to its Mainframe (87%) for 13 min.
+- Cause (traced with the new O2_TRACE_FROM end-game trace in o2_fights_out.py): the gather check before an
+  objective pull needs every Hero within STAGE_RADIUS (8 m) of the staging spot. The puller (Uma, toughest Hero)
+  walked in to reach the Manticore, crossed 8.29 m, the check cancelled the pull and walked her back; repeated
+  every second, ~800 times. The "go" call held all six Heroes, so nobody finished the Mainframe.
+- Fix (Dan chose A + B): (A) once the group has gathered, the pull is locked in for that monster; (B) safety net:
+  the puller pulls anyway after PULL_STUCK = 15 s waiting at the staging spot.
+- Closing rule (C: skip the Manticore when the enemy base is open) not built: the Manticore's +35% structure buff
+  helps close; revisit only if the rerun shows long games with a big lead and an open base.
+- 46s after the fix: A wins at 38.1 min (Manticore 37:22, then the base). Earlier Manticore takes changed too.
+- Batch findings to follow up: Dorla Support 1-15, Zhari ADC 1-13, Kairon Support 1-7; ADCs take 13.2 kills/game
+  (others 1.3-3.3); Basilisk dens aren't counted in first_objective; comeback X still open (Claude suggested 10,000).
