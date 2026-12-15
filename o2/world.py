@@ -1217,11 +1217,14 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def stats_snapshots(self):
         """Souls earned at 10:00 and 14:00 (farm against the lane opponent; Dan, Dec 14)."""
-        for key, at in (("souls_10", 600.0), ("souls_14", 840.0)):
-            if self.t + 1e-9 >= at:
-                for u in self.units.values():
-                    if u.kind == "hero" and u.stats[key] is None:
-                        u.stats[key] = round(u.souls_earned, 1)
+        due = getattr(self, "_snaps_due", None)
+        if due is None:
+            due = self._snaps_due = [("souls_10", 600.0), ("souls_14", 840.0)]
+        while due and self.t + 1e-9 >= due[0][1]:                # one check a tick; each snapshot taken once
+            key = due.pop(0)[0]
+            for u in self.units.values():
+                if u.kind == "hero" and u.stats[key] is None:
+                    u.stats[key] = round(u.souls_earned, 1)
 
     def _give(self, h, value, xp=True):
         h.souls += value
