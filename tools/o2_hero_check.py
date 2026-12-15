@@ -59,7 +59,8 @@ def _no_mirror(g):
 
 draft.roll_game = forced
 EV = ("hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_stone", "tune", "choir", "nymphs",
-      "swing_hook", "swing_miss", "swing", "dismount", "swing_end", "hogtie", "ricochet", "cannonade", "cannonade_hit")
+      "swing_hook", "swing_miss", "swing", "dismount", "swing_end", "hogtie", "ricochet", "cannonade", "cannonade_hit",
+      "minds_eye", "phase_shot", "pact", "door", "door_cancel", "door_arrive")
 
 
 def play(seed):
@@ -76,7 +77,8 @@ def play(seed):
     evs = {}
     for e in w.log:
         if e.get("name") == hero and e.get("team") == "A" and e["e"] in EV:
-            key = e["e"] + (":" + e["on"] if e["e"] == "swing_hook" else ":" + e["why"] if e["e"] == "swing_end" else "")
+            key = e["e"] + (":" + e["on"] if e["e"] == "swing_hook" else ":" + e["why"] if e["e"] in ("swing_end", "door_cancel")
+                            else "")
             evs[key] = evs.get(key, 0) + 1
     return {"seed": seed, "A": [n for n, _, _ in forced(seed)["A"][0]], "B": [n for n, _, _ in forced(seed)["B"][0]],
             "k": u.kills, "d": u.deaths, "a": u.assists, "souls": round(u.souls_earned), "level": u.level,

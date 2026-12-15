@@ -349,6 +349,20 @@ KITS_O2 = {
          "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
          "souls": T(0.5), "big_souls": T(1.0)},
     ],
+    "Seira": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
+        {"name": "Mind's Eye", "kind": "minds_eye", "range": T(25, 25, 25, 35), "cast": T(0.5), "delay": T(1.0),
+         "radius": T(8), "damage": T(45, 45, 65, 65), "sd": T(0.70, 0.70, 0.70, 1.00), "vision": T(4, 8, 8, 8),
+         "cd": T(18, 18, 14, 14)},
+        {"name": "Phase Shot", "kind": "phase_shot", "distance": T(8, 8, 8, 10), "cast": T(0.25), "strike": T(11.5),
+         "damage": T(40, 40, 40, 90), "sd": T(0.45), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
+         "barrier_time": T(2), "cd": T(20, 16, 16, 16)},
+        {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08, 0.08, 0.08, 0.18), "duration": T(5, 7, 7, 7),
+         "attack_speed": T(0.15, 0.15, 0.15, 0.25), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
+         "cd": T(22, 22, 14, 14)},
+        {"name": "Dimension Door", "kind": "door", "ult": True, "wait": T(3), "lockout": T(5), "dmg_ok": T(0, 0, 1, 1),
+         "arrive_as": T(0, 0, 0, 0.20), "arrive_move": T(0, 0, 0, 0.20), "arrive_time": T(5),
+         "cd": T(145, 115, 115, 115)},
+    ],
     "Zhari": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
         {"name": "Boarding Swing", "kind": "swing", "hook_range": T(12), "prep": T(2.0), "speed": T(14.7),
          "swing_time": T(1.5), "shot_every": T(0.25), "damage": T(15, 25, 25, 25), "ad": T(0.10),
@@ -413,6 +427,7 @@ SKILL_ORDER_O2 = {
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
+    "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
     "Elowen": [2, 0, 1],     # Backing Choir, Skipping Stone, Traveling Tune (Roster; SDC: Stone first, in draft.py)
 }
@@ -471,6 +486,8 @@ JOBS_O2 = {
                "Flamewake": ("Self-defence", ("Area",))},
     "Elowen": {"Skipping Stone": ("Poke", ("Waveclear", "Self-defence")), "Traveling Tune": ("Escape", ()),
                "Backing Choir": ("Team buff", ()), "Magical Friends": ("Waveclear", ())},     # Roster job tags
+    "Seira": {"Mind's Eye": ("Poke", ("Area",)), "Phase Shot": ("Escape", ("Poke", "Self-defence")),
+              "Pact's Power": ("Burst", ()), "Dimension Door": ("Escape", ("Engage",))},       # Roster job tags
     "Zhari": {"Boarding Swing": ("Engage", ("Burst",)), "Hogtie": ("Lock-down", ("Poke",)),
               "Ricochet": ("Waveclear", ("Poke",)), "Cannonade": ("Area", ("Lock-down",))},       # Roster job tags
     "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
@@ -552,6 +569,8 @@ BUILDS_O2.update({
                "Warded Bulwark"],
     "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
                "Spellshredder", "Last Stand"],           # Roster build as a Support (SDC: Archmage's Orb, in draft.py)
+    "Seira": ["Crystal Essence", "Kobold Cleaver", "Archmage's Orb", "Storm Gauntlet", "Spellshredder", "Echo Stone",
+              "Last Stand"],                                   # Roster build as an SDC (ADC: in draft.py)
     "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
               "Warded Bulwark"],                               # Roster build (Dec 15)
     "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",

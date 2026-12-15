@@ -20,6 +20,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSITION_BUILDS = {
     ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
                         "Spellshredder", "Last Stand"],                     # Roster (Dec 15)
+    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches",
+                       "Bloodthirst", "Trollhunter's Edge"],                # Roster (Dec 15)
     ("Grimstag", "Jungle"): ["Hunter's Knife", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
                              "Beastbane Harness", "Duelist's Sash"],
     ("Ivar", "Jungle"): ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe",
@@ -31,6 +33,7 @@ POSITION_BUILDS = {
 }
 POSITION_SKILL_ORDER = {
     ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)
+    ("Seira", "ADC"): ["Pact's Power", "Phase Shot", "Mind's Eye"],             # Roster (Dec 15)
     ("Ivar", "Jungle"): ["Gloaming", "Barbed Bolt", "Murk Flask"],
     ("Miyabi", "Tank"): ["Flash Draw", "Echo Strike", "Stillness"],
 }

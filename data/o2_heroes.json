@@ -419,5 +419,20 @@
   "attack_range": 11.5,
   "ad_resist": 0.1,
   "sd_resist": 0.124
+ },
+ "Seira": {
+  "role": "Marksman",
+  "attack_type": "ranged",
+  "health": 625,
+  "health_per_level": 87,
+  "health_regen": 0.9,
+  "move_speed": 7.1,
+  "attack_damage": 56.0,
+  "attack_damage_per_level": 3.0,
+  "attack_speed": 0.665,
+  "attack_speed_per_level": 0.0199,
+  "attack_range": 11.5,
+  "ad_resist": 0.097,
+  "sd_resist": 0.124
  }
 }

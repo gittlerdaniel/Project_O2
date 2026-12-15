@@ -94,12 +94,14 @@ class JobsMixin:
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
-                                    "vessel", "swap", "tune", "nymphs"):
+                                    "vessel", "swap", "tune", "nymphs", "phase_shot", "door"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
                  "still_point", "deflect", "typhoon", "sentinels", "scales", "overcharge", "echo", "kitsune"):
             return True, {}
+        if k == "pact":                                    # Seira: the steroid once the Hero is in dart range (PICK)
+            return d <= self.w.eff_range(u) + 1.0, {}
         if k == "breath":                                  # Qadir: breathe on a Hero within the cone's reach
             return d <= stat(a, "length", t), {"point": v.pos}
         if k == "draw":                                    # Miyabi: charge just long enough to reach the Hero
@@ -402,7 +404,7 @@ class JobsMixin:
             if k == "draw":                                # Flash Draw as an escape: a tap, no charge (PICK)
                 L = stat(a, "min_dist", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * (L - 1.0) / d, u.pos[1] + (away[1] - u.pos[1]) * (L - 1.0) / d)}
-            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker"):
+            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker", "phase_shot"):
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net", "kickback"):          # Captain's jet, Diplomat's net, Wickward's recoil: backwards
@@ -594,6 +596,7 @@ class JobsMixin:
         self._wickward_upkeep(u)
         self._elowen_upkeep(u)
         self._zhari_upkeep(u)
+        self._seira_upkeep(u)
         self._miyabi_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
@@ -941,6 +944,50 @@ class JobsMixin:
                     best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
                                     "point": (u.pos[0] + tang[0], u.pos[1] + tang[1])})
         return best[1] if best else None
+
+    def _seira_upkeep(self, u):
+        """Dimension Door (Dan, Dec 15: option C). Join a fight: an allied Hero's group has a fight call over 60 m
+        from her, she has no enemy Hero seen within 25 m and is above 50% health (PICK) - she goes 6 m behind the
+        middle of that group, on the side away from its target (PICK). Escape, only once damage can't interrupt
+        the wait (T2+): under 30% health with a seen enemy Hero within 15 m, she goes to her base (PICK)."""
+        w = self.w
+        if not u.alive or getattr(u, "cast", None) or getattr(u, "door", None) or w.stunned(u) or u.mode == "recall":
+            return
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "door" or not self._ready(u, i):
+                continue
+            t = u.ab[i]["tier"]
+            foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+            near = min((_d(f.pos, u.pos) for f in foes), default=1e9)
+            if stat(a, "dmg_ok", t) and u.hp < 0.30 * u.max_hp and near <= 15.0:
+                if w.order_cast(u.uid, i, point=u.base):
+                    self._job_note(u, a, "Escape")
+                return
+            if near <= 25.0 or u.hp < 0.50 * u.max_hp:
+                return
+            groups = {}
+            for m in w.units.values():
+                if m.kind != "hero" or not m.alive or m.team != u.team or m is u:
+                    continue
+                fc = self.state.get(m.uid, {}).get("fight")
+                if fc and fc.get("call") == "fight" and fc.get("target") in w.units:
+                    groups.setdefault(fc["target"], []).append(m)
+            best = None
+            for tid, g in groups.items():
+                c = (sum(m.pos[0] for m in g) / len(g), sum(m.pos[1] for m in g) / len(g))
+                if _d(c, u.pos) <= 60.0:
+                    continue
+                if best is None or len(g) > len(best[1]):
+                    best = (tid, g, c)
+            if best is None:
+                return
+            tgt, c = w.units[best[0]], best[2]
+            dx, dy = c[0] - tgt.pos[0], c[1] - tgt.pos[1]
+            L = (dx * dx + dy * dy) ** 0.5 or 1.0
+            pt = (c[0] + dx / L * 6.0, c[1] + dy / L * 6.0)
+            if w.order_cast(u.uid, i, point=pt):
+                self._job_note(u, a, "Engage")
+            return
 
     def _miyabi_upkeep(self, u):
         """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early

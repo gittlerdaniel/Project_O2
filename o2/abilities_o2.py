@@ -139,6 +139,8 @@ class O2AbilityMixin:
             v.dots = [d for d in dots if d is not old] + [{"src": a.uid, "name": "Kitsunebi", "dps": ex["burn"] * n,
                                                            "ad": ex["burn_ad"] * n, "type": "ad", "stacks": n,
                                                            "until": self.t + ex["time"], "ult": True}]
+        if getattr(a, "kit", None) and any(ab["kind"] == "pact" for ab in a.kit):
+            self.pact_hit(a, v)                                 # Seira's Pact's Power
         oc = self._st(a, "overcharge")                          # Overcharge: bonus Spell Damage on each basic attack
         if oc:
             self.deal(a, v, oc[0][0] + oc[0][3]["sd"] * self.spirit(a), "sd", "Overcharge")
@@ -236,6 +238,7 @@ class O2AbilityMixin:
         self._stars_tick()
         self._stampede_tick()                       # Uma (Dec 14)
         self._swing_tick()                          # Zhari (Dec 15)
+        self._door_tick()                           # Seira (Dec 15)
         self._qadir_tick()
         self._puffs_tick()
         self._turrets_tick()
@@ -2440,6 +2443,127 @@ class O2AbilityMixin:
                                and x[1] > self.t]
         self.event("stampede_hit", name=u.name, team=u.team, why=why, run=round(s["run"], 1), mult=round(f, 3),
                    hit=[v.name for v in got if v.kind == "hero"])
+
+    # ---- Seira (phase 3, Dec 15) ----
+    def _fire_minds_eye(self, u, a, c):                                  # Mind's Eye
+        """A ground point within 25 m (35 at T3); after 1 s every enemy within 8 m takes Spell Damage and her team
+        sees the area for 4 s (8 at T1). PICKs: the vision starts when it bursts; Heroes may step out before the burst,
+        like other delayed areas; it lands where she aimed even past walls."""
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        rad = stat(a, "radius", tier)
+
+        def burst(uu, z, pt=pt):
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            hit = [v for v in self.enemies_near(u, pt, rad, pos={})
+                   if not self._area_dodge(u, v, pt, rad, stat(a, "delay", tier) + stat(a, "cast", tier), a["name"])]
+            for v in hit:
+                self.deal(u, v, dmg, "sd", a["name"])
+            if not hasattr(self, "strips"):
+                self.strips = []
+            self.strips.append({"team": u.team, "a": pt, "b": pt, "half": rad,
+                                "until": self.t + stat(a, "vision", tier)})
+            self.update_vision(force=True)
+            self.event("minds_eye", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)),
+                       hit=[v.name for v in hit if v.kind == "hero"])
+        self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": burst})
+
+    def _fire_phase_shot(self, u, a, c):                                 # Phase Shot
+        """Blink up to 8 m (10 at T3) the way she aims; on landing a dart hits the nearest enemy within 11.5 m,
+        minions included, for Spell Damage. T2: a barrier of 90 + 30% SD for 2 s on cast. PICKs: the blink can't
+        cross walls (stops at them, like Blink); the dart lands at once and needs a clear line."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        if stat(a, "barrier", tier):
+            self.grant_barrier(u, stat(a, "barrier", tier) + stat(a, "barrier_sd", tier) * self.spirit(u),
+                               self.t + stat(a, "barrier_time", tier), u)
+        p = c.get("point")
+        L = stat(a, "distance", tier) if p is None else min(stat(a, "distance", tier), dist(u.pos, p))
+        u.pos, _ = self._clip(u.pos, _add(u.pos, d, L))
+        u.path, u.wp = [], 0
+        R = stat(a, "strike", tier)
+        foes = [v for v in self.enemies_near(u, u.pos, R, pos={}) if v.kind in ("hero", "trooper", "neutral")
+                and not self.untouchable(v) and not (v.kind == "hero" and not self.sees(u.team, v))
+                and self._los(u.pos, v.pos)]
+        if foes:
+            self.deal(u, foes[0], stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+        self.event("phase_shot", name=u.name, team=u.team, on=foes[0].name if foes else None)
+
+    def _fire_pact(self, u, a, c):                                       # Pact's Power (the active)
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "attack_speed", stat(a, "attack_speed", tier), dur, u, a["name"])
+        self.refresh_status(u, "pact", 1, dur, u, a["name"])
+        u.st["pact"][-1][3].update(bonus=stat(a, "bonus", tier), sd=stat(a, "bonus_sd", tier))
+        self.event("pact", name=u.name, team=u.team)
+
+    def pact_hit(self, a, v):
+        """Pact's Power on each dart (basic attack): the passive's Spell Damage (8% SD, 18% at T3) once she has
+        learned it, plus the active's 15 (25 at T1) + 10% SD while it lasts; one Spell Damage hit (PICK)."""
+        for i, ab in enumerate(getattr(a, "kit", None) or []):
+            if ab["kind"] != "pact" or not a.ab[i]["unlocked"]:
+                continue
+            amt = stat(ab, "passive_sd", a.ab[i]["tier"]) * self.spirit(a)
+            act = self._st(a, "pact")
+            if act:
+                amt += act[0][3]["bonus"] + act[0][3]["sd"] * self.spirit(a)
+            if amt > 0:
+                self.deal(a, v, amt, "sd", ab["name"])
+
+    def _fire_door(self, u, a, c):                                       # Dimension Door
+        """Any point on the map. Dan, Dec 15: she stands still for the 3 s wait (no walking, attacking or casting),
+        then vanishes and reappears there. Damage (until T2), a stun, root, knock-back, pull or silence during the
+        wait interrupts it: 5 s before she can cast again, cooldown not spent. T3: +20% attack and move speed for
+        5 s on arrival. PICKs: the cooldown starts when she arrives; a point inside a wall moves to the nearest open
+        spot; her team doesn't reveal the destination to the enemy."""
+        tier, slot = c["tier"], c["slot"]
+        pt = c.get("point") or u.pos
+        if not self.map.in_bounds(pt) or not self.map.clear_of_walls(pt, 0.5):
+            pt = self.open_spot_near(pt) or u.pos
+        u.ab[slot]["cd_until"] = float("inf")
+        u.door = {"slot": slot, "a": a, "tier": tier, "to": pt, "start": self.t,
+                  "until": round(self.t + stat(a, "wait", tier), 6)}
+        u.path, u.wp, u.target = [], 0, None
+        self.event("door", name=u.name, team=u.team, to=(round(pt[0], 1), round(pt[1], 1)))
+
+    def open_spot_near(self, p):
+        """The nearest point to p (rings 1 m apart, up to 20 m) that is in bounds and clear of walls."""
+        for r in range(1, 21):
+            for k in range(16):
+                q = (p[0] + r * math.cos(2 * math.pi * k / 16), p[1] + r * math.sin(2 * math.pi * k / 16))
+                if self.map.in_bounds(q) and self.map.clear_of_walls(q, 0.5):
+                    return q
+        return None
+
+    def _door_tick(self):
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "door", None)]:
+            dr = u.door
+            a, tier = dr["a"], dr["tier"]
+            why = None
+            if not u.alive:
+                why = "died"
+            elif u.damaged_at > dr["start"] + 1e-9 and not stat(a, "dmg_ok", tier):
+                why = "damage"
+            elif self.stunned(u) or self._has(u, "root") or self.silenced(u):
+                why = "crowd control"                  # stunned() covers knock-backs and pulls (forced motion)
+            if why:
+                u.door = None
+                u.ab[dr["slot"]]["cd_until"] = round(self.t + stat(a, "lockout", tier), 6)
+                self.event("door_cancel", name=u.name, team=u.team, why=why)
+                continue
+            if self.t + 1e-9 >= dr["until"]:
+                u.door = None
+                cd = stat(a, "cd", tier) * (1 - self.cdr(u))
+                u.ab[dr["slot"]]["cd_until"] = round(self.t + cd, 6)
+                u.pos, u.path, u.wp, u.target, u.mode = dr["to"], [], 0, None, "idle"
+                if stat(a, "arrive_as", tier):
+                    t5 = stat(a, "arrive_time", tier)
+                    self.refresh_status(u, "attack_speed", stat(a, "arrive_as", tier), t5, u, a["name"])
+                    self.refresh_status(u, "move_pct", stat(a, "arrive_move", tier), t5, u, a["name"])
+                self.event("door_arrive", name=u.name, team=u.team, pos=(round(u.pos[0], 1), round(u.pos[1], 1)))
 
     # ---- Zhari (phase 3, Dec 15) ----
     def swing_anchor(self, u, d, R):
