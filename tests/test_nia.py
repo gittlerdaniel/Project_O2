@@ -52,8 +52,10 @@ def test_scatterquill_hits_on_the_way_out_and_leaves_feathers(gm, nav):
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 0.4)
     assert len(u.feathers) == 10                                        # two throws on the ground (10 at most)
-    run(w, 1.0)
-    assert len([q for q in u.feathers if q["until"] > w.t]) == 5        # the first throw's lasted 6 s
+    run(w, 3.5)
+    assert len([q for q in u.feathers if q["until"] > w.t]) == 10       # 9 s on the ground (Dan, Dec 15)
+    run(w, 0.5)
+    assert len([q for q in u.feathers if q["until"] > w.t]) == 5        # the first throw's are gone at 9 s
 
 
 def test_feathercarve_leaps_back_and_pulls_feathers_through_enemies(gm, nav):

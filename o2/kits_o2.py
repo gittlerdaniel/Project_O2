@@ -351,7 +351,7 @@ KITS_O2 = {
     ],
     "Nia": [                                                    # phase 3 (Dan, Dec 15; Hero Roster)
         {"name": "Scatterquill", "kind": "scatter", "feathers": T(3, 3, 5, 5), "range": T(10), "cast": T(0.25),
-         "fan": T(20), "width": T(1.0), "damage": T(25, 30, 30, 30), "sd": T(0.15, 0.15, 0.15, 0.20), "life": T(6),
+         "fan": T(20), "width": T(1.0), "damage": T(25, 30, 30, 30), "sd": T(0.15, 0.15, 0.15, 0.20), "life": T(9),
          "max": T(6, 6, 10, 10), "cd": T(7, 7, 7, 5)},
         {"name": "Feathercarve", "kind": "carve", "leap": T(4, 4, 6, 6), "leap_time": T(0.3), "width": T(1.0),
          "per_hit": T(30, 40, 40, 40), "sd": T(0.20), "max_hits": T(5), "slow": T(0.15), "slow_time": T(0.5),

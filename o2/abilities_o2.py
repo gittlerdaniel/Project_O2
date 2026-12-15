@@ -2449,7 +2449,7 @@ class O2AbilityMixin:
     # ---- Nia (phase 3, Dec 15) ----
     def _fire_scatter(self, u, a, c):                                    # Scatterquill
         """A narrow fan of 3 feathers (5 at T2) to 10 m: each feather hurts every enemy it passes through on the
-        way out (25 (30 at T1) + 15% (20% at T3) SD per feather), then lies where it lands for 6 s. At most 6 (10 at
+        way out (25 (30 at T1) + 15% (20% at T3) SD per feather), then lies where it lands for 9 s (Dan, Dec 15; was 6). At most 6 (10 at
         T2) on the ground; the oldest go first (PICK). PICKs: the fan is 20 degrees wide, a feather's path 1 m wide;
         Heroes roll to dodge over the cast time, once for the whole throw."""
         from .abilities import BODY
