@@ -96,7 +96,7 @@ for g in games:
             print("  %-18s casts %3d   damage %s%s" % (a["name"], g["casts"].get(a["name"], 0), g["dmg"][a["name"]] or "-",
                                                      "   (passive)" if a.get("passive") else ""))
         print("  events: %s" % ", ".join("%s %d" % kv for kv in sorted(g["evs"].items())))
-        if g.get("swing_why"):
+        if g.get("swing_why") and hero == "Zhari":             # the tally counts Zhari's checks, whoever is checked
             print("  swing checks (decision passes with an enemy Hero within 16 m): %s" %
                   ", ".join("%s %d" % kv for kv in sorted(g["swing_why"].items())))
     else:
