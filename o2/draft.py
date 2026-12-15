@@ -50,8 +50,9 @@ def pools():
     return {p: sorted(v) for p, v in out.items()}
 
 
-def roll_team(seed, team):
-    """One team's lineup: [(name, lane, position)], fixed by the game's seed and the team."""
+def roll_team(seed, team, exclude=()):
+    """One team's lineup: [(name, lane, position)], fixed by the game's seed and the team. exclude: Heroes the other
+    team already has (Dan, Dec 14: no mirror picks)."""
     rng = random.Random(f"draft-{seed}-{team}")
     pl = pools()
     taken = set()
@@ -59,6 +60,8 @@ def roll_team(seed, team):
     def pick(pos):
         choices = [n for n in pl.get(pos, []) if n not in taken]
         n = rng.choice(choices)
+        if n in exclude:                      # a mirror: re-pick from the Heroes the other team doesn't have, so a
+            n = rng.choice([c for c in choices if c not in exclude])   # roll with no mirror stays as before
         taken.add(n)
         return n
 
@@ -71,3 +74,10 @@ def roll_team(seed, team):
     tank, s1, s2 = pick("Tank"), pick("Support"), pick("Support")
     return [(s1, "left", "Support"), (adc, "left", "ADC"), (sdc, "mid", "SDC"), (tank, "right", "Tank"),
             (s2, "right", "Support"), (jungle, "jungle", "Jungle")], {adc, tank}
+
+
+def roll_game(seed):
+    """Both teams' lineups for a game (Dan, Dec 14: no mirror picks, as in a pro draft). Team A rolls as before;
+    Team B rolls from the Heroes Team A didn't take. {"A": (lineup, farmers), "B": (lineup, farmers)}."""
+    a = roll_team(seed, "A")
+    return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]})}

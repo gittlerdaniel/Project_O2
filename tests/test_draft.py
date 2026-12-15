@@ -1,5 +1,5 @@
 """Random test lineups (Dan, Dec 13): a random built Hero per position for each team."""
-from o2.draft import roll_team, pools
+from o2.draft import roll_team, roll_game, pools
 
 
 def test_lineup_shape_and_no_duplicates_within_a_team():
@@ -19,7 +19,13 @@ def test_lineup_shape_and_no_duplicates_within_a_team():
             assert len(farmers) == 2
 
 
-def test_lineups_are_fixed_by_seed_and_may_overlap_between_teams():
-    assert roll_team(5, "A") == roll_team(5, "A")
-    overlap = any({n for n, _, _ in roll_team(s, "A")[0]} & {n for n, _, _ in roll_team(s, "B")[0]} for s in range(20))
-    assert overlap                                                        # both teams may have the same Hero
+def test_lineups_are_fixed_by_seed_and_never_mirror():
+    """Dan, Dec 14: no mirror picks, as in a pro draft. Team A's roll is unchanged; Team B rolls from the rest."""
+    assert roll_game(5) == roll_game(5)
+    pl = pools()
+    for s in range(200):
+        g = roll_game(s)
+        assert g["A"] == roll_team(s, "A")
+        a, b = ({n for n, _, _ in g[t][0]} for t in "AB")
+        assert not a & b, (s, a & b)
+        assert len(b) == 6 and all(n in pl[p] for n, _, p in g["B"][0])

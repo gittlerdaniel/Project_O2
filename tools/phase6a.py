@@ -25,12 +25,13 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
     lanes = {}
     if roster == "random":                                  # Dan, Dec 13: a random Hero per position for each team
-        from o2.draft import roll_team, POSITION_BUILDS, POSITION_SKILL_ORDER
+        from o2.draft import roll_game, POSITION_BUILDS, POSITION_SKILL_ORDER
         from o2.kits import KITS
         w.farmers = set()
+        game = roll_game(seed)                              # Dan, Dec 14: no mirror picks
         for team, r in (("A", rating_a), ("B", rating_b)):
             other = "B" if team == "A" else "A"         # O2_SWAP_LINEUPS: each side plays the other's roll (side test)
-            lineup, farm = roll_team(seed, other if os.environ.get("O2_SWAP_LINEUPS") else team)
+            lineup, farm = game[other if os.environ.get("O2_SWAP_LINEUPS") else team]
             for slot, (name, lane, pos) in enumerate(lineup):
                 if lane == "jungle" and not jungle:
                     continue
