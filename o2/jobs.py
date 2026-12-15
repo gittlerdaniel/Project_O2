@@ -58,6 +58,7 @@ import os as _os
 ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "1") not in ("", "0")      # standard (Dan, Dec 13)
 HARD_CC = ("stun", "root", "knockup", "tethered")
 NIA_HOP = 40.0            # m: Nia flies to her next camp when it is further than this (Dan, Dec 15; "for now")
+NIA_HOPS = _os.environ.get("O2_NIA_HOPS", "1") not in ("", "0")   # test switch: O2_NIA_HOPS=0 turns camp hops off
 SWING_MIN_SHOTS = 2       # Zhari: the AI swings only if the planned arc gives this many shots (Dan, Dec 15: 2, was 3)
 
 
@@ -1054,7 +1055,7 @@ class JobsMixin:
                         self._job_note(u, a, "Engage")
                     return
                 # camp hops (Dan, Dec 15): a jungler out of combat flies to its next camp when it is over 40 m away
-                if getattr(self, "lanes", {}).get(u.uid) == "jungle" and tgt is None and \
+                if NIA_HOPS and getattr(self, "lanes", {}).get(u.uid) == "jungle" and tgt is None and \
                         not self.state.get(u.uid, {}).get("fight") and \
                         not (u.mode == "camp" and w._group(u.goal)) and \
                         not any(_d(f.pos, u.pos) <= 25.0 for f in foes) and \
