@@ -100,6 +100,6 @@ if len(games) > 1:
     avg = lambda k: sum(g[k] for g in games) / n
     opp = [g for g in games if g["opp_souls"] is not None]
     print("%s (%s), %d games, %.0f min: avg K/D/A %.1f/%.1f/%.1f, souls %.0f, level %.1f | lane opponents: souls %.0f, "
-          "level %.1f" % (hero, pos, n, avg("k"), avg("d"), avg("a"), avg("souls"), avg("level"),
+          "level %.1f" % (hero, pos, n, minutes, avg("k"), avg("d"), avg("a"), avg("souls"), avg("level"),
                           sum(g["opp_souls"] for g in opp) / max(1, len(opp)),
                           sum(g["opp_level"] for g in opp) / max(1, len(opp))))
