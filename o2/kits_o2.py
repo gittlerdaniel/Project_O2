@@ -335,6 +335,21 @@ KITS_O2 = {
          "radius": T(5), "damage": T(200), "sd": T(0.40), "vuln": T(0.25, 0.25, 0.25, 0), "vuln_time": T(2),
          "cd": T(150, 120, 120, 120)},
     ],
+
+    "Uma": [                                                    # phase 3 (Dan, Dec 14; Hero Roster)
+        {"name": "Thick Hide", "kind": "thick_hide", "passive": True, "per_stack": T(0.01, 0.02, 0.02, 0.02),
+         "stacks": T(5, 5, 6, 6), "duration": T(4, 4, 4, 6), "cd": T(0)},
+        {"name": "Hoofquake", "kind": "hoofquake", "cast": T(0.4), "shield": T(100, 150, 150, 150),
+         "shield_ad": T(0.10, 0.10, 0.10, 0.20), "shield_time": T(3), "radius": T(6, 8, 8, 8),
+         "damage": T(60, 60, 60, 100), "ad": T(0.40), "ground": T(2), "cd": T(16, 16, 12, 12)},
+        {"name": "Bull Rush", "kind": "bull_rush", "distance": T(8, 12, 12, 12), "dash_time": T(0.5), "width": T(1.0),
+         "catch_all": T(0, 0, 0, 1), "release": T(2), "wall_damage": T(120, 155, 155, 155), "wall_ad": T(0.40),
+         "stun": T(1, 1, 1.5, 1.5), "cd": T(19, 19, 16, 16)},
+        {"name": "Stampede", "kind": "stampede", "ult": True, "range": T(30), "duration": T(7, 7, 7, 9),
+         "speed_from": T(0.30), "speed_to": T(0.80), "turn": T(47.3), "full_dist": T(42.7), "reach": T(2.0),
+         "radius": T(4, 4, 4, 6), "damage": T(100, 150, 150, 150), "damage_max": T(250, 350, 350, 350),
+         "ad": T(0.50), "ad_max": T(0.90), "knockup": T(0.75), "knockup_max": T(1.5), "cd": T(140, 140, 110, 110)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -369,6 +384,7 @@ SKILL_ORDER_O2 = {
     "Wickward": [0, 1, 2],   # Pepperbox, Proof Charge, Kickback (Roster)
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
+    "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -423,6 +439,8 @@ JOBS_O2 = {
                "Flash Draw": ("Engage", ("Escape", "Area")), "Kitsunebi": ("Self-buff", ("Engage", "Burst"))},
     "Ghasha": {"Kindle": ("Poke", ()), "Emberwall": ("Zone", ()), "Flicker": ("Escape", ("Area",)),
                "Flamewake": ("Self-defence", ("Area",))},
+    "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
+            "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
 }
 
 # Item builds (PICK, from the current item list; bought in order, 5 slots).
@@ -498,6 +516,8 @@ BUILDS_O2.update({
                "Bloodthirst"],
     "Ghasha": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Reaper's Scythe",
                "Warded Bulwark"],
+    "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
+            "Warded Bulwark"],                                 # Roster build (Dec 14)
 })
 
 O2_LANES = [("Grimstag", "left"), ("Mara", "left"), ("Vaelos", "mid"), ("Rev", "right"), ("Allegro", "right")]

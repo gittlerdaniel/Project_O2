@@ -294,6 +294,8 @@ class AbilityMixin:
             keep *= 1 - self.perm_bonus(u, dtype + "_resist")           # Ascendant Form's permanent bonus
         for _ in range(u.stacks if u.kind == "hero" else 0):          # Basilisk stack: +3% AD and SD each
             keep *= 1 - 0.03
+        if u.kind == "hero" and getattr(u, "hide", None):            # Uma's Thick Hide (Dec 14)
+            keep *= 1 - self.hide_resist(u)
         for v, _, _, ex in self._st(u, "resist"):
             if ex.get("type") in (dtype, "both"):
                 keep *= 1 - v

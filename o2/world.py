@@ -662,6 +662,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             for e in lst:                   # Barbed Gauntlet: thorns on Heroes that basic-attack the holder
                 self.item_thorns(v, e)
                 self.scales_thorns(v, e)    # Iron Scales
+            self.thick_hide_hits(v, lst)    # Uma's Thick Hide stacks (Dec 14)
             if getattr(v, "warding", None) and self.t <= v.warding["until"] + 1e-9:
                 v.warding["stored"] += total                            # Warding Bond: everything he takes
             left = total

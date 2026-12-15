@@ -43,6 +43,10 @@ def _add(p, v, s=1.0):
     return (p[0] + v[0] * s, p[1] + v[1] * s)
 
 
+HIDE_TICK = 0.5          # s: an ability adds at most one Thick Hide stack per this, so DoT ticks don't stack (Dec 14)
+DT_O2 = 0.1              # the engine's tick (o2/world.py DT)
+
+
 class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
@@ -230,6 +234,7 @@ class O2AbilityMixin:
         self._balls_tick()
         self._magnets_tick()
         self._stars_tick()
+        self._stampede_tick()                       # Uma (Dec 14)
         self._qadir_tick()
         self._puffs_tick()
         self._turrets_tick()
@@ -2162,6 +2167,174 @@ class O2AbilityMixin:
         self.event("infestation", name=u.name, enemies=[v.name for v in foes], allies=[m.name for m in mates])
 
     # ---- Wickward (phase 2, Dec 13) ----
+    # ---- Uma (phase 3, Dan, Dec 14; Hero Roster) ----
+    def thick_hide_hits(self, v, lst):
+        """Thick Hide (passive): each hit from an enemy Hero adds a stack of AD and SD Resist, refreshed by each new
+        hit; all stacks fall off when the duration runs out. Dan, Dec 14: basic attacks and each ability hit count,
+        damage-over-time ticks don't - an ability adds at most one stack per HIDE_TICK s from the same enemy (so a
+        burn or zone ticking every 0.1 s counts once)."""
+        if v.kind != "hero" or not v.alive or not getattr(v, "kit", None):
+            return
+        slot = next((i for i, a in enumerate(v.kit) if a["kind"] == "thick_hide"), None)
+        if slot is None or not v.ab[slot]["unlocked"]:
+            return
+        a, t = v.kit[slot], v.ab[slot]["tier"]
+        h = getattr(v, "hide", None) or {"n": 0, "until": 0.0, "seen": {}, "per": 0.0}
+        if self.t > h["until"] + 1e-9:
+            h["n"] = 0
+        got = False
+        for e in lst:
+            src = e["src"]
+            if src is None or src.kind != "hero" or src.team == v.team or e["final"] <= 0:
+                continue
+            if not e["basic"]:
+                key = (src.uid, e["ability"])
+                if self.t - h["seen"].get(key, -1e9) < HIDE_TICK - 1e-9:
+                    continue
+                h["seen"][key] = self.t
+            h["n"] = min(int(stat(a, "stacks", t)), h["n"] + 1)
+            got = True
+        if got:
+            h["until"], h["per"] = round(self.t + stat(a, "duration", t), 6), stat(a, "per_stack", t)
+        v.hide = h
+
+    def hide_resist(self, u):
+        """Thick Hide's AD and SD Resist right now (one source, Dan's Dec 9 resist rules)."""
+        h = getattr(u, "hide", None)
+        return h["n"] * h["per"] if h and h["n"] and self.t <= h["until"] + 1e-9 else 0.0
+
+    def _fire_hoofquake(self, u, a, c):                                  # Hoofquake
+        tier = c["tier"]
+        self.grant_barrier(u, stat(a, "shield", tier) + stat(a, "shield_ad", tier) * u.damage,
+                           self.t + stat(a, "shield_time", tier), u)
+        got = [v for v in self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={}) if v.kind in ("hero", "trooper", "neutral")]
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            if v.kind == "hero":
+                self.cc(v, "ground", 1, stat(a, "ground", tier), u)
+        self.event("hoofquake", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
+
+    def _fire_bull_rush(self, u, a, c):                                  # Bull Rush
+        """She charges in a line; the first enemy Hero in her path (every one at T3) is carried to the end and lands
+        2 m past her. No damage of its own; a Hero driven into a wall takes the wall damage and is stunned. Who is
+        caught is decided at the start of the charge, from where the Heroes stand (PICK: within `width` m of her
+        path, 1 m)."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L = stat(a, "distance", tier)
+        end, hit_wall = self._clip(u.pos, _add(u.pos, d, L))
+        span = dist(u.pos, end)
+        dur = stat(a, "dash_time", tier) * (span / L if L else 1.0)
+        width = stat(a, "width", tier) + 0.5
+        cands = []
+        for v in self.units.values():
+            if v.kind != "hero" or not v.alive or v.team == u.team or self.untouchable(v):
+                continue
+            if point_seg_dist(v.pos, u.pos, end) <= width:
+                along = (v.pos[0] - u.pos[0]) * d[0] + (v.pos[1] - u.pos[1]) * d[1]
+                if along >= -0.5:
+                    cands.append((round(along, 6), v.sym, v))
+        cands.sort(key=lambda x: (x[0], x[1]))
+        caught = [x[2] for x in cands] if stat(a, "catch_all", tier) else [x[2] for x in cands[:1]]
+        dragged = []
+        for v in caught:
+            if self.unstoppable(v):
+                continue
+            land, wall2 = self._clip(end, _add(end, d, stat(a, "release", tier)))
+            wall = hit_wall or wall2
+
+            def slam(v=v, u=u, a=a, tier=tier, wall=wall):
+                if wall and v.alive:
+                    self.deal(u, v, stat(a, "wall_damage", tier) + stat(a, "wall_ad", tier) * u.damage, "ad", a["name"])
+                    self.cc(v, "stun", 1, stat(a, "stun", tier), u)
+                    self.event("wall_slam", name=v.name, team=v.team, by=u.name)
+            self._start_motion(v, land, max(dur, 0.1), forced=True, src=u, on_end=slam, kind="drag")
+            dragged.append(v.name)
+        self._start_motion(u, end, max(dur, 0.1), kind="dash")
+        self.event("bull_rush", name=u.name, team=u.team, caught=dragged, wall=bool(hit_wall))
+
+    def _fire_stampede(self, u, a, c):                                   # Stampede
+        tier = c["tier"]
+        tgt = self.units.get(c.get("target")) if c.get("target") is not None else None
+        p = c.get("point")                                                  # she starts toward the point she aimed
+        d = self._dir(u, (p[0] - u.pos[0], p[1] - u.pos[1])) if p is not None else self._aim_dir(u, c)
+        dur = stat(a, "duration", tier)
+        u.stampede = {"a": a, "tier": tier, "t0": self.t, "until": round(self.t + dur, 6), "dir": d, "run": 0.0,
+                      "target": tgt.uid if tgt is not None else None}
+        self.add_status(u, "unstoppable", 1, dur, u, {"from": "stampede"})    # no crowd control stops her
+        self.event("stampede", name=u.name, team=u.team, target=tgt.name if tgt is not None else None)
+
+    def stampede_stop(self, u):
+        """Her recast: stop early and slam."""
+        if getattr(u, "stampede", None):
+            self._stampede_impact(u, "recast")
+
+    def _stampede_tick(self):
+        """Each tick she runs: speed +30% rising to +80% over the stampede; she steers toward her target at most
+        `turn` degrees a second (Dan, Dec 14: 47.3); she stops and slams on reaching an enemy Hero (within `reach`
+        m in front, PICK 2 m), on running into a wall, or when time runs out (PICK: the slam goes off then too)."""
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "stampede", None)]:
+            s = u.stampede
+            if not u.alive:
+                u.stampede = None
+                continue
+            a, tier = s["a"], s["tier"]
+            if self.t + 1e-9 >= s["until"]:
+                self._stampede_impact(u, "time")
+                continue
+            tgt = self.units.get(s["target"]) if s["target"] is not None else None
+            if tgt is not None and tgt.alive and self.sees(u.team, tgt):
+                want = _norm((tgt.pos[0] - u.pos[0], tgt.pos[1] - u.pos[1]))
+                cur = math.atan2(s["dir"][1], s["dir"][0])
+                ang = math.atan2(want[1], want[0]) - cur
+                ang = (ang + math.pi) % (2 * math.pi) - math.pi
+                most = math.radians(stat(a, "turn", tier)) * DT_O2
+                cur += max(-most, min(most, ang))
+                s["dir"] = (math.cos(cur), math.sin(cur))
+            reach = stat(a, "reach", tier)
+            for v in self.units.values():
+                if v.kind == "hero" and v.alive and v.team != u.team and dist(v.pos, u.pos) <= reach + 0.5 and \
+                        (v.pos[0] - u.pos[0]) * s["dir"][0] + (v.pos[1] - u.pos[1]) * s["dir"][1] >= 0:
+                    self._stampede_impact(u, "hero")
+                    break
+            if not getattr(u, "stampede", None):
+                continue
+            f = min(1.0, (self.t - s["t0"]) / max(1e-9, s["until"] - s["t0"]))
+            bonus = stat(a, "speed_from", tier) + (stat(a, "speed_to", tier) - stat(a, "speed_from", tier)) * f
+            step = self.eff_speed(u) * (1 + bonus) * DT_O2
+            nxt, wall = self._clip(u.pos, _add(u.pos, s["dir"], step))
+            u.facing = s["dir"]
+            if wall:
+                s["run"] += dist(u.pos, nxt)
+                u.pos = nxt
+                self._stampede_impact(u, "wall")
+                continue
+            s["run"] += step
+            self._start_motion(u, nxt, DT_O2, kind="stampede")
+            u.motion["t0"], u.motion["t1"] = round(self.t - DT_O2, 6), self.t    # lands on nxt in this tick's movement
+
+    def _stampede_impact(self, u, why):
+        s = u.stampede
+        u.stampede = None
+        if s is None or not u.alive:
+            return
+        a, tier = s["a"], s["tier"]
+        f = min(1.0, s["run"] / max(1e-9, stat(a, "full_dist", tier)))      # Dan, Dec 14: full at 42.7 m
+        lerp = lambda k1, k2: stat(a, k1, tier) + (stat(a, k2, tier) - stat(a, k1, tier)) * f
+        r = stat(a, "radius", tier)
+        c = _add(u.pos, s["dir"], r / 2.0)                                  # the area in front of her (PICK)
+        dmg = lerp("damage", "damage_max") + lerp("ad", "ad_max") * u.damage
+        up = lerp("knockup", "knockup_max")
+        got = [v for v in self.enemies_near(u, c, r, pos={}) if v.kind in ("hero", "trooper", "neutral")]
+        for v in got:
+            self.deal(u, v, dmg, "ad", a["name"])
+            if v.kind == "hero":
+                self.cc(v, "knockup", 1, up, u)
+        u.st["unstoppable"] = [x for x in u.st.get("unstoppable", []) if x[3].get("from") != "stampede"
+                               and x[1] > self.t]
+        self.event("stampede_hit", name=u.name, team=u.team, why=why, run=round(s["run"], 1), mult=round(f, 3),
+                   hit=[v.name for v in got if v.kind == "hero"])
+
     def _fire_turret(self, u, a, c):                                     # Pepperbox
         tier = c["tier"]
         pt = c.get("point") or u.pos

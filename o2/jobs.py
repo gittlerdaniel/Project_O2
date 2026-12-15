@@ -28,7 +28,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune", "flamewake")
+                  "echo", "stillness", "kitsune", "flamewake", "thick_hide")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -40,7 +40,7 @@ SELF_CENTRED = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally
                 "pulse", "slam", "global_pulse", "trap", "empower", "ward", "ascend", "hailfire", "fan", "banner",
                 "chug", "shared_round", "gallop", "vessel", "gloaming", "nailstorm", "ripple", "whirl", "warpath",
                 "still_point", "deflect", "typhoon", "sentinels", "shove", "scales", "warding", "roar",
-                "overcharge", "thunderclap", "breath", "echo", "kitsune")
+                "overcharge", "thunderclap", "breath", "echo", "kitsune", "hoofquake")
 
 
 def _d(a, b):
@@ -111,8 +111,12 @@ class JobsMixin:
             return _d(u.pos, pt) <= stat(a, "range", t), {"point": pt}
         if k == "flicker":                                 # Ghasha: dash at the Hero, blast on arrival (PICK)
             return d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
-        if k == "flamewake":
-            return False, {}
+        if k in ("flamewake", "thick_hide"):
+            return False, {}                               # passives
+        if k == "stampede":                                # Uma: run at the Hero and steer onto it (Dec 14, PICK range)
+            return d <= stat(a, "range", t), {"point": v.pos, "target": v.uid}
+        if k == "bull_rush":                               # Uma: charge through the Hero
+            return d <= stat(a, "distance", t), {"point": v.pos}
         if k == "kickback":                                # Wickward: blast a Hero in the cone, recoil away
             return d <= stat(a, "length", t), {"point": v.pos}
         if k == "cannon":                                  # global: o2_upkeep aims it (PICK)
@@ -133,7 +137,7 @@ class JobsMixin:
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
         if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
-                 "shove", "roar", "thunderclap"):
+                 "shove", "roar", "thunderclap", "hoofquake"):
             return d <= stat(a, "radius", t), {}
         if k == "paint_wall":                              # Wet Paint goes 2 m behind the target (PICK)
             L = d or 1.0

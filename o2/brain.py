@@ -90,8 +90,8 @@ NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanis
                              "trailblazer", "tonic", "whet", "shell", "warding", "roar", "chalice", "blessing", "puffball", "infestation")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels", "kitsune")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
-              "shove", "roar", "thunderclap")
-LEAP_KINDS = ("leap_slam", "launch")
+              "shove", "roar", "thunderclap", "hoofquake")
+LEAP_KINDS = ("leap_slam", "launch", "bull_rush")
 
 from .kits_o2 import BUILDS_O2      # noqa: E402
 BUILDS = {   # draft role build lists (Phase 6 plan); bought in order
@@ -468,6 +468,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
             elif a["kind"] == "draw":
                 ok, kw = d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
+            elif a["kind"] == "stampede":                         # Uma: steers toward her target (Dec 14)
+                ok, kw = d <= stat(a, "range", t), {"point": v.pos, "target": v.uid}
             elif a["kind"] == "breath":
                 ok, kw = d <= stat(a, "length", t), {"point": v.pos}
             elif a["kind"] == "warding":
