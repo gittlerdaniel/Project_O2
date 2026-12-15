@@ -5,8 +5,8 @@ Consistency, plus per-Hero comfort (50-100) and a hidden per-Hero affinity (abou
 
 How a player's ratings reach the engine for one game (step 1, Dec 14):
   1. comfort: every rating drops by COMFORT_COST per point of comfort below 100 on the Hero played (design value).
-  2. affinity: every rating moves by AFFINITY_SKILL per affinity point (PICK: the design says "a small direct
-     bonus or penalty"; +/-10 affinity = +/-2 points).
+  2. affinity: every rating moves by AFFINITY_SKILL per affinity point (Dan approved Dec 14: +/-10 affinity =
+     +/-2 points).
   3. consistency: one seeded shift for the whole game, the same on every skill, uniform within +/-form_range(c)
      (PICK, Dan agreed Dec 14: +/-1.6 at Consistency 95, +/-6.8 at 55).
   4. the engine's skills: Mechanics -> aim and dodge; Laning -> last_hit; Teamfighting -> fighting (reading a
@@ -23,7 +23,7 @@ SKILL_FROM = {"aim": "mechanics", "dodge": "mechanics", "last_hit": "laning",
 NOT_LIVE = ("game_sense",)            # stored and shown, drives nothing in a game yet (Dan's rule: flag, don't fake)
 COMFORT_COST = 0.15                   # per comfort point below 100 (design handoff)
 COMFORT_DEFAULT = 70.0                # a Hero in the player's position that isn't in the pool (design handoff)
-AFFINITY_SKILL = 0.2                  # PICK: skill points per affinity point
+AFFINITY_SKILL = 0.2                  # Dan, Dec 14: skill points per affinity point (+/-10 = +/-2)
 FORM_AT_95, FORM_AT_55 = 1.6, 6.8     # PICK (Dan, Dec 14): half-width of the per-game shift
 
 
