@@ -140,6 +140,8 @@ def test_mirrored_laning_game_basics():
     # every dip under the low line (20% in laning, 30% after; Dan, Dec 11) ends within 20 s in a recall, a death, or
     # healing back over the line (the Regen Flask, Dan, Dec 14)
     for uid, t in extra["low"]:
+        if t > w.t - 20.0:
+            continue                        # a dip in the game's last 20 s has no 20 s left to end in (Dec 15)
         u = w.units[uid]
         ends = [e["t"] for e in w.log if e["t"] >= t - 0.05 and e.get("team") == u.team and e.get("name") == u.name
                 and e["e"] in ("recall_start", "hero_death")]
