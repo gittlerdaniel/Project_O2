@@ -86,7 +86,10 @@ def play(seed):
             "k": u.kills, "d": u.deaths, "a": u.assists, "souls": round(u.souls_earned), "level": u.level,
             "opp": opp.name if opp else None, "opp_souls": round(opp.souls_earned) if opp else None,
             "opp_level": opp.level if opp else None, "casts": casts, "dmg": dmg, "evs": evs, "kit": u.kit,
-            "swing_why": dict(getattr(w, "swing_why", {}))}
+            "swing_why": dict(getattr(w, "swing_why", {})),
+            "ganks": sum(1 for e in w.log if e["e"] == "gank" and e.get("name") == hero and e.get("team") == "A"),
+            "opp_ganks": sum(1 for e in w.log if e["e"] == "gank" and opp is not None and e.get("name") == opp.name
+                             and e.get("team") == "B")}
 
 
 games = [play(s) for s in SEEDS]
@@ -102,9 +105,10 @@ for g in games:
             print("  swing checks (decision passes with an enemy Hero within 16 m): %s" %
                   ", ".join("%s %d" % kv for kv in sorted(g["swing_why"].items())))
     else:
-        print("seed %d: K/D/A %d/%d/%d, souls %d, level %d | lane opponent %s: souls %s, level %s | casts %s" % (
+        print("seed %d: K/D/A %d/%d/%d, souls %d, level %d | lane opponent %s: souls %s, level %s | casts %s%s" % (
             g["seed"], g["k"], g["d"], g["a"], g["souls"], g["level"], g["opp"], g["opp_souls"], g["opp_level"],
-            ", ".join("%s %d" % (a["name"], g["casts"].get(a["name"], 0)) for a in g["kit"])))
+            ", ".join("%s %d" % (a["name"], g["casts"].get(a["name"], 0)) for a in g["kit"]),
+            " | ganks %d (opponent %d)" % (g["ganks"], g["opp_ganks"]) if pos == "Jungle" else ""))
 if len(games) > 1:
     n = len(games)
     avg = lambda k: sum(g[k] for g in games) / n
