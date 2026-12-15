@@ -4,7 +4,9 @@ Plays one random-lineup game with HERO forced into Team A at POSITION (replacing
 rolled HERO, Team B's is swapped for another Hero of that position, so there is no mirror), then prints how often
 each of HERO's moves was cast, its damage to Heroes, minions and monsters, and its K/D/A.
 
-Usage: python tools/o2_hero_check.py HERO POSITION [SEEDS=37] [MINUTES=20]
+Usage: python tools/o2_hero_check.py HERO POSITION [SEEDS=37] [MINUTES=20] [jt]
+   jt: also a jungle trace (Dec 15; measures only): once a second, for each jungler, how far the best gank chance
+       got through the gank rules (teamplan._gank_target) and what the jungler was doing
    e.g. python tools/o2_hero_check.py Uma Tank
         python tools/o2_hero_check.py Elowen SDC 41-44     (one line per game, then the averages)
 """
@@ -65,8 +67,55 @@ EV = ("hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_s
       "gank", "gank_follow")
 
 
+TRACE = len(sys.argv) > 5 and sys.argv[5] == "jt"
+STAGES = ("no enemy Hero seen within 70 m", "only under their tower", "too far (50 m; 70 m under 30%)",
+          "healthy, not fighting our laner, not held", "no laner of ours within 15 m", "gankable")
+
+
+def jungle_trace(w, b, out):
+    """Once a second: each jungler's best gank stage (the furthest any enemy Hero gets through the rules, in
+    _gank_target's order) and what it was doing."""
+    if int(round(w.t * 10)) % 10:
+        return
+    from o2 import teamplan as T
+    for j in w.units.values():
+        if j.kind != "hero" or b.lanes.get(j.uid) != "jungle":
+            continue
+        rec = out.setdefault(j.team, {"name": j.name, "stage": {}, "doing": {}, "gankable_doing": {}})
+        if not j.alive:
+            rec["doing"]["dead"] = rec["doing"].get("dead", 0) + 1
+            continue
+        allies = [w.units[x] for x in b.lanes if w.units[x].team == j.team and w.units[x].alive
+                  and b.lanes[x] != "jungle"]
+        best = 0
+        for f in b._visible_enemies(j, "hero", T.GANK_RANGE_LOW):
+            st = 1
+            if not b._under_enemy_tower(j.team, f.pos):
+                st = 2
+                if T._d(j.pos, f.pos) <= (T.GANK_RANGE_LOW if f.hp < T.GANK_LOW_HP * f.max_hp else T.GANK_RANGE):
+                    st = 3
+                    weak = f.hp < T.GANK_HP * f.max_hp
+                    fighting = any(f.hero_hits.get(a.uid, -1e9) >= w.t - T.GANK_FIGHTING for a in allies)
+                    held = bool(w._has(f, "slow") or w.stunned(f) or w._has(f, "root"))
+                    if weak or fighting or (b._own_half(j.team, f.pos) and (held or fighting)):
+                        st = 4
+                        if any(T._d(a.pos, f.pos) <= T.GANK_HELP for a in allies):
+                            st = 5
+            best = max(best, st)
+        rec["stage"][STAGES[best]] = rec["stage"].get(STAGES[best], 0) + 1
+        sb = b.state[j.uid]
+        doing = ("recall" if j.mode == "recall" else "flying" if getattr(j, "flight", None) else
+                 "ganking" if sb.get("gank") else "fight call" if sb.get("fight") else
+                 "camp" if j.mode == "camp" else j.mode)
+        rec["doing"][doing] = rec["doing"].get(doing, 0) + 1
+        if best == 5:
+            rec["gankable_doing"][doing] = rec["gankable_doing"].get(doing, 0) + 1
+
+
 def play(seed):
-    w, b, x = phase6a.run_laning(seed, 75, 75, minutes=minutes, jungle=True, roster="random")
+    jt = {}
+    w, b, x = phase6a.run_laning(seed, 75, 75, minutes=minutes, jungle=True, roster="random",
+                                 on_tick=(lambda w, b: jungle_trace(w, b, jt)) if TRACE else None)
     u = next(h for h in w.units.values() if h.kind == "hero" and h.team == "A" and h.name == hero)
     opp = next((h for h in w.units.values() if h.kind == "hero" and h.team == "B" and
                 getattr(h, "position", None) == pos), None)
@@ -89,10 +138,22 @@ def play(seed):
             "swing_why": dict(getattr(w, "swing_why", {})),
             "ganks": sum(1 for e in w.log if e["e"] == "gank" and e.get("name") == hero and e.get("team") == "A"),
             "opp_ganks": sum(1 for e in w.log if e["e"] == "gank" and opp is not None and e.get("name") == opp.name
-                             and e.get("team") == "B")}
+                             and e.get("team") == "B"),
+            "jt": jt}
 
 
 games = [play(s) for s in SEEDS]
+if TRACE:
+    for g in games:
+        for team in ("A", "B"):
+            r = g["jt"].get(team)
+            if not r:
+                continue
+            print("jungle trace seed %d, %s (team %s), seconds:" % (g["seed"], r["name"], team))
+            print("   best gank chance: %s" % ", ".join("%s %d" % (k, r["stage"].get(k, 0)) for k in STAGES))
+            print("   doing: %s" % ", ".join("%s %d" % kv for kv in sorted(r["doing"].items(), key=lambda kv: -kv[1])))
+            print("   doing when gankable: %s" % (", ".join("%s %d" % kv for kv in sorted(
+                r["gankable_doing"].items(), key=lambda kv: -kv[1])) or "-"))
 for g in games:
     if len(games) == 1:
         print("%s (%s), seed %d, %.0f minutes; lineups A %s | B %s" % (hero, pos, g["seed"], minutes, g["A"], g["B"]))
