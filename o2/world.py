@@ -286,9 +286,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self._next_id += 1
         return u
 
-    def add_hero(self, team, name, pos=None, slot=0, rating=75, skills=None):
+    def add_hero(self, team, name, pos=None, slot=0, rating=75, skills=None, player=None):
         """rating: overall (45-98). skills: Last hitting, Aim, Dodging, Fighting, Positioning; each defaults to
-        the overall rating."""
+        the overall rating. player (Dan, Dec 14; o2/players.py): a player record; its ratings, comfort, affinity and
+        this game's form roll set the skills instead (skills= still overrides single skills)."""
         d = self.heroes_data[name]
         base = self.map.mainframe(team)
         pos = pos or base
@@ -298,7 +299,15 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         u.souls = float(START_SOULS)
         u.rating = rating
         u.skills = {k: rating for k in SKILLS}
+        u.player, u.game_ratings, u.form = None, None, 0.0
+        if player is not None:                                 # Dan, Dec 14: players drive the skills
+            from .players import skills_for
+            sk, u.game_ratings, u.form = skills_for(player, name, self.seed)
+            u.skills.update(sk)
+            u.player = {"id": player["id"], "handle": player.get("handle", player["id"])}
         u.skills.update(skills or {})
+        u.stats = {"heal_ally": 0.0, "heal_self": 0.0, "shield_ally": 0.0, "cc_secs": 0.0, "slow_secs": 0.0,
+                   "souls_10": None, "souls_14": None}          # per-game player stats (Dan, Dec 14)
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
         u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
@@ -508,9 +517,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self._resolve(hit_ok)
         self._apply_cc()
         self._recall_tick()
-        for v, amt in self.heal_q:
+        for q in self.heal_q:
+            v, amt, src = q if len(q) == 3 else (q[0], q[1], None)
             if v.alive:
+                before = v.hp
                 v.hp = min(v.max_hp, v.hp + amt * self.heal_mult(v))     # Wound Fester cuts healing
+                self._count_heal(src, v, v.hp - before)
         self.heal_q = []
 
         # ---- 5. movement (everyone aims at where things were at the start of the tick) ----
@@ -561,15 +573,25 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                             break
                 u.bleeds = [bl for bl in u.bleeds if bl["until"] > self.t + 1e-9]
         self.item_upkeep_tick()                     # Beggar's Purse souls, Field Rations' ally regen
+        self.stats_snapshots()                      # souls at 10:00 and 14:00 (Dan, Dec 14)
         for u in self.units.values():
             if u.kind == "hero" and u.alive:
                 heal = (u.data.get("health_regen", 0.0) + self.item_total(u, "regen")) * DT
+                from_ally = {}                                  # regen statuses from allies (Field Rations etc.)
+                for s_ in self._st(u, "regen"):
+                    if s_[2] is not None and s_[2] != u.uid:
+                        from_ally[s_[2]] = from_ally.get(s_[2], 0.0) + s_[0] * DT
                 heal += sum(s_[0] for s_ in self._st(u, "regen")) * DT
                 heal += sum(s_[0] for s_ in self._st(u, "pct_regen")) * u.max_hp * DT      # Overcharge
                 heal *= self.heal_mult(u)
                 if dist(u.pos, u.base) <= BASE_HEAL_RADIUS:
                     heal += BASE_HEAL_PCT * u.max_hp * DT
+                before = u.hp
                 u.hp = min(u.max_hp, u.hp + heal)
+                if from_ally and heal > 0:                      # credit allies their share of what landed
+                    got, mult = u.hp - before, self.heal_mult(u)
+                    for suid, amt in from_ally.items():
+                        self._count_heal(self.units.get(suid), u, got * amt * mult / heal)
 
         for uid in [k for k, u in self.units.items() if u.kind in ("trooper", "neutral", "trap") and not u.alive]:
             del self.units[uid]
@@ -1186,6 +1208,20 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def _taken_mult(self, v):
         return 1 - BASILISK["taken"] * v.stacks if v.kind == "hero" else 1.0
+
+    def _count_heal(self, src, v, gained):
+        """Per-game stats (Dan, Dec 14): healing a Hero gave an ally, or itself."""
+        if gained <= 0 or src is None or src.kind != "hero" or v.kind != "hero" or src.team != v.team:
+            return
+        src.stats["heal_self" if src is v else "heal_ally"] += gained
+
+    def stats_snapshots(self):
+        """Souls earned at 10:00 and 14:00 (farm against the lane opponent; Dan, Dec 14)."""
+        for key, at in (("souls_10", 600.0), ("souls_14", 840.0)):
+            if self.t + 1e-9 >= at:
+                for u in self.units.values():
+                    if u.kind == "hero" and u.stats[key] is None:
+                        u.stats[key] = round(u.souls_earned, 1)
 
     def _give(self, h, value, xp=True):
         h.souls += value

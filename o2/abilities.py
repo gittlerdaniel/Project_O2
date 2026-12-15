@@ -14,6 +14,7 @@ from .geometry import dist
 from .kits import KITS, stat, PROJECTILE_HIT_RADIUS, SPIRIT_PER_LEVEL, SKILL_ORDER
 
 DT = 0.1
+HARD_CC = ("stun", "root", "disarm", "knockup", "displace", "silence", "taunt", "ground")   # stats (Dec 14)
 CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "bleed",
       "silence", "taunt", "ground", "nearsight", "as_slow")                   # phase 1 statuses (Dec 13)
 # Debuffs a full dispel removes when an enemy put them on and they didn't come from an ultimate (Hero Roster conventions:
@@ -345,13 +346,16 @@ class AbilityMixin:
         if tgt is not None and tgt.alive and amount > 0:
             if power and src is not None:
                 amount *= 1 + self.heal_power(src)
-            self.heal_q.append((tgt, float(amount)))
+            self.heal_q.append((tgt, float(amount), src))
 
     def grant_barrier(self, v, amount, until, src=None, reflect=0.0, power=True):
         """A barrier on v; its granter's healing and barrier power raises it (power=False for passive items)."""
         if power and src is not None:
             amount *= 1 + self.heal_power(src)
         v.barriers.append([amount, until, reflect])
+        if src is not None and src is not v and getattr(src, "kind", None) == "hero" and v.kind == "hero" \
+                and src.team == v.team:
+            src.stats["shield_ally"] += amount                    # per-game stats (Dan, Dec 14): shields granted
 
     def cc(self, tgt, kind, value, dur, src=None, extra=None):
         if tgt is not None and tgt.alive:
@@ -370,6 +374,12 @@ class AbilityMixin:
             if self.unstoppable(tgt) and kind in CC:
                 self.event("cc_blocked", name=tgt.name, kind=kind)
                 continue
+            if src is not None and getattr(src, "kind", None) == "hero" and tgt.kind == "hero" \
+                    and src.team != tgt.team:                    # per-game stats (Dan, Dec 14): CC on enemy Heroes
+                if kind == "slow":
+                    src.stats["slow_secs"] += dur
+                elif kind in HARD_CC:
+                    src.stats["cc_secs"] += extra["time"] if kind == "displace" else dur
             if kind == "displace":
                 self._start_motion(tgt, extra["to"], extra["time"], forced=True, src=src,
                                    wall_stun=extra.get("wall_stun", 0.0), kind=extra.get("kind", "knockback"))

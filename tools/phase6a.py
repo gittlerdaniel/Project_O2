@@ -18,8 +18,10 @@ TEAM = {"A": "Team A", "B": "Team B"}
 
 
 def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None,
-                swap_b=False, swap_a=False, roster=None):
+                swap_b=False, swap_a=False, roster=None, players=None):
     """jungle=True adds the jungler and turns on camps and objectives (step 6b).
+    players (Dan, Dec 14; o2/players.py): {"A": [player, ...], "B": [...]} in lineup slot order; their ratings,
+    comfort, affinity and form set each Hero's skills. None: every skill = the team rating, as before.
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
@@ -36,7 +38,8 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 if lane == "jungle" and not jungle:
                     continue
                 sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
-                u = w.add_hero(team, name, slot=slot, rating=r, skills=sk)
+                u = w.add_hero(team, name, slot=slot, rating=r, skills=sk,
+                               player=players[team][slot] if players else None)
                 u.position = pos
                 u.build = POSITION_BUILDS.get((name, pos))
                 order = POSITION_SKILL_ORDER.get((name, pos))
@@ -56,7 +59,8 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     for team, r in (("A", rating_a), ("B", rating_b)):
         for slot, (name, lane) in enumerate(roster):
             sk = seeded_skills(r, seed, team, slot) if skills == "seeded" else None
-            u = w.add_hero(team, name, slot=slot, rating=r, skills=sk)
+            u = w.add_hero(team, name, slot=slot, rating=r, skills=sk,
+                           player=players[team][slot] if players else None)
             if ((swap_b and team == "B") or (swap_a and team == "A")) and lane in ("left", "right"):
                 lane = "right" if lane == "left" else "left"    # same pairs in the same physical lanes
             lanes[u.uid] = lane

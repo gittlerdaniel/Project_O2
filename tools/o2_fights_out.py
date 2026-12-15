@@ -126,8 +126,62 @@ rec = None
 if REPLAY:
     from o2_replay import Recorder
     rec = Recorder()
+PLAYERS = json.load(open(os.environ["O2_PLAYERS"])) if os.environ.get("O2_PLAYERS") else None   # Dec 14
+def _lane_opponent(w, b, h):
+    """The enemy Hero h faces: same position (if set) and nearest physical lane; the jungler faces the jungler."""
+    foes = [u for u in w.units.values() if u.kind == "hero" and u.team != h.team]
+    pos = getattr(h, "position", None)
+    same = [u for u in foes if pos and getattr(u, "position", None) == pos] or foes
+    lane = b.lanes.get(h.uid)
+    if lane == "jungle":
+        j = [u for u in same if b.lanes.get(u.uid) == "jungle"] or [u for u in foes if b.lanes.get(u.uid) == "jungle"]
+        return j[0] if j else None
+
+    def lane_x(u):
+        path = w.map.lane_paths.get(u.team, {}).get(b.lanes.get(u.uid))
+        return path[len(path) // 2][0] if path else None
+    mx = lane_x(h)
+    near = [u for u in same if lane_x(u) is not None]
+    if mx is None or not near:
+        return None
+    return min(near, key=lambda u: (abs(lane_x(u) - mx), u.sym))
+
+
+def _hero_rows(w, b):
+    """Per-game player stats (Dan, Dec 14): the old row (k/d/a, souls, hero damage) plus player, position, form,
+    damage share, kill participation, healing and shielding, crowd control, and souls at 10:00 and 14:00 against
+    the lane opponent."""
+    heroes = [h for h in w.units.values() if h.kind == "hero"]
+    dmg = {h.uid: sum(v for (uid, ab, kind), v in w.dmg_stats.items() if uid == h.uid and kind == "hero") for h in heroes}
+    rows = []
+    for h in heroes:
+        team_dmg = sum(dmg[u.uid] for u in heroes if u.team == h.team)
+        team_kills = sum(u.kills for u in heroes if u.team == h.team)
+        opp = _lane_opponent(w, b, h)
+        st = h.stats
+        rows.append({"team": h.team, "name": h.name, "k": h.kills, "d": h.deaths, "a": h.assists,
+                     "souls": round(h.souls_earned), "hero_dmg": round(dmg[h.uid]),
+                     "player": h.player["id"] if h.player else None,
+                     "handle": h.player["handle"] if h.player else None,
+                     "position": getattr(h, "position", None), "lane": b.lanes.get(h.uid),
+                     "form": round(h.form, 2),
+                     "dmg_share": round(dmg[h.uid] / team_dmg, 3) if team_dmg else 0.0,
+                     "kp": round((h.kills + h.assists) / team_kills, 3) if team_kills else 0.0,
+                     "heal_ally": round(st["heal_ally"]), "heal_self": round(st["heal_self"]),
+                     "shield_ally": round(st["shield_ally"]), "cc_secs": round(st["cc_secs"], 1),
+                     "slow_secs": round(st["slow_secs"], 1),
+                     "souls_10": st["souls_10"], "souls_14": st["souls_14"],
+                     "opp": opp.name if opp else None,
+                     "souls_10_vs": round(st["souls_10"] - opp.stats["souls_10"], 1)
+                     if opp and st["souls_10"] is not None and opp.stats["souls_10"] is not None else None,
+                     "souls_14_vs": round(st["souls_14"] - opp.stats["souls_14"], 1)
+                     if opp and st["souls_14"] is not None and opp.stats["souls_14"] is not None else None})
+    return rows
+
+
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster=LINEUP,
-                             swap_b=bool(os.environ.get("O2_SWAP_B")), on_tick=rec.on_tick if rec else None)
+                             swap_b=bool(os.environ.get("O2_SWAP_B")), on_tick=rec.on_tick if rec else None,
+                             players=PLAYERS)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
 fights = []
@@ -147,11 +201,7 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
                   "objectives": objs, "manticore_calls": calls, "item_use": item_use, "item_buy": item_buy,
                   "buys": buys, "lineup": [e for e in w.log if e.get("e") == "lineup"],
-                  "heroes": [{"team": h.team, "name": h.name, "k": h.kills, "d": h.deaths, "a": h.assists,
-                              "souls": round(h.souls_earned), "hero_dmg": round(sum(v for (uid, ab, kind), v in
-                                                                                   w.dmg_stats.items()
-                                                                                   if uid == h.uid and kind == "hero"))}
-                             for h in w.units.values() if h.kind == "hero"],
+                  "heroes": _hero_rows(w, b),
                   "ganks": _ganks(w),
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
