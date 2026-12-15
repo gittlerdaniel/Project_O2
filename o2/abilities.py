@@ -252,6 +252,8 @@ class AbilityMixin:
         if self._has(u, "no_slow") or self._has(u, "warpath"):
             slow = 0.0                                                 # Rally's planted banner
         pct += self.perm_bonus(u, "move")                              # Ascendant Form's permanent bonus
+        if getattr(u, "tune", None):
+            pct += self.tune_bonus(u)                                  # Elowen's Traveling Tune (Dec 15)
         if getattr(u, "side_hg", False):
             from .brain import SIDE_HG
             pct += SIDE_HG                                             # side-lane walk back from base (Dec 11 test)

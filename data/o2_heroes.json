@@ -389,5 +389,20 @@
   "attack_range": 2.6,
   "ad_resist": 0.143,
   "sd_resist": 0.121
+ },
+ "Elowen": {
+  "role": "Caster",
+  "attack_type": "ranged",
+  "health": 630,
+  "health_per_level": 75,
+  "health_regen": 1.3,
+  "move_speed": 7.0,
+  "attack_damage": 52.0,
+  "attack_damage_per_level": 3.4,
+  "attack_speed": 0.675,
+  "attack_speed_per_level": 0.0155,
+  "attack_range": 10.5,
+  "ad_resist": 0.121,
+  "sd_resist": 0.115
  }
 }

@@ -93,7 +93,7 @@ class JobsMixin:
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
-                                    "vessel", "swap"):
+                                    "vessel", "swap", "tune", "nymphs"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
@@ -404,7 +404,7 @@ class JobsMixin:
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
-            elif k not in ("self_buff", "gallop", "gloaming"):
+            elif k not in ("self_buff", "gallop", "gloaming", "tune"):
                 continue
             if w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, "Escape")
@@ -587,6 +587,7 @@ class JobsMixin:
         self._qadir_upkeep(u)
         self._dorla_upkeep(u)
         self._wickward_upkeep(u)
+        self._elowen_upkeep(u)
         self._miyabi_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
@@ -798,6 +799,48 @@ class JobsMixin:
                     mid = ((u.pos[0] + f.pos[0]) / 2, (u.pos[1] + f.pos[1]) / 2)
                     if w.order_cast(u.uid, i, point=mid):
                         self._job_note(u, a, "Self-defence")
+
+    def _elowen_upkeep(self, u):
+        """Elowen (PICKs, Dec 15). Backing Choir on a minion: with 2+ charges and no allied Hero fighting near her,
+        the friendly trooper furthest up a wave in combat within range (fights take the ally-Hero rule above).
+        Traveling Tune: out of combat walking somewhere more than 40 m away (back to lane, a roam).
+        Magical Friends: 4+ enemy minions within 16 m and no seen enemy Hero within 12 m, or an allied structure
+        within 20 m with enemy minions at it; summoned where she stands."""
+        w = self.w
+        if not u.alive or getattr(u, "cast", None) or w.stunned(u) or u.mode == "recall":
+            return
+        foes_h = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        for i, a in enumerate(u.kit or []):
+            if not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t, k = u.ab[i]["tier"], a["kind"]
+            if k == "choir" and u.ab[i]["charges"] >= 2:
+                fighting = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and
+                            m.mode == "attack" and m.target in w.units and w.units[m.target].kind == "hero" and
+                            _d(m.pos, u.pos) <= 30.0]
+                if fighting:
+                    continue
+                mins = [m for m in w.units.values() if m.kind == "trooper" and m.alive and m.team == u.team and
+                        (m.engaged or m.target is not None) and _d(m.pos, u.pos) <= stat(a, "range", t) and
+                        not any(s_[3].get("from") == a["name"] for s_ in m.st.get("dmg_out", []))]
+                if mins:
+                    pick = max(mins, key=lambda m: (round(m.progress, 3), m.sym))
+                    if w.order_cast(u.uid, i, target=pick.uid):
+                        self._job_note(u, a, "Team buff")
+            elif k == "tune" and u.mode in ("move", "attack_move", "lane_walk", "walk", "return") and u.path and \
+                    _d(u.pos, u.path[-1]) > 40.0 and w.t - max([u.hit_hero_at] + list(u.hero_hits.values())) >= 3.0:
+                if w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Escape")
+            elif k == "nymphs":
+                if any(_d(f.pos, u.pos) <= 12.0 for f in foes_h):
+                    continue
+                enemy_min = [m for m in w.units.values() if m.kind == "trooper" and m.alive and m.team != u.team]
+                near = sum(1 for m in enemy_min if _d(m.pos, u.pos) <= 16.0)
+                sieged = any(s_.kind == "structure" and s_.alive and s_.team == u.team and _d(s_.pos, u.pos) <= 20.0 and
+                             any(_d(m.pos, s_.pos) <= 12.0 for m in enemy_min) for s_ in w.units.values())
+                if near >= 4 or sieged:
+                    if w.order_cast(u.uid, i, point=u.pos):
+                        self._job_note(u, a, "Waveclear")
 
     def _miyabi_upkeep(self, u):
         """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early

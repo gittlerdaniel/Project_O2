@@ -914,6 +914,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         if v.kind == "trooper":
             value = 0
             worth = TROOPER[v.role]["souls"] * (1 + TROOPER_SOUL_GROWTH) ** int(self.t // 120)
+            worth *= getattr(v, "soul_mult", 1.0)              # Elowen's nymph spirits: half (Big: full), Dan Dec 15
             if killer is not None and killer.kind == "hero":
                 value = worth
                 killer.last_hits += 1

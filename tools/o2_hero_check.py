@@ -60,4 +60,4 @@ for e in w.log:
     if e.get("name") == hero and e.get("team") == "A" and e["e"] not in ("cast",):
         evs[e["e"]] = evs.get(e["e"], 0) + 1
 print("  events: %s" % ", ".join("%s %d" % kv for kv in sorted(evs.items()) if kv[0] in (
-    "hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam")))
+    "hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_stone", "tune", "choir", "nymphs")))

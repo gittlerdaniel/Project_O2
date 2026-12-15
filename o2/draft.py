@@ -18,6 +18,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Roster: "start ... (as a Jungler, Hunter's Knife)", "finish ... (as a Jungler, Beastbane Harness first, in place of
 # Resilience)", "core ... (as a Support, Shepherd's Crook in place of Titan Carapace)", etc.
 POSITION_BUILDS = {
+    ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
+                        "Spellshredder", "Last Stand"],                     # Roster (Dec 15)
     ("Grimstag", "Jungle"): ["Hunter's Knife", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",
                              "Beastbane Harness", "Duelist's Sash"],
     ("Ivar", "Jungle"): ["Hunter's Knife", "Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe",
@@ -28,6 +30,7 @@ POSITION_BUILDS = {
                             "Warded Bulwark", "Resilience"],
 }
 POSITION_SKILL_ORDER = {
+    ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)
     ("Ivar", "Jungle"): ["Gloaming", "Barbed Bolt", "Murk Flask"],
     ("Miyabi", "Tank"): ["Flash Draw", "Echo Strike", "Stillness"],
 }

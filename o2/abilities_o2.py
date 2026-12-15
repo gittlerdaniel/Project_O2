@@ -29,7 +29,7 @@ ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken", "leash")
 TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet", "rot")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
-ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell", "sporecoat")                # aimed at one ally
+ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell", "sporecoat", "choir")       # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell", "sporecoat")                                       # ...or the caster himself
 HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion", "magnet")
 
@@ -356,7 +356,10 @@ class O2AbilityMixin:
         tu = self.units.get(target) if target is not None else None
         if tu is None or not tu.alive:
             return "no target"
-        if k in ALLY_KINDS:
+        if k == "choir":                                    # Elowen: a friendly minion or another allied Hero
+            if tu.team != u.team or tu is u or tu.kind not in ("hero", "trooper"):
+                return "needs a friendly minion or another allied Hero"
+        elif k in ALLY_KINDS:
             if tu.team != u.team or (tu is u and k not in SELF_OK_KINDS) or tu.kind != "hero":
                 return "needs another allied Hero"
         else:
@@ -2167,6 +2170,108 @@ class O2AbilityMixin:
         self.event("infestation", name=u.name, enemies=[v.name for v in foes], allies=[m.name for m in mates])
 
     # ---- Wickward (phase 2, Dec 13) ----
+    # ---- Elowen (phase 3, Dan, Dec 15; Hero Roster) ----
+    def _fire_skip_stone(self, u, a, c):                                 # Skipping Stone
+        """A line through every enemy: Spell Damage, 30% more to minions; at T3 the first enemy Hero hit is disarmed.
+        Heroes roll to dodge over the cast time, like her other line casts."""
+        from .abilities import BODY
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        b = _add(u.pos, d, stat(a, "range", tier))
+        half = stat(a, "width", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        hit = []
+        for v in self.enemies_near(u, u.pos, stat(a, "range", tier) + half + BODY):
+            if v.kind not in ("hero", "trooper", "neutral"):
+                continue
+            p = self._start.get(v.uid, v.pos)
+            lat = point_seg_dist(p, u.pos, b)
+            if lat > half + BODY + 1e-9:
+                continue
+            if v.kind == "hero" and self.dodged(u, v, stat(a, "cast", tier), half + BODY - lat, a["name"]):
+                continue
+            along = (p[0] - u.pos[0]) * d[0] + (p[1] - u.pos[1]) * d[1]
+            hit.append((round(along, 6), v.sym, v))
+        hit.sort(key=lambda x: (x[0], x[1]))
+        first = None
+        for _, _, v in hit:
+            self.deal(u, v, dmg * (1 + stat(a, "minion_more", tier)) if v.kind == "trooper" else dmg, "sd", a["name"])
+            if v.kind == "hero" and first is None:
+                first = v
+        if first is not None and stat(a, "disarm", tier):
+            self.cc(first, "disarm", 1, stat(a, "disarm", tier), u)
+        self.event("skip_stone", name=u.name, team=u.team, hit=[v.name for _, _, v in hit if v.kind == "hero"],
+                   minions=sum(1 for _, _, v in hit if v.kind == "trooper"))
+
+    def _fire_tune(self, u, a, c):                                       # Traveling Tune
+        tier = c["tier"]
+        u.tune = {"until": round(self.t + stat(a, "duration", tier), 6), "in": stat(a, "move_in", tier),
+                  "out": stat(a, "move_out", tier), "ooc": stat(a, "ooc", tier)}
+        self.event("tune", name=u.name, team=u.team)
+
+    def tune_bonus(self, u):
+        """Traveling Tune's move speed right now: the bigger out-of-combat number when she has dealt and taken no
+        Hero damage for 3 s, the smaller one otherwise; it switches during the song (PICK)."""
+        tn = getattr(u, "tune", None)
+        if not tn or self.t > tn["until"] + 1e-9:
+            return 0.0
+        last = max([u.hit_hero_at] + list(u.hero_hits.values()))
+        return tn["out"] if self.t - last >= tn["ooc"] - 1e-9 else tn["in"]
+
+    def _fire_choir(self, u, a, c):                                      # Backing Choir
+        tier = c["tier"]
+        v = self.units.get(c.get("target"))
+        if v is None or not v.alive:
+            return
+        dur = stat(a, "duration", tier)
+        if v.kind == "trooper":                            # an empowered minion: more damage dealt, less taken
+            self.refresh_status(v, "dmg_out", stat(a, "minion_dmg", tier), dur, u, a["name"])
+            self.refresh_status(v, "resist", stat(a, "minion_resist", tier), dur, u, a["name"])
+        else:                                              # an empowered ally: resists and move speed
+            self.refresh_status(v, "resist", stat(a, "hero_resist", tier), dur, u, a["name"])
+            self.refresh_status(v, "move_pct", stat(a, "hero_move", tier), dur, u, a["name"])
+        v.st["resist"][-1][3]["type"] = "both"
+        self.event("choir", name=u.name, team=u.team, on=v.name, kind=v.kind)
+
+    def _fire_nymphs(self, u, a, c):                                     # Magical Friends
+        """A pack of nymph spirits at a point within 12 m of her (5, 7 at T1; +2 Big ones at T3). Dan, Dec 15: each is
+        a close trooper at 2x health and damage (Big ones 4x), worth half a close trooper's souls and XP (Big ones a
+        full trooper's); they walk straight to the nearest lane and push toward the enemy like a wave."""
+        tier = c["tier"]
+        p = c.get("point") or u.pos
+        if dist(p, u.pos) > stat(a, "reach", tier):
+            p = _add(u.pos, self._dir(u, (p[0] - u.pos[0], p[1] - u.pos[1])), stat(a, "reach", tier))
+        p, _ = self._clip(u.pos, p)
+        from .world import TROOPER, TROOPER_SPEED, TROOPER_GAP
+        from .gamemap import LANES
+        best = None
+        for lane in LANES:
+            path = self.map.lane_paths[u.team][lane]
+            for i, q in enumerate(path):
+                dd = dist(p, q)
+                if best is None or dd < best[0] - 1e-9:
+                    best = (dd, lane, i)
+        _, lane, i = best
+        path = self.map.lane_paths[u.team][lane]
+        wp = i + 1 if i + 1 < len(path) and dist(p, path[i + 1]) < dist(path[i], path[i + 1]) else i
+        walked = sum(dist(path[k], path[k + 1]) for k in range(max(0, wp - 1)))
+        st = TROOPER["close"]
+        self.nymph_n = getattr(self, "nymph_n", 0) + 1
+        pack = [("Nymph Spirit", stat(a, "strength", tier), stat(a, "souls", tier))] * int(stat(a, "count", tier)) + \
+               [("Big Nymph Spirit", stat(a, "big_strength", tier), stat(a, "big_souls", tier))] * int(stat(a, "big", tier))
+        made = []
+        for k, (nm, mult, worth) in enumerate(pack):
+            ang = 2 * math.pi * k / max(1, len(pack))
+            at = (p[0] + 1.2 * math.cos(ang), p[1] + 1.2 * math.sin(ang))
+            v = self._new("trooper", u.team, "%s-%s-%s-n%d-%d" % (u.team, lane, nm.replace(" ", ""), self.nymph_n, k + 1),
+                          at, TROOPER_SPEED, lane=lane, role="close", sym=("nymph", self.nymph_n, k))
+            v.path, v.wp, v.progress = path, wp, walked - k * TROOPER_GAP
+            v.hp = v.max_hp = float(st["hp"]) * mult
+            v.damage, v.attack_speed, v.range = st["damage"] * mult, st["attack_speed"], st["range"]
+            v.soul_mult, v.nymph = worth, nm
+            made.append(v)
+        self.event("nymphs", name=u.name, team=u.team, lane=lane, count=len(made), pos=(round(p[0], 1), round(p[1], 1)))
+
     # ---- Uma (phase 3, Dan, Dec 14; Hero Roster) ----
     def thick_hide_hits(self, v, lst):
         """Thick Hide (passive): each hit from an enemy Hero adds a stack of AD and SD Resist, refreshed by each new

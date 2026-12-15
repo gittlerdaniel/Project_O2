@@ -336,6 +336,19 @@ KITS_O2 = {
          "cd": T(150, 120, 120, 120)},
     ],
 
+    "Elowen": [                                                 # phase 3 (Dan, Dec 15; Hero Roster)
+        {"name": "Skipping Stone", "kind": "skip_stone", "range": T(12), "width": T(1.0), "cast": T(0.25),
+         "damage": T(50, 80, 80, 80), "sd": T(0.50), "minion_more": T(0.30), "disarm": T(0, 0, 0, 1.0),
+         "cd": T(8, 8, 6, 6)},
+        {"name": "Traveling Tune", "kind": "tune", "cast": T(0.25), "duration": T(4, 6, 6, 6),
+         "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(16, 16, 12, 12)},
+        {"name": "Backing Choir", "kind": "choir", "range": T(18, 24, 24, 24), "cast": T(0.25), "charges": T(2, 3, 4, 5),
+         "cd": T(16, 16, 14, 14), "duration": T(8, 8, 8, 10), "minion_dmg": T(0.30), "minion_resist": T(0.20),
+         "hero_resist": T(0.10), "hero_move": T(0.10)},
+        {"name": "Magical Friends", "kind": "nymphs", "ult": True, "reach": T(12), "cast": T(1.0), "cd": T(125, 125, 100, 100),
+         "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
+         "souls": T(0.5), "big_souls": T(1.0)},
+    ],
     "Uma": [                                                    # phase 3 (Dan, Dec 14; Hero Roster)
         {"name": "Thick Hide", "kind": "thick_hide", "passive": True, "per_stack": T(0.01, 0.02, 0.02, 0.02),
          "stacks": T(5, 5, 6, 6), "duration": T(4, 4, 4, 6), "cd": T(0)},
@@ -385,6 +398,7 @@ SKILL_ORDER_O2 = {
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
+    "Elowen": [2, 0, 1],     # Backing Choir, Skipping Stone, Traveling Tune (Roster; SDC: Stone first, in draft.py)
 }
 
 # Job tags (PICK; Glossary words): ability -> (primary, secondaries).
@@ -439,6 +453,8 @@ JOBS_O2 = {
                "Flash Draw": ("Engage", ("Escape", "Area")), "Kitsunebi": ("Self-buff", ("Engage", "Burst"))},
     "Ghasha": {"Kindle": ("Poke", ()), "Emberwall": ("Zone", ()), "Flicker": ("Escape", ("Area",)),
                "Flamewake": ("Self-defence", ("Area",))},
+    "Elowen": {"Skipping Stone": ("Poke", ("Waveclear", "Self-defence")), "Traveling Tune": ("Escape", ()),
+               "Backing Choir": ("Team buff", ()), "Magical Friends": ("Waveclear", ())},     # Roster job tags
     "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
 }
@@ -516,6 +532,8 @@ BUILDS_O2.update({
                "Bloodthirst"],
     "Ghasha": ["Hunter's Knife", "Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Reaper's Scythe",
                "Warded Bulwark"],
+    "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
+               "Spellshredder", "Last Stand"],           # Roster build as a Support (SDC: Archmage's Orb, in draft.py)
     "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
             "Warded Bulwark"],                                 # Roster build (Dec 14)
 })
