@@ -4,8 +4,9 @@ Plays one random-lineup game with HERO forced into Team A at POSITION (replacing
 rolled HERO, Team B's is swapped for another Hero of that position, so there is no mirror), then prints how often
 each of HERO's moves was cast, its damage to Heroes, minions and monsters, and its K/D/A.
 
-Usage: python tools/o2_hero_check.py HERO POSITION [SEED=37] [MINUTES=20]
+Usage: python tools/o2_hero_check.py HERO POSITION [SEEDS=37] [MINUTES=20]
    e.g. python tools/o2_hero_check.py Uma Tank
+        python tools/o2_hero_check.py Elowen SDC 41-44     (one line per game, then the averages)
 """
 import os
 import sys
@@ -17,7 +18,8 @@ import phase6a                     # noqa: E402
 import o2.draft as draft           # noqa: E402
 
 hero, pos = sys.argv[1], sys.argv[2]
-seed = int(sys.argv[3]) if len(sys.argv) > 3 else 37
+_sd = sys.argv[3] if len(sys.argv) > 3 else "37"
+SEEDS = list(range(int(_sd.split("-")[0]), int(_sd.split("-")[1]) + 1)) if "-" in _sd else [int(_sd)]
 minutes = float(sys.argv[4]) if len(sys.argv) > 4 else 20.0
 _roll = draft.roll_game
 
@@ -56,22 +58,48 @@ def _no_mirror(g):
 
 
 draft.roll_game = forced
-w, b, x = phase6a.run_laning(seed, 75, 75, minutes=minutes, jungle=True, roster="random")
-u = next(h for h in w.units.values() if h.kind == "hero" and h.team == "A" and h.name == hero)
-casts = {}
-for e in w.log:
-    if e["e"] == "cast" and e.get("team") == "A" and e.get("name") == hero:
-        casts[e["ability"]] = casts.get(e["ability"], 0) + 1
-print("%s (%s), seed %d, %.0f minutes; lineups A %s | B %s" % (
-    hero, pos, seed, minutes, [n for n, _, _ in forced(seed)["A"][0]], [n for n, _, _ in forced(seed)["B"][0]]))
-print("K/D/A %d/%d/%d, souls %d, level %d" % (u.kills, u.deaths, u.assists, u.souls_earned, u.level))
-for a in u.kit:
-    dmg = {k: round(v) for (uid, ab, k), v in w.dmg_stats.items() if uid == u.uid and ab == a["name"]}
-    print("  %-18s casts %3d   damage %s%s" % (a["name"], casts.get(a["name"], 0), dmg or "-",
-                                             "   (passive)" if a.get("passive") else ""))
-evs = {}
-for e in w.log:
-    if e.get("name") == hero and e.get("team") == "A" and e["e"] not in ("cast",):
-        evs[e["e"]] = evs.get(e["e"], 0) + 1
-print("  events: %s" % ", ".join("%s %d" % kv for kv in sorted(evs.items()) if kv[0] in (
-    "hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_stone", "tune", "choir", "nymphs")))
+EV = ("hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_stone", "tune", "choir", "nymphs")
+
+
+def play(seed):
+    w, b, x = phase6a.run_laning(seed, 75, 75, minutes=minutes, jungle=True, roster="random")
+    u = next(h for h in w.units.values() if h.kind == "hero" and h.team == "A" and h.name == hero)
+    opp = next((h for h in w.units.values() if h.kind == "hero" and h.team == "B" and
+                getattr(h, "position", None) == pos), None)
+    casts = {}
+    for e in w.log:
+        if e["e"] == "cast" and e.get("team") == "A" and e.get("name") == hero:
+            casts[e["ability"]] = casts.get(e["ability"], 0) + 1
+    dmg = {a["name"]: {k: round(v) for (uid, ab, k), v in w.dmg_stats.items() if uid == u.uid and ab == a["name"]}
+           for a in u.kit}
+    evs = {}
+    for e in w.log:
+        if e.get("name") == hero and e.get("team") == "A" and e["e"] in EV:
+            evs[e["e"]] = evs.get(e["e"], 0) + 1
+    return {"seed": seed, "A": [n for n, _, _ in forced(seed)["A"][0]], "B": [n for n, _, _ in forced(seed)["B"][0]],
+            "k": u.kills, "d": u.deaths, "a": u.assists, "souls": round(u.souls_earned), "level": u.level,
+            "opp": opp.name if opp else None, "opp_souls": round(opp.souls_earned) if opp else None,
+            "opp_level": opp.level if opp else None, "casts": casts, "dmg": dmg, "evs": evs, "kit": u.kit}
+
+
+games = [play(s) for s in SEEDS]
+for g in games:
+    if len(games) == 1:
+        print("%s (%s), seed %d, %.0f minutes; lineups A %s | B %s" % (hero, pos, g["seed"], minutes, g["A"], g["B"]))
+        print("K/D/A %d/%d/%d, souls %d, level %d" % (g["k"], g["d"], g["a"], g["souls"], g["level"]))
+        for a in g["kit"]:
+            print("  %-18s casts %3d   damage %s%s" % (a["name"], g["casts"].get(a["name"], 0), g["dmg"][a["name"]] or "-",
+                                                     "   (passive)" if a.get("passive") else ""))
+        print("  events: %s" % ", ".join("%s %d" % kv for kv in sorted(g["evs"].items())))
+    else:
+        print("seed %d: K/D/A %d/%d/%d, souls %d, level %d | lane opponent %s: souls %s, level %s | casts %s" % (
+            g["seed"], g["k"], g["d"], g["a"], g["souls"], g["level"], g["opp"], g["opp_souls"], g["opp_level"],
+            ", ".join("%s %d" % (a["name"], g["casts"].get(a["name"], 0)) for a in g["kit"])))
+if len(games) > 1:
+    n = len(games)
+    avg = lambda k: sum(g[k] for g in games) / n
+    opp = [g for g in games if g["opp_souls"] is not None]
+    print("%s (%s), %d games, %.0f min: avg K/D/A %.1f/%.1f/%.1f, souls %.0f, level %.1f | lane opponents: souls %.0f, "
+          "level %.1f" % (hero, pos, n, avg("k"), avg("d"), avg("a"), avg("souls"), avg("level"),
+                          sum(g["opp_souls"] for g in opp) / max(1, len(opp)),
+                          sum(g["opp_level"] for g in opp) / max(1, len(opp))))
