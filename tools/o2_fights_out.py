@@ -31,10 +31,73 @@ def event(self, e, **kw):
     if e == "hero_death":
         u = self.units[kw["uid"]]
         deaths.append((self.t, tuple(u.pos), u.team))
+    if e == "structure_down" and kw.get("by"):                  # Squire4Hire (Dec 15): taken while alone?
+        k = next((h for h in self.units.values() if h.kind == "hero" and h.name == kw["by"] and h.team != kw["team"]),
+                 None)
+        if k is not None:
+            alone = not any(h.kind == "hero" and h.alive and h.team == k.team and h is not k
+                            and dist(h.pos, k.pos) <= SPLIT_ALONE for h in self.units.values())
+            SQ["struct_alone"][k.uid] = SQ["struct_alone"].get(k.uid, 0) + int(alone)
     return _event(self, e, **kw)
 W.World.event = event
 if os.environ.get("O2_NO_MANTICORE"):                      # test: no Manticore at all (side-bias trace, Dec 12)
     W.MANTICORE["first"] = 1e9
+# Squire4Hire identity signals (Dec 15; Dan: "judge this yourself"). Logging only.
+SPLIT_ALONE = 40.0       # m: no allied Hero this close = alone
+SPLIT_LANE = 25.0        # m: ... while within this of a lane path on the enemy half = split-pushing
+ENGAGE_WINDOW = 6.0      # s after an engage ultimate that its team's kills count
+SPLIT_FROM = 840.0       # s: split-pushing counts after the laning phase (14:00), when laners leave their lanes
+SQ = {"split_secs": {}, "struct_alone": {}}
+
+
+def _split_tick(w, b):
+    """Once a second from 14:00: Heroes alone (no ally within 40 m) on the enemy half, within 25 m of a lane path."""
+    if int(round(w.t * 10)) % 10 or w.t < SPLIT_FROM:
+        return
+    from o2.geometry import point_seg_dist
+    for h in w.units.values():
+        if h.kind != "hero" or not h.alive:
+            continue
+        enemy_half = h.pos[1] > w.map.river_y if h.team == "A" else h.pos[1] < w.map.river_y
+        if not enemy_half or any(o.kind == "hero" and o.alive and o.team == h.team and o is not h
+                                 and dist(o.pos, h.pos) <= SPLIT_ALONE for o in w.units.values()):
+            continue
+        paths = w.map.lane_paths[h.team]
+        if any(point_seg_dist(h.pos, p, q) <= SPLIT_LANE for ln in paths.values() for p, q in zip(ln, ln[1:])):
+            SQ["split_secs"][h.uid] = SQ["split_secs"].get(h.uid, 0) + 1
+
+
+def comp_style(names):
+    """Comp style tag from the Hero Roster's job tags (Dec 15, judged by Claude for Squire4Hire): each Hero's
+    tags score its team (a move's main tag 2, its other tags 1). poke = Poke + Zone; dive = Engage + Burst from
+    Assassins and Bruisers; front_to_back = Peel + Team buff, +4 per Frontliner, +2 per Marksman; pick = Lock-down
+    + Finisher; split = 6 per Hero with Escape, Self-defence and Waveclear all in its kit (a side-laner who can
+    clear and get away). The top score is the tag; within 10% of the next = "mixed"."""
+    import json as _j
+    from o2.kits_o2 import JOBS_O2
+    roster = _j.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                       "data", "dragnarok_heroes.json")))["heroes"]
+    sc = {"poke": 0, "dive": 0, "front_to_back": 0, "pick": 0, "split": 0}
+    for n in names:
+        tags = {}
+        for main, other in JOBS_O2.get(n, {}).values():
+            tags[main] = tags.get(main, 0) + 2
+            for t in other:
+                tags[t] = tags.get(t, 0) + 1
+        role = roster.get(n, {}).get("role", "")
+        sc["poke"] += tags.get("Poke", 0) + tags.get("Zone", 0)
+        if role in ("Assassin", "Bruiser"):
+            sc["dive"] += tags.get("Engage", 0) + tags.get("Burst", 0)
+        sc["front_to_back"] += tags.get("Peel", 0) + tags.get("Team buff", 0) + \
+            {"Frontliner": 4, "Marksman": 2}.get(role, 0)
+        sc["pick"] += tags.get("Lock-down", 0) + tags.get("Finisher", 0)
+        if all(t in tags for t in ("Escape", "Self-defence", "Waveclear")):
+            sc["split"] += 6
+    top = sorted(sc.items(), key=lambda kv: (-kv[1], kv[0]))
+    tag = "mixed" if top[1][1] >= 0.9 * top[0][1] else top[0][0]
+    return {"tag": tag, "scores": sc}
+
+
 LINEUP = os.environ.get("O2_LINEUP", "random")        # Dan, Dec 13: random Heroes per position; "o2" = the fixed six
 # Dan, Dec 14: what counts as a successful gank. Tracked live (measurement only): each gank from its start to its
 # end (the jungler's commitment ending), plus a short window after.
@@ -147,6 +210,27 @@ def _lane_opponent(w, b, h):
     return min(near, key=lambda u: (abs(lane_x(u) - mx), u.sym))
 
 
+def _engage(w, h):
+    """Engage ultimates (an ultimate whose Roster job tags include Engage): casts, enemy Heroes killed by its team in
+    the next ENGAGE_WINDOW s, and the caster's own kills + assists among them."""
+    from o2.kits_o2 import JOBS_O2
+    ult = h.kit[3]["name"] if h.kit and len(h.kit) > 3 else None
+    jobs = JOBS_O2.get(h.name, {}).get(ult)
+    if not jobs or "Engage" not in (jobs[0],) + tuple(jobs[1]):
+        return {"engage_ults": None, "engage_team_kills": None, "engage_own_ka": None}
+    casts = [e["t"] for e in w.log if e.get("e") == "cast" and e.get("name") == h.name and e.get("team") == h.team
+             and e.get("ability") == ult]
+    kills = [e for e in w.log if e.get("e") == "hero_death" and e.get("team") != h.team]
+    seen, team_k, own = set(), 0, 0
+    for t in casts:
+        for e in kills:
+            if t <= e["t"] <= t + ENGAGE_WINDOW and id(e) not in seen:
+                seen.add(id(e))
+                team_k += 1
+                own += int(e.get("killer") == h.name or h.name in e.get("assists", []))
+    return {"engage_ults": len(casts), "engage_team_kills": team_k, "engage_own_ka": own}
+
+
 def _hero_rows(w, b):
     """Per-game player stats (Dan, Dec 14): the old row (k/d/a, souls, hero damage) plus player, position, form,
     damage share, kill participation, healing and shielding, crowd control, and souls at 10:00 and 14:00 against
@@ -183,12 +267,16 @@ def _hero_rows(w, b):
                      "dmg_hero_pure": round(st["dmg_hero_pure"]), "dmg_structure": round(st["dmg_structure"]),
                      "dmg_taken": round(st["dmg_taken"]), "dmg_mitigated": round(st["dmg_mitigated"]),
                      "heal_recv": round(st["heal_recv"]), "heal_prevented": round(st.get("heal_prevented", 0.0)),
-                     "cc_by_kind": {k: [c, round(sec, 1)] for k, (c, sec) in sorted(st["cc_by_kind"].items())}})
+                     "cc_by_kind": {k: [c, round(sec, 1)] for k, (c, sec) in sorted(st["cc_by_kind"].items())},
+                     "dmg_by_resist": {k: round(v) for k, v in st["dmg_by_resist"].items()},
+                     "split_secs": SQ["split_secs"].get(h.uid, 0), "structures_alone": SQ["struct_alone"].get(h.uid, 0),
+                     **_engage(w, h)})
     return rows
 
 
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
-                             swap_b=bool(os.environ.get("O2_SWAP_B")), on_tick=rec.on_tick if rec else None,
+                             swap_b=bool(os.environ.get("O2_SWAP_B")),
+                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
@@ -222,6 +310,12 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",
                                             "name": e["name"]} for e in w.log if e.get("e") == "structure_down"), None),
                   "soul_lead": [[t, a - b_] for t, a, b_ in getattr(w, "lead_log", [])],
+                  "comp_style": {e["team"]: comp_style([n for n, _, _ in e["heroes"]]) for e in w.log
+                                 if e.get("e") == "lineup"},
+                  # Dan, Dec 15: "how long the game took" after each big objective, and whether its taker won
+                  "objective_outcomes": [{"kind": o["kind"], "t": o["t"], "team": o["team"],
+                                          "mins_to_end": round(w.t / 60 - o["t"], 2),
+                                          "taker_won": (w.winner == o["team"]) if w.winner else None} for o in objs],
                   "ganks": _ganks(w),
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}

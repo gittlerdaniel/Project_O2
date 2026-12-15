@@ -71,3 +71,18 @@ def test_structure_damage(gm, nav):
     w.dmg_q.append({"src": a, "tgt": s, "amt": 50.0, "type": "ad", "basic": True, "ability": None, "heal_frac": 0.0})
     w._resolve({})
     assert a.stats["dmg_structure"] > 0
+
+
+def test_damage_by_resist_band(gm, nav):
+    """Bands on the resist that applied: low < 20% <= mid < 35% <= high (Dec 15)."""
+    from o2.world import RESIST_BANDS
+    w = arena(gm, nav)
+    a = hero(w, "A", "Mara", (100.0, 200.0), dummy=True)
+    v = hero(w, "B", "Grimstag", (104.0, 200.0), dummy=True)
+    hit(w, a, v, 100.0, "ad")
+    run(w, 0.1)
+    assert RESIST_BANDS == (0.20, 0.35) and a.stats["dmg_by_resist"]["low"] > 0
+    v.items = v.items + ["Resilience", "Chainmail"]                      # well past 35% AD Resist
+    hit(w, a, v, 100.0, "ad")
+    run(w, 0.1)
+    assert w.resist(v, "ad") >= 0.35 and a.stats["dmg_by_resist"]["high"] > 0

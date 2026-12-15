@@ -150,6 +150,11 @@ def level_for(souls_earned):
     return lv
 
 
+# Squire4Hire (Dec 15; Dan: "judge this yourself"): resist bands for the tank-killer signal, on the resist that
+# applied to each hit (after shreds and penetration). Launch Heroes' base resists run 6.7-16.2%; one defensive item
+# (Chainmail 18%, Resilience 30%) lifts a Hero past 20%, a built tank past 35%.
+RESIST_BANDS = (0.20, 0.35)           # low < 20% <= mid < 35% <= high
+
 class Unit:
     def __init__(self, uid, kind, team, name, pos, speed, lane=None, role=None, sym=None):
         self.uid, self.kind, self.team, self.name = uid, kind, team, name
@@ -313,7 +318,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                    # control put on enemy Heroes by kind ([count, seconds]), souls at 20:00
                    "dmg_hero_ad": 0.0, "dmg_hero_sd": 0.0, "dmg_hero_pure": 0.0, "dmg_structure": 0.0,
                    "dmg_taken": 0.0, "dmg_mitigated": 0.0, "heal_recv": 0.0, "cc_by_kind": {}, "souls_20": None,
-                   "heal_prevented": 0.0}
+                   "heal_prevented": 0.0, "dmg_by_resist": {"low": 0.0, "mid": 0.0, "high": 0.0}}
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
         u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
@@ -706,6 +711,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     if v.kind == "hero":
                         k_ = "dmg_hero_" + (e["type"] if e["type"] in ("ad", "sd") else "pure")
                         a.stats[k_] += e["final"]
+                        if e["type"] in ("ad", "sd"):                    # the resist that applied to the hit
+                            r_ = 1.0 - e["final"] / e["pre"] if e.get("pre", 0) > 1e-9 else 0.0
+                        else:                                            # pure ignores resist: the target's higher
+                            r_ = max(self.resist(v, "ad"), self.resist(v, "sd"))   # one, to place the target
+                        band = "low" if r_ < RESIST_BANDS[0] else "mid" if r_ < RESIST_BANDS[1] else "high"
+                        a.stats["dmg_by_resist"][band] += e["final"]
                     elif v.kind == "structure":
                         a.stats["dmg_structure"] += e["final"]
                 if v.kind == "hero":
