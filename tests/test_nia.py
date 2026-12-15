@@ -133,9 +133,25 @@ def test_nia_ai_flies_to_a_far_gank_target(gm, nav):
     assert e and e[0]["why"] == "arrived" and math.dist(u.pos, f.pos) == pytest.approx(8.0, abs=1.0)
 
 
-def test_nia_ai_hops_to_a_far_camp(gm, nav):
+def test_nia_ai_does_not_hop_by_default(gm, nav):
     from o2.brain import Brain
     from o2.world import World
+    w = World(gm, nav, waves=False, structures=False, jungle=True)
+    u = hero(w, "A", "Nia", (176.0, 30.0), tiers=(None, None, 0, None))
+    br = Brain(w, {u.uid: "jungle"})
+    while not (br._pick_camp(u) and w._group(br._pick_camp(u)["id"])):
+        run(w, 1.0)
+    assert math.dist(br._pick_camp(u)["pos"], u.pos) > 40.0
+    br.decide_jungle(u)
+    run(w, 0.7)
+    assert not getattr(u, "flight", None) and not ev(w, "camp_hop")   # Dan, Dec 15: hops off
+
+
+def test_nia_ai_hops_to_a_far_camp(gm, nav, monkeypatch):
+    from o2 import jobs
+    from o2.brain import Brain
+    from o2.world import World
+    monkeypatch.setattr(jobs, "NIA_HOPS", True)                          # the switch, on
     w = World(gm, nav, waves=False, structures=False, jungle=True)
     w.dodging = False
     u = hero(w, "A", "Nia", (176.0, 30.0), tiers=(None, None, 0, None))
@@ -159,8 +175,10 @@ def test_nia_ai_hops_to_a_far_camp(gm, nav):
     assert not getattr(u, "flight", None) and u.mode == "recall"        # the shop recall comes first (Dec 15 fix)
 
 
-def test_nia_ai_does_not_hop_to_a_camp_still_respawning(gm, nav):
+def test_nia_ai_does_not_hop_to_a_camp_still_respawning(gm, nav, monkeypatch):
+    from o2 import jobs
     from o2.brain import Brain
+    monkeypatch.setattr(jobs, "NIA_HOPS", True)
     from o2.world import World
     w = World(gm, nav, waves=False, structures=False, jungle=True)
     u = hero(w, "A", "Nia", (176.0, 30.0), tiers=(None, None, 0, None))

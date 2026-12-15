@@ -58,7 +58,8 @@ import os as _os
 ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "1") not in ("", "0")      # standard (Dan, Dec 13)
 HARD_CC = ("stun", "root", "knockup", "tethered")
 NIA_HOP = 40.0            # m: Nia flies to her next camp when it is further than this (Dan, Dec 15; "for now")
-NIA_HOPS = _os.environ.get("O2_NIA_HOPS", "1") not in ("", "0")   # test switch: O2_NIA_HOPS=0 turns camp hops off
+NIA_HOPS = _os.environ.get("O2_NIA_HOPS", "0") not in ("", "0")   # Dan, Dec 15: camp hops OFF (O2_NIA_HOPS=1 turns
+                                                                   # them back on, for tests)
 SWING_MIN_SHOTS = 2       # Zhari: the AI swings only if the planned arc gives this many shots (Dan, Dec 15: 2, was 3)
 
 
