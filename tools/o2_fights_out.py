@@ -46,6 +46,7 @@ if os.environ.get("O2_NO_MANTICORE"):                      # test: no Manticore 
 SPLIT_ALONE = 40.0       # m: no allied Hero this close = alone
 SPLIT_LANE = 25.0        # m: ... while within this of a lane path on the enemy half = split-pushing
 ENGAGE_WINDOW = 6.0      # s after an engage ultimate that its team's kills count
+COMEBACK_X = None        # souls; Dan, Dec 15: picked later from completed games
 SPLIT_FROM = 840.0       # s: split-pushing counts after the laning phase (14:00), when laners leave their lanes
 SQ = {"split_secs": {}, "struct_alone": {}}
 
@@ -310,6 +311,15 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",
                                             "name": e["name"]} for e in w.log if e.get("e") == "structure_down"), None),
                   "soul_lead": [[t, a - b_] for t, a, b_ in getattr(w, "lead_log", [])],
+                  # Dan, Dec 15: a comeback = won after trailing by a fixed X souls; X gets picked from completed
+                  # games, so each record keeps the deepest soul deficit its winner came back from (0: never behind)
+                  "winner_max_deficit": (max([0] + [(b_ - a) if w.winner == "A" else (a - b_)
+                                                     for _, a, b_ in getattr(w, "lead_log", [])])
+                                         if w.winner else None),
+                  "comeback_x": COMEBACK_X,
+                  "comeback": None if (COMEBACK_X is None or not w.winner) else
+                  max([0] + [(b_ - a) if w.winner == "A" else (a - b_) for _, a, b_ in getattr(w, "lead_log", [])])
+                  >= COMEBACK_X,
                   "comp_style": {e["team"]: comp_style([n for n, _, _ in e["heroes"]]) for e in w.log
                                  if e.get("e") == "lineup"},
                   # Dan, Dec 15: "how long the game took" after each big objective, and whether its taker won
