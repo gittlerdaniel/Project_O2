@@ -64,7 +64,7 @@ EV = ("hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_s
       "swing_hook", "swing_miss", "swing", "dismount", "swing_end", "hogtie", "ricochet", "cannonade", "cannonade_hit",
       "minds_eye", "phase_shot", "pact", "door", "door_cancel", "door_arrive",
       "scatter", "carve", "flight", "flight_end", "crescent",
-      "gank", "gank_follow")
+      "gank", "gank_follow", "camp_hop")
 
 
 TRACE = len(sys.argv) > 5 and sys.argv[5] == "jt"

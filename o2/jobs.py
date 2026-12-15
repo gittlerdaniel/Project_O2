@@ -57,6 +57,7 @@ import os as _os
 # Blessed Boots were bought and never pressed). These rules are Claude's picks; O2_ITEM_ACTIVES=0 turns them off.
 ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "1") not in ("", "0")      # standard (Dan, Dec 13)
 HARD_CC = ("stun", "root", "knockup", "tethered")
+NIA_HOP = 40.0            # m: Nia flies to her next camp when it is further than this (Dan, Dec 15; "for now")
 SWING_MIN_SHOTS = 2       # Zhari: the AI swings only if the planned arc gives this many shots (Dan, Dec 15: 2, was 3)
 
 
@@ -995,7 +996,8 @@ class JobsMixin:
         straight away from it), when she is under 35% with an enemy Hero within 10 m (an escape, feathers or not), or
         on a jungle camp when 3+ monsters would be hit. Night Flight (Dan, Dec 15: option B): toward her gank target
         when it is over 20 m away (she lands 8 m from it), or as an escape toward her base when under 30% with a
-        seen enemy Hero within 12 m. Waning Crescent: after the first strike, the next one as soon as it is ready at
+        seen enemy Hero within 12 m; as a jungler out of combat, to her next camp when it is over 40 m away (Dan, Dec
+        15: camp hops). Waning Crescent: after the first strike, the next one as soon as it is ready at
         the nearest seen enemy Hero in reach."""
         w = self.w
         if not u.alive or w.stunned(u) or u.mode == "recall" or getattr(u, "flight", None) or getattr(u, "cast", None):
@@ -1049,6 +1051,18 @@ class JobsMixin:
                         u.hp >= 0.50 * u.max_hp:
                     if w.order_cast(u.uid, i, point=tgt.pos, target=tgt.uid):
                         self._job_note(u, a, "Engage")
+                    return
+                # camp hops (Dan, Dec 15): a jungler out of combat flies to its next camp when it is over 40 m away
+                if getattr(self, "lanes", {}).get(u.uid) == "jungle" and tgt is None and \
+                        not self.state.get(u.uid, {}).get("fight") and \
+                        not (u.mode == "camp" and w._group(u.goal)) and \
+                        not any(_d(f.pos, u.pos) <= 25.0 for f in foes) and \
+                        w.t - max([u.hit_hero_at] + list(u.hero_hits.values())) >= 3.0:
+                    camp = self._pick_camp(u)
+                    if camp is not None and _d(camp["pos"], u.pos) > NIA_HOP:
+                        if w.order_cast(u.uid, i, point=camp["pos"]):
+                            self._job_note(u, a, "Escape")
+                            w.event("camp_hop", name=u.name, team=u.team)
                     return
 
     def _miyabi_upkeep(self, u):
