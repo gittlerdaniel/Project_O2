@@ -57,6 +57,7 @@ import os as _os
 # Blessed Boots were bought and never pressed). These rules are Claude's picks; O2_ITEM_ACTIVES=0 turns them off.
 ITEM_ACTIVES = _os.environ.get("O2_ITEM_ACTIVES", "1") not in ("", "0")      # standard (Dan, Dec 13)
 HARD_CC = ("stun", "root", "knockup", "tethered")
+SWING_MIN_SHOTS = 2       # Zhari: the AI swings only if the planned arc gives this many shots (Dan, Dec 15: 2, was 3)
 
 
 class JobsMixin:
@@ -850,7 +851,7 @@ class JobsMixin:
     def _zhari_upkeep(self, u):
         """Boarding Swing (PICKs, Dec 15). She hooks when a seen enemy Hero is within 16 m, she is above 40% health
         and the move is ready: of 32 hook directions, the swing (either way round) whose path keeps that Hero inside
-        her 11.5 m shot range for the most shot times, needing at least 3, and that doesn't end inside an enemy
+        her 11.5 m shot range for the most shot times, needing at least SWING_MIN_SHOTS (2; Dan, Dec 15: was 3), and that doesn't end inside an enemy
         tower's reach. She starts the swing at once, the way she planned it. She dismounts (after 0.5 s) once the
         swing starts carrying her away from the Hero, jumping toward it but stopping at 8 m from it."""
         w = self.w
@@ -888,7 +889,7 @@ class JobsMixin:
             plan = self._swing_plan(u, a, t, tgt, why)
             tally = w.__dict__.setdefault("swing_why", {})               # measures only (hero check tool)
             k = "planned" if plan else "no hook point" if not why.get("anchor") else \
-                "3+ shots but ends at enemy tower" if why.get("tower") else "under 3 shots"
+                "enough shots but ends at enemy tower" if why.get("tower") else "too few shots"
             tally[k] = tally.get(k, 0) + 1
             if plan and w.order_cast(u.uid, i, point=plan["aim"]):
                 self._job_note(u, a, "Engage")
@@ -930,12 +931,12 @@ class JobsMixin:
                         break
                 from .world import STRUCT_RANGE, STRUCT_RADIUS
                 if any(_d(pos, s.pos) <= STRUCT_RANGE + STRUCT_RADIUS for s in towers):
-                    if why is not None and shots >= 3:
+                    if why is not None and shots >= SWING_MIN_SHOTS:
                         why["tower"] = True
                     continue
                 if why is not None and shots < 3:
                     why["short"] = True
-                if shots >= 3 and (best is None or shots > best[0]):
+                if shots >= SWING_MIN_SHOTS and (best is None or shots > best[0]):
                     tang = (-rel[1] * sense, rel[0] * sense)
                     best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
                                     "point": (u.pos[0] + tang[0], u.pos[1] + tang[1])})
