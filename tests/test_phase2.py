@@ -320,9 +320,9 @@ def test_speed(gm, nav):
         for team in "AB":
             u = w.add_hero(team, n, slot=i)
             w.order_attack_move(u.uid, s if team == "A" else w.map.rot(s))
-    t0 = time.time()
-    w.run_until(600.0)
-    assert time.time() - t0 < 20.0
+    t0 = time.process_time()                   # Dan, Dec 14: the game's own CPU time, not the wall clock, so
+    w.run_until(600.0)                         # other tests running at the same time can't push it over
+    assert time.process_time() - t0 < 20.0
 
 
 def test_trooper_prefers_troopers_over_heroes(gm, nav):
