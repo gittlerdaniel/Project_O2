@@ -323,6 +323,9 @@ class TeamPlanMixin:
         pos = task["pos"]
         back = 4.0 if getattr(u, "role", None) in ("Caster", "Marksman", "Support") else 0.0   # line up (6c-2)
         foe_side = (pos[0], pos[1] - 12.0 - back) if u.team == "A" else (pos[0], pos[1] + 12.0 + back)
+        if task["call"] != "go" or (task.get("kind") in ("manticore", "tarrasque", "den") and
+                                    self.contested(u.team, pos)):
+            self.__dict__.setdefault("pull_state", {}).setdefault(u.team, {}).pop(task.get("key"), None)   # Dec 15
         if task["call"] == "wait":
             self._goto(u, foe_side)
             self._standoff_poke(u, pos)

@@ -1108,6 +1108,9 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
   the puller pulls anyway after PULL_STUCK = 15 s waiting at the staging spot.
 - Closing rule (C: skip the Manticore when the enemy base is open) not built: the Manticore's +35% structure buff
   helps close; revisit only if the rerun shows long games with a big lead and an open base.
-- 46s after the fix: A wins at 38.1 min (Manticore 37:22, then the base). Earlier Manticore takes changed too.
+- First version failed test_standoffs_end (seed 61 jungler stand-off 170.5 s vs 120 limit; main 51.5/64.5): the lock
+  never reset, so a puller could start the Manticore alone mid stand-off. Now the lock resets whenever the call
+  isn't "go" or the objective is contested. Seed 61: 62.0/61.0 s, Manticore down 16:19 (main 15:58).
+- 46s after the fix: A wins at 38.8 min; first Manticore 16:11 to B as before (early game unchanged).
 - Batch findings to follow up: Dorla Support 1-15, Zhari ADC 1-13, Kairon Support 1-7; ADCs take 13.2 kills/game
   (others 1.3-3.3); Basilisk dens aren't counted in first_objective; comeback X still open (Claude suggested 10,000).
