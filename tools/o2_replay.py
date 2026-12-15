@@ -7,7 +7,8 @@ Format "dragnarok-replay" version 1 (all positions in map meters, Team A base at
   header: format, version, seed, length (s), winner, frame_dt,
           map {W, H, walls, structures [uid, team, kind, lane, x, y, max_hp], camps [team, kind, x, y],
                objectives {manticore, tithe, centre, dens}, lanes {team: {lane: [[x, y], ...]}}},
-          heroes [uid, team, name, position, role, max_hp at start]
+          heroes [uid, team, name, position, role, max_hp at start, player handle or null],
+          teams {"A": team name or null, "B": ...}  (Dec 14; set when the game was played with named teams)
   frames (every frame_dt seconds): {t, h: [[uid, x, y, hp, max_hp, alive, level, souls banked, souls earned], ...],
           s: [[uid, hp], ...]  (structures, only those changed since the last frame),
           tr: [[team, x, y], ...]  (living troopers), m: [[kind, x, y, hp, max_hp], ...]  (living monsters; kind s/m/l camp size, B Basilisk, M Manticore, T Tarrasque),
@@ -74,8 +75,10 @@ class Recorder:
 
     def write(self, w, seed, out):
         gm = w.map
-        heroes = [[u.uid, u.team, u.name, getattr(u, "position", None), u.role, round(u.max_hp)]
+        heroes = [[u.uid, u.team, u.name, getattr(u, "position", None), u.role, round(u.max_hp),
+                   u.player["handle"] if getattr(u, "player", None) else None]
                   for u in w.units.values() if u.kind == "hero"]
+        names = getattr(w, "team_names", {}) or {}
         structs = [[u.uid, u.team, u.skind, u.lane, r1(u.pos[0]), r1(u.pos[1]), round(u.max_hp)] for u in w.structs]
         lanes = {}
         for team, by_lane in gm.lane_paths.items():
@@ -83,6 +86,7 @@ class Recorder:
         events = [e for e in w.log if e["e"] in KEEP]
         replay = {"format": "dragnarok-replay", "version": 1, "seed": seed, "length": round(w.t, 1),
                   "winner": w.winner, "frame_dt": FRAME_DT,
+                  "teams": {"A": names.get("A"), "B": names.get("B")},
                   "map": {"W": gm.W, "H": gm.H, "walls": [[list(a), list(b2)] for a, b2 in gm.walls],
                           "structures": structs,
                           "camps": [[c["team"], c["kind"], r1(c["pos"][0]), r1(c["pos"][1])] for c in gm.camps],
@@ -103,7 +107,9 @@ def main():
     out = sys.argv[2] if len(sys.argv) > 2 else os.path.join("out", "replays", "replay_%d.json" % seed)
     rec = Recorder()
     lineup = os.environ.get("O2_LINEUP", "random")
-    w, b, _ = phase6a.run_laning(seed, 75, 75, minutes=50, jungle=True, roster=lineup, on_tick=rec.on_tick)
+    players = json.load(open(os.environ["O2_PLAYERS"])) if os.environ.get("O2_PLAYERS") else None   # Dec 14
+    w, b, _ = phase6a.run_laning(seed, 75, 75, minutes=50, jungle=True, roster=lineup, on_tick=rec.on_tick,
+                                 players=players)
     nf, ne, mb = rec.write(w, seed, out)
     print("wrote %s: %.1f min, winner %s, %d frames, %d events, %.1f MB" % (out, w.t / 60, w.winner, nf, ne, mb))
 

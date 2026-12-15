@@ -21,10 +21,21 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 swap_b=False, swap_a=False, roster=None, players=None):
     """jungle=True adds the jungler and turns on camps and objectives (step 6b).
     players (Dan, Dec 14; o2/players.py): {"A": [player, ...], "B": [...]} in lineup slot order; their ratings,
-    comfort, affinity and form set each Hero's skills. None: every skill = the team rating, as before.
+    comfort, affinity and form set each Hero's skills. None: every skill = the team rating, as before. A team may
+    also be given as {"team": "Team name", "players": [player, ...]}; the names go to w.team_names (replays).
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
+    w.team_names = {}
+    if players:                                            # Dec 14: {"team": name, "players": [...]} per side
+        flat = {}
+        for t, v in players.items():
+            if isinstance(v, dict):
+                w.team_names[t] = v.get("team")
+                flat[t] = v["players"]
+            else:
+                flat[t] = v
+        players = flat
     lanes = {}
     if roster == "random":                                  # Dan, Dec 13: a random Hero per position for each team
         from o2.draft import roll_game, POSITION_BUILDS, POSITION_SKILL_ORDER

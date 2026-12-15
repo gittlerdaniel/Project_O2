@@ -198,6 +198,7 @@ for o in objs:              # contested = 1+ defender within 40 m when it fell, 
                           and dist(q, p) <= 50.0)
     o["contested"] = o["near"][foe] >= 1 or o["died_there"] >= 1
 print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
+                  "teams": getattr(w, "team_names", {}) or {},
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
                   "objectives": objs, "manticore_calls": calls, "item_use": item_use, "item_buy": item_buy,
                   "buys": buys, "lineup": [e for e in w.log if e.get("e") == "lineup"],
