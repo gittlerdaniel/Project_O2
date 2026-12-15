@@ -140,8 +140,23 @@ def test_nia_ai_hops_to_a_far_camp(gm, nav):
     u = hero(w, "A", "Nia", (176.0, 30.0), tiers=(None, None, 0, None))
     br = Brain(w, {u.uid: "jungle"})
     run(w, 0.1)
+    while not (br._pick_camp(u) and w._group(br._pick_camp(u)["id"])):
+        run(w, 1.0)                                                     # the camps spawn
     camp = br._pick_camp(u)
-    assert camp is not None and math.dist(camp["pos"], u.pos) > 40.0
+    assert camp["team"] == "A" and math.dist(camp["pos"], u.pos) > 40.0
     br.o2_upkeep(u)
     run(w, 0.7)
     assert u.flight and ev(w, "camp_hop")
+
+
+def test_nia_ai_does_not_hop_to_a_camp_still_respawning(gm, nav):
+    from o2.brain import Brain
+    from o2.world import World
+    w = World(gm, nav, waves=False, structures=False, jungle=True)
+    u = hero(w, "A", "Nia", (176.0, 30.0), tiers=(None, None, 0, None))
+    br = Brain(w, {u.uid: "jungle"})
+    run(w, 0.1)
+    assert not w._group(br._pick_camp(u)["id"])                        # 0:00: nothing is up yet
+    br.o2_upkeep(u)
+    run(w, 0.7)
+    assert not getattr(u, "flight", None) and not ev(w, "camp_hop")

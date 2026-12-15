@@ -996,8 +996,9 @@ class JobsMixin:
         straight away from it), when she is under 35% with an enemy Hero within 10 m (an escape, feathers or not), or
         on a jungle camp when 3+ monsters would be hit. Night Flight (Dan, Dec 15: option B): toward her gank target
         when it is over 20 m away (she lands 8 m from it), or as an escape toward her base when under 30% with a
-        seen enemy Hero within 12 m; as a jungler out of combat, to her next camp when it is over 40 m away (Dan, Dec
-        15: camp hops). Waning Crescent: after the first strike, the next one as soon as it is ready at
+        seen enemy Hero within 12 m; as a jungler out of combat, to her next camp when it is over 40 m away, only if
+        it is one of her own camps and up (Dan, Dec 15: camp hops; not into the enemy jungle or to a camp still
+        waiting to respawn). Waning Crescent: after the first strike, the next one as soon as it is ready at
         the nearest seen enemy Hero in reach."""
         w = self.w
         if not u.alive or w.stunned(u) or u.mode == "recall" or getattr(u, "flight", None) or getattr(u, "cast", None):
@@ -1058,8 +1059,9 @@ class JobsMixin:
                         not (u.mode == "camp" and w._group(u.goal)) and \
                         not any(_d(f.pos, u.pos) <= 25.0 for f in foes) and \
                         w.t - max([u.hit_hero_at] + list(u.hero_hits.values())) >= 3.0:
-                    camp = self._pick_camp(u)
-                    if camp is not None and _d(camp["pos"], u.pos) > NIA_HOP:
+                    camp = self._pick_camp(u)                  # only to her own camps that are up (Dan, Dec 15)
+                    if camp is not None and camp["team"] == u.team and w._group(camp["id"]) and \
+                            _d(camp["pos"], u.pos) > NIA_HOP:
                         if w.order_cast(u.uid, i, point=camp["pos"]):
                             self._job_note(u, a, "Escape")
                             w.event("camp_hop", name=u.name, team=u.team)
