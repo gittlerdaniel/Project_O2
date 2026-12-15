@@ -404,5 +404,20 @@
   "attack_range": 10.5,
   "ad_resist": 0.121,
   "sd_resist": 0.115
+ },
+ "Zhari": {
+  "role": "Marksman",
+  "attack_type": "ranged",
+  "health": 683,
+  "health_per_level": 77,
+  "health_regen": 1.4,
+  "move_speed": 6.8,
+  "attack_damage": 66.0,
+  "attack_damage_per_level": 1.5,
+  "attack_speed": 0.656,
+  "attack_speed_per_level": 0.0223,
+  "attack_range": 11.5,
+  "ad_resist": 0.1,
+  "sd_resist": 0.124
  }
 }

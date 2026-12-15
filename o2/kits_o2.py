@@ -349,6 +349,21 @@ KITS_O2 = {
          "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
          "souls": T(0.5), "big_souls": T(1.0)},
     ],
+    "Zhari": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
+        {"name": "Boarding Swing", "kind": "swing", "hook_range": T(12), "prep": T(2.0), "speed": T(14.7),
+         "swing_time": T(1.5), "shot_every": T(0.25), "damage": T(15, 25, 25, 25), "ad": T(0.10),
+         "dismount_after": T(0.5), "dismount": T(6), "jump_time": T(0.2), "shot_range": T(11.5),
+         "shield": T(0, 0, 0, 60), "shield_ad": T(0, 0, 0, 0.20), "shield_time": T(3), "cd": T(18, 18, 14, 14)},
+        {"name": "Hogtie", "kind": "hogtie", "range": T(12, 15, 15, 15), "cast": T(0.25), "speed": T(25),
+         "damage": T(30, 50, 50, 50), "ad": T(0.50, 0.50, 0.50, 0.65), "root": T(1.5, 1.5, 2.0, 2.0),
+         "cd": T(15, 15, 15, 12)},
+        {"name": "Ricochet", "kind": "ricochet", "range": T(10), "cast": T(0.25), "speed": T(40),
+         "bounces": T(3, 3, 5, 5), "radius": T(5), "delay": T(0.15), "damage": T(45, 60, 60, 60), "ad": T(0.60),
+         "falloff": T(0.25, 0.25, 0.25, 0.20), "self_bounce": T(0, 0, 0, 1), "cd": T(9, 7, 7, 7)},
+        {"name": "Cannonade", "kind": "cannonade", "ult": True, "reach": T(14), "length": T(20), "width": T(6, 6, 8, 8),
+         "windup": T(1.0), "sweep": T(1.0), "damage": T(190, 190, 285, 285), "ad": T(0.75, 0.75, 0.75, 0.90),
+         "silence": T(1.5, 1.5, 1.5, 2.5), "cd": T(115, 90, 90, 90)},
+    ],
     "Uma": [                                                    # phase 3 (Dan, Dec 14; Hero Roster)
         {"name": "Thick Hide", "kind": "thick_hide", "passive": True, "per_stack": T(0.01, 0.02, 0.02, 0.02),
          "stacks": T(5, 5, 6, 6), "duration": T(4, 4, 4, 6), "cd": T(0)},
@@ -398,6 +413,7 @@ SKILL_ORDER_O2 = {
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
+    "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
     "Elowen": [2, 0, 1],     # Backing Choir, Skipping Stone, Traveling Tune (Roster; SDC: Stone first, in draft.py)
 }
 
@@ -455,6 +471,8 @@ JOBS_O2 = {
                "Flamewake": ("Self-defence", ("Area",))},
     "Elowen": {"Skipping Stone": ("Poke", ("Waveclear", "Self-defence")), "Traveling Tune": ("Escape", ()),
                "Backing Choir": ("Team buff", ()), "Magical Friends": ("Waveclear", ())},     # Roster job tags
+    "Zhari": {"Boarding Swing": ("Engage", ("Burst",)), "Hogtie": ("Lock-down", ("Poke",)),
+              "Ricochet": ("Waveclear", ("Poke",)), "Cannonade": ("Area", ("Lock-down",))},       # Roster job tags
     "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
 }
@@ -534,6 +552,8 @@ BUILDS_O2.update({
                "Warded Bulwark"],
     "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
                "Spellshredder", "Last Stand"],           # Roster build as a Support (SDC: Archmage's Orb, in draft.py)
+    "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
+              "Warded Bulwark"],                               # Roster build (Dec 15)
     "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
             "Warded Bulwark"],                                 # Roster build (Dec 14)
 })

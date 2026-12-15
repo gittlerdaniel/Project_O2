@@ -235,6 +235,7 @@ class O2AbilityMixin:
         self._magnets_tick()
         self._stars_tick()
         self._stampede_tick()                       # Uma (Dec 14)
+        self._swing_tick()                          # Zhari (Dec 15)
         self._qadir_tick()
         self._puffs_tick()
         self._turrets_tick()
@@ -2439,6 +2440,263 @@ class O2AbilityMixin:
                                and x[1] > self.t]
         self.event("stampede_hit", name=u.name, team=u.team, why=why, run=round(s["run"], 1), mult=round(f, 3),
                    hit=[v.name for v in got if v.kind == "hero"])
+
+    # ---- Zhari (phase 3, Dec 15) ----
+    def swing_anchor(self, u, d, R):
+        """Where a grapnel fired along d catches within R m: the first wall, or a standing structure (any team),
+        whichever comes first (Dan, Dec 15: option B). Returns (pivot, structure uid or None) or (None, None).
+        PICK: a structure catches when the line passes within its radius (3 m); she swings around its centre."""
+        from .world import STRUCT_RADIUS
+        end, wall = self._clip(u.pos, _add(u.pos, d, R))
+        best = (dist(u.pos, end), end, None) if wall else None
+        for s in self.units.values():
+            if s.kind != "structure" or not s.alive:
+                continue
+            rx, ry = s.pos[0] - u.pos[0], s.pos[1] - u.pos[1]
+            along = rx * d[0] + ry * d[1]
+            lat = abs(-rx * d[1] + ry * d[0])
+            if lat > STRUCT_RADIUS or along < 0:
+                continue
+            reach = along - math.sqrt(max(0.0, STRUCT_RADIUS ** 2 - lat ** 2))
+            if reach <= R + 1e-9 and (best is None or reach < best[0]) and self._los(u.pos, _add(u.pos, d, max(0.0, reach))):
+                best = (reach, s.pos, s.uid)
+        return (best[1], best[2]) if best else (None, None)
+
+    def _fire_swing(self, u, a, c):                                      # Boarding Swing (1st cast: the hook)
+        """The grapnel: aimed, catches the first wall or structure within 12 m; then up to 2 s to start the swing.
+        The cooldown starts when the move ends. PICKs: the hook lands at once; a miss costs half the cooldown."""
+        tier, slot = c["tier"], c["slot"]
+        d = self._aim_dir(u, c)
+        cd = stat(a, "cd", tier) * (1 - self.cdr(u))
+        pivot, sid = self.swing_anchor(u, d, stat(a, "hook_range", tier))
+        if pivot is None:
+            u.ab[slot]["cd_until"] = round(self.t + cd / 2, 6)
+            self.event("swing_miss", name=u.name, team=u.team)
+            return
+        u.ab[slot]["cd_until"] = float("inf")
+        u.swing = {"stage": "prep", "slot": slot, "a": a, "tier": tier, "cd": cd, "pivot": pivot, "sid": sid,
+                   "until": round(self.t + stat(a, "prep", tier), 6), "shots": 0}
+        self.event("swing_hook", name=u.name, team=u.team, pivot=(round(pivot[0], 2), round(pivot[1], 2)),
+                   on="structure" if sid is not None else "wall")
+
+    def _swing_end(self, u, why, land=True):
+        sw = u.swing
+        u.swing = None
+        u.ab[sw["slot"]]["cd_until"] = round(self.t + sw["cd"], 6)
+        a, tier = sw["a"], sw["tier"]
+        if land and u.alive and stat(a, "shield", tier):                  # T3: a shield when she lands
+            self.grant_barrier(u, stat(a, "shield", tier) + stat(a, "shield_ad", tier) * u.damage,
+                               self.t + stat(a, "shield_time", tier), u)
+        self.event("swing_end", name=u.name, team=u.team, why=why, shots=sw["shots"])
+
+    def _swing_shot(self, u, sw):
+        """A shot at the nearest seen enemy Hero within her shot range, with a clear line (PICK: 11.5 m, her attack
+        range)."""
+        a, tier = sw["a"], sw["tier"]
+        R = stat(a, "shot_range", tier)
+        foes = [v for v in self.enemies_near(u, u.pos, R, heroes_only=True, pos={})
+                if self.sees(u.team, v) and not self.untouchable(v) and self._los(u.pos, v.pos)]
+        if foes:
+            self.deal(u, foes[0], stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", sw["a"]["name"])
+            sw["shots"] += 1
+
+    def swing_recast(self, u, slot, point=None):
+        """2nd cast: swing around the pivot, clockwise or counter-clockwise, whichever way carries her toward
+        `point` (Akshan's rule, Dan Dec 15). 3rd cast, 0.5 s into the swing: jump up to 6 m toward `point` and fire
+        one last shot."""
+        sw = getattr(u, "swing", None)
+        if not sw or sw["slot"] != slot:
+            return False
+        a, tier = sw["a"], sw["tier"]
+        if sw["stage"] == "prep":
+            if self.stunned(u) or self._has(u, "root") or self.grounded(u):
+                return False
+            px, py = sw["pivot"]
+            rel = (u.pos[0] - px, u.pos[1] - py)
+            r = math.hypot(*rel)
+            MIN_R = 3.0                                                     # PICK: too close, she steps out to 3 m
+            if r < MIN_R:
+                rd = _norm(rel) if r > 1e-9 else (-u.facing[0], -u.facing[1])
+                u.pos, _ = self._clip(u.pos, (px + rd[0] * MIN_R, py + rd[1] * MIN_R))
+                rel = (u.pos[0] - px, u.pos[1] - py)
+                r = max(1e-6, math.hypot(*rel))
+            ccw = (-rel[1], rel[0])                                         # tangent, counter-clockwise
+            want = (point[0] - u.pos[0], point[1] - u.pos[1]) if point is not None else u.facing
+            sw.update(stage="swing", sense=1 if ccw[0] * want[0] + ccw[1] * want[1] >= 0 else -1, r=r,
+                      t0=self.t, until=round(self.t + stat(a, "swing_time", tier), 6),
+                      next_shot=round(self.t + stat(a, "shot_every", tier), 6))
+            self.event("swing", name=u.name, team=u.team, sense="ccw" if sw["sense"] > 0 else "cw", r=round(r, 2))
+            return True
+        if sw["stage"] == "swing" and self.t + 1e-9 >= sw["t0"] + stat(a, "dismount_after", tier):
+            d = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1])) if point is not None else u.facing
+            L = min(stat(a, "dismount", tier), dist(u.pos, point)) if point is not None else stat(a, "dismount", tier)
+            sw["stage"] = "jump"
+
+            def land(u=u, sw=sw):
+                if not u.alive or getattr(u, "swing", None) is not sw:
+                    return
+                self._swing_shot(u, sw)
+                self._swing_end(u, "dismount")
+            self._start_motion(u, _add(u.pos, d, L), stat(a, "jump_time", tier), on_end=land, kind="dismount")
+            self.event("dismount", name=u.name, team=u.team)
+            return True
+        return False
+
+    def _swing_tick(self):
+        """Prep: cancelled by a stun, root, grounding or being moved, or when the 2 s run out. Swing: 14.7 m/s around
+        the pivot (Dan, Dec 15), a shot every 0.25 s; she stops on terrain, on reaching an enemy Hero (PICK: within
+        1 m of her), when the structure falls, or after 1.5 s (she lands there, no last shot); a stun, root or
+        knock-up knocks her down (PICK: no landing shield then)."""
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "swing", None)]:
+            sw = u.swing
+            a, tier = sw["a"], sw["tier"]
+            if not u.alive:
+                self._swing_end(u, "dead", land=False)
+                continue
+            gone = sw["sid"] is not None and not (self.units.get(sw["sid"]) and self.units[sw["sid"]].alive)
+            if sw["stage"] == "prep":
+                if self.stunned(u) or self._has(u, "root") or self.grounded(u):
+                    self._swing_end(u, "cancelled", land=False)
+                elif gone or self.t + 1e-9 >= sw["until"]:
+                    self._swing_end(u, "unused", land=False)
+                continue
+            if sw["stage"] != "swing":
+                continue
+            if self.stunned(u) or self._has(u, "root"):
+                self._swing_end(u, "knocked down", land=False)
+                continue
+            if self.t + 1e-9 >= sw["next_shot"] and self.t <= sw["until"] + 1e-9:
+                self._swing_shot(u, sw)
+                sw["next_shot"] = round(sw["next_shot"] + stat(a, "shot_every", tier), 6)
+            if gone or self.t + 1e-9 >= sw["until"]:
+                self._swing_end(u, "structure fell" if gone else "time")
+                continue
+            px, py = sw["pivot"]
+            ang = math.atan2(u.pos[1] - py, u.pos[0] - px) + sw["sense"] * stat(a, "speed", tier) * DT_O2 / sw["r"]
+            nxt = (px + math.cos(ang) * sw["r"], py + math.sin(ang) * sw["r"])
+            if any(v.kind == "hero" and v.alive and v.team != u.team and dist(v.pos, nxt) <= 1.0
+                   for v in self.units.values()):
+                self._swing_end(u, "hero")
+                continue
+            to, wall = self._clip(u.pos, nxt)
+            u.facing = self._dir(u, (nxt[0] - u.pos[0], nxt[1] - u.pos[1]))
+            if wall:
+                u.pos = to
+                self._swing_end(u, "wall")
+                continue
+            self._start_motion(u, nxt, DT_O2, kind="swing")
+            u.motion["t0"], u.motion["t1"] = round(self.t - DT_O2, 6), self.t    # lands on nxt in this tick's movement
+
+    def _fire_hogtie(self, u, a, c):                                     # Hogtie
+        """A bola that flies past minions to the first enemy Hero in its path: damage and a root (Roster). PICK: it
+        flies at 25 m/s, so a Hero can step out of it like any thrown move."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+
+        def hit(p, v, where, u=u, a=a, tier=tier):
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.cc(v, "root", 1, stat(a, "root", tier), u)
+            self.event("hogtie", name=u.name, team=u.team, on=v.name)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "hogtie", "pos": u.pos, "dir": d, "t0": self.t,
+                                 "speed": stat(a, "speed", tier), "left": stat(a, "range", tier), "hits": "heroes",
+                                 "on_hit": hit})
+
+    def _fire_ricochet(self, u, a, c):                                   # Ricochet
+        """A shot at the first enemy in its path (Hero or minion), then 3 bounces (5 at T2), each 0.15 s after the
+        last hit, to the nearest enemy within 5 m other than the one just hit; with no other enemy there it goes back
+        to the same one. Dan, Dec 15: each bounce does 25% less than the hit before it (20% at T3). At T3 it can also
+        bounce off Zhari for no damage. PICKs: the shot flies at 40 m/s; a bounce picks its target when it lands,
+        from where the last hit was; a bounce off Zhari counts as one of the bounces and as a step of falloff."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        base = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        keep = 1.0 - stat(a, "falloff", tier)
+        R = stat(a, "radius", tier)
+        run = {"left": int(stat(a, "bounces", tier)), "n": 0, "hits": []}
+
+        def strike(v, where):
+            run["hits"].append(v.name)
+            if v is not u:
+                self.deal(u, v, base * keep ** run["n"], "ad", a["name"])
+            if run["left"] <= 0:
+                self.event("ricochet", name=u.name, team=u.team, hits=run["hits"])
+                return
+            run["left"] -= 1
+            run["n"] += 1
+
+            def bounce(uu, z, last=v, where=where):
+                frm = last.pos if last.alive else where
+                pool = [x for x in self.enemies_near(u, frm, R, pos={}) if x.kind in ("hero", "trooper", "neutral")
+                        and not self.untouchable(x) and not (x.kind == "hero" and self.invisible(x))]
+                if stat(a, "self_bounce", tier) and u.alive and last is not u and dist(u.pos, frm) <= R + 1e-9:
+                    pool.append(u)
+                pool.sort(key=lambda x: (round(dist(x.pos, frm), 6), x.sym))
+                others = [x for x in pool if x is not last]
+                nxt = others[0] if others else (last if last.alive and last is not u and last in pool else None)
+                if nxt is None:
+                    self.event("ricochet", name=u.name, team=u.team, hits=run["hits"])
+                    return
+                strike(nxt, nxt.pos)
+            self.zones.append({"owner": u.uid, "fire_at": self.t + stat(a, "delay", tier), "fn": bounce})
+
+        def hit(p, v, where):
+            strike(v, where)
+        self.projectiles.append({"owner": u.uid, "team": u.team, "kind": "ricochet", "pos": u.pos, "dir": d,
+                                 "t0": self.t, "speed": stat(a, "speed", tier), "left": stat(a, "range", tier),
+                                 "hits": "all", "on_hit": hit})
+
+    def cannonade_aim(self, u, a, t, v):
+        """AI aim for Cannonade (PICK): the lane points from her at the Hero and starts 3 m short of it (no further
+        than 14 m out), so the Hero sits in the first bands and anyone behind it is in the rest."""
+        d = dist(u.pos, v.pos)
+        R, L = stat(a, "reach", t), stat(a, "length", t)
+        if d > R + L - 2.0:
+            return False, {}
+        dv = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
+        s = min(R, max(0.0, d - 3.0))
+        return True, {"point": _add(u.pos, dv, s), "direction": dv}
+
+    def _fire_cannonade(self, u, a, c):                                  # Cannonade
+        """A 20 m lane (6 m wide, 8 at T2) from a start point within 14 m, turned to any angle (order direction).
+        After a 1 s wind-up the cannonballs land from the start outward over 1 s: damage to every enemy in the lane
+        and a silence on enemy Heroes, once each. PICKs: no cast time (the wind-up is a delay; she can act); the lane
+        lands in 10 bands of 2 m, one per tick; a Hero may step out of its band before it lands, like other areas."""
+        from .abilities import BODY
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "reach", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        dv = c.get("direction")
+        d = self._dir(u, dv) if dv is not None else self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        L, half = stat(a, "length", tier), stat(a, "width", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        bands, t0 = 10, self.t
+        done, got = set(), []
+        for k in range(bands):
+            lo, hi = L * k / bands, L * (k + 1) / bands
+            at = stat(a, "windup", tier) + stat(a, "sweep", tier) * k / bands
+
+            def land(uu, z, lo=lo, hi=hi, at=at, last=(k == bands - 1)):
+                for v in self.enemies_near(u, pt, L + half, pos={}):
+                    if v.uid in done or v.kind not in ("hero", "trooper", "neutral"):
+                        continue
+                    along = (v.pos[0] - pt[0]) * d[0] + (v.pos[1] - pt[1]) * d[1]
+                    side = abs(-(v.pos[0] - pt[0]) * d[1] + (v.pos[1] - pt[1]) * d[0])
+                    if not (lo - 1e-9 <= along <= hi + 1e-9 and side <= half + 1e-9):
+                        continue
+                    done.add(v.uid)
+                    if v.kind == "hero" and self.dodged(u, v, at, half + BODY - side, a["name"]):
+                        continue
+                    self.deal(u, v, dmg, "ad", a["name"])
+                    if v.kind == "hero":
+                        self.cc(v, "silence", 1, stat(a, "silence", tier), u)
+                        got.append(v.name)
+                if last:
+                    self.event("cannonade_hit", name=u.name, team=u.team, hit=list(got))
+            self.zones.append({"owner": u.uid, "fire_at": t0 + at, "fn": land})
+        self.event("cannonade", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)),
+                   dir=(round(d[0], 3), round(d[1], 3)))
 
     def _fire_turret(self, u, a, c):                                     # Pepperbox
         tier = c["tier"]

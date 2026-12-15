@@ -32,7 +32,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
-              "chain")
+              "chain", "hogtie")
 BACK_ROLES = ("Caster", "Marksman", "Support")
 DIVERS = ("Assassin", "Bruiser", "Frontline")
 
@@ -113,6 +113,10 @@ class JobsMixin:
             return d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
         if k in ("flamewake", "thick_hide"):
             return False, {}                               # passives
+        if k == "swing":
+            return False, {}                               # Zhari: o2_upkeep decides it (PICK)
+        if k == "cannonade":                               # Zhari: the lane starts just short of the Hero (PICK)
+            return self.w.cannonade_aim(u, a, t, v)
         if k == "stampede":                                # Uma: run at the Hero and steer onto it (Dec 14, PICK range)
             return d <= stat(a, "range", t), {"point": v.pos, "target": v.uid}
         if k == "bull_rush":                               # Uma: charge through the Hero
@@ -588,6 +592,7 @@ class JobsMixin:
         self._dorla_upkeep(u)
         self._wickward_upkeep(u)
         self._elowen_upkeep(u)
+        self._zhari_upkeep(u)
         self._miyabi_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
@@ -841,6 +846,89 @@ class JobsMixin:
                 if near >= 4 or sieged:
                     if w.order_cast(u.uid, i, point=u.pos):
                         self._job_note(u, a, "Waveclear")
+
+    def _zhari_upkeep(self, u):
+        """Boarding Swing (PICKs, Dec 15). She hooks when a seen enemy Hero is within 16 m, she is above 40% health
+        and the move is ready: of 32 hook directions, the swing (either way round) whose path keeps that Hero inside
+        her 11.5 m shot range for the most shot times, needing at least 3, and that doesn't end inside an enemy
+        tower's reach. She starts the swing at once, the way she planned it. She dismounts (after 0.5 s) once the
+        swing starts carrying her away from the Hero, jumping toward it but stopping at 8 m from it."""
+        w = self.w
+        if not u.alive:
+            return
+        sw = getattr(u, "swing", None)
+        if sw:
+            plan = getattr(u, "swing_ai", None) or {}
+            tgt = w.units.get(plan.get("target"))
+            if sw["stage"] == "prep":
+                if tgt is not None and plan.get("point"):
+                    w.order_cast(u.uid, sw["slot"], recast=True, point=plan["point"])
+            elif sw["stage"] == "swing" and tgt is not None and tgt.alive:
+                d = _d(u.pos, tgt.pos)
+                last = sw.get("ai_last")
+                sw["ai_last"] = d
+                if last is not None and d > last + 1e-6 and w.t + 1e-9 >= sw["t0"] + stat(sw["a"], "dismount_after", sw["tier"]):
+                    L = max(0.0, min(stat(sw["a"], "dismount", sw["tier"]), d - 8.0))
+                    pt = (u.pos[0] + (tgt.pos[0] - u.pos[0]) / (d or 1.0) * L,
+                          u.pos[1] + (tgt.pos[1] - u.pos[1]) / (d or 1.0) * L)
+                    w.order_cast(u.uid, sw["slot"], recast=True, point=pt)
+            return
+        if getattr(u, "cast", None) or w.stunned(u) or u.mode == "recall" or u.hp < 0.40 * u.max_hp:
+            return
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "swing" or not self._ready(u, i):
+                continue
+            t = u.ab[i]["tier"]
+            foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                    and _d(f.pos, u.pos) <= 16.0]
+            if not foes:
+                return
+            tgt = min(foes, key=lambda f: (_d(f.pos, u.pos), f.sym))
+            plan = self._swing_plan(u, a, t, tgt)
+            if plan and w.order_cast(u.uid, i, point=plan["aim"]):
+                self._job_note(u, a, "Engage")
+                u.swing_ai = {"target": tgt.uid, "point": plan["point"]}     # read once the hook lands
+            return
+
+    def _swing_plan(self, u, a, t, tgt):
+        import math
+        w = self.w
+        R, speed, T = stat(a, "hook_range", t), stat(a, "speed", t), stat(a, "swing_time", t)
+        shot_R, every = stat(a, "shot_range", t), stat(a, "shot_every", t)
+        towers = [s for s in w.units.values() if s.kind == "structure" and s.alive and s.team != u.team]
+        best = None
+        for k in range(32):
+            ang = 2 * math.pi * k / 32
+            d = (math.cos(ang), math.sin(ang))
+            pivot, _ = w.swing_anchor(u, d, R)
+            if pivot is None:
+                continue
+            rel = (u.pos[0] - pivot[0], u.pos[1] - pivot[1])
+            r = max(3.0, math.hypot(*rel))
+            a0 = math.atan2(rel[1], rel[0])
+            for sense in (1, -1):
+                pos, shots, n, nxt_shot = u.pos, 0, int(round(T / 0.1)), every
+                for j in range(1, n + 1):
+                    th = a0 + sense * speed * 0.1 * j / r
+                    nxt = (pivot[0] + math.cos(th) * r, pivot[1] + math.sin(th) * r)
+                    to, wall = w._clip(pos, nxt)
+                    if wall:
+                        break
+                    pos = nxt
+                    if j * 0.1 + 1e-9 >= nxt_shot:                 # shots as the engine fires them
+                        nxt_shot += every
+                        if _d(pos, tgt.pos) <= shot_R and w._los(pos, tgt.pos):
+                            shots += 1
+                    if _d(pos, tgt.pos) <= 1.0:
+                        break
+                from .world import STRUCT_RANGE, STRUCT_RADIUS
+                if any(_d(pos, s.pos) <= STRUCT_RANGE + STRUCT_RADIUS for s in towers):
+                    continue
+                if shots >= 3 and (best is None or shots > best[0]):
+                    tang = (-rel[1] * sense, rel[0] * sense)
+                    best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
+                                    "point": (u.pos[0] + tang[0], u.pos[1] + tang[1])})
+        return best[1] if best else None
 
     def _miyabi_upkeep(self, u):
         """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early
