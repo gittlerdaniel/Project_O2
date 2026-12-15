@@ -94,7 +94,7 @@ def test_cannonade_sweeps_the_lane_and_silences_heroes(gm, nav):
     far = hero(w, "B", "Diplomat", (101.0, 228.0), dummy=True)       # 18 m in, 1 m off the middle
     out = hero(w, "B", "Warden", (105.0, 215.0), dummy=True)         # 5 m to the side (the lane is 6 m wide)
     cast(w, u, 3, point=(100.0, 210.0), direction=(0.0, 1.0))
-    run(w, 1.15)
+    run(w, 0.65)                                                      # 0.5 s wind-up (Dan, Dec 15)
     dmg = 190 + 0.75 * u.damage
     assert math.isclose(lost(near), dmg * (1 - w.resist(near, "ad")), rel_tol=1e-6) and w._has(near, "silence")
     assert lost(far) == 0                                             # the far end lands later

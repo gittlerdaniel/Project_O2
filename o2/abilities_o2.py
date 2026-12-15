@@ -2658,7 +2658,7 @@ class O2AbilityMixin:
 
     def _fire_cannonade(self, u, a, c):                                  # Cannonade
         """A 20 m lane (6 m wide, 8 at T2) from a start point within 14 m, turned to any angle (order direction).
-        After a 1 s wind-up the cannonballs land from the start outward over 1 s: damage to every enemy in the lane
+        After a 0.5 s wind-up (Dan, Dec 15; was 1 s) the cannonballs land from the start outward over 1 s: damage to every enemy in the lane
         and a silence on enemy Heroes, once each. PICKs: no cast time (the wind-up is a delay; she can act); the lane
         lands in 10 bands of 2 m, one per tick; a Hero may step out of its band before it lands, like other areas."""
         from .abilities import BODY
