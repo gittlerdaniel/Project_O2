@@ -94,7 +94,7 @@ class JobsMixin:
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
-                                    "vessel", "swap", "tune", "nymphs", "phase_shot", "door"):
+                                    "vessel", "swap", "tune", "nymphs", "phase_shot", "door", "carve", "flight"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
         if k in ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "trap", "empower", "ward",
                  "ascend", "hailfire", "fan", "banner", "chug", "gallop", "gloaming", "nailstorm", "warpath",
@@ -597,6 +597,7 @@ class JobsMixin:
         self._elowen_upkeep(u)
         self._zhari_upkeep(u)
         self._seira_upkeep(u)
+        self._nia_upkeep(u)
         self._miyabi_upkeep(u)
         for i, a in enumerate(u.kit or []):                 # Rhomir's Change of Scenery (PICK, Dec 13)
             if a["kind"] != "swap" or not self._ready(u, i) or getattr(u, "cast", None):
@@ -988,6 +989,67 @@ class JobsMixin:
             if w.order_cast(u.uid, i, point=pt):
                 self._job_note(u, a, "Engage")
             return
+
+    def _nia_upkeep(self, u):
+        """Nia (PICKs, Dec 15). Feathercarve: when the recall would hit a seen enemy Hero with 2+ feathers (leaping
+        straight away from it), when she is under 35% with an enemy Hero within 10 m (an escape, feathers or not), or
+        on a jungle camp when 3+ monsters would be hit. Night Flight (Dan, Dec 15: option B): toward her gank target
+        when it is over 20 m away (she lands 8 m from it), or as an escape toward her base when under 30% with a
+        seen enemy Hero within 12 m. Waning Crescent: after the first strike, the next one as soon as it is ready at
+        the nearest seen enemy Hero in reach."""
+        w = self.w
+        if not u.alive or w.stunned(u) or u.mode == "recall" or getattr(u, "flight", None) or getattr(u, "cast", None):
+            return
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        near = min(foes, key=lambda f: (_d(f.pos, u.pos), f.sym)) if foes else None
+        for i, a in enumerate(u.kit or []):
+            k, t = a["kind"], u.ab[i]["tier"]
+            if k == "crescent" and getattr(u, "crescent", None):
+                reach = [f for f in foes if _d(f.pos, u.pos) <= stat(a, "range", t)]
+                if reach and w.t + 1e-9 >= u.crescent["next"]:
+                    f = min(reach, key=lambda f: (f.hp, f.sym))
+                    w.order_cast(u.uid, i, recast=True, point=f.pos)
+                continue
+            if not self._ready(u, i):
+                continue
+            if k == "carve":
+                fs = [f for f in getattr(u, "feathers", []) if f["until"] > w.t + 1e-9]
+                if near is not None and u.hp < 0.35 * u.max_hp and _d(near.pos, u.pos) <= 10.0:
+                    if w.order_cast(u.uid, i, point=near.pos):
+                        self._job_note(u, a, "Escape")
+                    return
+                if not fs:
+                    continue
+                best = None
+                for f in foes + [m for m in w.units.values() if m.kind == "neutral" and m.alive and _d(m.pos, u.pos) <= 15.0]:
+                    if _d(f.pos, u.pos) > 15.0:
+                        continue
+                    dv = (u.pos[0] - f.pos[0], u.pos[1] - f.pos[1])
+                    L = (dv[0] ** 2 + dv[1] ** 2) ** 0.5 or 1.0
+                    land = (u.pos[0] + dv[0] / L * stat(a, "leap", t), u.pos[1] + dv[1] / L * stat(a, "leap", t))
+                    from .geometry import point_seg_dist
+                    hero_hits = sum(1 for q in fs if f.kind == "hero" and point_seg_dist(f.pos, q["pos"], land) <= 1.0)
+                    mons = sum(1 for m in w.units.values() if m.kind == "neutral" and m.alive and
+                               any(point_seg_dist(m.pos, q["pos"], land) <= 1.0 for q in fs))
+                    if hero_hits >= 2 or (f.kind == "neutral" and mons >= 3):
+                        score = hero_hits * 10 + mons
+                        if best is None or score > best[0]:
+                            best = (score, f)
+                if best and w.order_cast(u.uid, i, point=best[1].pos):
+                    self._job_note(u, a, "Burst" if best[1].kind == "hero" else "Waveclear")
+                    return
+            elif k == "flight":
+                if near is not None and u.hp < 0.30 * u.max_hp and _d(near.pos, u.pos) <= 12.0:
+                    if w.order_cast(u.uid, i, point=u.base):
+                        self._job_note(u, a, "Escape")
+                    return
+                g = self.state.get(u.uid, {}).get("gank")
+                tgt = w.units.get(g["to"]) if g else None
+                if tgt is not None and tgt.alive and w.sees(u.team, tgt) and _d(tgt.pos, u.pos) > 20.0 and \
+                        u.hp >= 0.50 * u.max_hp:
+                    if w.order_cast(u.uid, i, point=tgt.pos, target=tgt.uid):
+                        self._job_note(u, a, "Engage")
+                    return
 
     def _miyabi_upkeep(self, u):
         """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early

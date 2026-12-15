@@ -22,7 +22,7 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow")
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
-                  "soulrend", "draw", "kickback", "flicker", "swing", "phase_shot", "door")        # abilities a root or tether blocks
+                  "soulrend", "draw", "kickback", "flicker", "swing", "phase_shot", "door", "carve", "flight")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -221,13 +221,14 @@ class AbilityMixin:
     def can_move(self, u):
         if self.untouchable(u):
             return False
-        if self.stunned(u) or self._has(u, "root") or u.motion is not None or getattr(u, "door", None):
-            return False                                   # Dimension Door: she stands still for the wait
+        if self.stunned(u) or self._has(u, "root") or u.motion is not None or getattr(u, "door", None) \
+                or getattr(u, "flight", None):
+            return False                                   # Dimension Door: she stands still; Night Flight moves her
         c = getattr(u, "cast", None)
         return not (c and c.get("roots"))
 
     def can_attack(self, u):
-        if self.untouchable(u) or self._has(u, "typhoon") or getattr(u, "door", None):   # Typhoon: she spins
+        if self.untouchable(u) or self._has(u, "typhoon") or getattr(u, "door", None) or getattr(u, "flight", None):
             return False
         if self.stunned(u) or self._has(u, "disarm"):
             return False
@@ -524,6 +525,10 @@ class AbilityMixin:
             return self._fail(u, slot, "already casting")
         if getattr(u, "door", None):
             return self._fail(u, slot, "waiting at the door")              # Seira: no casting during the wait
+        if getattr(u, "flight", None):
+            return self._fail(u, slot, "flying")                           # Nia: no other moves while she flies
+        if getattr(u, "crescent", None) and a["kind"] == "crescent":
+            return self._recast(u, slot, point)                             # Waning Crescent: the next strike
         if a["kind"] in MOVEMENT_KINDS and (self._has(u, "root") or self._has(u, "tethered")):
             return self._fail(u, slot, "rooted")
         if a["kind"] in MOVEMENT_KINDS and self.grounded(u):
@@ -621,6 +626,12 @@ class AbilityMixin:
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "vault" and self.vault_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "flight" and self.flight_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "crescent" and self.crescent_recast(u, slot, point):
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "swing" and self.swing_recast(u, slot, point):

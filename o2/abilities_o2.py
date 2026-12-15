@@ -239,6 +239,8 @@ class O2AbilityMixin:
         self._stampede_tick()                       # Uma (Dec 14)
         self._swing_tick()                          # Zhari (Dec 15)
         self._door_tick()                           # Seira (Dec 15)
+        self._flight_tick()                         # Nia (Dec 15)
+        self._crescent_tick()
         self._qadir_tick()
         self._puffs_tick()
         self._turrets_tick()
@@ -2443,6 +2445,202 @@ class O2AbilityMixin:
                                and x[1] > self.t]
         self.event("stampede_hit", name=u.name, team=u.team, why=why, run=round(s["run"], 1), mult=round(f, 3),
                    hit=[v.name for v in got if v.kind == "hero"])
+
+    # ---- Nia (phase 3, Dec 15) ----
+    def _fire_scatter(self, u, a, c):                                    # Scatterquill
+        """A narrow fan of 3 feathers (5 at T2) to 10 m: each feather hurts every enemy it passes through on the
+        way out (25 (30 at T1) + 15% (20% at T3) SD per feather), then lies where it lands for 6 s. At most 6 (10 at
+        T2) on the ground; the oldest go first (PICK). PICKs: the fan is 20 degrees wide, a feather's path 1 m wide;
+        Heroes roll to dodge over the cast time, once for the whole throw."""
+        from .abilities import BODY
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        n, L, half = int(stat(a, "feathers", tier)), stat(a, "range", tier), stat(a, "width", tier) / 2
+        fan = math.radians(stat(a, "fan", tier))
+        base = math.atan2(d[1], d[0])
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        dodged, hits = set(), {}
+        feathers = getattr(u, "feathers", [])
+        for k in range(n):
+            ang = base - fan / 2 + fan * k / max(1, n - 1)
+            b = (u.pos[0] + math.cos(ang) * L, u.pos[1] + math.sin(ang) * L)
+            for v in self.enemies_near(u, u.pos, L + half + BODY):
+                if v.kind not in ("hero", "trooper", "neutral") or v.uid in dodged:
+                    continue
+                p = self._start.get(v.uid, v.pos)
+                lat = point_seg_dist(p, u.pos, b)
+                if lat > half + BODY + 1e-9:
+                    continue
+                if v.kind == "hero" and v.uid not in hits and self.dodged(u, v, stat(a, "cast", tier),
+                                                                           half + BODY - lat, a["name"]):
+                    dodged.add(v.uid)
+                    continue
+                self.deal(u, v, dmg, "sd", a["name"])
+                hits[v.uid] = hits.get(v.uid, 0) + 1
+            feathers.append({"pos": b, "until": round(self.t + stat(a, "life", tier), 6)})
+        cap = int(stat(a, "max", tier))
+        feathers = [f for f in feathers if f["until"] > self.t + 1e-9]
+        u.feathers = feathers[-cap:]
+        self.event("scatter", name=u.name, team=u.team, hits=sum(hits.values()), on_ground=len(u.feathers))
+
+    def _fire_carve(self, u, a, c):                                      # Feathercarve
+        """She leaps 4 m (6 at T2) backward in 0.3 s and calls every feather back: each flies straight from where
+        it lies to her, and every enemy it passes through takes 30 (40 at T1) + 20% SD per feather, at most 5 per
+        enemy, slowed 15% and 0.5 s per feather hit (up to 75% for 2.5 s). T3: a barrier of 75 + 30% SD for 2.5 s
+        on cast. PICKs: backward = straight away from the point she aims at; the feathers fly to where she lands,
+        all at once when she lands, over walls; a feather's path is 1 m wide."""
+        from .abilities import BODY
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        if stat(a, "barrier", tier):
+            self.grant_barrier(u, stat(a, "barrier", tier) + stat(a, "barrier_sd", tier) * self.spirit(u),
+                               self.t + stat(a, "barrier_time", tier), u)
+        feathers = [f for f in getattr(u, "feathers", []) if f["until"] > self.t + 1e-9]
+        u.feathers = []
+        to = _add(u.pos, d, -stat(a, "leap", tier))
+
+        def land(u=u, a=a, tier=tier, feathers=feathers):
+            if not u.alive:
+                return
+            half = stat(a, "width", tier) / 2
+            count = {}
+            for f in feathers:
+                for v in self.enemies_near(u, u.pos, dist(f["pos"], u.pos) + half + BODY, pos={}):
+                    if v.kind not in ("hero", "trooper", "neutral"):
+                        continue
+                    if point_seg_dist(v.pos, f["pos"], u.pos) <= half + BODY + 1e-9 and \
+                            count.get(v.uid, 0) < int(stat(a, "max_hits", tier)):
+                        count[v.uid] = count.get(v.uid, 0) + 1
+            dmg = stat(a, "per_hit", tier) + stat(a, "sd", tier) * self.spirit(u)
+            for uid, n in count.items():
+                v = self.units[uid]
+                self.deal(u, v, dmg * n, "sd", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier) * n, stat(a, "slow_time", tier) * n, u)
+            self.event("carve", name=u.name, team=u.team, feathers=len(feathers),
+                       hit={self.units[k].name: n for k, n in count.items() if self.units[k].kind == "hero"})
+        self._start_motion(u, to, stat(a, "leap_time", tier), on_end=land, kind="leap")
+
+    def _fire_flight(self, u, a, c):                                     # Night Flight
+        """Up for 6 s after a 0.5 s takeoff (the cast): +40% (+50% at T1) move speed, over walls, no attacks or
+        other moves. Damage from an enemy Hero or tower knocks her down; minions and monsters don't; her recast
+        lands early. T2: +15% attack speed for 3 s after landing. PICKs: she flies straight at the point she cast
+        at, or keeps after a target Hero when cast at one, and lands on her own once within 8 m of it (or on
+        reaching the point); a landing over a wall moves to the nearest open spot."""
+        tier = c["tier"]
+        u.flight = {"a": a, "tier": tier, "until": round(self.t + stat(a, "duration", tier), 6),
+                    "to": c.get("point") or u.pos, "target": c.get("target")}
+        u.path, u.wp, u.target = [], 0, None
+        self.event("flight", name=u.name, team=u.team)
+
+    def flight_land(self, u, why):
+        fl = u.flight
+        u.flight = None
+        if not self.map.clear_of_walls(u.pos, 0.5) or not self.map.in_bounds(u.pos):
+            u.pos = self.open_spot_near(u.pos) or u.pos
+        a, tier = fl["a"], fl["tier"]
+        if stat(a, "land_as", tier) and u.alive and why != "knocked down":
+            self.refresh_status(u, "attack_speed", stat(a, "land_as", tier), stat(a, "land_as_time", tier), u,
+                                a["name"])
+        u.mode = "idle"
+        self.event("flight_end", name=u.name, team=u.team, why=why)
+
+    def flight_hits(self, v, lst):
+        """Damage from an enemy Hero or structure knocks Night Flight down (called from World._resolve)."""
+        if getattr(v, "flight", None) and any(e["src"] is not None and e["src"].team != v.team and
+                                              e["src"].kind in ("hero", "structure") for e in lst):
+            self.flight_land(v, "knocked down")
+
+    def _flight_tick(self):
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "flight", None)]:
+            fl = u.flight
+            a, tier = fl["a"], fl["tier"]
+            if not u.alive:
+                u.flight = None
+                continue
+            if self.stunned(u) or self._has(u, "root"):
+                self.flight_land(u, "knocked down")
+                continue
+            tgt = self.units.get(fl["target"]) if fl["target"] is not None else None
+            if tgt is not None and tgt.alive and self.sees(u.team, tgt):
+                fl["to"] = tgt.pos
+            stop = 8.0 if tgt is not None else 0.3
+            if dist(u.pos, fl["to"]) <= stop + 1e-9:
+                self.flight_land(u, "arrived")
+                continue
+            if self.t + 1e-9 >= fl["until"]:
+                self.flight_land(u, "time")
+                continue
+            step = min(self.eff_speed(u) * (1 + stat(a, "move", tier)) * DT_O2, max(0.0, dist(u.pos, fl["to"]) - stop))
+            d = self._dir(u, (fl["to"][0] - u.pos[0], fl["to"][1] - u.pos[1]))
+            u.facing = d
+            u.pos = _add(u.pos, d, step)                       # over walls: no clipping while she flies
+
+    def flight_recast(self, u, slot):
+        if getattr(u, "flight", None):
+            self.flight_land(u, "recast")
+            return True
+        return False
+
+    def _fire_crescent(self, u, a, c):                                   # Waning Crescent
+        """3 strikes (4 at T2) to fire within 10 s, at least 1 s apart; the cast fires the first and her recasts
+        the rest. Each is a 10 m (12 at T1) line, 3 m (4 at T1) wide, through every enemy: 65 + 35% (45% at T2)
+        SD, 25 of the 65 as true damage. PICKs: the true part is flat (the scaling adds to the Spell Damage part);
+        a strike lands at once, Heroes rolling to dodge over 0.25 s; the cooldown starts when the last strike is
+        fired or the window closes."""
+        tier, slot = c["tier"], c["slot"]
+        u.ab[slot]["cd_until"] = float("inf")
+        u.crescent = {"a": a, "tier": tier, "slot": slot, "left": int(stat(a, "strikes", tier)),
+                      "until": round(self.t + stat(a, "window", tier), 6), "next": self.t}
+        self._crescent_strike(u, c.get("point"))
+
+    def _crescent_strike(self, u, point):
+        from .abilities import BODY
+        cr = u.crescent
+        a, tier = cr["a"], cr["tier"]
+        d = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1])) if point is not None else u.facing
+        L, half = stat(a, "range", tier), stat(a, "width", tier) / 2
+        b = _add(u.pos, d, L)
+        pure = stat(a, "true", tier)
+        sd = stat(a, "damage", tier) - pure + stat(a, "sd", tier) * self.spirit(u)
+        hit = []
+        for v in self.enemies_near(u, u.pos, L + half + BODY):
+            if v.kind not in ("hero", "trooper", "neutral"):
+                continue
+            lat = point_seg_dist(self._start.get(v.uid, v.pos), u.pos, b)
+            if lat > half + BODY + 1e-9:
+                continue
+            if v.kind == "hero" and self.dodged(u, v, 0.25, half + BODY - lat, a["name"]):
+                continue
+            self.deal(u, v, pure, "pure", a["name"])
+            self.deal(u, v, sd, "sd", a["name"])
+            hit.append(v)
+        cr["left"] -= 1
+        cr["next"] = round(self.t + stat(a, "gap", tier), 6)
+        u.facing = d
+        self.event("crescent", name=u.name, team=u.team, left=cr["left"], hit=[v.name for v in hit if v.kind == "hero"])
+        if cr["left"] <= 0:
+            self._crescent_end(u)
+
+    def _crescent_end(self, u):
+        cr = u.crescent
+        u.crescent = None
+        cd = stat(cr["a"], "cd", cr["tier"]) * (1 - self.cdr(u))
+        u.ab[cr["slot"]]["cd_until"] = round(self.t + cd, 6)
+
+    def crescent_recast(self, u, slot, point):
+        cr = getattr(u, "crescent", None)
+        if not cr or cr["slot"] != slot or self.t + 1e-9 < cr["next"] or self.stunned(u) or self.silenced(u) \
+                or getattr(u, "flight", None):
+            return False
+        cr["next"] = float("inf")                       # one strike at a time; it lands in the next tick, with
+        self.later.append(lambda u=u, cr=cr, point=point:    # the other effects (damage dealt between ticks is lost)
+                          self._crescent_strike(u, point) if getattr(u, "crescent", None) is cr and u.alive else None)
+        return True
+
+    def _crescent_tick(self):
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "crescent", None)]:
+            if not u.alive or self.t + 1e-9 >= u.crescent["until"]:
+                self._crescent_end(u)
 
     # ---- Seira (phase 3, Dec 15) ----
     def _fire_minds_eye(self, u, a, c):                                  # Mind's Eye

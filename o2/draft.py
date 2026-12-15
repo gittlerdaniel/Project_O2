@@ -20,6 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSITION_BUILDS = {
     ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
                         "Spellshredder", "Last Stand"],                     # Roster (Dec 15)
+    ("Nia", "SDC"): ["Crystal Essence", "Archmage's Orb", "Shadow Cloak", "Spellshredder", "Echo Stone", "Last Stand"],
     ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches",
                        "Bloodthirst", "Trollhunter's Edge"],                # Roster (Dec 15)
     ("Grimstag", "Jungle"): ["Hunter's Knife", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner",

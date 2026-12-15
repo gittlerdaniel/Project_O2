@@ -84,7 +84,7 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
               "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle",
-              "skip_stone", "ricochet", "minds_eye")   # + O2 Heroes (Poke-tagged, Dec 13)
+              "skip_stone", "ricochet", "minds_eye", "scatter")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge", "echo", "pact")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
@@ -469,7 +469,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
             elif a["kind"] == "draw":
                 ok, kw = d <= stat(a, "max_dist", t), {"point": v.pos, "target": v.uid}
-            elif a["kind"] in ("swing", "phase_shot", "door"):
+            elif a["kind"] in ("swing", "phase_shot", "door", "carve", "flight"):
                 continue                                          # Zhari: o2_upkeep decides it
             elif a["kind"] == "cannonade":                        # Zhari: the lane starts just short of the Hero
                 ok, kw = self.w.cannonade_aim(u, a, t, v)
@@ -851,7 +851,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         lane = self.lanes[u.uid]
         st["busy"] = False
         st["why"] = None                                 # which branch decided (for measurement only)
-        if not u.alive or u.mode == "recall" or getattr(u, "cast", None) or getattr(u, "door", None):
+        if not u.alive or u.mode == "recall" or getattr(u, "cast", None) or getattr(u, "door", None) or \
+                getattr(u, "flight", None):
             st["busy"] = u.alive
             st["why"] = "recall/cast"
             return

@@ -349,6 +349,19 @@ KITS_O2 = {
          "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
          "souls": T(0.5), "big_souls": T(1.0)},
     ],
+    "Nia": [                                                    # phase 3 (Dan, Dec 15; Hero Roster)
+        {"name": "Scatterquill", "kind": "scatter", "feathers": T(3, 3, 5, 5), "range": T(10), "cast": T(0.25),
+         "fan": T(20), "width": T(1.0), "damage": T(25, 30, 30, 30), "sd": T(0.15, 0.15, 0.15, 0.20), "life": T(6),
+         "max": T(6, 6, 10, 10), "cd": T(7, 7, 7, 5)},
+        {"name": "Feathercarve", "kind": "carve", "leap": T(4, 4, 6, 6), "leap_time": T(0.3), "width": T(1.0),
+         "per_hit": T(30, 40, 40, 40), "sd": T(0.20), "max_hits": T(5), "slow": T(0.15), "slow_time": T(0.5),
+         "barrier": T(0, 0, 0, 75), "barrier_sd": T(0, 0, 0, 0.30), "barrier_time": T(2.5), "cd": T(12, 12, 8, 8)},
+        {"name": "Night Flight", "kind": "flight", "cast": T(0.5), "duration": T(6), "move": T(0.40, 0.50, 0.50, 0.50),
+         "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(25, 25, 25, 18)},
+        {"name": "Waning Crescent", "kind": "crescent", "ult": True, "strikes": T(3, 3, 4, 4), "window": T(10),
+         "gap": T(1), "range": T(10, 12, 12, 12), "width": T(3, 4, 4, 4), "damage": T(65), "true": T(25),
+         "sd": T(0.35, 0.35, 0.45, 0.45), "cd": T(115, 115, 115, 80)},
+    ],
     "Seira": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
         {"name": "Mind's Eye", "kind": "minds_eye", "range": T(25, 25, 25, 35), "cast": T(0.5), "delay": T(1.0),
          "radius": T(8), "damage": T(45, 45, 65, 65), "sd": T(0.70, 0.70, 0.70, 1.00), "vision": T(4, 8, 8, 8),
@@ -427,6 +440,7 @@ SKILL_ORDER_O2 = {
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
+    "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
     "Elowen": [2, 0, 1],     # Backing Choir, Skipping Stone, Traveling Tune (Roster; SDC: Stone first, in draft.py)
@@ -486,6 +500,8 @@ JOBS_O2 = {
                "Flamewake": ("Self-defence", ("Area",))},
     "Elowen": {"Skipping Stone": ("Poke", ("Waveclear", "Self-defence")), "Traveling Tune": ("Escape", ()),
                "Backing Choir": ("Team buff", ()), "Magical Friends": ("Waveclear", ())},     # Roster job tags
+    "Nia": {"Scatterquill": ("Poke", ("Waveclear",)), "Feathercarve": ("Burst", ("Escape", "Area")),
+            "Night Flight": ("Engage", ("Escape",)), "Waning Crescent": ("Burst", ("Finisher", "Area"))},   # Roster
     "Seira": {"Mind's Eye": ("Poke", ("Area",)), "Phase Shot": ("Escape", ("Poke", "Self-defence")),
               "Pact's Power": ("Burst", ()), "Dimension Door": ("Escape", ("Engage",))},       # Roster job tags
     "Zhari": {"Boarding Swing": ("Engage", ("Burst",)), "Hogtie": ("Lock-down", ("Poke",)),
@@ -569,6 +585,8 @@ BUILDS_O2.update({
                "Warded Bulwark"],
     "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
                "Spellshredder", "Last Stand"],           # Roster build as a Support (SDC: Archmage's Orb, in draft.py)
+    "Nia": ["Hunter's Knife", "Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb", "Last Stand"],
+                                                               # Roster build as a Jungler (SDC: in draft.py)
     "Seira": ["Crystal Essence", "Kobold Cleaver", "Archmage's Orb", "Storm Gauntlet", "Spellshredder", "Echo Stone",
               "Last Stand"],                                   # Roster build as an SDC (ADC: in draft.py)
     "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
