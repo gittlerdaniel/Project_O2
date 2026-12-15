@@ -1125,3 +1125,10 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
   gankable lane (enemy laner's missing health + 0.5 if trading + 0.3 if past the river, -1 under their tower,
   minus distance/200). "A" = reset first. Logged per Hero: downtime {obj s, reset count, hover s}.
 - Seed 46 (20 min) check: ganks 6 -> 12, kills 8 -> 14. Test: tests/test_jungle_downtime.py.
+- dtB/dtA batches: identical games (objective step ~never fires, so the order never matters); downtime barely used
+  (hover ~20 s per jungler per game). Full-game diagnosis: junglers idle only ~5%; a camp is up 79% of the time.
+- Walking study (seeds 37/46, 20 min, mirrored test lineup): walking ~25% of jungler time, ~1,040 s per game for
+  both; 72% ends in a clear; ~110 s on camps taken mid-walk, ~85 s arriving to nothing; own laners take 30-40% of
+  small-camp clears. Dan chose A (laners keep their small camps / jungler's target left alone) + B (soonest-start
+  camp choice). One-game check: A+B together much worse (camps cleared 98 -> 60, jungler souls halved); split
+  behind O2_JG_CAMPS=A/B/AB for 32-seed batches (cpA/cpB/cpAB) vs fix15.

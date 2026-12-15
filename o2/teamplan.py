@@ -34,6 +34,8 @@ KILL_TIME, KILL_HP_SHARE = 60.0, 0.5
 # Jungle downtime (Dan, Dec 15): when the jungler's next camp is still a while off, it uses the time instead of waiting
 # at the camp. "B" = objective set-up, then reset, then gank hover (Dan's lean); "A" = reset first; "0" = off (old).
 JG_DOWNTIME = os.environ.get("O2_JG_DOWNTIME", "0")
+JG_CAMPS = os.environ.get("O2_JG_CAMPS", "0").replace("0", "")   # Dan, Dec 15: "A" laners keep their small camps,
+                                                                 # "B" soonest-start camp choice, "AB" both
 DOWNTIME_FROM = 120.0        # s: not before the first camps spawn (2:00): the opening clear comes first
 DOWNTIME_AT = 20.0           # s: the next camp spawns more than this after the jungler could get there = downtime
 DOWNTIME_OBJ = 45.0          # s: an objective appearing within this goes to its staging spot to wait
@@ -624,6 +626,8 @@ class TeamPlanMixin:
     def _pick_camp(self, u):
         """Own camps that are up, nearest first; else an enemy camp on the far side from the enemy jungler."""
         w = self.w
+        if JG_CAMPS:
+            return self._pick_camp_v2(u)
         up = [c for c in self._own_camps(u.team) if w._group(c["id"])]
         inv = self._invade_camps(u)
         cands = up + inv
@@ -634,6 +638,42 @@ class TeamPlanMixin:
             c = min(waiting, key=lambda c: (c["next"], c["id"]))
             return c
         return None
+
+    def _pick_camp_v2(self, u):
+        """Dan, Dec 15 (B): the camp it can start clearing soonest - walk time, plus any wait for a camp not up yet -
+        own camps (up or coming back) and safe enemy ones that are up; ties go to the nearer. (A) a small camp an
+        allied laner is clearing, or is nearer to and within LANER_CAMP of, is left to the laner. The choice is
+        remembered so laners leave the jungler's target alone."""
+        w, st = self.w, self.state[u.uid]
+        speed = max(1.0, w.eff_speed(u))
+        laners = [w.units[x] for x, ln in self.lanes.items() if ln != "jungle" and w.units[x].team == u.team
+                  and w.units[x].alive]
+
+        def laners_camp(c):
+            if c["kind"] != "small" or c["team"] != u.team:
+                return False
+            d = _d(u.pos, c["pos"])
+            return any((a.mode == "camp" and a.goal == c["id"]) or
+                       (_d(a.pos, c["pos"]) <= LANER_CAMP and _d(a.pos, c["pos"]) < d) for a in laners)
+
+        best = None
+        cands = [(c, True) for c in self._invade_camps(u)] + \
+                [(c, bool(w._group(c["id"]))) for c in self._own_camps(u.team)]
+        for c, up in cands:
+            if not up and c["next"] is None:
+                continue
+            if "A" in JG_CAMPS and laners_camp(c):
+                continue
+            d = _d(u.pos, c["pos"])
+            if "B" in JG_CAMPS:
+                start = max(d * 1.3 / speed, 0.0 if up else c["next"] - w.t)
+                key = (round(start, 3), round(d, 4), c["id"])
+            else:                                        # the old rule: nearest up camp, else the soonest back
+                key = (0, round(d, 4), c["id"]) if up else (1, c["next"], c["id"])
+            if best is None or key < best[0]:
+                best = (key, c)
+        st["camp_target"] = best[1]["id"] if best else None
+        return best[1] if best else None
 
     def _enemy_jungler_seen(self, u):
         w = self.w
@@ -734,8 +774,10 @@ class TeamPlanMixin:
             return True
         if self._visible_enemies(u, "trooper", 30.0) or self._visible_enemies(u, "hero", 30.0):
             return False
+        taken = {self.state[x].get("camp_target") for x, ln in self.lanes.items()
+                 if "A" in JG_CAMPS and ln == "jungle" and w.units[x].team == u.team}      # Dec 15 (A): the jungler's pick
         small = [c for c in self._own_camps(u.team) if c["kind"] == "small" and w._group(c["id"])
-                 and _d(u.pos, c["pos"]) <= LANER_CAMP]
+                 and _d(u.pos, c["pos"]) <= LANER_CAMP and c["id"] not in taken]
         if not small:
             return False
         c = min(small, key=lambda c: (round(_d(u.pos, c["pos"]), 4), c["id"]))
