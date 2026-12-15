@@ -360,7 +360,7 @@ KITS_O2 = {
          "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(25, 25, 25, 18)},
         {"name": "Waning Crescent", "kind": "crescent", "ult": True, "strikes": T(3, 3, 4, 4), "window": T(10),
          "gap": T(1), "range": T(10, 12, 12, 12), "width": T(3, 4, 4, 4), "damage": T(65), "true": T(25),
-         "sd": T(0.35, 0.35, 0.45, 0.45), "cd": T(115, 115, 115, 80)},
+         "sd": T(0.35, 0.35, 0.45, 0.45), "cd": T(110, 110, 110, 80)},
     ],
     "Seira": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
         {"name": "Mind's Eye", "kind": "minds_eye", "range": T(25, 25, 25, 35), "cast": T(0.5), "delay": T(1.0),

@@ -24,9 +24,9 @@ def nav(gm):
 def test_nia_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Nia", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (648, 57, 0.625, 11.5)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (678, 57, 0.64, 11.5)     # Dan, Dec 15
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1863)
+    assert math.isclose(u.max_hp, 678 + 79 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
 
 
 def test_nia_drafts_as_jungler_or_sdc():
@@ -113,7 +113,7 @@ def test_waning_crescent_strikes_one_at_a_time_with_true_damage(gm, nav):
     assert w.order_cast(u.uid, 3, recast=True, point=f.pos)
     run(w, 0.1)
     assert math.isclose(lost(f), 3 * one, rel_tol=1e-6) and u.crescent is None
-    assert u.ab[3]["cd_until"] == pytest.approx(w.t + 115, abs=0.15)
+    assert u.ab[3]["cd_until"] == pytest.approx(w.t + 110, abs=0.15)
 
 
 def test_nia_ai_flies_to_a_far_gank_target(gm, nav):
@@ -124,9 +124,10 @@ def test_nia_ai_flies_to_a_far_gank_target(gm, nav):
     hero(w, "A", "Warden", (104.0, 238.0), dummy=True)                   # the laner who gives vision of the target
     br = Brain.__new__(Brain)
     br.w, br.stats, br.state = w, collections.defaultdict(dict), collections.defaultdict(dict)
+    br.lanes = {u.uid: "jungle"}
     br.state[u.uid]["gank"] = {"to": f.uid, "start": 0.0, "until": 8.0, "seen": 0.0}
     run(w, 0.1)
-    br.o2_upkeep(u)
+    br.decide_jungle(u)
     run(w, 4.0)
     e = ev(w, "flight_end")
     assert e and e[0]["why"] == "arrived" and math.dist(u.pos, f.pos) == pytest.approx(8.0, abs=1.0)
@@ -144,9 +145,18 @@ def test_nia_ai_hops_to_a_far_camp(gm, nav):
         run(w, 1.0)                                                     # the camps spawn
     camp = br._pick_camp(u)
     assert camp["team"] == "A" and math.dist(camp["pos"], u.pos) > 40.0
-    br.o2_upkeep(u)
+    br.decide_jungle(u)
     run(w, 0.7)
     assert u.flight and ev(w, "camp_hop")
+    u.flight = None                                                     # land away from base, with souls to shop:
+    u.pos, u.path, u.mode = (60.0, 120.0), [], "idle"                   # no hop, the shop recall comes first
+    assert w.at_shop(u) != "base"
+    u.ab[2]["cd_until"] = 0.0
+    u.souls = 99999.0
+    u.build = ["Shadow Cloak"]
+    br.decide_jungle(u)
+    run(w, 0.7)
+    assert not getattr(u, "flight", None) and u.mode == "recall"        # the shop recall comes first (Dec 15 fix)
 
 
 def test_nia_ai_does_not_hop_to_a_camp_still_respawning(gm, nav):
@@ -157,6 +167,6 @@ def test_nia_ai_does_not_hop_to_a_camp_still_respawning(gm, nav):
     br = Brain(w, {u.uid: "jungle"})
     run(w, 0.1)
     assert not w._group(br._pick_camp(u)["id"])                        # 0:00: nothing is up yet
-    br.o2_upkeep(u)
+    br.decide_jungle(u)
     run(w, 0.7)
     assert not getattr(u, "flight", None) and not ev(w, "camp_hop")

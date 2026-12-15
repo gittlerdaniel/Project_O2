@@ -996,10 +996,9 @@ class JobsMixin:
         """Nia (PICKs, Dec 15). Feathercarve: when the recall would hit a seen enemy Hero with 2+ feathers (leaping
         straight away from it), when she is under 35% with an enemy Hero within 10 m (an escape, feathers or not), or
         on a jungle camp when 3+ monsters would be hit. Night Flight (Dan, Dec 15: option B): toward her gank target
-        when it is over 20 m away (she lands 8 m from it), or as an escape toward her base when under 30% with a
-        seen enemy Hero within 12 m; as a jungler out of combat, to her next camp when it is over 40 m away, only if
-        it is one of her own camps and up (Dan, Dec 15: camp hops; not into the enemy jungle or to a camp still
-        waiting to respawn). Waning Crescent: after the first strike, the next one as soon as it is ready at
+        when it is over 20 m away (she lands 8 m from it), and to her next camp when it is
+        over 40 m away (her own, up; Dan, Dec 15: camp hops) - both in decide_jungle, via jungle_fly; here only the
+        escape toward her base when under 30% with a seen enemy Hero within 12 m. Waning Crescent: after the first strike, the next one as soon as it is ready at
         the nearest seen enemy Hero in reach."""
         w = self.w
         if not u.alive or w.stunned(u) or u.mode == "recall" or getattr(u, "flight", None) or getattr(u, "cast", None):
@@ -1042,31 +1041,28 @@ class JobsMixin:
                 if best and w.order_cast(u.uid, i, point=best[1].pos):
                     self._job_note(u, a, "Burst" if best[1].kind == "hero" else "Waveclear")
                     return
-            elif k == "flight":
+            elif k == "flight":                        # escape only here; ganks and camp hops: jungle_fly
                 if near is not None and u.hp < 0.30 * u.max_hp and _d(near.pos, u.pos) <= 12.0:
                     if w.order_cast(u.uid, i, point=u.base):
                         self._job_note(u, a, "Escape")
                     return
-                g = self.state.get(u.uid, {}).get("gank")
-                tgt = w.units.get(g["to"]) if g else None
-                if tgt is not None and tgt.alive and w.sees(u.team, tgt) and _d(tgt.pos, u.pos) > 20.0 and \
-                        u.hp >= 0.50 * u.max_hp:
-                    if w.order_cast(u.uid, i, point=tgt.pos, target=tgt.uid):
-                        self._job_note(u, a, "Engage")
-                    return
-                # camp hops (Dan, Dec 15): a jungler out of combat flies to its next camp when it is over 40 m away
-                if NIA_HOPS and getattr(self, "lanes", {}).get(u.uid) == "jungle" and tgt is None and \
-                        not self.state.get(u.uid, {}).get("fight") and \
-                        not (u.mode == "camp" and w._group(u.goal)) and \
-                        not any(_d(f.pos, u.pos) <= 25.0 for f in foes) and \
-                        w.t - max([u.hit_hero_at] + list(u.hero_hits.values())) >= 3.0:
-                    camp = self._pick_camp(u)                  # only to her own camps that are up (Dan, Dec 15)
-                    if camp is not None and camp["team"] == u.team and w._group(camp["id"]) and \
-                            _d(camp["pos"], u.pos) > NIA_HOP:
-                        if w.order_cast(u.uid, i, point=camp["pos"]):
-                            self._job_note(u, a, "Escape")
-                            w.event("camp_hop", name=u.name, team=u.team)
-                    return
+
+    def jungle_fly(self, u, point, target=None, why="Engage"):
+        """Night Flight in place of a walk the jungle AI has already decided on (Dec 15: the flights used to run as a
+        rule of their own before the jungle AI, and jumped ahead of its low-health retreat and its shop recall).
+        Called from decide_jungle at its two walks: to a gank target over 20 m away, and to its next camp (its own,
+        up) over NIA_HOP m away. True if she took off."""
+        w = self.w
+        if getattr(u, "flight", None) or getattr(u, "cast", None):
+            return False
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] == "flight" and self._ready(u, i):
+                if w.order_cast(u.uid, i, point=point, target=target):
+                    self._job_note(u, a, why)
+                    if why == "Hop":
+                        w.event("camp_hop", name=u.name, team=u.team)
+                    return True
+        return False
 
     def _miyabi_upkeep(self, u):
         """Stillness (PICK, Dec 13): kneel when under 60% with no seen enemy Hero within 15 m; stand up early

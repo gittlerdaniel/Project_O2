@@ -450,10 +450,12 @@ class TeamPlanMixin:
             if tgt is not None:
                 st["gank"] = {"to": tgt.uid, "start": w.t, "until": w.t + GANK_COMMIT, "seen": w.t}
         if tgt is not None:
+            if st["gank"]["start"] == w.t and (u.mode != "attack" or u.target != tgt.uid):
+                self.stats[u.uid]["ganks"] += 1
+                w.event("gank", name=u.name, team=u.team, at=tgt.name, uid=u.uid, at_uid=tgt.uid)
+            if _d(u.pos, tgt.pos) > 20.0 and hp >= 0.50 and self.jungle_fly(u, tgt.pos, tgt.uid):
+                return                                   # Nia: Night Flight instead of the walk (Dan, Dec 15)
             if u.mode != "attack" or u.target != tgt.uid:
-                if st["gank"]["start"] == w.t:
-                    self.stats[u.uid]["ganks"] += 1
-                    w.event("gank", name=u.name, team=u.team, at=tgt.name, uid=u.uid, at_uid=tgt.uid)
                 w.order_attack(u.uid, tgt.uid)
             self._cast_at(u, tgt, GANK_CASTS)
             return
@@ -471,6 +473,10 @@ class TeamPlanMixin:
         if camp is None:
             return
         if _d(u.pos, camp["pos"]) > 6.0:
+            from .jobs import NIA_HOP, NIA_HOPS
+            if NIA_HOPS and _d(u.pos, camp["pos"]) > NIA_HOP and camp["team"] == u.team and w._group(camp["id"]) \
+                    and self.jungle_fly(u, camp["pos"], why="Hop"):
+                return                                   # Nia's camp hop instead of the walk (Dan, Dec 15)
             self._goto(u, camp["pos"])
         else:
             w.order_clear_camp(u.uid, camp["id"])
