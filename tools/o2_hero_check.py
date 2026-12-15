@@ -61,7 +61,8 @@ draft.roll_game = forced
 EV = ("hoofquake", "bull_rush", "stampede", "stampede_hit", "wall_slam", "skip_stone", "tune", "choir", "nymphs",
       "swing_hook", "swing_miss", "swing", "dismount", "swing_end", "hogtie", "ricochet", "cannonade", "cannonade_hit",
       "minds_eye", "phase_shot", "pact", "door", "door_cancel", "door_arrive",
-      "scatter", "carve", "flight", "flight_end", "crescent")
+      "scatter", "carve", "flight", "flight_end", "crescent",
+      "gank", "gank_follow")
 
 
 def play(seed):

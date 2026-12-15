@@ -46,7 +46,8 @@ GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank targe
 GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "strike", "dot", "hook", "appraise",
               "heckle", "mark", "chain", "fireball", "sweep", "empower", "salvo", "cask", "pierce_line", "band",
               "ink_blot", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle", "roar", "thunderclap",
-              "shove", "magnet", "cage")
+              "shove", "magnet", "cage",
+              "skip_stone", "hogtie", "ricochet", "minds_eye", "scatter", "crescent")   # phase 3 (Dec 15; were missing)
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
 STAGE_RADIUS = 8
