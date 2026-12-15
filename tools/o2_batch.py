@@ -8,6 +8,7 @@ Usage examples (Windows: `python`; Linux and Mac: `python3`)
   python tools/o2_batch.py --seeds 37-52 --tag side --swap          # each lineup also played on the other side
   python tools/o2_batch.py --seeds 37,41,45 --jobs 1 --env O2_LINEUP=o2 --tag six
   python tools/o2_batch.py --seeds 11-18 --tool o2_measure.py --minutes 50 --tag measure
+  python tools/o2_batch.py --seeds 37-48 --tag watch --replay        # also record every game for the viewer
   python tools/o2_batch.py --summary base side                      # re-print summaries of earlier batches
 
 Options
@@ -19,6 +20,7 @@ Options
   --minutes passed as the tool's 2nd argument (o2_measure.py needs it; o2_fights_out.py ignores it)
   --env     KEY=VALUE test switches for every game (repeatable), e.g. O2_SAME_SNAPSHOT=0
   --swap    also replay each seed with the two teams' rolled lineups swapped (O2_SWAP_LINEUPS=1)
+  --replay  also record each game for the replay viewer: out/replays/<tag>/replay_<seed>[s].json (o2_fights_out.py)
   --timeout seconds before a single game is stopped (default 1800)
   --summary print the summaries of the named tags and exit
 
@@ -108,6 +110,7 @@ def main():
     ap.add_argument("--minutes", type=float, default=None)
     ap.add_argument("--env", action="append", default=[])
     ap.add_argument("--swap", action="store_true")
+    ap.add_argument("--replay", action="store_true")
     ap.add_argument("--timeout", type=float, default=1800)
     ap.add_argument("--summary", nargs="*")
     a = ap.parse_args()
@@ -128,6 +131,10 @@ def main():
         jobs.append((str(s), s, {}))
         if a.swap:
             jobs.append((str(s) + "s", s, {"O2_SWAP_LINEUPS": "1"}))
+    if a.replay:                                       # Dec 14: record every game for the viewer
+        rdir = os.path.join(ROOT, "out", "replays", a.tag)
+        os.makedirs(rdir, exist_ok=True)
+        jobs = [(k, s, dict(e, O2_REPLAY=os.path.join(rdir, "replay_%s.json" % k))) for k, s, e in jobs]
     tool = os.path.join(ROOT, "tools", a.tool)
     print("batch %s: %d games, %d at a time, tool %s%s" % (a.tag, len(jobs), a.jobs, a.tool,
                                                            (", env " + " ".join(a.env)) if a.env else ""), flush=True)

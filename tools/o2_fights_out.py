@@ -121,8 +121,15 @@ def _ganks(w):
     return out
 
 
+REPLAY = os.environ.get("O2_REPLAY")              # Dec 14: also record a replay to this file (o2_batch.py --replay)
+rec = None
+if REPLAY:
+    from o2_replay import Recorder
+    rec = Recorder()
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster=LINEUP,
-                             swap_b=bool(os.environ.get("O2_SWAP_B")))
+                             swap_b=bool(os.environ.get("O2_SWAP_B")), on_tick=rec.on_tick if rec else None)
+if rec:
+    rec.write(w, int(sys.argv[1]), REPLAY)
 fights = []
 for t, p, team in sorted(deaths, key=lambda d: d[0]):
     f = fights[-1] if fights else None
