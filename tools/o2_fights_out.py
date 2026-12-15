@@ -175,11 +175,19 @@ def _hero_rows(w, b):
                      "souls_10_vs": round(st["souls_10"] - opp.stats["souls_10"], 1)
                      if opp and st["souls_10"] is not None and opp.stats["souls_10"] is not None else None,
                      "souls_14_vs": round(st["souls_14"] - opp.stats["souls_14"], 1)
-                     if opp and st["souls_14"] is not None and opp.stats["souls_14"] is not None else None})
+                     if opp and st["souls_14"] is not None and opp.stats["souls_14"] is not None else None,
+                     # Squire4Hire (Dec 15; logging only)
+                     "win": (w.winner == h.team) if w.winner else None, "level": h.level,
+                     "souls_20": st.get("souls_20"),
+                     "dmg_hero_ad": round(st["dmg_hero_ad"]), "dmg_hero_sd": round(st["dmg_hero_sd"]),
+                     "dmg_hero_pure": round(st["dmg_hero_pure"]), "dmg_structure": round(st["dmg_structure"]),
+                     "dmg_taken": round(st["dmg_taken"]), "dmg_mitigated": round(st["dmg_mitigated"]),
+                     "heal_recv": round(st["heal_recv"]), "heal_prevented": round(st.get("heal_prevented", 0.0)),
+                     "cc_by_kind": {k: [c, round(sec, 1)] for k, (c, sec) in sorted(st["cc_by_kind"].items())}})
     return rows
 
 
-w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=50, jungle=True, roster=LINEUP,
+w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")), on_tick=rec.on_tick if rec else None,
                              players=PLAYERS)
 if rec:
@@ -203,6 +211,17 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "objectives": objs, "manticore_calls": calls, "item_use": item_use, "item_buy": item_buy,
                   "buys": buys, "lineup": [e for e in w.log if e.get("e") == "lineup"],
                   "heroes": _hero_rows(w, b),
+                  # Squire4Hire (Dec 15): labels the season layer will fill (env O2_PATCH / O2_REGION / O2_EVENT
+                  # for now); the draft is the rolled lineup in slot order until a draft AI exists (no bans yet)
+                  "patch": os.environ.get("O2_PATCH"), "region": os.environ.get("O2_REGION"),
+                  "event": os.environ.get("O2_EVENT"), "seed": int(sys.argv[1]),
+                  "draft": {"picks": [{"team": e["team"], "heroes": e["heroes"]} for e in w.log if e.get("e") == "lineup"],
+                            "bans": None},
+                  "first_objective": ({"kind": min(objs, key=lambda o: o["t"])["kind"],
+                                       "team": min(objs, key=lambda o: o["t"])["team"]} if objs else None),
+                  "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",
+                                            "name": e["name"]} for e in w.log if e.get("e") == "structure_down"), None),
+                  "soul_lead": [[t, a - b_] for t, a, b_ in getattr(w, "lead_log", [])],
                   "ganks": _ganks(w),
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}

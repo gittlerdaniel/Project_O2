@@ -307,7 +307,13 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             u.player = {"id": player["id"], "handle": player.get("handle", player["id"])}
         u.skills.update(skills or {})
         u.stats = {"heal_ally": 0.0, "heal_self": 0.0, "shield_ally": 0.0, "cc_secs": 0.0, "slow_secs": 0.0,
-                   "souls_10": None, "souls_14": None}          # per-game player stats (Dan, Dec 14)
+                   "souls_10": None, "souls_14": None,          # per-game player stats (Dan, Dec 14)
+                   # Squire4Hire logging (Dec 15; logging only): damage to Heroes by type, structure damage, damage
+                   # taken (health lost) and mitigated (resisted + absorbed by barriers), healing received, crowd
+                   # control put on enemy Heroes by kind ([count, seconds]), souls at 20:00
+                   "dmg_hero_ad": 0.0, "dmg_hero_sd": 0.0, "dmg_hero_pure": 0.0, "dmg_structure": 0.0,
+                   "dmg_taken": 0.0, "dmg_mitigated": 0.0, "heal_recv": 0.0, "cc_by_kind": {}, "souls_20": None,
+                   "heal_prevented": 0.0}
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
         u.facing = (0.0, 1.0) if team == "A" else (0.0, -1.0)
@@ -523,6 +529,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 before = v.hp
                 v.hp = min(v.max_hp, v.hp + amt * self.heal_mult(v))     # Wound Fester cuts healing
                 self._count_heal(src, v, v.hp - before)
+                if v.kind == "hero" and self.heal_mult(v) < 1.0:        # Squire4Hire (Dec 15): healing the
+                    cut = max(self._st(v, "heal_cut"), key=lambda s_: s_[0])   # biggest cut stopped, credited
+                    lost_ = max(0.0, min(amt, v.max_hp - before) - (v.hp - before))   # to whoever applied it
+                    who = self.units.get(cut[2])
+                    if who is not None and who.kind == "hero" and lost_ > 0:
+                        who.stats["heal_prevented"] = who.stats.get("heal_prevented", 0.0) + lost_
         self.heal_q = []
 
         # ---- 5. movement (everyone aims at where things were at the start of the tick) ----
@@ -644,6 +656,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     x *= 1 - w_[1]
                     self.dmg_q.append(dict(e, tgt=w_[0], amt=part, basic=False, shared=True, heal_frac=0.0,
                                            ability=e["ability"] or "basic attack (shared)"))
+            e["pre"] = x
             x *= 1 - self.resist(v, e["type"], src_team=a.team if a is not None else None, src=a)
             e["final"] = x
             by_v.setdefault(v.uid, []).append(e)
@@ -674,6 +687,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.barriers = [b for b in v.barriers if b[0] > 1e-9 and b[1] > self.t + 1e-9]
             v.hp -= left
             v.damaged_at = self.t
+            if v.kind == "hero":                                     # Squire4Hire logging (Dec 15)
+                v.stats["dmg_taken"] += left
+                v.stats["dmg_mitigated"] += sum(e.get("pre", e["final"]) - e["final"] for e in lst) + (total - left)
             if v.kind == "hero" and left > 0:                       # damage taken lately (Change of Scenery)
                 v.taken = [x for x in getattr(v, "taken", []) if self.t - x[0] <= 5.0] + [(self.t, left)]
             if getattr(v, "heat", None) is not None:              # Ghasha's Heat: 1 per 15 taken from enemy Heroes
@@ -686,6 +702,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     continue
                 key = (a.uid, e["ability"] or "basic attack", v.kind)
                 self.dmg_stats[key] = self.dmg_stats.get(key, 0.0) + e["final"]
+                if v.team != a.team:                                 # Squire4Hire logging (Dec 15)
+                    if v.kind == "hero":
+                        k_ = "dmg_hero_" + (e["type"] if e["type"] in ("ad", "sd") else "pure")
+                        a.stats[k_] += e["final"]
+                    elif v.kind == "structure":
+                        a.stats["dmg_structure"] += e["final"]
                 if v.kind == "hero":
                     a.hit_hero_at, a.hit_hero_victim = self.t, v.uid
                     v.hero_hits[a.uid] = self.t
@@ -1214,6 +1236,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def _count_heal(self, src, v, gained):
         """Per-game stats (Dan, Dec 14): healing a Hero gave an ally, or itself."""
+        if gained > 0 and v.kind == "hero":
+            v.stats["heal_recv"] += gained                           # Squire4Hire logging (Dec 15): any source
         if gained <= 0 or src is None or src.kind != "hero" or v.kind != "hero" or src.team != v.team:
             return
         src.stats["heal_self" if src is v else "heal_ally"] += gained
@@ -1222,7 +1246,16 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         """Souls earned at 10:00 and 14:00 (farm against the lane opponent; Dan, Dec 14)."""
         due = getattr(self, "_snaps_due", None)
         if due is None:
-            due = self._snaps_due = [("souls_10", 600.0), ("souls_14", 840.0)]
+            due = self._snaps_due = [("souls_10", 600.0), ("souls_14", 840.0), ("souls_20", 1200.0)]
+        if self.t + 1e-9 >= getattr(self, "_lead_next", 0.0):       # Squire4Hire (Dec 15): team souls every 30 s
+            self._lead_next = round(self.t + 30.0, 6)
+            tot = {"A": 0.0, "B": 0.0}
+            for u in self.units.values():
+                if u.kind == "hero":
+                    tot[u.team] += u.souls_earned
+            if not hasattr(self, "lead_log"):
+                self.lead_log = []
+            self.lead_log.append((round(self.t, 1), round(tot["A"]), round(tot["B"])))
         while due and self.t + 1e-9 >= due[0][1]:                # one check a tick; each snapshot taken once
             key = due.pop(0)[0]
             for u in self.units.values():

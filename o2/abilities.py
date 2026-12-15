@@ -381,10 +381,15 @@ class AbilityMixin:
                 continue
             if src is not None and getattr(src, "kind", None) == "hero" and tgt.kind == "hero" \
                     and src.team != tgt.team:                    # per-game stats (Dan, Dec 14): CC on enemy Heroes
+                secs = extra["time"] if kind == "displace" else dur
                 if kind == "slow":
                     src.stats["slow_secs"] += dur
                 elif kind in HARD_CC:
-                    src.stats["cc_secs"] += extra["time"] if kind == "displace" else dur
+                    src.stats["cc_secs"] += secs
+                if kind in HARD_CC or kind in ("slow", "nearsight", "leash", "tethered", "as_slow"):
+                    c_ = src.stats["cc_by_kind"].setdefault(kind, [0, 0.0])     # Squire4Hire (Dec 15)
+                    c_[0] += 1
+                    c_[1] += secs
             if kind == "displace":
                 self._start_motion(tgt, extra["to"], extra["time"], forced=True, src=src,
                                    wall_stun=extra.get("wall_stun", 0.0), kind=extra.get("kind", "knockback"))
