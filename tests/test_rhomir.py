@@ -30,9 +30,9 @@ def keep(w, v):
 def test_rhomir_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None,) * 4)
-    assert (r.max_hp, r.damage, r.attack_speed, r.range) == (675, 55, 0.668, 11.5) # Dec 16 (Dan)
+    assert (r.max_hp, r.damage, r.attack_speed, r.range) == (690, 55, 0.668, 11.5)  # Dec 16 3rd round (Dan)
     level(w, r, 16)
-    assert math.isclose(r.max_hp, 675 + 15 * 76)
+    assert math.isclose(r.max_hp, 690 + 15 * 75)   # Dec 16 3rd round (Dan)
 
 
 def test_grand_salvo_four_missiles_one_after_another(gm, nav):
@@ -41,7 +41,7 @@ def test_grand_salvo_four_missiles_one_after_another(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, r, 0, point=(110.0, 220.0))
     run(w, 0.6)
-    one = (55 + 0.20 * w.spirit(r)) * keep(w, v)              # Dec 16: 55 + 20% SD
+    one = (60 + 0.20 * w.spirit(r)) * keep(w, v)              # 3rd round Dec 16: 60 + 20% SD
     assert 0 < lost(v) < 4 * one                                       # they land one at a time
     run(w, 0.6)
     assert math.isclose(lost(v), 4 * one)

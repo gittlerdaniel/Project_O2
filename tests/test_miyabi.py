@@ -51,7 +51,7 @@ def test_stillness_roots_reduces_damage_heals_and_refunds_on_full_channel(gm, na
     assert not w.can_move(m) and not w.order_cast(m.uid, 1)
     run(w, 3.1)
     assert math.isclose(m.hp - 300.0, 0.04 * m.max_hp * 3, rel_tol=0.05)
-    assert math.isclose(m.ab[1]["cd_until"], 20 - 10, abs_tol=0.11) and w.can_move(m)
+    assert math.isclose(m.ab[1]["cd_until"], 18 - 9, abs_tol=0.11) and w.can_move(m)   # 18 s, half refunded (3rd round Dec 16)
 
 
 def test_stillness_cancel_forfeits_refund(gm, nav):
@@ -61,7 +61,7 @@ def test_stillness_cancel_forfeits_refund(gm, nav):
     run(w, 1.0)
     assert w.order_cast(m.uid, 1, recast=True)
     run(w, 3.0)
-    assert math.isclose(m.ab[1]["cd_until"], 20, abs_tol=0.11) and w.can_move(m)
+    assert math.isclose(m.ab[1]["cd_until"], 18, abs_tol=0.11) and w.can_move(m)   # Dec 16 3rd round (Dan)
 
 
 def test_flash_draw_charges_to_reach_then_cuts_through(gm, nav):

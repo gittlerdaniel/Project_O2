@@ -70,7 +70,7 @@ def test_cask_bomb_bursts_on_the_first_enemy_and_silences(gm, nav):
     far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)         # outside it
     cast(w, y, 1, point=(106.0, 220.0))
     run(w, 0.6)
-    dmg = 45 + 0.4 * y.damage # Dec 16 (Dan)
+    dmg = 55 + 0.4 * y.damage   # Dec 16 3rd round (Dan)
     assert lost(t) > 0 and math.isclose(lost(v), dmg * keep(w, v, "ad")) and lost(far) == 0
     assert w.silenced(v) and not w.silenced(far)
     assert not w.order_cast(v.uid, 0, point=(100.0, 220.0))
@@ -92,8 +92,8 @@ def test_shared_round_stuns_both_and_burns_the_enemy(gm, nav):
     run(w, 0.6)
     assert w.stunned(v) and w.stunned(y)
     assert w._st(v, "stun")[0][3].get("ult")                      # an ultimate's stun: a full dispel leaves it
-    for dt in ("ad", "sd"):                                       # Dec 16 (Dan): 6% AD and SD Resist on cast, 3 s
-        assert math.isclose(1 - w.resist(y, dt), (1 - y.data[dt + "_resist"]) * (1 - 0.06), rel_tol=1e-6)
+    for dt in ("ad", "sd"):                                       # 3rd round Dec 16 (Dan): 10% AD and SD Resist on cast, 3 s
+        assert math.isclose(1 - w.resist(y, dt), (1 - y.data[dt + "_resist"]) * (1 - 0.10), rel_tol=1e-6)
     h0 = v.hp
     run(w, 1.0)
     assert math.isclose(h0 - v.hp, (40 + 0.30 * y.damage) * keep(w, v, "ad"), rel_tol=1e-6)   # 20 + 15% AD per 0.5 s

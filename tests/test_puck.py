@@ -26,9 +26,9 @@ def cast(w, u, slot, **kw):
 def test_puck_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None,) * 4)
-    assert (p.max_hp, p.damage, p.attack_speed, p.range) == (725, 55, 0.644, 2.6)
+    assert (p.max_hp, p.damage, p.attack_speed, p.range) == (745, 55, 0.644, 2.6)  # Dec 16 3rd round (Dan)
     level(w, p, 16)
-    assert math.isclose(p.max_hp, 725 + 15 * 64)
+    assert math.isclose(p.max_hp, 745 + 15 * 63)   # Dec 16 3rd round (Dan)
 
 
 def test_ripple_slam_damages_and_knocks_up_around_him(gm, nav):
@@ -72,10 +72,10 @@ def test_kinship_resists_double_up_close(gm, nav):
     cast(w, p, 2, target=m.uid)
     run(w, 0.2)
     scale = 0.01 * w.spirit(p) / 50
-    assert math.isclose(1 - w.resist(m, "ad"), (1 - r0) * (1 - (0.08 + scale)))      # within 6 m: doubled
+    assert math.isclose(1 - w.resist(m, "ad"), (1 - r0) * (1 - (0.10 + scale)))      # within 6 m: doubled (5% base, 3rd round Dec 16)
     m.pos = (109.0, 220.0)
     run(w, 0.3)
-    assert math.isclose(1 - w.resist(m, "ad"), (1 - r0) * (1 - (0.04 + scale)))
+    assert math.isclose(1 - w.resist(m, "ad"), (1 - r0) * (1 - (0.05 + scale)))
     m2 = hero(w, "A", "Diplomat", (102.0, 222.0))
     p.ab[2]["cd_until"] = 0.0
     cast(w, p, 2, target=m2.uid)                                       # bonding someone new ends the old bond

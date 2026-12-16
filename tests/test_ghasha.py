@@ -37,7 +37,7 @@ def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):
     v2 = hero(w, "B", "Mara", (111.0, 221.0), dummy=True)
     cast(w, g, 0, point=v.pos)
     run(w, 0.8)
-    dmg = 100 + 0.4 * g.damage
+    dmg = 95 + 0.4 * g.damage   # Dec 16 3rd round (Dan)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
     assert math.isclose(g.heat, 20.0)
 
@@ -58,11 +58,11 @@ def test_heat_from_damage_taken_and_fades_after_5_s(gm, nav):
 def test_flicker_dash_blast_speed_and_heat_heal(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None, None, 0, None))
-    v = hero(w, "B", "Captain", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Captain", (105.5, 220.0), dummy=True)
     g.heat, g.hp, g.heat_at = 50.0, 400.0, w.t
     cast(w, g, 2, point=(105.0, 220.0))
     run(w, 0.5)
-    assert math.isclose(g.pos[0], 105.0, abs_tol=0.05) and math.isclose(g.heat, 20.0)
+    assert math.isclose(g.pos[0], 104.0, abs_tol=0.05) and math.isclose(g.heat, 20.0)   # 4 m dash (3rd round Dec 16)
     assert lost(v) > 0 and math.isclose(w.eff_speed(g), g.speed * 1.2) and g.hp >= 470.0 - 1e-6
 
 

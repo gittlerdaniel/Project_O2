@@ -24,9 +24,9 @@ def nav(gm):
 def test_nia_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Nia", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (693, 57, 0.64, 11.5)     # Dan, Dec 15 (health 693, +78)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (708, 57, 0.64, 11.5)     # Dec 16 3rd round (Dan) (health 708, +77)
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 693 + 78 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
+    assert math.isclose(u.max_hp, 708 + 77 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
 
 
 def test_nia_drafts_as_jungler_or_sdc():
@@ -45,9 +45,9 @@ def test_scatterquill_hits_on_the_way_out_and_leaves_feathers(gm, nav):
     f = hero(w, "B", "Captain", (100.0, 204.0), dummy=True)        # close in: all 3 feather paths cross it
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 0.4)
-    assert math.isclose(lost(f), 5 * (30 + 20.0) * (1 - w.resist(f, "sd")), rel_tol=1e-6)
+    assert math.isclose(lost(f), 5 * (40 + 20.0) * (1 - w.resist(f, "sd")), rel_tol=1e-6)   # Dec 16 3rd round (Dan): 30 (+10)
     assert len(u.feathers) == 5 and all(math.isclose(math.dist(q["pos"], (100.0, 200.0)), 10.0) for q in u.feathers)
-    assert not w.order_cast(u.uid, 0, point=(100.0, 210.0))            # 5 s cooldown at T3
+    assert not w.order_cast(u.uid, 0, point=(100.0, 210.0))            # 4 s cooldown at T3 (3rd round Dec 16)
     run(w, 4.8)
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 0.4)
@@ -67,7 +67,7 @@ def test_feathercarve_leaps_back_and_pulls_feathers_through_enemies(gm, nav):
     cast(w, u, 1, point=f.pos)
     run(w, 0.5)
     assert u.pos[1] == pytest.approx(196.0)                            # 4 m straight back, away from the aim
-    assert math.isclose(lost(f), 3 * 30 * (1 - w.resist(f, "sd")), rel_tol=1e-6)
+    assert math.isclose(lost(f), 3 * 45 * (1 - w.resist(f, "sd")), rel_tol=1e-6)   # Dec 16 3rd round (Dan)
     assert max(s_[0] for s_ in f.st["slow"]) == pytest.approx(0.45)    # 15% a feather
     assert u.feathers == []
 

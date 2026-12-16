@@ -39,7 +39,7 @@ def test_rune_shot_charges_while_walking_and_pierces_the_line(gm, nav):
     cast(w, t, 0, point=(120.0, 220.0))
     assert w.can_move(t) and math.isclose(w.eff_speed(t), t.speed * 0.6)   # walks at -40% through the charge-up
     run(w, 0.8)
-    dmg = 50 + 0.8 * t.damage
+    dmg = 45 + 0.8 * t.damage   # Dec 16 3rd round (Dan)
     assert lost(tr) > 0 and math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and lost(off) == 0
 
 

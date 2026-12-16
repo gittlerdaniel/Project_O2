@@ -30,9 +30,9 @@ def cast(w, u, slot, **kw):
 
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
-    want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # Hero Roster (Dan, Dec 13)
+    want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.124, 0.12),        # Dec 16 3rd round (Dan)
             "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
-            "Vaelos": (615, 83, 54, 3.3, 0.66, 0.023, 11.0, 0.092, 0.115),   # Dec 16 2nd round (Dan)
+            "Vaelos": (615, 83, 53, 3.3, 0.625, 0.023, 11.0, 0.092, 0.115),   # Dec 16 3rd round (Dan)
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.121, 0.121)}
@@ -57,7 +57,7 @@ def test_rough_estimate_damage_shred_and_steal(gm, nav):
     run(w, 0.2)
     assert abs(lost(v) - (90 + 0.6 * 63) * k) < 0.5
     assert abs(w.resist(v, "ad") - (0.103 * 0 + (1 - (1 - 0.103)) - 0.10)) < 1e-6     # 10.3% - 10 points
-    assert abs(w.resist(g, "ad") - (1 - (1 - 0.135) * (1 - 0.10))) < 1e-6                # he gains it
+    assert abs(w.resist(g, "ad") - (1 - (1 - 0.124) * (1 - 0.10))) < 1e-6                # he gains it (3rd round Dec 16: 12.4%)
     run(w, 5.1)
     assert abs(w.resist(v, "ad") - 0.103) < 1e-6                                         # 5 s
 
@@ -101,7 +101,7 @@ def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
 
 def test_rally_trail_recast_slam_and_banner(gm, nav):
     w = arena(gm, nav)
-    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, None, None, 2))
+    g = hero(w, "A", "Grimstag", (100.0, 220.0), tiers=(None, None, None, 3))   # T3: the 10% resist (3rd round Dec 16)
     ally = hero(w, "A", "Mara", (100.0, 222.0), dummy=True)
     foe = hero(w, "B", "Vaelos", (112.0, 220.0), dummy=True)
     s0 = w.eff_speed(g)
@@ -109,7 +109,7 @@ def test_rally_trail_recast_slam_and_banner(gm, nav):
     run(w, 1.0)
     assert abs(w.eff_speed(g) - s0 * 1.25) < 1e-6                          # +25% while running
     assert abs(w.eff_speed(ally) - ally.speed * 1.20) < 1e-6               # ally on the trail: +20%
-    assert abs(w.resist(ally, "ad") - (1 - (1 - 0.103) * 0.9)) < 1e-6     # T2: 10% damage resist
+    assert abs(w.resist(ally, "ad") - (1 - (1 - 0.103) * 0.9)) < 1e-6     # T3: 10% damage resist (was T2)
     assert w.order_cast(g.uid, 3, recast=True)
     run(w, 0.2)
     assert abs(lost(foe) - (160 + 0.7 * 64) * keep(w, foe, "ad")) < 1.0    # slam, 20 m radius
@@ -117,6 +117,8 @@ def test_rally_trail_recast_slam_and_banner(gm, nav):
     run(w, 0.2)
     assert w.eff_speed(ally) >= ally.speed                                 # can't be slowed inside the banner
     run(w, 8.5)
+    assert w.banners                                                       # 10 s banner from T2 (3rd round Dec 16)
+    run(w, 2.0)
     assert not w.banners
 
 
@@ -302,7 +304,7 @@ def test_heckle_weakens(gm, nav):
 def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     w = arena(gm, nav)
     a = hero(w, "A", "Allegro", (100.0, 220.0), tiers=(None, 0, 3, 0))
-    m = hero(w, "A", "Mara", (106.0, 220.0))
+    m = hero(w, "A", "Mara", (105.0, 220.0))                                # inside Fan Favorite's 6 m (3rd round Dec 16)
     v = hero(w, "B", "Grimstag", (116.0, 220.0), dummy=True)
     cast(w, a, 1, target=m.uid)
     run(w, 0.4)
