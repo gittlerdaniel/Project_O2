@@ -1114,3 +1114,13 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
 - 46s after the fix: A wins at 38.8 min; first Manticore 16:11 to B as before (early game unchanged).
 - Batch findings to follow up: Dorla Support 1-15, Zhari ADC 1-13, Kairon Support 1-7; ADCs take 13.2 kills/game
   (others 1.3-3.3); Basilisk dens aren't counted in first_objective; comeback X still open (Claude suggested 10,000).
+
+## Dec 15 — adc-kills: kill share and damage lab
+- Jungle camp variants (cpA/cpB/cpAB) all lost jungler farm vs fix15 (souls at 20: 11,334 base; A 10,213, B 10,903,
+  AB 10,747) and cut ganks 12.2 -> ~10.2: dropped with downtime (jungle-downtime branch not merged).
+- ADC kill share (51%) follows damage share (44%); no kill-feeding by the AI. Ability audit (seeds 37/46, 25 min):
+  every position holds ready abilities for a while; SDCs would gain ~20-35% casts at most.
+- tools/o2_dps_lab.py: each Hero/position vs a stunned Yago dummy (same level, no items), 30 s, build bought from
+  the souls of its level, basic attacks + non-ult abilities on cooldown. Median dps L13/L16: ADC 514/707, Jungle
+  242/282, Tank 143/186, SDC 137/227, Support 112/133. Outliers: Miyabi Tank 565/655 (ADC-level); Zhari ADC 416/655
+  and Seira ADC 438/619 sit mid-pack in the lab though they deal half the other ADCs' damage in games.
