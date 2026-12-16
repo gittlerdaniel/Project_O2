@@ -311,9 +311,9 @@
   "attack_damage_per_level": 3.7,
   "attack_speed": 0.658,
   "attack_speed_per_level": 0.028,
-  "attack_range": 11.5,
+  "attack_range": 10.5,
   "ad_resist": 0.087,
-  "sd_resist": 0.115
+  "sd_resist": 0.1
  },
  "Dorla": {
   "role": "Support",
@@ -393,14 +393,14 @@
  "Elowen": {
   "role": "Caster",
   "attack_type": "ranged",
-  "health": 630,
+  "health": 635,
   "health_per_level": 75,
   "health_regen": 1.3,
   "move_speed": 7.0,
-  "attack_damage": 52.0,
+  "attack_damage": 55.0,
   "attack_damage_per_level": 3.4,
   "attack_speed": 0.675,
-  "attack_speed_per_level": 0.0155,
+  "attack_speed_per_level": 0.026,
   "attack_range": 10.5,
   "ad_resist": 0.121,
   "sd_resist": 0.115

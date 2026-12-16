@@ -43,19 +43,19 @@ KITS_O2 = {
          "perm_move": T(0, 0.10, 0.10, 0.10), "perm_sd_resist": T(0, 0, 0.10, 0.10), "perm_spell": T(0, 0, 0, 0.10)},
     ],
     "Vaelos": [
-        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 85 (T2 +40), 75% SD; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
+        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
         # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
         {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(4, 5, 5, 5),
-         "cast": T(0.4), "land": T(0.6), "cd": T(12, 12, 10, 10), "damage": T(85, 85, 125, 125), "sd": T(0.75),
+         "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(85, 85, 125, 125), "sd": T(0.70),
          "second": T(0, 0, 0, 0.8), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
          "jumps": T(4, 6, 6, 6), "cd": T(8), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.45),
          "stun": T(0, 0, 0.5, 0.5)},
         {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
-         "cd": T(16, 16, 13, 13), "damage": T(75, 75, 75, 135), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
+         "cd": T(16, 16, 13, 13), "damage": T(35, 35, 35, 60), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
          "slow_time": T(1.5, 2.5, 2.5, 2.5)},
         {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
-         "cd": T(120, 120, 100, 100), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
+         "cd": T(125, 125, 105, 105), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
          "dps": T(85, 85, 105, 105), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.005)},
     ],
     "Mara": [
@@ -275,19 +275,20 @@ KITS_O2 = {
          "break": T(14, 14, 14, 21), "dps": T(45), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(120, 120, 95, 95)},
     ],
     "Qadir": [
-        # Dec 15 (Dan): Qadir buff - Shooting Stars 25% SD per hit, stars can hit the arrow's target; Starfire Breath 10 m,
+        # Dec 15 (Dan): Qadir - range 10.5 m, SD Resist 10%; Shooting Stars 25% SD per hit, up to 2 stars hit the arrow's target,
+        # 12 s (T1 -2 s), T2 range +2 m, T3 +1 star; Starlit Chalice 22 s; Celestial Blessing 8 s window, 85 s; Starfire Breath 10 m,
         # 35 dps (45 at T1), 30% SD per second; empowered breath 14 m
-        {"name": "Shooting Stars", "kind": "stars", "range": T(12, 12, 16, 16), "cast": T(0.25), "speed": T(30),
-         "stars": T(4, 4, 4, 6), "star_travel": T(5), "bounces": T(2), "star_speed": T(20), "damage": T(20, 20, 30, 30),
-         "sd": T(0.25), "cd": T(9, 7, 7, 7)},
+        {"name": "Shooting Stars", "kind": "stars", "range": T(12, 12, 14, 14), "cast": T(0.25), "speed": T(30),
+         "stars": T(4, 4, 4, 5), "star_travel": T(5), "bounces": T(2), "star_speed": T(20), "damage": T(20, 20, 30, 30),
+         "sd": T(0.25), "cd": T(12, 10, 10, 10)},
         {"name": "Starlit Chalice", "kind": "chalice", "passive_regen": T(0.004, 0.004, 0.004, 0.012), "passive_below": T(0.5),
-         "heal": T(80, 105, 105, 105), "sd": T(0.30, 0.40, 0.40, 0.40), "cd": T(24, 24, 16, 16)},
+         "heal": T(80, 105, 105, 105), "sd": T(0.30, 0.40, 0.40, 0.40), "cd": T(22, 22, 14, 14)},
         {"name": "Starfire Breath", "kind": "breath", "duration": T(3), "length": T(10), "angle": T(60),
          "move_pct": T(-0.40, -0.40, -0.40, -0.10), "dps": T(35, 45, 45, 45), "sd": T(0.30), "linger": T(1, 1, 3, 3),
          "cd": T(14, 14, 14, 12)},
-        {"name": "Celestial Blessing", "kind": "blessing", "ult": True, "window": T(10, 12, 12, 12), "refund": T(0.5),
+        {"name": "Celestial Blessing", "kind": "blessing", "ult": True, "window": T(8, 10, 10, 10), "refund": T(0.5),
          "sd_pct": T(0, 0, 0.10, 0.10), "arrows": T(3, 3, 3, 5), "fan": T(20), "extra_stars": T(2), "hit_cap": T(12),
-         "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(14), "cd": T(90, 80, 80, 80)},
+         "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(14), "cd": T(85, 75, 75, 75)},
     ],
     "Dorla": [
         {"name": "Rot Bloom", "kind": "rot", "range": T(10), "cast": T(0.25), "duration": T(6, 6, 8, 8),
@@ -343,9 +344,10 @@ KITS_O2 = {
     ],
 
     "Elowen": [                                                 # phase 3 (Dan, Dec 15; Hero Roster)
-        # Dec 15 (Dan): Elowen buff - Skipping Stone 7 s (5 s at T2), 70 dmg (110 at T1); Magical Friends 120 s (95 s at T2)
+        # Dec 15 (Dan): Elowen buff - AD 55, attack speed growth 2.6%, health 635; Skipping Stone 7 s (5 s at T2), 70 dmg
+        # (110 at T1), 70% SD, +40% to minions; Magical Friends 120 s (95 s at T2)
         {"name": "Skipping Stone", "kind": "skip_stone", "range": T(12), "width": T(1.0), "cast": T(0.25),
-         "damage": T(70, 110, 110, 110), "sd": T(0.50), "minion_more": T(0.30), "disarm": T(0, 0, 0, 1.0),
+         "damage": T(70, 110, 110, 110), "sd": T(0.70), "minion_more": T(0.40), "disarm": T(0, 0, 0, 1.0),
          "cd": T(7, 7, 5, 5)},
         {"name": "Traveling Tune", "kind": "tune", "cast": T(0.25), "duration": T(4, 6, 6, 6),
          "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(16, 16, 12, 12)},
