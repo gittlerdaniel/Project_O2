@@ -494,5 +494,20 @@
   "attack_range": 11.5,
   "ad_resist": 0.11,
   "sd_resist": 0.105
+ },
+ "Vyx": {
+  "role": "Caster",
+  "attack_type": "ranged",
+  "health": 690,
+  "health_per_level": 77,
+  "health_regen": 1.3,
+  "move_speed": 7.1,
+  "attack_damage": 55.0,
+  "attack_damage_per_level": 3.3,
+  "attack_speed": 0.658,
+  "attack_speed_per_level": 0.02,
+  "attack_range": 11.0,
+  "ad_resist": 0.115,
+  "sd_resist": 0.1
  }
 }

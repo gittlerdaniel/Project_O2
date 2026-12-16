@@ -25,7 +25,9 @@ PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
-MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line          # PICK (Dec 16): s since a heal that counts as "being healed"
+MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
+ELECTRO_EDGE = 13.5        # PICK (Dec 16): release Electrocution when the target is past this (of 15 m)...
+ELECTRO_CLOSE = 4.0        # ...or an enemy Hero is this close to Vyx          # PICK (Dec 16): s since a heal that counts as "being healed"
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
@@ -135,6 +137,17 @@ class JobsMixin:
             return d <= stat(a, "range", t) if "range" in a else d <= 16.0, {}
         if k in ("scramble", "here_marcy"):
             return False, {}                               # escape only / o2_upkeep (Dan, Dec 16)
+        if k == "overcast":                                # Vyx: the top bolt on the Hero (PICK)
+            off = stat(a, "offset", t)
+            L = d or 1.0
+            c = (v.pos[0] - (v.pos[0] - u.pos[0]) / L * off, v.pos[1] - (v.pos[1] - u.pos[1]) / L * off)
+            return _d(u.pos, c) <= stat(a, "range", t), {"point": c}
+        if k == "electro":                                 # Vyx: start channelling at a Hero in line reach
+            return d <= stat(a, "range", t), {"point": v.pos}
+        if k == "tailwind":
+            return False, {}                               # Vyx: o2_upkeep (Dan, Dec 16: waveclear and trades)
+        if k == "storm":                                   # Vyx: the stream follows her aim
+            return d <= stat(a, "range", t), {"point": v.pos}
         if k == "swing":
             return False, {}                               # Zhari: o2_upkeep decides it (PICK)
         if k == "cannonade":                               # Zhari: the lane starts just short of the Hero (PICK)
@@ -545,6 +558,40 @@ class JobsMixin:
         if pick is not None and w.order_cast(u.uid, i, point=pick.pos):
             self._job_note(u, a, "Anti-heal")
 
+    def _vyx_upkeep(self, u):
+        """Electrocution (Dan, Dec 16): channel to full, but release early when the target is about to leave the
+        15 m line (past ELECTRO_EDGE m) or an enemy Hero gets within ELECTRO_CLOSE m. Tailwind (Dan, Dec 16): dash
+        when the cone would catch 3+ enemy troopers (waveclear) or an enemy Hero (trade)."""
+        w = self.w
+        ec = getattr(u, "electro", None)
+        if ec:
+            a, t = ec["a"], ec["tier"]
+            foes = sorted((f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                           and w.sees(u.team, f) and _d(f.pos, u.pos) <= stat(a, "range", t) + 2.0),
+                          key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+            if foes and (_d(foes[0].pos, u.pos) > ELECTRO_EDGE or _d(foes[0].pos, u.pos) <= ELECTRO_CLOSE):
+                w.order_cast(u.uid, ec["slot"], recast=True, point=foes[0].pos)
+            return
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "tailwind"), None)
+        if i is None or not u.alive or not self._ready(u, i) or getattr(u, "cast", None):
+            return
+        a, t = u.kit[i], u.ab[i]["tier"]
+        from .abilities import in_cone
+        reach = stat(a, "distance", t) + stat(a, "length", t)
+        cands = sorted((f for f in w.units.values() if f.alive and f.team != u.team and f.kind in ("hero", "trooper")
+                        and (f.kind != "trooper" or f.progress >= 0) and w.sees(u.team, f)
+                        and _d(f.pos, u.pos) <= reach),
+                       key=lambda f: (f.kind != "hero", round(_d(f.pos, u.pos), 4), f.sym))
+        for f in cands:
+            L = _d(f.pos, u.pos) or 1.0
+            dd = ((f.pos[0] - u.pos[0]) / L, (f.pos[1] - u.pos[1]) / L)
+            end = (u.pos[0] + dd[0] * stat(a, "distance", t), u.pos[1] + dd[1] * stat(a, "distance", t))
+            inside = [g for g in cands if in_cone(end, dd, g.pos, stat(a, "length", t), stat(a, "angle", t) / 2)]
+            if any(g.kind == "hero" for g in inside) or sum(g.kind == "trooper" for g in inside) >= 3:
+                if w.order_cast(u.uid, i, point=f.pos):
+                    self._job_note(u, a, "Mobility" if any(g.kind == "hero" for g in inside) else "Waveclear")
+                return
+
     def _mason_upkeep(self, u):
         """Mason's Mark (Dan, Dec 16): Engage - in a called fight, throw onto her target when it is out of melee
         reach but within throw range, then teleport at once. Escape - under MASON_LOW health with an enemy Hero
@@ -616,6 +663,7 @@ class JobsMixin:
                     break
         self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
         self._mason_upkeep(u)                              # Hildy (Dan, Dec 16)
+        self._vyx_upkeep(u)                                # Vyx (Dan, Dec 16)
         m = getattr(u, "mount", None)                      # Flynn: call Marcy as soon as it's ready (Dan, Dec 16)
         if m and not m["on"] and m["calling"] is None and u.alive and u.ab[3]["unlocked"] and self._ready(u, 3) \
                 and not w.stunned(u):

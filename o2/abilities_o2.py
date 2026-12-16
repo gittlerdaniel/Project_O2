@@ -228,6 +228,7 @@ class O2AbilityMixin:
         self._staff_tick()                                       # Hildy's Mason's Mark staff
         self._runes_tick()                                       # Hildy's Spirit Break
         self._ropes_tick()                                       # Flynn's Short Rope tethers
+        self._vyx_tick()                                         # Vyx: Tailwind, Electrocution, Perfect Storm
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -2458,6 +2459,199 @@ class O2AbilityMixin:
                     self.cc(v, "ground", 1, 0.25, u, {"ult": True})
                     self.cc(v, "slow", stat(a, "slow", tier), 0.25, u, {"ult": True})
                 self.deal(u, v, per, "ad", a["name"])
+
+    # ---- Vyx (Year 1 Summer drop, Dan, Dec 14-16; Hero Roster) ----
+    def deal_siege(self, src, tgt, amount, dtype, ability):
+        """Damage that can hit a structure (Overcast, Perfect Storm): abilities never hit structures otherwise.
+        A gated structure still takes nothing."""
+        if tgt is None or not tgt.alive or amount <= 0:
+            return
+        self.dmg_q.append({"src": src, "tgt": tgt, "amt": float(amount), "type": dtype, "basic": False,
+                           "ability": ability, "heal_frac": 0.0, "siege": True})
+
+    def _enemy_structures_near(self, u, p, r):
+        from .world import STRUCT_RADIUS
+        return [s_ for s_ in self.units.values() if s_.kind == "structure" and s_.alive and s_.team != u.team
+                and dist(s_.pos, p) <= r + STRUCT_RADIUS + 1e-9]
+
+    def overcast_points(self, u, centre, tier, a):
+        """The strike circles, facing away from Vyx (Dan, Dec 16): the top bolt farthest from her, the two lower
+        corners nearer, 2.6 m from the centre; T2 adds the centre and the bottom gap (nearest her). Firing order:
+        top, left, right, centre, bottom (PICK)."""
+        d = self._dir(u, (centre[0] - u.pos[0], centre[1] - u.pos[1]))
+        off = stat(a, "offset", tier)
+        rot = lambda v, deg: (v[0] * math.cos(math.radians(deg)) - v[1] * math.sin(math.radians(deg)),
+                              v[0] * math.sin(math.radians(deg)) + v[1] * math.cos(math.radians(deg)))
+        pts = [_add(centre, d, off), _add(centre, rot(d, 120), off), _add(centre, rot(d, -120), off)]
+        if stat(a, "bolts", tier) >= 5:
+            pts += [centre, _add(centre, d, -off)]
+        return pts
+
+    def _fire_overcast(self, u, a, c):                                   # Overcast
+        """A storm cloud within 14 m (17 at T1): bolts land in fixed 1.2 m circles, the first 0.6 s after the cast
+        and then 0.25 s apart, each 60 + 30% SD (45% at T3), +50% (+75% at T3) to structures. A Hero can read the
+        pattern and step out of a circle before its bolt."""
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        r = stat(a, "bolt_radius", tier)
+        for k, p in enumerate(self.overcast_points(u, pt, tier, a)):
+            when = stat(a, "first", tier) + k * stat(a, "gap", tier)
+
+            def bolt(p=p, when=when, u=u, a=a, tier=tier, r=r):
+                dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+                got = [v for v in self.enemies_near(u, p, r, pos={})
+                       if not self._area_dodge(u, v, p, r, when, a["name"])]
+                for v in got:
+                    self.deal(u, v, dmg, "sd", a["name"])
+                for st_ in self._enemy_structures_near(u, p, r):
+                    self.deal_siege(u, st_, dmg * (1 + stat(a, "structure_bonus", tier)), "sd", a["name"])
+                self.event("overcast_bolt", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
+            self.after(when, bolt)
+        self.event("overcast", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _fire_electro(self, u, a, c):                                    # Electrocution: start channelling
+        tier, slot = c["tier"], c["slot"]
+        full = stat(a, "charge", tier)
+        u.electro = {"slot": slot, "a": a, "tier": tier, "t0": self.t, "full": round(self.t + full, 6),
+                     "aim": c.get("point")}
+        self.refresh_status(u, "slow", stat(a, "charge_slow", tier), full, u, a["name"])
+        self.event("electro_charge", name=u.name, team=u.team)
+
+    def electro_release(self, u, slot, point=None):
+        """Fires on release (or by itself at full channel): a 15 m, 1.3 m wide bolt at the first enemy Hero in
+        line (troopers don't block it); damage and stun grow with the channel. PICK: a Hero has 0.2 s to step out."""
+        from .abilities import BODY
+        ec = getattr(u, "electro", None)
+        if not ec or ec["slot"] != slot:
+            return False
+        a, tier = ec["a"], ec["tier"]
+        u.electro = None
+        u.st["slow"] = [s_ for s_ in u.st.get("slow", []) if s_[3].get("from") != a["name"]]
+        f = max(0.0, min(1.0, (self.t - ec["t0"]) / stat(a, "charge", tier)))
+        lerp = lambda k: stat(a, k + "_min", tier) + (stat(a, k + "_max", tier) - stat(a, k + "_min", tier)) * f
+        pt = point or ec.get("aim") or _add(u.pos, u.facing, stat(a, "range", tier))
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        L, half = stat(a, "range", tier), stat(a, "width", tier) / 2
+        best = None
+        for v in self.enemies_near(u, u.pos, L + half, heroes_only=True, pos={}):
+            w_ = (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1])
+            along = w_[0] * d[0] + w_[1] * d[1]
+            lat = abs(w_[0] * d[1] - w_[1] * d[0])
+            if 0 <= along <= L + 1e-9 and lat <= half + 1e-9 and (best is None or along < best[0]):
+                best = (along, v, lat)
+        hit = None
+        if best and not self.dodged(u, best[1], 0.2, half + BODY - best[2], a["name"]):
+            hit = best[1]
+            dmg, stun = lerp("dmg") + stat(a, "sd", tier) * self.spirit(u), lerp("stun")
+
+            def land(u=u, v=hit, dmg=dmg, stun=stun, a=a):     # lands on the next tick: a release by recast comes
+                if v.alive:                                  # between ticks, where queued damage would be lost
+                    self.deal(u, v, dmg, "sd", a["name"])
+                    self.cc(v, "stun", 1, stun, u)
+            self.later.append(land)
+        self.event("electro", name=u.name, team=u.team, charge=round(f, 2), hit=hit.name if hit else None)
+        return True
+
+    def _fire_tailwind(self, u, a, c):                                   # Tailwind (active)
+        """A short dash the way she aims (2.5 m, 4 m from T1) in 0.2 s, then a 60 degree, 5 m lightning cone ahead
+        of her: 50 + 40% SD (80 from T2), +30% (+40% from T2) to troopers."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        end, _ = self._clip(u.pos, _add(u.pos, d, stat(a, "distance", tier)))
+
+        def cone(u=u, a=a, tier=tier, d=d):
+            if not u.alive:
+                return
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            got = self.in_cone_units(u, u.pos, d, stat(a, "length", tier), half_angle=stat(a, "angle", tier) / 2)
+            for v in got:
+                self.deal(u, v, dmg * (1 + stat(a, "trooper_bonus", tier)) if v.kind == "trooper" else dmg, "sd",
+                          a["name"])
+            self.event("tailwind_cone", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"],
+                       n=len(got))
+        self._start_motion(u, end, stat(a, "dash_time", tier), on_end=cone, kind="dash")
+
+    def _fire_storm(self, u, a, c):                                      # Perfect Storm (ultimate)
+        tier = c["tier"]
+        u.storm = {"a": a, "tier": tier, "left": int(stat(a, "bolts", tier)), "next": self.t,
+                   "until": round(self.t + stat(a, "duration", tier), 6), "aim": c.get("point")}
+        self.event("storm", name=u.name, team=u.team)
+
+    def storm_aim(self, u):
+        """Where the stream points: the nearest enemy Hero she can see within reach, else her group's target, else
+        the last aim (PICK; she turns freely while firing)."""
+        foes = sorted((f for f in self.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                       and self.sees(u.team, f) and dist(f.pos, u.pos) <= stat(u.storm["a"], "range", u.storm["tier"])),
+                      key=lambda f: (round(dist(f.pos, u.pos), 4), f.sym))
+        if foes:
+            return foes[0].pos
+        return u.storm.get("aim") or _add(u.pos, u.facing, 10.0)
+
+    def _vyx_tick(self):
+        for u in self.units.values():
+            if u.kind != "hero" or not getattr(u, "kit", None):
+                continue
+            slot = next((i for i, a in enumerate(u.kit) if a["kind"] == "tailwind"), None)
+            if slot is not None and u.ab[slot]["unlocked"] and u.alive:      # Tailwind's passive and momentum
+                a, t = u.kit[slot], u.ab[slot]["tier"]
+                since = self.t - getattr(u, "fought_at", -1e9)
+                mom = 0.0
+                if since > stat(a, "momentum_after", t):
+                    mom = stat(a, "momentum", t) * min(1.0, (since - stat(a, "momentum_after", t)) /
+                                                       stat(a, "momentum_build", t))
+                u.st["move_pct"] = [s_ for s_ in u.st.get("move_pct", []) if s_[3].get("from") != "Tailwind passive"]
+                self.add_status(u, "move_pct", stat(a, "passive_move", t) + mom, 0.25, u, {"from": "Tailwind passive"})
+            ec = getattr(u, "electro", None)
+            if ec:
+                if not u.alive or self.stunned(u) or self.silenced(u):
+                    u.electro = None                              # interrupted: lost, cooldown spent (PICK)
+                    u.st["slow"] = [s_ for s_ in u.st.get("slow", []) if s_[3].get("from") != ec["a"]["name"]]
+                elif self.t + 1e-9 >= ec["full"]:
+                    foes = sorted((f for f in self.enemies_near(u, u.pos, stat(ec["a"], "range", ec["tier"]),
+                                                                heroes_only=True, pos={}) if not self.invisible(f)),
+                                  key=lambda f: (round(dist(f.pos, u.pos), 4), f.sym))
+                    self.electro_release(u, ec["slot"], foes[0].pos if foes else ec.get("aim"))
+            sm = getattr(u, "storm", None)
+            if sm:
+                if not u.alive or self.stunned(u) or self.silenced(u) or sm["left"] <= 0 or \
+                        self.t > sm["until"] + 1e-9:
+                    u.storm = None                                # a stun or silence ends the stream (PICK)
+                    continue
+                if self.t + 1e-9 >= sm["next"]:
+                    sm["next"] = round(sm["next"] + stat(sm["a"], "every", sm["tier"]), 6)
+                    sm["left"] -= 1
+                    self._storm_bolt(u, sm)
+
+    def _storm_bolt(self, u, sm):
+        """One bolt toward her aim: it stops at the first enemy in its line - Hero, trooper, monster or structure."""
+        from .world import STRUCT_RADIUS
+        a, tier = sm["a"], sm["tier"]
+        pt = self.storm_aim(u)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        u.facing = d
+        L, half = stat(a, "range", tier), stat(a, "width", tier) / 2
+        best = None
+        cands = self.enemies_near(u, u.pos, L + half, pos={}) + self._enemy_structures_near(u, u.pos, L)
+        for v in cands:
+            pad = STRUCT_RADIUS if v.kind == "structure" else 0.0
+            w_ = (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1])
+            along = w_[0] * d[0] + w_[1] * d[1]
+            lat = abs(w_[0] * d[1] - w_[1] * d[0])
+            if 0 <= along <= L + pad + 1e-9 and lat <= half + pad + 1e-9:
+                key = (round(along - pad, 6), v.sym)
+                if best is None or key < best[0]:
+                    best = (key, v)
+        if best is None:
+            return
+        v = best[1]
+        dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+        if v.kind == "structure":
+            self.deal_siege(u, v, dmg, "sd", a["name"])
+        else:
+            self.deal(u, v, dmg, "sd", a["name"])
 
     # ---- Flynn (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
     # The mount (Dan, Dec 15-16): the pair's health splits 70% Marcy / 30% Flynn, items and levels too. u.hp and

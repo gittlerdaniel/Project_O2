@@ -12173,6 +12173,50 @@
    },
    "difficulty": "Hard",
    "popularity": 1.24
+  },
+  "Vyx": {
+   "slot": 34,
+   "pronouns": "she",
+   "role": "Caster",
+   "class": "Sorcerer",
+   "subclass": "Storm Sorcery",
+   "ancestry": "Half-orc from a fishing village on the Moonsea's southern coast",
+   "motive": "Bargained",
+   "range": "ranged",
+   "damage_type": "SD",
+   "power_spike": "Mid",
+   "positions": [
+    "SDC"
+   ],
+   "base_stats": {
+    "health": 690,
+    "health_per_level": 77,
+    "health_at_16": 1845,
+    "health_regen": 1.3,
+    "move_speed": 7.1,
+    "attack_damage": 55.0,
+    "attack_damage_per_level": 3.3,
+    "attack_speed": 0.658,
+    "attack_speed_growth_pct": 2.0,
+    "attack_type": "ranged",
+    "attack_range": 11.0,
+    "ad_resist_pct": 11.5,
+    "sd_resist_pct": 10.0
+   },
+   "kit_summary": "Year 1 Summer drop (patch 1.3). Artillery/siege SDC: Overcast (cloud with fixed strike circles, bonus to structures), Electrocution (channelled stun bolt she can walk with), Tailwind (passive speed and momentum; dash into a lightning cone), Perfect Storm (ultimate: aimed stream of bolts).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "Ring and the regen flask; early buys: Crystal Essence, Focus Charm",
+    "core": "Echo Stone, then Archmage's Orb, then Spellshredder",
+    "finish": "Last Stand and Soul Drinker",
+    "skill_order": [
+     "Overcast",
+     "Electrocution",
+     "Tailwind"
+    ],
+    "skill_order_other_position": {}
+   }
   }
  }
 }

@@ -89,7 +89,8 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge", "echo", "pact")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell", "warding", "roar", "chalice", "blessing", "puffball", "infestation")
-O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels", "kitsune")       # self-cast ultimates (only when asked for by kind)
+O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels", "kitsune",
+                "storm")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
               "shove", "roar", "thunderclap", "hoofquake")
 LEAP_KINDS = ("leap_slam", "launch", "bull_rush")
@@ -480,7 +481,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "length", t), {"point": v.pos}
             elif a["kind"] in ("forge_drop", "molten_pour"):     # Crucible (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
-            elif a["kind"] in ("searing_lava", "stoking", "mason", "scramble", "here_marcy"):
+            elif a["kind"] in ("searing_lava", "stoking", "mason", "scramble", "here_marcy", "tailwind"):
                 continue                                          # o2_upkeep decides (Crucible, Hildy, Flynn)
             elif a["kind"] in ("lasso", "corral"):                # Flynn (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}

@@ -462,6 +462,21 @@ KITS_O2 = {
          "width": T(3), "damage": T(170, 170, 215, 215), "ad": T(0.65, 0.65, 0.65, 0.85), "fear": T(1.25),
          "cd": T(130, 105, 105, 105)},
     ],
+    "Vyx": [                                                    # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
+        {"name": "Overcast", "kind": "overcast", "range": T(14, 17, 17, 17), "cloud": T(4.5), "bolts": T(3, 3, 5, 5),
+         "bolt_radius": T(1.2), "offset": T(2.6), "first": T(0.6), "gap": T(0.25), "damage": T(60),
+         "sd": T(0.30, 0.30, 0.30, 0.45), "structure_bonus": T(0.50, 0.50, 0.50, 0.75), "cd": T(11, 9, 9, 9)},
+        {"name": "Electrocution", "kind": "electro", "range": T(15), "width": T(1.3), "charge": T(1.5),
+         "charge_slow": T(0.40, 0.40, 0.40, 0.10), "dmg_min": T(80, 90, 90, 90), "dmg_max": T(100, 125, 125, 125),
+         "sd": T(0.60), "stun_min": T(0.25), "stun_max": T(1.25), "cd": T(15, 15, 11, 11)},
+        {"name": "Tailwind", "kind": "tailwind", "passive_move": T(0.03, 0.05, 0.05, 0.05), "momentum": T(0.08),
+         "momentum_after": T(3), "momentum_build": T(4), "distance": T(2.5, 4, 4, 4), "dash_time": T(0.2),
+         "length": T(5), "angle": T(60), "damage": T(50, 50, 80, 80), "sd": T(0.40),
+         "trooper_bonus": T(0.30, 0.30, 0.40, 0.40), "cd": T(10, 10, 10, 6)},
+        {"name": "Perfect Storm", "kind": "storm", "ult": True, "duration": T(4, 4, 5, 5), "bolts": T(20, 20, 25, 25),
+         "every": T(0.2), "range": T(14), "width": T(1.0), "damage": T(12, 16, 16, 16), "sd": T(0.08, 0.08, 0.08, 0.12),
+         "cd": T(105, 95, 95, 95)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -520,6 +535,7 @@ SKILL_ORDER_O2 = {
     "Crucible": [1, 2, 0],   # Forge Drop, Searing Lava, Stoking Blaze (Roster)
     "Hildy": [1, 0, 2],      # Runic Ritual, Shatter, Mason's Mark (Roster)
     "Flynn": [0, 1, 2],      # Lasso/Short Rope, Trap Net/Sharpslinger, Outrun/Scramble (Roster)
+    "Vyx": [0, 1, 2],        # Overcast, Electrocution, Tailwind (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -596,6 +612,8 @@ JOBS_O2 = {
               "Corral Herd": ("Engage", ("Area", "Lock-down")), "Short Rope": ("Peel", ()),
               "Sharpslinger": ("Poke", ()), "Scramble": ("Escape", ()),
               "Here Marcy!": ("Engage", ("Self-defence",))},       # Roster job tags, both forms
+    "Vyx": {"Overcast": ("Poke", ("Siege", "Area")), "Electrocution": ("Lock-down", ("Poke",)),
+            "Tailwind": ("Mobility", ("Waveclear",)), "Perfect Storm": ("Burst", ("Siege",))},   # Roster job tags
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -606,6 +624,8 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Vyx": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
+        "Soul Drinker"],          # SDC (Year 1 Summer; Roster)
     "Flynn": ["Flowing Cape", "Warhorn of Marching", "Pit Fighter's Belt", "Guardian Banner", "Shepherd's Crook"],   # Support (Year 1 Spring; Roster)
     "Hildy": ["Witchbane Needle", "Beastbane Harness", "Spellshredder", "Archmage's Orb", "Last Stand"],   # Jungle (Year 1 Spring; Roster)
     "Crucible": ["Squire's Sword", "Chainmail", "Pit Fighter's Belt", "Titan Carapace", "Resilience", "Duelist's Sash",

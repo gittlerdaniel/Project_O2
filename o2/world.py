@@ -654,7 +654,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v, a = e["tgt"], e["src"]
             if not v.alive:
                 continue
-            if v.kind == "structure" and (not hit_ok.get(v.uid, True) or not e["basic"]):
+            if v.kind == "structure" and (not hit_ok.get(v.uid, True) or (not e["basic"] and not e.get("siege"))):
                 continue                    # gated structures take nothing; abilities never hit structures
             if self.untouchable(v) or (v.st.get("immune") and self._has(v, "immune")):
                 continue                    # Last Stand; empowered Starlit Chalice
@@ -697,6 +697,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 self.scales_thorns(v, e)    # Iron Scales
             self.thick_hide_hits(v, lst)    # Uma's Thick Hide stacks (Dec 14)
             self.stoke_contact(v, lst)      # Crucible's Stoking Blaze: who is in combat (Dec 16)
+            v.fought_at = self.t            # Vyx's Tailwind momentum: dealt or took damage (Dec 16)
+            for e in lst:
+                if e["src"] is not None:
+                    e["src"].fought_at = self.t
             self.mount_refunds(v, lst)      # Flynn on foot: landed hits shorten Here Marcy! (Dec 16)
             self.flight_hits(v, lst)        # Nia's Night Flight: an enemy Hero or tower knocks her down (Dec 15)
             if getattr(v, "warding", None) and self.t <= v.warding["until"] + 1e-9:

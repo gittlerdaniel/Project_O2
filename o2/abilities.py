@@ -251,6 +251,8 @@ class AbilityMixin:
         c = getattr(u, "cast", None)
         if c and c.get("roots"):
             return False
+        if getattr(u, "storm", None):
+            return False                                       # Vyx: no basic attacks while Perfect Storm fires
         ch = getattr(u, "channel", None)
         return not (ch and ch.get("no_attack"))
 
@@ -544,6 +546,10 @@ class AbilityMixin:
             return self._fail(u, slot, "taunted")
         if self.feared(u):
             return self._fail(u, slot, "feared")
+        if getattr(u, "storm", None) and a["kind"] != "tailwind":
+            return self._fail(u, slot, "firing Perfect Storm")      # Vyx: only Tailwind's dash while firing
+        if getattr(u, "electro", None) and not recast:
+            return self._fail(u, slot, "channelling Electrocution")
         if getattr(u, "cast", None):
             return self._fail(u, slot, "already casting")
         if getattr(u, "door", None):
@@ -649,6 +655,9 @@ class AbilityMixin:
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "vault" and self.vault_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
+        if a["kind"] == "electro" and self.electro_release(u, slot, point):   # Vyx (Dec 16)
             self.event("recast", name=u.name, ability=a["name"])
             return True
         if a["kind"] == "mason" and self.mason_recast(u, slot):          # Hildy (Dec 16)
