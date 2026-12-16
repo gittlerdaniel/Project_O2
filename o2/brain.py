@@ -89,7 +89,7 @@ SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge", "echo", "pact")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
                              "trailblazer", "tonic", "whet", "shell", "warding", "roar", "chalice", "blessing", "puffball", "infestation",
-                             "talon")
+                             "talon", "fang", "shed", "edge")
 O2_SELF_ULTS = ("ascend", "hailfire", "fan", "banner", "nailstorm", "warpath", "typhoon", "sentinels", "kitsune",
                 "storm")       # self-cast ultimates (only when asked for by kind)
 NEAR_KINDS = ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
@@ -486,7 +486,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 continue                                          # o2_upkeep decides (Crucible, Hildy, Flynn)
             elif a["kind"] == "talon":                            # Perra (Dec 16)
                 ok = d <= self.w.eff_range(u) + 1.0
-            elif a["kind"] in ("wingbeat", "sky_dive"):
+            elif a["kind"] == "fang":                             # Szaro (Dec 16)
+                ok = d <= self.w.eff_range(u) + 1.0
+            elif a["kind"] in ("wingbeat", "sky_dive", "shed", "edge"):
                 continue                                          # Perra: escapes, peel and o2_upkeep decide these
             elif a["kind"] in ("lasso", "corral"):                # Flynn (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}

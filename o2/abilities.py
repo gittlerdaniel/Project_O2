@@ -535,7 +535,8 @@ class AbilityMixin:
             return self._fail(u, slot, "passive")                        # Flamewake needs no button
         if self.untouchable(u):
             return self._fail(u, slot, "untouchable")
-        if self.stunned(u) or (u.motion is not None and not u.motion.get("can_act")):
+        shed = a["kind"] == "shed" and u.motion is None and not self._has(u, "knockup")   # Szaro: castable stunned
+        if not shed and (self.stunned(u) or (u.motion is not None and not u.motion.get("can_act"))):
             return self._fail(u, slot, "stunned or moving")
         if self.silenced(u):
             return self._fail(u, slot, "silenced")
@@ -544,9 +545,9 @@ class AbilityMixin:
             return self._fail(u, slot, "channelling")                  # Stillness: no casting while he meditates
         if self._has(u, "typhoon"):
             return self._fail(u, slot, "spinning")                       # Typhoon: no other moves
-        if self.taunter(u) is not None:
+        if self.taunter(u) is not None and not shed:
             return self._fail(u, slot, "taunted")
-        if self.feared(u):
+        if self.feared(u) and not shed:
             return self._fail(u, slot, "feared")
         if getattr(u, "storm", None) and a["kind"] != "tailwind":
             return self._fail(u, slot, "firing Perfect Storm")      # Vyx: only Tailwind's dash while firing

@@ -356,6 +356,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _path(self, u, a, b):
         """Team B's paths are found in Team A's frame and turned back, so mirrored requests get mirrored
         routes (the path finder breaks ties between equal routes in a fixed direction)."""
+        if getattr(u, "edge_on", False) and self.wall_walking(u):
+            return [a, b]                           # Szaro's Scout's Edge: straight over walls (Dec 16)
         if u.team != "B":
             path = self.nav.find_path(a, b)
         else:
@@ -943,7 +945,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _move_hero(self, u, tgt, aim):
         if tgt is not None:
             stop = self._reach(u, tgt)
-            if self.nav.walkable_line(u.pos, aim) and not (getattr(self, "walls", None) and self.wall_between(u, u.pos, aim)):
+            if (getattr(u, "edge_on", False) and self.wall_walking(u)) or \
+                    (self.nav.walkable_line(u.pos, aim) and not (getattr(self, "walls", None) and self.wall_between(u, u.pos, aim))):
                 self._step_toward(u, aim, stop)
             else:
                 if self.t >= u.next_repath or not u.path:

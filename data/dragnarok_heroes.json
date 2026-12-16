@@ -12266,6 +12266,50 @@
    },
    "difficulty": "Medium",
    "popularity": 1.17
+  },
+  "Szaro": {
+   "slot": 36,
+   "pronouns": "he",
+   "role": "Marksman",
+   "class": "Rogue",
+   "subclass": "Scout",
+   "ancestry": "Lizardfolk from the Mere of Dead Men",
+   "motive": "Bound",
+   "range": "ranged",
+   "damage_type": "AD",
+   "power_spike": "Late",
+   "positions": [
+    "ADC"
+   ],
+   "base_stats": {
+    "health": 598,
+    "health_per_level": 89,
+    "health_at_16": 1933,
+    "health_regen": 1.2,
+    "move_speed": 7.0,
+    "attack_damage": 58.0,
+    "attack_damage_per_level": 4.7,
+    "attack_speed": 0.68,
+    "attack_speed_growth_pct": 3.4,
+    "attack_type": "ranged",
+    "attack_range": 12.0,
+    "ad_resist_pct": 9.7,
+    "sd_resist_pct": 11.1
+   },
+   "kit_summary": "Year 1 Summer drop (patch 1.3). Late-spiking ADC with unique movement: Fang Bullets (piercing basic attacks that leave barbs), Pinpoint (harpoon that roots the first enemy Hero), Shed Skin (frees him from regular-move crowd control, castable while stunned, plus speed), Scout's Edge (ultimate: walks over walls, +3 m range, resets his other moves).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "Shield and the regen flask; early buys: Long Sight, Hip Dagger",
+    "core": "Storm Gauntlet, then Giant's Blade, then Longbow of the Marches",
+    "finish": "Bloodthirst and Trollhunter's Edge",
+    "skill_order": [
+     "Fang Bullets",
+     "Pinpoint",
+     "Shed Skin"
+    ],
+    "skill_order_other_position": {}
+   }
   }
  }
 }

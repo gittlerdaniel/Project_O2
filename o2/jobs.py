@@ -33,12 +33,16 @@ GAP_MIN = 4.0              # ...4 m to her reach + the recoil away (Dan's 4-6.6 
 REJOIN_OUT = 12.0          # PICK (Dec 16): Sky Dive rejoin only when no enemy Hero is this close to Perra
 REJOIN_FOUGHT = 2.0        # PICK: an ally Hero who hit or was hit by an enemy Hero this recently is fighting...
 REJOIN_ALLY = 10.0         # PICK: ...within this of the enemy Hero she dives on
+SHED_NEAR = 15.0           # PICK (Dec 16): Shed Skin only with an enemy Hero this close
+EDGE_LOW = 0.35            # Dan, Dec 16: Scout's Edge escape under 35% health...
+EDGE_NEAR = 10.0           # ...with an enemy Hero within 10 m...
+EDGE_WALL = 12.0           # ...and a wall between him and a point this far toward his base (PICK)
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun", "talon")
+                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun", "talon", "fang", "shed", "edge")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -159,6 +163,12 @@ class JobsMixin:
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "sky_dive":                                # Perra: land on the Hero (ult_worth gates it)
             return d <= stat(a, "range", t), {"point": v.pos}
+        if k == "fang":                                    # Szaro: pierce once the target is in his reach
+            return d <= self.w.eff_range(u) + 1.0, {}
+        if k == "pinpoint":                                # Szaro: harpoon the Hero in line reach
+            return d <= stat(a, "range", t), {"point": v.pos}
+        if k in ("shed", "edge"):
+            return False, {}                               # Szaro: escapes and o2_upkeep (Dan, Dec 16)
         if k == "storm":                                   # Vyx: the stream follows her aim
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "swing":
@@ -457,7 +467,7 @@ class JobsMixin:
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
-            elif k not in ("self_buff", "gallop", "gloaming", "tune"):
+            elif k not in ("self_buff", "gallop", "gloaming", "tune", "shed"):     # Szaro's Shed Skin: speed
                 continue
             if w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, "Escape")
@@ -692,6 +702,45 @@ class JobsMixin:
                     self._job_note(u, a, "Engage")
                     return
 
+    def _szaro_upkeep(self, u):
+        """Szaro (Dan, Dec 16). Shed Skin: as soon as an enemy's regular move stuns, roots, tethers, leashes, taunts
+        or fears him with an enemy Hero within SHED_NEAR m (PICK). Scout's Edge: (1) fight reset - an enemy Hero
+        within his reach + 3 m and at least two of his three moves on cooldown; (2) escape - under EDGE_LOW health
+        with an enemy Hero within EDGE_NEAR m and a wall between him and a point EDGE_WALL m toward his base."""
+        w = self.w
+        if not u.alive or getattr(u, "cast", None):
+            return
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        for i, a in enumerate(u.kit or []):
+            if not self._ready(u, i):
+                continue
+            t = u.ab[i]["tier"]
+            if a["kind"] == "shed":
+                held = False
+                for k in w.SHED:
+                    for s_ in w._st(u, k):
+                        src = w.units.get(s_[2])
+                        if src is not None and src.team != u.team and not s_[3].get("ult"):
+                            held = True
+                if held and any(_d(f.pos, u.pos) <= SHED_NEAR for f in foes) and w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Escape")
+                    return
+            elif a["kind"] == "edge":
+                if w.stunned(u) or u.motion is not None:
+                    continue
+                down = sum(1 for j in range(3) if u.ab[j]["unlocked"] and not self._ready(u, j))
+                if down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
+                    if w.order_cast(u.uid, i):
+                        self._job_note(u, a, "Self-buff")
+                        return
+                if u.hp < EDGE_LOW * u.max_hp and any(_d(f.pos, u.pos) <= EDGE_NEAR for f in foes):
+                    dx, dy = u.base[0] - u.pos[0], u.base[1] - u.pos[1]
+                    L = (dx * dx + dy * dy) ** 0.5 or 1.0
+                    p = (u.pos[0] + dx / L * EDGE_WALL, u.pos[1] + dy / L * EDGE_WALL)
+                    if not w.nav.walkable_line(u.pos, p) and w.order_cast(u.uid, i):
+                        self._job_note(u, a, "Mobility")
+                        return
+
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
         ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""
@@ -729,6 +778,8 @@ class JobsMixin:
         self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
         self._mason_upkeep(u)                              # Hildy (Dan, Dec 16)
         self._vyx_upkeep(u)                                # Vyx (Dan, Dec 16)
+        if any(a["kind"] in ("shed", "edge") for a in (u.kit or [])):
+            self._szaro_upkeep(u)                          # Szaro (Dan, Dec 16)
         if any(a["kind"] in ("wingbeat", "sky_dive") for a in (u.kit or [])):
             self._perra_upkeep(u)                          # Perra (Dan, Dec 16)
         m = getattr(u, "mount", None)                      # Flynn: call Marcy as soon as it's ready (Dan, Dec 16)

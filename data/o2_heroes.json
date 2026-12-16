@@ -524,5 +524,20 @@
   "attack_range": 2.6,
   "ad_resist": 0.124,
   "sd_resist": 0.131
+ },
+ "Szaro": {
+  "role": "Marksman",
+  "attack_type": "ranged",
+  "health": 598,
+  "health_per_level": 89,
+  "health_regen": 1.2,
+  "move_speed": 7.0,
+  "attack_damage": 58.0,
+  "attack_damage_per_level": 4.7,
+  "attack_speed": 0.68,
+  "attack_speed_per_level": 0.034,
+  "attack_range": 12.0,
+  "ad_resist": 0.097,
+  "sd_resist": 0.111
  }
 }

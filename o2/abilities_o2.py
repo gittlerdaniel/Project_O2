@@ -177,6 +177,8 @@ class O2AbilityMixin:
             entry["amt"] += ex["bonus"] + ex["ad"] * a.damage + ex["missing"] * (v.max_hp - v.hp)
             self.cc(v, "root", 1, ex["root"], a)
             self.event("still_point", name=a.name, target=v.name)
+        if a.kind == "hero" and a.st.get("fang"):                # Szaro's Fang Bullets: pierce and barbs (Dec 16)
+            self.fang_hit(a, v, entry)
         if a.kind == "hero" and a.st.get("talon_cleave"):        # Perra's Talon Strike: cleave (Dec 16)
             self.talon_cleave_hit(a, v, entry["amt"])
         wp = self._st(a, "warpath")                             # Warpath: every swing also hits around the target
@@ -232,6 +234,7 @@ class O2AbilityMixin:
         self._ropes_tick()                                       # Flynn's Short Rope tethers
         self._vyx_tick()                                         # Vyx: Tailwind, Electrocution, Perfect Storm
         self._chi_tick()                                         # Perra's Chi Guardian
+        self._edge_tick()                                        # Szaro's Scout's Edge ending
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -4358,3 +4361,120 @@ class O2AbilityMixin:
                        hit=[v.name for v in got])
         u.motion["on_end"] = land
         self.event("sky_dive_up", name=u.name, team=u.team, spot=(round(pt[0], 2), round(pt[1], 2)))
+
+    # ---- Szaro (Year 1 Summer drop, Dec 16) ----
+    def _fire_fang(self, u, a, c):                                       # Fang Bullets
+        """For 4 s (6 at T2) his basic attacks pierce a 1 m line out to his range (Dan, Dec 16: 1 m): enemies past
+        the target take 50% (90% at T3) of the attack's damage; every enemy hit gets a barb (see fang_hit)."""
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "fang", stat(a, "pierce", tier), dur, u, a["name"])
+        u.st["fang"][-1][3].update(width=stat(a, "width", tier), barb=stat(a, "barb", tier),
+                                   barb_ad=stat(a, "barb_ad", tier), barb_time=stat(a, "barb_time", tier))
+        self.event("fang_bullets", name=u.name, team=u.team)
+
+    def _barb(self, a, v, ex):
+        """A barb: 12 (16) + 10% AD over 2 s (AD damage), refreshed by each new hit rather than stacked."""
+        T_ = ex["barb_time"]
+        v.dots = [d for d in getattr(v, "dots", []) if not (d["src"] == a.uid and d["name"] == "Fang Bullets")]
+        v.dots.append({"src": a.uid, "name": "Fang Bullets", "dps": ex["barb"] / T_, "ad": ex["barb_ad"] / T_,
+                       "sd": 0.0, "type": "ad", "until": self.t + T_})
+
+    def fang_hit(self, a, v, entry):
+        """Fang Bullets on one basic attack (called from the basic-attack hook)."""
+        fb = self._st(a, "fang")
+        if not fb:
+            return
+        frac, ex = fb[0][0], fb[0][3]
+        self._barb(a, v, ex)
+        dv = (v.pos[0] - a.pos[0], v.pos[1] - a.pos[1])
+        L = math.hypot(*dv) or 1.0
+        end = (a.pos[0] + dv[0] / L * self.eff_range(a), a.pos[1] + dv[1] / L * self.eff_range(a))
+        half = ex["width"] / 2
+        for x in self.enemies_near(a, a.pos, self.eff_range(a) + half):
+            if x is v or x.kind not in ("hero", "trooper", "neutral"):
+                continue
+            p = self._start.get(x.uid, x.pos)
+            w_ = (p[0] - a.pos[0], p[1] - a.pos[1])
+            if w_[0] * dv[0] + w_[1] * dv[1] < 0:
+                continue                                        # only forward, through the target's line
+            if point_seg_dist(p, a.pos, end) <= half + 1e-9:
+                self.deal(a, x, entry["amt"] * frac, "ad", "Fang Bullets")
+                self._barb(a, x, ex)
+
+    def _fire_pinpoint(self, u, a, c):                                   # Pinpoint
+        """An 11 m (15 at T1), 1 m wide line at the end of the 0.25 s cast (Dan, Dec 16; a Hero may step out):
+        the first enemy Hero in it takes 70 (85 at T2) + 65% (80%) AD and is rooted 1.25 s (1.75 at T3).
+        Troopers and monsters don't block it."""
+        from .abilities import BODY
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L, half = stat(a, "range", tier), stat(a, "width", tier) / 2
+        best = None
+        for v in self.enemies_near(u, u.pos, L + half, heroes_only=True):
+            p = self._start.get(v.uid, v.pos)
+            w_ = (p[0] - u.pos[0], p[1] - u.pos[1])
+            along = w_[0] * d[0] + w_[1] * d[1]
+            lat = abs(w_[0] * d[1] - w_[1] * d[0])
+            if 0 <= along <= L + 1e-9 and lat <= half + 1e-9 and \
+                    (best is None or (round(along, 6), v.sym) < (round(best[0], 6), best[1].sym)):
+                best = (along, v, lat)
+        v = None
+        if best is not None and not self.dodged(u, best[1], stat(a, "cast", tier), half + BODY - best[2], a["name"]):
+            v = best[1]
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.cc(v, "root", 1, stat(a, "root", tier), u)
+        self.event("pinpoint", name=u.name, team=u.team, hit=None if v is None else v.name)
+
+    SHED = ("stun", "root", "tethered", "leash", "taunt", "fear")
+
+    def _fire_shed(self, u, a, c):                                       # Shed Skin
+        """Instant, castable while stunned: removes stun, root, tether, leash, taunt and fear that enemies put on him
+        with regular moves (ultimate ones stay; knock-ups, slows, silences and disarms stay), then +30% (+45% at T3)
+        move speed for 2.5 s (3.5 s); from T2 a 125 + 25% AD barrier for 3 s."""
+        tier = c["tier"]
+        for k in self.SHED:
+            keep = []
+            for s_ in u.st.get(k, []):
+                src = self.units.get(s_[2])
+                if (src is not None and src.team == u.team) or s_[3].get("ult"):
+                    keep.append(s_)
+            u.st[k] = keep
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "move_time", tier), u, a["name"])
+        if stat(a, "barrier", tier):
+            self.grant_barrier(u, stat(a, "barrier", tier) + stat(a, "barrier_ad", tier) * u.damage,
+                               self.t + stat(a, "barrier_time", tier), u)
+        self.event("shed_skin", name=u.name, team=u.team)
+
+    def wall_walking(self, u):
+        """Scout's Edge: walls don't block Szaro while it lasts."""
+        return bool(getattr(u, "edge_on", False)) and self._has(u, "edge")
+
+    def _fire_edge(self, u, a, c):                                       # Scout's Edge (ultimate)
+        """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +3 m attack range, and
+        the cast resets Fang Bullets, Pinpoint and Shed Skin; from T2 +5% move speed and attack speed. If it ends
+        while he stands in a wall he steps to the nearest open spot (PICK, as Night Flight's landing)."""
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "edge", 1, dur, u, a["name"])
+        self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
+        if stat(a, "move_pct", tier):
+            self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, a["name"])
+            self.refresh_status(u, "attack_speed", stat(a, "as_pct", tier), dur, u, a["name"])
+        for i in range(3):
+            u.ab[i]["cd_until"] = round(min(u.ab[i]["cd_until"], self.t), 6)
+        u.edge_on = True
+        if u.path and u.wp < len(u.path):
+            u.path, u.wp = [u.pos, u.path[-1]], 1                     # straight over the walls from here
+        self.event("scouts_edge", name=u.name, team=u.team)
+
+    def _edge_tick(self):
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "edge_on", False)]:
+            if u.alive and self._has(u, "edge"):
+                continue
+            u.edge_on = False
+            if u.alive and not (self.map.in_bounds(u.pos) and self.map.clear_of_walls(u.pos, 0.5)):
+                u.pos = self.open_spot_near(u.pos) or u.pos
+            if u.alive and u.path and u.wp < len(u.path):
+                u.path, u.wp = self._path(u, u.pos, u.path[-1]), 1     # back to walking around walls
+            self.event("scouts_edge_end", name=u.name, team=u.team)

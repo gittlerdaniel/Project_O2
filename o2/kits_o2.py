@@ -496,6 +496,22 @@ KITS_O2 = {
          "range": T(25), "flight": T(1.25), "damage": T(85), "ad": T(1.25, 1.25, 1.40, 1.40), "knockup": T(1),
          "radius": T(4), "blast": T(80), "sd": T(0.95, 0.95, 1.15, 1.15), "cd": T(135, 135, 135, 90)},
     ],
+    "Szaro": [                                                  # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
+        # Fang Bullets: basic attacks pierce a 1 m line (Dan, Dec 16) to his range; later enemies take 50% (90% at
+        # T3); each hit leaves a barb, 12 (16 at T1) + 10% AD over 2 s, refreshed not stacked
+        {"name": "Fang Bullets", "kind": "fang", "duration": T(4, 4, 6, 6), "pierce": T(0.5, 0.5, 0.5, 0.9),
+         "width": T(1.0), "barb": T(12, 16, 16, 16), "barb_ad": T(0.10), "barb_time": T(2), "cd": T(12, 12, 12, 8)},
+        # Pinpoint: 0.25 s cast, dodgeable (Dan, Dec 16); first enemy Hero in the line, troopers don't block
+        {"name": "Pinpoint", "kind": "pinpoint", "cast": T(0.25), "range": T(11, 15, 15, 15), "width": T(1.0),
+         "damage": T(70, 70, 85, 85), "ad": T(0.65, 0.65, 0.80, 0.80), "root": T(1.25, 1.25, 1.25, 1.75),
+         "cd": T(16, 16, 16, 13)},
+        # Shed Skin: instant, usable while stunned; removes stun, root, tether, leash, taunt and fear from regular moves
+        {"name": "Shed Skin", "kind": "shed", "move_pct": T(0.30, 0.30, 0.30, 0.45), "move_time": T(2.5, 2.5, 2.5, 3.5),
+         "barrier": T(0, 0, 125, 125), "barrier_ad": T(0, 0, 0.25, 0.25), "barrier_time": T(3), "cd": T(19, 15, 15, 15)},
+        # Scout's Edge: walls don't block him; +3 m range; resets his three moves; +5% move and attack speed from T2
+        {"name": "Scout's Edge", "kind": "edge", "ult": True, "duration": T(8, 10, 10, 10), "range_flat": T(3),
+         "move_pct": T(0, 0, 0.05, 0.05), "as_pct": T(0, 0, 0.05, 0.05), "cd": T(70, 70, 70, 40)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -556,6 +572,7 @@ SKILL_ORDER_O2 = {
     "Flynn": [0, 1, 2],      # Lasso/Short Rope, Trap Net/Sharpslinger, Outrun/Scramble (Roster)
     "Vyx": [0, 1, 2],        # Overcast, Electrocution, Tailwind (Roster)
     "Perra": [0, 1, 2],      # Talon Strike, Chi Guardian, Wingbeat (Roster, AD build; SD order in draft.py)
+    "Szaro": [0, 1, 2],      # Fang Bullets, Pinpoint, Shed Skin (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -636,6 +653,8 @@ JOBS_O2 = {
             "Tailwind": ("Mobility", ("Waveclear",)), "Perfect Storm": ("Burst", ("Siege",))},   # Roster job tags
     "Perra": {"Talon Strike": ("Self-buff", ("Waveclear",)), "Chi Guardian": ("Burst", ("Waveclear",)),
               "Wingbeat": ("Escape", ("Peel",)), "Sky Dive": ("Engage", ("Burst", "Area"))},       # Roster job tags
+    "Szaro": {"Fang Bullets": ("Waveclear", ("Self-buff",)), "Pinpoint": ("Lock-down", ("Peel",)),
+              "Shed Skin": ("Escape", ()), "Scout's Edge": ("Mobility", ("Self-buff",))},          # Roster job tags
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -646,6 +665,8 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Szaro": ["Long Sight", "Hip Dagger", "Storm Gauntlet", "Giant's Blade", "Longbow of the Marches", "Bloodthirst",
+        "Trollhunter's Edge"],          # ADC (Year 1 Summer; Roster)
     "Perra": ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
         "Duelist's Sash", "Titan Carapace"],      # Tank, AD build (Year 1 Summer; Roster); every game rolls AD or SD: draft.py
     "Vyx": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",

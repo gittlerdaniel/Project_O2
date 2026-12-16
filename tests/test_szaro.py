@@ -1,0 +1,146 @@
+"""Szaro (Year 1 Summer drop, Dec 16): stats and every move against the Hero Roster, with Dan's Dec 16 calls:
+Fang Bullets pierces a 1 m line; Pinpoint has a 0.25 s cast and can be dodged; the AI casts Scout's Edge as a fight
+reset and as an escape over walls. Locked until patch 1.3."""
+import math
+
+import pytest
+
+from o2.gamemap import GameMap
+from o2.nav import Nav
+from tests.test_phase4 import arena, hero, lost, run, level, ev, trooper
+
+WALL_A, WALL_B = (153.0, 336.0), (163.0, 336.0)       # 10 m apart, open ground, a wall between (100+ m around)
+
+
+@pytest.fixture(scope="module")
+def gm():
+    return GameMap()
+
+
+@pytest.fixture(scope="module")
+def nav(gm):
+    return Nav(gm)
+
+
+def cast(w, u, slot, **kw):
+    assert w.order_cast(u.uid, slot, **kw), [e for e in w.log if e["e"] == "cast_fail"][-1:]
+
+
+def test_szaro_stats_match_roster(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 220.0), tiers=(None,) * 4)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (598, 58, 0.68, 12.0, 7.0)
+    level(w, u, 16)
+    assert math.isclose(u.max_hp, 1933)
+
+
+def test_szaro_is_locked_until_released():
+    from o2.draft import built_heroes
+    assert "Szaro" not in built_heroes()
+
+
+def test_fang_bullets_pierce_the_line_and_barb(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(0, None, None, None))
+    v = hero(w, "B", "Captain", (100.0, 206.0), dummy=True)
+    behind = hero(w, "B", "Diplomat", (100.3, 210.0), dummy=True)          # in the 1 m line, inside his 12 m
+    off = hero(w, "B", "Peace", (101.5, 210.0), dummy=True)                # 1.5 m off the line
+    cast(w, u, 0)
+    w.order_attack(u.uid, v.uid)
+    run(w, 1.0)                                                            # one attack (0.68/s)
+    run(w, 2.5)                                                            # barbs run out
+    assert lost(off) == 0
+    one = u.damage
+    n = 2 * (lost(v) - lost(behind)) / one                                 # barbs are the same on both
+    assert n >= 1 and abs(n - round(n)) < 0.01                             # behind took exactly half of each attack
+    assert lost(behind) > n * 0.5 * one                                    # ...plus its barb
+
+
+def test_pinpoint_roots_the_first_hero_through_troopers(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, 0, None, None))
+    t = trooper(w, "B", (100.0, 204.0))                                    # doesn't block
+    v = hero(w, "B", "Captain", (100.0, 209.0), dummy=True)
+    cast(w, u, 1, point=(100.0, 215.0))
+    run(w, 0.4)
+    assert math.isclose(lost(v), 70 + 0.65 * u.damage, rel_tol=1e-6)
+    assert w._has(v, "root") and t.hp == t.max_hp
+
+
+def test_shed_skin_frees_him_while_stunned_but_not_from_ultimates(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, None, 2, None))
+    e = hero(w, "B", "Captain", (100.0, 205.0), dummy=True)
+    w.cc(u, "stun", 1, 2.0, e)
+    w.cc(u, "root", 1, 2.0, e, {"ult": True})                             # from an ultimate: stays
+    run(w, 0.1)
+    assert w.stunned(u)
+    cast(w, u, 2)
+    run(w, 0.1)
+    assert not w.stunned(u) and w._has(u, "root") and w._has(u, "move_pct")
+    assert math.isclose(sum(b[0] for b in u.barriers), 125 + 0.25 * u.damage)    # T2 barrier
+
+
+def test_shed_skin_cannot_beat_a_knockup(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, None, 0, None))
+    e = hero(w, "B", "Captain", (100.0, 205.0), dummy=True)
+    w.cc(u, "knockup", 1, 1.0, e)
+    run(w, 0.1)
+    assert not w.order_cast(u.uid, 2)
+
+
+def test_scouts_edge_walks_over_walls_and_resets(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", WALL_A, tiers=(0, 0, 0, 0))
+    cast(w, u, 0)
+    run(w, 0.1)
+    assert w.t < u.ab[0]["cd_until"]
+    cast(w, u, 3)
+    run(w, 0.1)
+    assert u.ab[0]["cd_until"] <= w.t + 1e-9                               # reset
+    assert math.isclose(w.eff_range(u), 15.0)
+    w.order_move(u.uid, WALL_B)
+    run(w, 2.0)                                                            # 10 m at 7 m/s, straight over the wall
+    assert math.dist(u.pos, WALL_B) < 0.5
+
+
+def test_scouts_edge_ends_on_open_ground(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", WALL_A, tiers=(None, None, None, 0))
+    cast(w, u, 3)
+    run(w, 0.1)
+    mid = ((WALL_A[0] + WALL_B[0]) / 2, WALL_A[1])
+    u.pos = next(((WALL_A[0] + k * 0.25, WALL_A[1]) for k in range(41)
+                  if not gm.clear_of_walls((WALL_A[0] + k * 0.25, WALL_A[1]), 0.5)), mid)
+    run(w, 8.0)
+    assert not w._has(u, "edge") and gm.clear_of_walls(u.pos, 0.5)
+
+
+def test_ai_shed_skin_breaks_a_stun(gm, nav):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, None, 0, None))
+    e = hero(w, "B", "Captain", (100.0, 206.0), dummy=True)
+    b = Brain(w, {u.uid: "mid", e.uid: "mid"})
+    run(w, 0.1)
+    w.cc(u, "stun", 1, 2.0, e)
+    run(w, 0.1)
+    b._szaro_upkeep(u)
+    run(w, 0.1)
+    assert ev(w, "shed_skin") and not w.stunned(u)
+
+
+def test_ai_scouts_edge_as_a_fight_reset(gm, nav):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(0, 0, 0, 0))
+    e = hero(w, "B", "Captain", (100.0, 210.0), dummy=True)
+    b = Brain(w, {u.uid: "mid", e.uid: "mid"})
+    run(w, 0.1)
+    b._szaro_upkeep(u)
+    assert not ev(w, "scouts_edge")                                         # nothing on cooldown yet
+    u.ab[0]["cd_until"] = u.ab[1]["cd_until"] = w.t + 5.0
+    b._szaro_upkeep(u)
+    run(w, 0.1)
+    assert ev(w, "scouts_edge") and u.ab[0]["cd_until"] <= w.t + 1e-9
