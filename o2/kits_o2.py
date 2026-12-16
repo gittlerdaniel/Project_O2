@@ -43,7 +43,7 @@ KITS_O2 = {
          "perm_move": T(0, 0.10, 0.10, 0.10), "perm_sd_resist": T(0, 0, 0.10, 0.10), "perm_spell": T(0, 0, 0, 0.10)},
     ],
     "Vaelos": [
-        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Cinder Burst radius 3 m (T1 +1);
+        # Dec 15 (Dan): Skyfall's -20 s moved from T2 to T3 to match the Roster. Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Cinder Burst radius 3 m (T1 +1);
         # Chain Lightning 11 s, 3 jumps (T1 +1), T3 scaling +15%; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
         # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
         {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(3, 4, 4, 4),
@@ -56,7 +56,7 @@ KITS_O2 = {
          "cd": T(16, 16, 13, 13), "damage": T(35, 35, 35, 60), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
          "slow_time": T(1.5, 2.5, 2.5, 2.5)},
         {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
-         "cd": T(125, 125, 105, 105), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
+         "cd": T(125, 125, 125, 105), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
          "dps": T(85, 85, 105, 105), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.005)},
     ],
     "Mara": [
