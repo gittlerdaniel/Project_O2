@@ -196,3 +196,26 @@ for _n, _it in ITEMS.items():
 
 assert sum(1 for i in ITEMS.values() if i["tier"] == 1) == 25
 assert sum(1 for i in ITEMS.values() if i["tier"] == 2) == 25
+
+# Dec 15 rebalance (Dan): ADC items lose about a quarter of their AD and attack speed, SD on items about triples, so a full
+# build multiplies an ADC's and an SDC's damage by about x3 (was ADC x4.1, SDC x1.6 at level 13; tools/o2_dps_lab.py).
+# Numbers are Dan's (whole AD, attack speed in halves). O2_ITEMS_DEC15=0 restores the earlier numbers.
+ITEMS_DEC15 = {
+    "Archmage's Orb": {"spirit": 330}, "Backstabber's Blade": {"ad": 35}, "Beastbane Harness": {"ad": 15, "spirit": 90},
+    "Blink": {"ad": 18}, "Bloodthirst": {"ad": 35, "attack_speed": 0.075}, "Duelist's Sash": {"ad": 18, "attack_speed": 0.225},
+    "Echo Stone": {"spirit": 240}, "Giant's Blade": {"ad": 40, "attack_speed": 0.15}, "Last Stand": {"spirit": 225},
+    "Longbow of the Marches": {"ad": 18, "attack_speed": 0.30}, "Pit Fighter's Belt": {"ad": 30, "attack_speed": 0.075},
+    "Reaper's Scythe": {"ad": 35}, "Saint's Reliquary": {"spirit": 120}, "Shadow Cloak": {"spirit": 195},
+    "Soul Drinker": {"spirit": 240}, "Spellshredder": {"spirit": 240}, "Storm Gauntlet": {"ad": 30, "attack_speed": 0.325},
+    "Trollhunter's Edge": {"ad": 25, "attack_speed": 0.225}, "Wound Fester": {"ad": 32, "attack_speed": 0.15},
+    "Armor Cracker": {"ad": 15, "attack_speed": 0.075}, "Blessed Boots": {"ad": 10}, "Crystal Essence": {"spirit": 180},
+    "Finisher's Edge": {"ad": 18}, "Focus Charm": {"spirit": 75}, "Hip Dagger": {"ad": 12, "attack_speed": 0.25},
+    "Hobbling Bolt": {"ad": 12, "attack_speed": 0.15}, "Kobold Cleaver": {"ad": 10, "attack_speed": 0.075, "spirit": 45},
+    "Leech Fang": {"ad": 15}, "Long Sight": {"ad": 12, "attack_speed": 0.15}, "Prowler": {"ad": 10, "spirit": 45},
+    "Spell Siphon": {"spirit": 105}, "Squire's Sword": {"ad": 25}, "Stiletto": {"ad": 18}, "Witchbane Needle": {"spirit": 105},
+    "Blade": {"ad": 5}, "Hunter's Knife": {"ad": 12}, "Ring": {"spirit": 35},
+}
+import os as _os15
+if _os15.environ.get("O2_ITEMS_DEC15", "1") not in ("", "0"):
+    for _n, _v in ITEMS_DEC15.items():
+        ITEMS[_n].update(_v)

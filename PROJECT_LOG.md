@@ -1124,3 +1124,14 @@ fights a game, 14-30 min nearly all single deaths. Real teamfights (4+ deaths) a
   the souls of its level, basic attacks + non-ult abilities on cooldown. Median dps L13/L16: ADC 514/707, Jungle
   242/282, Tank 143/186, SDC 137/227, Support 112/133. Outliers: Miyabi Tank 565/655 (ADC-level); Zhari ADC 416/655
   and Seira ADC 438/619 sit mid-pack in the lab though they deal half the other ADCs' damage in games.
+
+## Dec 15 — item-rebalance (Dan's numbers; O2_ITEMS_DEC15=0 restores the old ones)
+- Lab finding: 1 SD was worth ~0.02-0.29 dps for an SDC vs ~0.7 per AD (median ~1/7); League gold pricing (35/AD,
+  20/SD) assumed ~1/1.75. ADC builds multiplied damage x4.1, SDC builds x1.6 (level 13). Dan's target: both ~x3.
+- New item numbers (all 37 items with AD / attack speed / SD): AD and attack speed ~x0.75, SD x3, whole AD, attack
+  speed in halves (e.g. Giant's Blade 40 AD 15%, Storm Gauntlet 30 AD 32.5%, Trollhunter's Edge 25 AD 22.5%,
+  Archmage's Orb 330 SD). Items doc and the item value sheet ("Proposed stats" tab) updated; "spell power"/"Spirit"
+  renamed SD in the Items doc and Hero Roster.
+- Lab after (level 13 / 16, build multiplier median): ADC x3.12 / x3.79, SDC x2.67 / x4.48. SDC spread is wide
+  (L13: Vaelos x4.7, Seira x3.8, Bluffstone x3.6, Nia x2.7, Elowen x1.9, Rhomir x1.9, Qadir x1.3): per-Hero
+  ratio work next. Side effects: Rev Tank x2.2-3.5 and Kairon Support x3.5 (SD items).
