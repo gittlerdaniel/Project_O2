@@ -55,7 +55,7 @@ class O2AbilityMixin:
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
                   "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls",
-                  "pours", "runes", "ropes"):
+                  "pours", "runes", "ropes", "chis"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -177,6 +177,8 @@ class O2AbilityMixin:
             entry["amt"] += ex["bonus"] + ex["ad"] * a.damage + ex["missing"] * (v.max_hp - v.hp)
             self.cc(v, "root", 1, ex["root"], a)
             self.event("still_point", name=a.name, target=v.name)
+        if a.kind == "hero" and a.st.get("talon_cleave"):        # Perra's Talon Strike: cleave (Dec 16)
+            self.talon_cleave_hit(a, v, entry["amt"])
         wp = self._st(a, "warpath")                             # Warpath: every swing also hits around the target
         if wp:
             ex = wp[0][3]
@@ -229,6 +231,7 @@ class O2AbilityMixin:
         self._runes_tick()                                       # Hildy's Spirit Break
         self._ropes_tick()                                       # Flynn's Short Rope tethers
         self._vyx_tick()                                         # Vyx: Tailwind, Electrocution, Perfect Storm
+        self._chi_tick()                                         # Perra's Chi Guardian
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -4226,3 +4229,132 @@ class O2AbilityMixin:
         u.invis = {"until": self.t + dash + stat(a, "invisible", tier), "as": stat(a, "attack_speed", tier),
                    "as_time": stat(a, "as_time", tier)}
         self.event("vanish", name=u.name, team=u.team)
+
+    # ---- Perra (Year 1 Summer drop, Dec 16) ----
+    def talon_alone(self, u):
+        """Talon Strike's passive: (bonus AD, bonus attack speed) while no allied Hero is within 12 m (troopers and
+        summons don't count), once Talon Strike is learned; else None. Its numbers grow by level, not by tier."""
+        i = next((k for k, a in enumerate(getattr(u, "kit", None) or []) if a["kind"] == "talon"), None)
+        if i is None or not u.alive or not u.ab[i]["unlocked"]:
+            return None
+        a, t = u.kit[i], u.ab[i]["tier"]
+        r = stat(a, "alone_radius", t)
+        if any(m.kind == "hero" and m.alive and m.team == u.team and m is not u and dist(m.pos, u.pos) <= r + 1e-9
+               for m in self.units.values()):
+            return None
+        lv = u.level - 1
+        return (stat(a, "alone_ad", t) + stat(a, "alone_ad_lv", t) * lv,
+                stat(a, "alone_as", t) + stat(a, "alone_as_lv", t) * lv)
+
+    def talon_ad(self, u):
+        al = self.talon_alone(u) if getattr(u, "kind", None) == "hero" and getattr(u, "kit", None) else None
+        return al[0] if al else 0.0
+
+    def talon_as(self, u):
+        al = self.talon_alone(u) if getattr(u, "kind", None) == "hero" and getattr(u, "kit", None) else None
+        return al[1] if al else 0.0
+
+    def _fire_talon(self, u, a, c):                                      # Talon Strike (the active)
+        """For 5 s (6 at T2): AD lifesteal (all her AD damage, as with items) and a cleave: each basic attack also
+        hits every other enemy within 2.5 m of its target for 40% (80% at T3) of the attack's damage."""
+        tier = c["tier"]
+        dur = stat(a, "duration", tier)
+        self.refresh_status(u, "ad_lifesteal", stat(a, "lifesteal", tier), dur, u, a["name"])
+        self.refresh_status(u, "talon_cleave", stat(a, "cleave", tier), dur, u, a["name"])
+        u.st["talon_cleave"][-1][3]["radius"] = stat(a, "cleave_radius", tier)
+        self.event("talon_strike", name=u.name, team=u.team)
+
+    def talon_cleave_hit(self, a, v, amt):
+        """Talon Strike's cleave on one basic attack (called from the basic-attack hook)."""
+        cl = self._st(a, "talon_cleave")
+        if not cl or amt <= 0:
+            return
+        frac, ex = cl[0][0], cl[0][3]
+        for x in self.enemies_near(a, v.pos, ex["radius"]):
+            if x is not v:
+                self.deal(a, x, amt * frac, "ad", "Talon Strike")
+
+    def _fire_chi_guardian(self, u, a, c):                               # Chi Guardian
+        """A spirit floats around her for 6 s (8 at T1), blasting 1.5 times a second (9 blasts, 12 at T1): each blast
+        hits the nearest enemy Hero within 8 m (10 at T3) of her, else the nearest enemy (troopers, monsters; never
+        structures), for 20 (25 at T2) + 15% (20% at T3) SD. Instant, no dodge (Dan, Dec 16). The first blast fires
+        one interval after the cast; it ends early if she dies."""
+        tier = c["tier"]
+        self._o2_lists()
+        every = 1.0 / stat(a, "rate", tier)
+        self.chis = [z for z in self.chis if z["owner"] != u.uid]
+        self.chis.append({"owner": u.uid, "a": a, "tier": tier, "every": every, "next": round(self.t + every, 6),
+                          "left": int(round(stat(a, "duration", tier) * stat(a, "rate", tier)))})
+        self.event("chi_guardian", name=u.name, team=u.team)
+
+    def _chi_tick(self):
+        for z in list(self.chis):
+            u = self.units.get(z["owner"])
+            if u is None or not u.alive or z["left"] <= 0:
+                self.chis.remove(z)
+                continue
+            while z["left"] > 0 and self.t + 1e-9 >= z["next"]:
+                z["next"] = round(z["next"] + z["every"], 6)
+                z["left"] -= 1
+                a, t = z["a"], z["tier"]
+                r = stat(a, "range", t)
+                cands = [v for v in self.enemies_near(u, u.pos, r, pos={})
+                         if v.kind in ("hero", "trooper", "neutral") and not self.untouchable(v)
+                         and not (v.kind == "hero" and not self.sees(u.team, v))]
+                heroes = [v for v in cands if v.kind == "hero"]
+                v = (heroes or cands or [None])[0]
+                if v is not None:
+                    self.deal(u, v, stat(a, "damage", t) + stat(a, "sd", t) * self.spirit(u), "sd", a["name"])
+                self.event("chi_blast", name=u.name, target=None if v is None else v.name)
+
+    def _fire_wingbeat(self, u, a, c):                                   # Wingbeat
+        """A 7 m, 1.1 m wide line at the end of the 0.25 s cast (a Hero may step out): the first enemy hit takes
+        40 (65 at T1) + 25% AD + 25% SD, split by source (Dan, Dec 16: half the base and the AD share as AD damage,
+        half the base and the SD share as SD damage) and is slowed 30% for 1.5 s (40% for 2 s at T2). She recoils
+        4 m the opposite way in 0.25 s, hit or not."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        v = self._first_in_line(u, d, stat(a, "range", tier), stat(a, "width", tier) / 2, stat(a, "cast", tier),
+                                a["name"])
+        if v is not None:
+            base = stat(a, "damage", tier) / 2
+            self.deal(u, v, base + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.deal(u, v, base + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+        self._start_motion(u, _add(u.pos, d, -stat(a, "distance", tier)), stat(a, "dash_time", tier), kind="wingbeat")
+        self.event("wingbeat", name=u.name, team=u.team, hit=None if v is None else v.name)
+
+    def _fire_sky_dive(self, u, a, c):                                   # Sky Dive (ultimate)
+        """After the 0.25 s takeoff (unstoppable from T1) she flies to a spot within 25 m in 1.25 s, over walls,
+        untargetable; everyone sees the spot, so Heroes may step out of it while she flies. Landing: a talon slam
+        on the enemy Hero closest to the spot within 4 m (85 + 125% AD, 140% at T2; knock-up 1 s) and a dragonfire
+        burst on every enemy within 4 m (80 + 95% SD, 115% at T2). A spot in a wall moves to the nearest open one."""
+        tier = c["tier"]
+        R = stat(a, "range", tier)
+        pt = c.get("point") or _add(u.pos, u.facing, R)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        if not (self.map.in_bounds(pt) and self.map.clear_of_walls(pt, 0.5)):
+            pt = self.open_spot_near(pt) or u.pos
+        fly = stat(a, "flight", tier)
+        self.add_status(u, "untouchable", 1, fly, u, {"from": a["name"]})
+        u.path, u.target = [], None
+        u.motion = {"from": u.pos, "to": pt, "t0": self.t, "t1": round(self.t + fly, 6), "forced": False,
+                    "can_act": False, "airborne": True, "on_end": None, "src": u, "wall_stun": 0.0, "kind": "sky_dive"}
+
+        def land(u=u, a=a, tier=tier, pt=pt, fly=fly):
+            if not u.alive:
+                return
+            r = stat(a, "radius", tier)
+            got = [v for v in self.enemies_near(u, pt, r, pos={}) if not self._area_dodge(u, v, pt, r, fly, a["name"])]
+            heroes = [v for v in got if v.kind == "hero"]
+            if heroes:
+                v = heroes[0]                                   # closest to the spot (enemies_near is sorted)
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+                self.cc(v, "knockup", 1, stat(a, "knockup", tier), u)
+            for v in got:
+                self.deal(u, v, stat(a, "blast", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            self.event("sky_dive", name=u.name, team=u.team, slam=heroes[0].name if heroes else None,
+                       hit=[v.name for v in got])
+        u.motion["on_end"] = land
+        self.event("sky_dive_up", name=u.name, team=u.team, spot=(round(pt[0], 2), round(pt[1], 2)))

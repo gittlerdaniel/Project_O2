@@ -94,6 +94,8 @@ class ItemMixin:
         st = sum(v for v, *_ in self._st(u, "ad_flat")) if getattr(u, "st", None) is not None else 0.0
         if getattr(u, "stoke", None):                                # Crucible's Stoking Blaze (Dec 16)
             st += self.stoke_ad(u)
+        if getattr(u, "kind", None) == "hero" and getattr(u, "ab", None):   # Perra's Talon Strike, alone (Dec 16)
+            st += self.talon_ad(u)
         return st
 
     def cdr(self, u):

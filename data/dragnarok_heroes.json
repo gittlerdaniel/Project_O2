@@ -12219,6 +12219,51 @@
    },
    "difficulty": "Medium",
    "popularity": 1.11
+  },
+  "Perra": {
+   "slot": 35,
+   "pronouns": "she",
+   "role": "Bruiser",
+   "class": "Monk",
+   "subclass": "Way of the Ascendant Dragon",
+   "ancestry": "Bronze dragonborn, raised in a mountain monastery in the Earthspur Mountains",
+   "motive": "Chosen",
+   "range": "melee",
+   "damage_type": "Hybrid",
+   "power_spike": "Mid/Late",
+   "positions": [
+    "Tank",
+    "Jungle"
+   ],
+   "base_stats": {
+    "health": 705,
+    "health_per_level": 83,
+    "health_at_16": 1950,
+    "health_regen": 1.5,
+    "move_speed": 7.1,
+    "attack_damage": 59.0,
+    "attack_damage_per_level": 4.8,
+    "attack_speed": 0.685,
+    "attack_speed_growth_pct": 4.0,
+    "attack_type": "melee",
+    "attack_range": 2.6,
+    "ad_resist_pct": 12.4,
+    "sd_resist_pct": 13.1
+   },
+   "kit_summary": "Year 1 Summer drop (patch 1.3). Duelist and split-push Bruiser, Hybrid: each game rolls an AD or an SD build. Talon Strike (passive AD and attack speed while alone; active lifesteal and cleave), Chi Guardian (spirit that blasts nearby enemies), Wingbeat (air blast that slows and recoils her), Sky Dive (ultimate: untargetable flight up to 25 m, talon slam knock-up plus dragonfire burst).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "As a Jungler, Hunter's Knife (kept all game) and the regen flask; as a Tank, Shield and the regen flask; early buys: Squire's Sword, Hip Dagger",
+    "core": "AD: Beastbane Harness (Jungler) or Pit Fighter's Belt (Tank), then Bloodthirst, then Trollhunter's Edge. SD: Beastbane Harness (Jungler) or Titan Carapace (Tank), then Archmage's Orb, then Soul Drinker",
+    "finish": "Duelist's Sash, plus Titan Carapace (AD) or Spellshredder (SD) as a Tank; as a Jungler, Duelist's Sash only",
+    "skill_order": [
+     "Talon Strike",
+     "Chi Guardian",
+     "Wingbeat"
+    ],
+    "skill_order_other_position": {}
+   }
   }
  }
 }

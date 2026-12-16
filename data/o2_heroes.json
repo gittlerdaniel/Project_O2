@@ -509,5 +509,20 @@
   "attack_range": 11.0,
   "ad_resist": 0.115,
   "sd_resist": 0.1
+ },
+ "Perra": {
+  "role": "Bruiser",
+  "attack_type": "melee",
+  "health": 705,
+  "health_per_level": 83,
+  "health_regen": 1.5,
+  "move_speed": 7.1,
+  "attack_damage": 59.0,
+  "attack_damage_per_level": 4.8,
+  "attack_speed": 0.685,
+  "attack_speed_per_level": 0.04,
+  "attack_range": 2.6,
+  "ad_resist": 0.124,
+  "sd_resist": 0.131
  }
 }

@@ -508,7 +508,7 @@ class TeamPlanMixin:
                 self._cast_at(u, m, ("cone_strike", "stance", "bolt", "orb", "net", "chill_cone", "drain_cone",
                                      "spray", "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier",
                                      "self_buff", "reflect_barrier", "rally", "dot", "sweep", "chain", "fireball",
-                                     "ground_zone", "empower", "scatter"))
+                                     "ground_zone", "empower", "scatter", "talon", "chi_guardian"))
                 if u.mode != "camp":
                     self.w.order_clear_camp(u.uid, u.goal)
 

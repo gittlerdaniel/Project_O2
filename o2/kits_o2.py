@@ -477,6 +477,25 @@ KITS_O2 = {
          "every": T(0.2), "range": T(14), "width": T(1.0), "damage": T(12, 16, 16, 16), "sd": T(0.08, 0.08, 0.08, 0.12),
          "cd": T(105, 95, 95, 95)},
     ],
+    "Perra": [                                                  # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
+        # Talon Strike: passive while alone (no allied Hero within 12 m) +5 AD and +5% attack speed, +0.5 of each per
+        # level; active: AD lifesteal and a cleave on her basic attacks
+        {"name": "Talon Strike", "kind": "talon", "alone_radius": T(12), "alone_ad": T(5), "alone_ad_lv": T(0.5),
+         "alone_as": T(0.05), "alone_as_lv": T(0.005), "duration": T(5, 5, 6, 6), "lifesteal": T(0.15, 0.25, 0.25, 0.25),
+         "cleave_radius": T(2.5), "cleave": T(0.40, 0.40, 0.40, 0.80), "cd": T(15, 12, 12, 12)},
+        # Chi Guardian: 1.5 blasts a second, instant (Dan, Dec 16: no dodge), nearest enemy Hero else nearest enemy
+        {"name": "Chi Guardian", "kind": "chi_guardian", "duration": T(6, 8, 8, 8), "rate": T(1.5),
+         "range": T(8, 8, 8, 10), "damage": T(20, 20, 25, 25), "sd": T(0.15, 0.15, 0.15, 0.20), "cd": T(16, 16, 14, 14)},
+        # Wingbeat: 7 m line, first enemy hit; width 1.1 m and 0.25 s cast (Dan, Dec 16); damage split AD/SD (Dan)
+        {"name": "Wingbeat", "kind": "wingbeat", "cast": T(0.25), "range": T(7), "width": T(1.1),
+         "damage": T(40, 65, 65, 65), "ad": T(0.25), "sd": T(0.25), "slow": T(0.30, 0.30, 0.40, 0.40),
+         "slow_time": T(1.5, 1.5, 2.0, 2.0), "distance": T(4), "dash_time": T(0.25), "cd": T(13, 13, 13, 9)},
+        # Sky Dive: 0.25 s takeoff (Dan, Dec 16), unstoppable from T1; 1.25 s untargetable flight up to 25 m; slam on
+        # the closest enemy Hero within 4 m of the landing (Dan, Dec 16) + dragonfire on every enemy within 4 m
+        {"name": "Sky Dive", "kind": "sky_dive", "ult": True, "cast": T(0.25), "unstop_cast": T(0, 1, 1, 1),
+         "range": T(25), "flight": T(1.25), "damage": T(85), "ad": T(1.25, 1.25, 1.40, 1.40), "knockup": T(1),
+         "radius": T(4), "blast": T(80), "sd": T(0.95, 0.95, 1.15, 1.15), "cd": T(135, 135, 135, 90)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -536,6 +555,7 @@ SKILL_ORDER_O2 = {
     "Hildy": [1, 0, 2],      # Runic Ritual, Shatter, Mason's Mark (Roster)
     "Flynn": [0, 1, 2],      # Lasso/Short Rope, Trap Net/Sharpslinger, Outrun/Scramble (Roster)
     "Vyx": [0, 1, 2],        # Overcast, Electrocution, Tailwind (Roster)
+    "Perra": [0, 1, 2],      # Talon Strike, Chi Guardian, Wingbeat (Roster, AD build; SD order in draft.py)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -614,6 +634,8 @@ JOBS_O2 = {
               "Here Marcy!": ("Engage", ("Self-defence",))},       # Roster job tags, both forms
     "Vyx": {"Overcast": ("Poke", ("Siege", "Area")), "Electrocution": ("Lock-down", ("Poke",)),
             "Tailwind": ("Mobility", ("Waveclear",)), "Perfect Storm": ("Burst", ("Siege",))},   # Roster job tags
+    "Perra": {"Talon Strike": ("Self-buff", ("Waveclear",)), "Chi Guardian": ("Burst", ("Waveclear",)),
+              "Wingbeat": ("Escape", ("Peel",)), "Sky Dive": ("Engage", ("Burst", "Area"))},       # Roster job tags
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -624,6 +646,8 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Perra": ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
+        "Duelist's Sash", "Titan Carapace"],      # Tank, AD build (Year 1 Summer; Roster); every game rolls AD or SD: draft.py
     "Vyx": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC (Year 1 Summer; Roster)
     "Flynn": ["Flowing Cape", "Warhorn of Marching", "Pit Fighter's Belt", "Guardian Banner", "Shepherd's Crook"],   # Support (Year 1 Spring; Roster)

@@ -35,6 +35,33 @@ POSITION_SKILL_ORDER = {
     ("Miyabi", "Jungle"): ["Echo Strike", "Flash Draw", "Stillness"],       # Dan, Dec 15: Jungle is his second position
 }
 
+# Hybrid Heroes (Dan, Dec 16): each game rolls the build, 50/50, fixed by the game's seed, the team and the Hero. The
+# lists follow the Roster's "Build and skill order" table (early buys, core, finish) for each position and build.
+STYLE_BUILDS = {
+    ("Perra", "Tank", "AD"): ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
+        "Duelist's Sash", "Titan Carapace"],
+    ("Perra", "Tank", "SD"): ["Squire's Sword", "Hip Dagger", "Titan Carapace", "Archmage's Orb", "Soul Drinker",
+        "Duelist's Sash", "Spellshredder"],
+    ("Perra", "Jungle", "AD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Bloodthirst", "Trollhunter's Edge",
+        "Duelist's Sash"],
+    ("Perra", "Jungle", "SD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Archmage's Orb", "Soul Drinker",
+        "Duelist's Sash"],
+}
+STYLE_SKILL_ORDER = {
+    ("Perra", "AD"): ["Talon Strike", "Chi Guardian", "Wingbeat"],     # Roster: Talon Strike (AD) first
+    ("Perra", "SD"): ["Chi Guardian", "Talon Strike", "Wingbeat"],     # Roster: Chi Guardian (SD) first
+}
+HYBRIDS = sorted({k[0] for k in STYLE_BUILDS})
+
+
+def roll_style(name, pos, seed, team):
+    """A hybrid Hero's build for one game: (style, build list, skill order names), or None for everyone else.
+    Its own random stream, so no other roll in the game changes."""
+    if name not in HYBRIDS:
+        return None
+    style = random.Random(f"style-{seed}-{team}-{name}").choice(("AD", "SD"))
+    return style, STYLE_BUILDS.get((name, pos, style)), STYLE_SKILL_ORDER.get((name, style))
+
 
 def built_heroes():
     from .kits import KITS

@@ -22,7 +22,8 @@ CC = ("stun", "root", "disarm", "slow", "knockup", "displace", "shred", "amp", "
 DEBUFFS = ("stun", "root", "disarm", "slow", "knockup", "tethered", "leash", "shred", "amp", "weaken", "heal_cut",
            "silence", "taunt", "ground", "nearsight", "as_slow", "fear")     # fear: groundwork (Dec 15)
 MOVEMENT_KINDS = ("leap_slam", "launch", "kick", "ink", "roll", "vanish", "strike", "shelter", "headlong", "vault",
-                  "soulrend", "draw", "kickback", "flicker", "swing", "phase_shot", "door", "carve", "flight")        # abilities a root or tether blocks
+                  "soulrend", "draw", "kickback", "flicker", "swing", "phase_shot", "door", "carve", "flight",
+                  "wingbeat", "sky_dive")        # abilities a root or tether blocks
 ULT_LEVEL = 6
 ULT_STEPS = (6, 9, 12, 15)          # ultimate: unlock, T1, T2, T3 (Dan, Dec 9)
 TIER_GATE = {1: 1, 2: 4, 3: 7}      # a basic ability's tier needs at least this level (Dan, Dec 9)
@@ -281,8 +282,9 @@ class AbilityMixin:
         stacks_rage = self.rage(u) * self.passive(u, "as_per") if getattr(u, "kind", None) == "hero" else 0.0
         tb = getattr(u, "trail", None)                                     # Thalia's Trailblazer stacks
         stacks = tb["n"] * tb["per"] if tb and tb["until"] > self.t + 1e-9 else 0.0
+        alone = self.talon_as(u) if getattr(u, "kind", None) == "hero" and getattr(u, "ab", None) else 0.0
         return u.attack_speed * (1 + sum(s[0] for s in self._st(u, "attack_speed")) + self.item_total(u, "attack_speed")
-                                 + stacks + stacks_rage) * (1 - slow)
+                                 + stacks + stacks_rage + alone) * (1 - slow)
 
     def eff_range(self, u):
         return u.range * (1 + sum(s[0] for s in self._st(u, "range_pct")) + self.item_total(u, "range")) + \
@@ -614,7 +616,9 @@ class AbilityMixin:
         u.cast = {"slot": slot, "name": a["name"], "fire_at": round(self.t + delay, 6), "point": point,
                   "target": target, "tier": tier, "direction": direction,
                   "roots": delay > 0 and a["kind"] != "strike" and not moves,
-                  "unint": a["kind"] in ("kick", "strike")}
+                  "unint": a["kind"] in ("kick", "strike") or bool("unstop_cast" in a and stat(a, "unstop_cast", tier))}
+        if u.cast["unint"] and "unstop_cast" in a and delay > 0:
+            self.add_status(u, "unstoppable", 1, delay, u, {"from": a["name"]})     # Sky Dive T1: unstoppable on cast
         if point is not None:
             u.facing = self._dir(u, (point[0] - u.pos[0], point[1] - u.pos[1]))
         elif target is not None and target in self.units:

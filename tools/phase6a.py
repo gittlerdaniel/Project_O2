@@ -39,7 +39,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
         players = flat
     lanes = {}
     if roster == "random" or isinstance(roster, dict):     # Dan, Dec 13: a random Hero per position for each team
-        from o2.draft import roll_game, POSITION_BUILDS, POSITION_SKILL_ORDER
+        from o2.draft import roll_game, POSITION_BUILDS, POSITION_SKILL_ORDER, roll_style
         from o2.kits import KITS
         w.farmers = set()
         if isinstance(roster, dict):                        # Dec 16: drafted lineups {"A": (lineup, farmers), "B": ...}
@@ -59,6 +59,10 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 u.position = pos
                 u.build = POSITION_BUILDS.get((name, pos))
                 order = POSITION_SKILL_ORDER.get((name, pos))
+                sty = roll_style(name, pos, seed, team)     # Dan, Dec 16: a hybrid rolls AD or SD each game
+                if sty:
+                    u.style, u.build, order = sty[0], sty[1] or u.build, sty[2] or order
+                    w.event("style", name=name, team=team, style=sty[0])
                 if order:
                     names = [a["name"] for a in KITS[name]]
                     u.skill_order = [names.index(x) for x in order]

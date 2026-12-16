@@ -28,12 +28,17 @@ LAVA_HEALED = 1.5
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
 ELECTRO_EDGE = 13.5        # PICK (Dec 16): release Electrocution when the target is past this (of 15 m)...
 ELECTRO_CLOSE = 4.0        # ...or an enemy Hero is this close to Vyx          # PICK (Dec 16): s since a heal that counts as "being healed"
+GAP_LOW = 0.40             # Dan, Dec 16: Wingbeat gap-close only on a target under 40% health...
+GAP_MIN = 4.0              # ...4 m to her reach + the recoil away (Dan's 4-6.6 m) and walking away
+REJOIN_OUT = 12.0          # PICK (Dec 16): Sky Dive rejoin only when no enemy Hero is this close to Perra
+REJOIN_FOUGHT = 2.0        # PICK: an ally Hero who hit or was hit by an enemy Hero this recently is fighting...
+REJOIN_ALLY = 10.0         # PICK: ...within this of the enemy Hero she dives on
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun")
+                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun", "talon")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -146,6 +151,14 @@ class JobsMixin:
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "tailwind":
             return False, {}                               # Vyx: o2_upkeep (Dan, Dec 16: waveclear and trades)
+        if k == "talon":                                   # Perra: claws out once the target is in reach (PICK)
+            return d <= self.w.eff_range(u) + 1.0, {}
+        if k == "chi_guardian":                            # Perra: the spirit once something is in its reach
+            return d <= stat(a, "range", t), {}
+        if k == "wingbeat":                                # Perra: blast the Hero, recoil away (escape and peel)
+            return d <= stat(a, "range", t), {"point": v.pos}
+        if k == "sky_dive":                                # Perra: land on the Hero (ult_worth gates it)
+            return d <= stat(a, "range", t), {"point": v.pos}
         if k == "storm":                                   # Vyx: the stream follows her aim
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "swing":
@@ -440,7 +453,7 @@ class JobsMixin:
                        "scramble"):                        # Flynn's Scramble: tumble away (Dec 16)
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
-            elif k in ("ink", "net", "kickback"):          # Captain's jet, Diplomat's net, Wickward's recoil: backwards
+            elif k in ("ink", "net", "kickback", "wingbeat"):   # Captain's jet, Diplomat's net, Wickward's and Perra's recoil
                 if foe is None:
                     continue
                 kw = {"point": foe.pos}
@@ -627,6 +640,58 @@ class JobsMixin:
                 u.mason_go = True
                 self._job_note(u, a, "Engage")
 
+    def _perra_upkeep(self, u):
+        """Perra (Dan, Dec 16). Wingbeat gap-close: only in a called fight, when her target is under GAP_LOW health,
+        GAP_MIN m to her reach + the 4 m recoil away and walking away from her - she aims the blast away from it so
+        the recoil throws her toward it; otherwise Wingbeat is kept for escaping. Sky Dive rejoin: when she isn't in
+        a fight herself (no enemy Hero within REJOIN_OUT m) but her team is fighting within the dive's 25 m (an ally
+        Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within REJOIN_ALLY m of an enemy Hero), she dives
+        onto the enemy Hero whose landing would catch 2+ enemy Heroes or kill it, even from a side lane."""
+        w = self.w
+        if not u.alive or getattr(u, "cast", None) or w.stunned(u) or u.motion is not None:
+            return
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and not w.untouchable(f)]
+        for i, a in enumerate(u.kit or []):
+            if not self._ready(u, i):
+                continue
+            t = u.ab[i]["tier"]
+            if a["kind"] == "wingbeat":
+                fight = self.state.get(u.uid, {}).get("fight") or {}
+                v = w.units.get(fight.get("target")) if fight.get("call") == "fight" else None
+                if v is None or not v.alive or v.kind != "hero" or v.hp >= GAP_LOW * v.max_hp:
+                    continue
+                dd = _d(u.pos, v.pos)
+                if not (GAP_MIN <= dd <= w.eff_range(u) + stat(a, "distance", t)):
+                    continue
+                to_v = ((v.pos[0] - u.pos[0]) / (dd or 1.0), (v.pos[1] - u.pos[1]) / (dd or 1.0))
+                if v.facing[0] * to_v[0] + v.facing[1] * to_v[1] <= 0.0:
+                    continue                               # not walking away from her
+                if w.order_cast(u.uid, i, point=(u.pos[0] - to_v[0] * 3.0, u.pos[1] - to_v[1] * 3.0)):
+                    self._job_note(u, a, "Engage")
+                    return
+            elif a["kind"] == "sky_dive":
+                if any(_d(f.pos, u.pos) <= REJOIN_OUT for f in foes):
+                    continue                               # in a fight herself: the fight use and ult_worth decide
+                R, r = stat(a, "range", t), stat(a, "radius", t)
+                fids = {f.uid for f in w.units.values() if f.kind == "hero" and f.team != u.team}
+                mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u
+                         and (w.t - getattr(m, "hit_hero_at", -1e9) <= REJOIN_FOUGHT
+                              or any(k in fids and w.t - tt <= REJOIN_FOUGHT for k, tt in m.hero_hits.items()))]
+                best = None
+                for f in foes:
+                    if _d(f.pos, u.pos) > R or not any(_d(m.pos, f.pos) <= REJOIN_ALLY for m in mates):
+                        continue
+                    n = sum(1 for g in foes if _d(g.pos, f.pos) <= r)
+                    kill = self._est_damage(u, a, t) * (1 - w.resist(f, "ad", src=u)) >= f.hp
+                    if n >= AREA_MIN or kill:
+                        key = (n, kill, -round(_d(f.pos, u.pos), 4), f.sym)
+                        if best is None or key > best[0]:
+                            best = (key, f)
+                if best and w.order_cast(u.uid, i, point=best[1].pos):
+                    self._job_note(u, a, "Engage")
+                    return
+
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
         ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""
@@ -664,6 +729,8 @@ class JobsMixin:
         self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
         self._mason_upkeep(u)                              # Hildy (Dan, Dec 16)
         self._vyx_upkeep(u)                                # Vyx (Dan, Dec 16)
+        if any(a["kind"] in ("wingbeat", "sky_dive") for a in (u.kit or [])):
+            self._perra_upkeep(u)                          # Perra (Dan, Dec 16)
         m = getattr(u, "mount", None)                      # Flynn: call Marcy as soon as it's ready (Dan, Dec 16)
         if m and not m["on"] and m["calling"] is None and u.alive and u.ab[3]["unlocked"] and self._ready(u, 3) \
                 and not w.stunned(u):

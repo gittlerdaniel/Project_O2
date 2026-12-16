@@ -749,6 +749,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                         if not self._aggro_ok(m, self.units.get(m.aggro)):
                             m.aggro = a.uid                      # the whole camp turns on its attacker
                 ls = e["heal_frac"] + (sum(s_[0] for s_ in self._st(a, "sd_lifesteal")) if e["type"] == "sd" else 0.0)
+                if e["type"] == "ad" and a.st.get("ad_lifesteal"):
+                    ls += sum(s_[0] for s_ in self._st(a, "ad_lifesteal"))          # Perra's Talon Strike (Dec 16)
                 if e["type"] in ("ad", "sd"):
                     ls += self.item_total(a, e["type"] + "_lifesteal")
                 if v.kind in ("trooper", "neutral") and a.kind == "hero":
