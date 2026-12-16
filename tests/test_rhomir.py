@@ -85,7 +85,7 @@ def test_change_of_scenery_swaps_locks_both_and_heals_from_damage_taken(gm, nav)
     assert r.pos == (112.0, 220.0) and v.pos == (100.0, 220.0)
     assert w.stunned(r) and w.stunned(v)
     assert math.isclose(r.hp - hp0, 120 + 0.30 * 200, rel_tol=1e-6)
-    assert math.isclose(lost(v), (70 + 0.25 * w.spirit(r)) * keep(w, v))
+    assert math.isclose(lost(v), (110 + 0.30 * w.spirit(r)) * keep(w, v))  # Dec 16 2nd round (Dan)
     run(w, 1.0)
     assert not w.stunned(r) and not w.stunned(v)
 

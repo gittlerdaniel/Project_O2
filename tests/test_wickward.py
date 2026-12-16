@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_wickward_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None,) * 4)
-    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (660, 60, 0.66, 11.5)
+    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (660, 60, 0.65, 11.5)  # Dec 16 2nd round (Dan)
     level(w, k, 16)
     assert math.isclose(k.max_hp, 1920)
 
@@ -75,5 +75,5 @@ def test_eldritch_cannon_hits_everyone_in_the_line_far_away(gm, nav):
     w.roll = lambda *a: 1.0                                          # no dodges in this test
     cast(w, k, 3, point=(140.0, 220.0))
     run(w, 2.5)
-    dmg = 220 + 1.3 * k.damage
+    dmg = 185 + 1.3 * k.damage   # Dec 16 2nd round (Dan)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))

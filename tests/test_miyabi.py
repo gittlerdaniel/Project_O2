@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_miyabi_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None,) * 4)
-    assert (m.max_hp, m.damage, m.attack_speed, m.range) == (665, 62, 0.625, 3.5) # Dec 16 (Dan)
+    assert (m.max_hp, m.damage, m.attack_speed, m.range) == (685, 62, 0.625, 3.5)  # Dec 16 2nd round (Dan)
     level(w, m, 16)
     assert math.isclose(m.max_hp, 1955)   # Dec 16: 665 + 15 x 86
 

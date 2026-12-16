@@ -23,7 +23,7 @@ def nav(gm):
 def test_seira_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Seira", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (625, 56, 0.665, 11.5)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (625, 57, 0.665, 11.5)  # Dec 16 2nd round (Dan)
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1930)
 
@@ -47,7 +47,7 @@ def test_minds_eye_bursts_after_a_second_and_gives_vision(gm, nav):
     run(w, 1.35)
     assert lost(f) == 0                                            # 0.5 s cast + 1 s delay
     run(w, 0.3)
-    dmg = 50 + 0.65 * w.spirit(u)                                  # Dec 15
+    dmg = 40 + 0.65 * w.spirit(u)                                  # Dec 16 2nd round (Dan)
     assert math.isclose(lost(f), dmg * (1 - w.resist(f, "sd")), rel_tol=1e-6) and lost(g) == 0
     assert any(sp["team"] == "A" and sp["half"] == 8 for sp in w.strips)
     assert f.uid in w.vis["A"]

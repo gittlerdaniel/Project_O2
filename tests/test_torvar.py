@@ -30,7 +30,7 @@ def keep(w, v):
 def test_torvar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (723, 60, 0.625, 2.6)
+    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (745, 60, 0.625, 2.6)  # Dec 16 2nd round (Dan)
     level(w, t, 16)
     assert math.isclose(t.max_hp, 723 + 15 * 86)
 
@@ -73,7 +73,7 @@ def test_whirling_axe_hits_around_him_and_heals_per_enemy(gm, nav):
     h0 = t.hp
     cast(w, t, 1)
     run(w, 0.3)
-    dmg = 50 + 0.5 * t.damage
+    dmg = 65 + 0.5 * t.damage   # Dec 16 2nd round (Dan)
     assert math.isclose(lost(a), dmg * keep(w, a)) and math.isclose(lost(tr), dmg * 1.5)
     assert t.hp - h0 > 2 * (15 + 0.3 * 50) - 1                       # 2 hit, Rage about 50
 

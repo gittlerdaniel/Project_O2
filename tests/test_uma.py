@@ -33,7 +33,7 @@ def hit(w, src, tgt, amt=10.0, basic=True, ability=None):
 def test_uma_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Uma", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 62, 0.625, 2.6)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 64, 0.625, 2.6)  # Dec 16 2nd round (Dan)
     level(w, u, 16)
     assert math.isclose(u.max_hp, 2120)
 
@@ -57,7 +57,7 @@ def test_thick_hide_stacks_on_hits_not_on_ticks_and_falls_off(gm, nav):
     assert u.hide["n"] == 4
     for _ in range(10):
         hit(w, f, u)
-    assert u.hide["n"] == 5                               # most stacks: 5 at base
+    assert u.hide["n"] == 6                               # most stacks: 6 at base (2nd round Dec 16)
     run(w, 4.1)
     assert w.hide_resist(u) == 0.0                        # all fall off 4 s after the last hit
 

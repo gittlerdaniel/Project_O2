@@ -27,7 +27,7 @@ def test_maelyn_stats_match_roster(gm, nav):
     m = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None,) * 4)
     assert (m.max_hp, m.damage, m.attack_speed, m.range) == (675, 56, 0.658, 3.5)
     level(w, m, 16)
-    assert math.isclose(m.max_hp, 675 + 15 * 93)
+    assert math.isclose(m.max_hp, 675 + 15 * 92)  # Dec 16 2nd round (Dan)
 
 
 def test_breach_pushes_away_or_pulls_toward_her(gm, nav):
@@ -37,7 +37,7 @@ def test_breach_pushes_away_or_pulls_toward_her(gm, nav):
     cast(w, m, 0, point=(110.0, 220.0), direction="away")
     run(w, 0.6 + 1.1)
     assert math.isclose(v.pos[0], 114.0, abs_tol=0.05)              # 4 m away from her
-    assert math.isclose(lost(v), (70 + 0.6 * w.spirit(m)) * (1 - w.resist(v, "sd")))
+    assert math.isclose(lost(v), (55 + 0.6 * w.spirit(m)) * (1 - w.resist(v, "sd")))  # Dec 16 2nd round (Dan)
     w2 = arena(gm, nav)
     m2 = hero(w2, "A", "Maelyn", (100.0, 220.0), tiers=(0, None, None, None))
     v2 = hero(w2, "B", "Captain", (110.0, 220.0), dummy=True)

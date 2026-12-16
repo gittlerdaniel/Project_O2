@@ -74,7 +74,7 @@ def test_barbed_bolt_slows_and_finishes_the_weak_at_t3(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, i, 1, point=(110.0, 220.0))
     run(w, 0.8)
-    assert math.isclose(lost(v), (50 + 0.9 * i.damage) * keep(w, v))
+    assert math.isclose(lost(v), (65 + 0.9 * i.damage) * keep(w, v))  # Dec 16 2nd round (Dan)
     assert math.isclose(w.eff_speed(v), v.speed * 0.75)
     w2 = arena(gm, nav)
     i2 = hero(w2, "A", "Ivar", (100.0, 220.0), tiers=(None, 3, None, None))

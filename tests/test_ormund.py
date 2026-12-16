@@ -29,7 +29,7 @@ def d(a, b):
 def test_ormund_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     o = hero(w, "A", "Ormund", (100.0, 220.0), tiers=(None,) * 4)
-    assert (o.max_hp, o.damage, o.attack_speed, o.range) == (720, 61, 0.625, 11.5)
+    assert (o.max_hp, o.damage, o.attack_speed, o.range) == (715, 60, 0.625, 11.5)  # Dec 16 2nd round (Dan)
     level(w, o, 16)
     assert math.isclose(o.max_hp, 2100)
 

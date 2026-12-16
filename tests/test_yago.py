@@ -5,7 +5,7 @@ import pytest
 
 from o2.gamemap import GameMap
 from o2.nav import Nav
-from tests.test_phase4 import arena, hero, trooper, lost, run, level
+from tests.test_phase4 import arena, hero, trooper, lost, run, level, ev
 
 
 @pytest.fixture(scope="module")
@@ -29,13 +29,13 @@ def cast(w, u, slot, **kw):
 def test_yago_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None,) * 4)
-    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 64, 0.675, 2.6)
+    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 65, 0.675, 2.6)  # Dec 16 2nd round (Dan)
     assert math.isclose(w.resist(y, "ad"), 0.138) and math.isclose(w.resist(y, "sd"), 0.121)
     level(w, y, 16)
     assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 64 + 15 * 4.0)
 
 
-def test_liquid_courage_damage_reduction_and_three_empowered_attacks(gm, nav):
+def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(0, 0, 0, None))
     v = hero(w, "B", "Warden", (102.0, 220.0), dummy=True)
@@ -45,15 +45,19 @@ def test_liquid_courage_damage_reduction_and_three_empowered_attacks(gm, nav):
     run(w, 0.6)                                                     # 0.5 s cast
     assert math.isclose(1 - w.resist(y, "ad"), (1 - r0) * 0.85)     # 15% damage reduction
     w.order_attack(y.uid, v.uid)
+    t_end = ev(w, "chug")[0]["t"] + 5.0                             # 2nd round Dec 16 (Dan): every auto for 5 s
     hits = []
     for _ in range(80):
         before = v.hp
         w.step()
         if v.hp < before:
-            hits.append(before - v.hp)
+            hits.append((w.t, before - v.hp))
     k = keep(w, v, "ad")
     empowered = (y.damage + 30 + 0.2 * y.damage) * k
-    assert all(math.isclose(h, empowered) for h in hits[:3]) and math.isclose(hits[3], y.damage * k)
+    inside = [h for t, h in hits if t <= t_end - 0.15]
+    after = [h for t, h in hits if t > t_end + 0.15]
+    assert len(inside) >= 4 and all(math.isclose(h, empowered) for h in inside)   # more than the old 3
+    assert after and all(math.isclose(h, y.damage * k) for h in after)
     run(w, 3.0)
     assert math.isclose(w.resist(y, "ad"), r0)                      # 3 s
 

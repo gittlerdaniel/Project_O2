@@ -25,7 +25,7 @@ def nav(gm):
 def test_zhari_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Zhari", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (683, 66, 0.656, 11.5)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (706, 66, 0.656, 11.5)  # Dec 16 2nd round (Dan)
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1838)
 
@@ -60,10 +60,10 @@ def test_ricochet_bounces_with_falloff_and_returns_to_a_lone_enemy(gm, nav):
     m1.hp = m1.max_hp = m2.hp = m2.max_hp = 5000.0
     cast(w, u, 2, point=(100.0, 210.0))
     run(w, 1.5)
-    base = 45 + 0.6 * u.damage
+    base = 70 + 0.6 * u.damage   # Dec 16 2nd round (Dan)
     k = 1 - w.resist(m1, "ad")
     # 4 hits: m1, m2, m1, m2 at 100%, 75%, 56.25%, 42.19%
-    assert math.isclose(lost(m1), base * (1 + 0.75 ** 2) * k, rel_tol=1e-6)
+    assert math.isclose(lost(m1), base * (1 + 0.8 ** 2) * k, rel_tol=1e-6)   # 20% falloff per bounce
     assert math.isclose(lost(m2), base * (0.75 + 0.75 ** 3) * k, rel_tol=1e-6)
 
     w = arena(gm, nav)
@@ -125,7 +125,7 @@ def test_boarding_swing_hooks_a_wall_swings_shoots_and_dismounts(gm, nav):
     run(w, 0.5)
     e = ev(w, "swing_end")[0]
     assert e["why"] == "dismount" and e["shots"] >= 3
-    per = 25 + 0.10 * u.damage
+    per = 30 + 0.10 * u.damage   # Dec 16 2nd round (Dan)
     assert math.isclose(lost(f), e["shots"] * per * (1 - w.resist(f, "ad")), rel_tol=1e-6)
     assert sum(b[0] for b in u.barriers) > 0                                           # T3 landing shield
     assert u.ab[0]["cd_until"] == pytest.approx(e["t"] + 14, abs=0.11)    # the cooldown starts when it ends (T2+: 14 s)

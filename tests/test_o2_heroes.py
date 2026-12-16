@@ -31,8 +31,8 @@ def cast(w, u, slot, **kw):
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # Hero Roster (Dan, Dec 13)
-            "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.09),
-            "Vaelos": (639, 82, 54, 3.3, 0.66, 0.023, 11.0, 0.10, 0.115),
+            "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
+            "Vaelos": (615, 83, 54, 3.3, 0.66, 0.023, 11.0, 0.092, 0.115),   # Dec 16 2nd round (Dan)
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.121, 0.121)}
@@ -170,7 +170,7 @@ def test_wardens_veil_spell_resist_for_allies_in_range(gm, nav):
 def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, 0, 0, 3))
-    assert abs(w.eff_speed(r) - 6.7 * 1.10) < 1e-6                        # T1: +10% speed, always
+    assert abs(w.eff_speed(r) - 6.9 * 1.10) < 1e-6   # Dec 16 2nd round (Dan)                        # T1: +10% speed, always
     assert abs(w.resist(r, "sd") - (1 - (1 - 0.09) * 0.9)) < 1e-6           # T2: +10% SD Resist, always
     level(w, r, 6)
     assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
@@ -209,7 +209,7 @@ def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
     run(w, 0.3)
     k = keep(w, v, "sd")
-    assert abs(lost(v) - 125 * k) < 0.5                                   # Dec 15: 85 (+40)
+    assert abs(lost(v) - 105 * k) < 0.5                                   # 2nd round Dec 16: 65 (+40)
     run(w, 1.1)
     assert abs(lost(v) - 125 * 1.8 * k) < 0.5                             # explodes again at 80%
 
