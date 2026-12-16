@@ -57,7 +57,7 @@ def test_headlong_leaps_lands_and_frenzies(gm, nav):
     cast(w, t, 0, point=(106.0, 220.0))
     run(w, 0.8)
     assert math.isclose(t.pos[0], 106.0, abs_tol=0.05)
-    assert math.isclose(lost(v), (60 + 0.6 * t.damage) * keep(w, v))
+    assert math.isclose(lost(v), (75 + 0.6 * t.damage) * keep(w, v))
     assert math.isclose(w.rage(t), 20.0)                             # +20 Rage for hitting a Hero
     run(w, 4.1)
     assert math.isclose(w.rage(t), 0.0)
@@ -84,7 +84,7 @@ def test_longhaul_chain_recast_launch_and_cooldown_rules(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, t, 2, point=(110.0, 220.0))
     run(w, 0.8)
-    assert math.isclose(lost(v), (50 + 0.35 * t.damage) * keep(w, v)) and w.chains
+    assert math.isclose(lost(v), (50 + 0.45 * t.damage) * keep(w, v)) and w.chains
     assert t.ab[2]["cd_until"] == float("inf")                       # no cooldown while the chain holds
     h0 = v.hp
     assert w.order_cast(t.uid, 2, recast=True)

@@ -25,9 +25,9 @@ def cast(w, u, slot, **kw):
 def test_qadir_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(None,) * 4)
-    assert (q.max_hp, q.damage, q.attack_speed, q.range) == (655, 58, 0.658, 10.5)   # Dec 15: range 10.5
+    assert (q.max_hp, q.damage, q.attack_speed, q.range) == (650, 58, 0.658, 10.5)   # Dec 15: range 10.5
     level(w, q, 16)
-    assert math.isclose(q.max_hp, 1855)
+    assert math.isclose(q.max_hp, 1835)   # Dec 16: 650 + 15 x 79
 
 
 def test_shooting_stars_arrow_hit_then_stars_scatter_in_the_open(gm, nav):
@@ -95,7 +95,7 @@ def test_celestial_blessing_empowers_chalice_with_immunity_and_refunds_if_lapsed
     q2 = hero(w2, "A", "Qadir", (100.0, 220.0), tiers=(None, None, None, 0))
     cast(w2, q2, 3)
     run(w2, 10.5)
-    assert math.isclose(q2.ab[3]["cd_until"], 0.1 + 85 - 42.5, abs_tol=0.11)   # Dec 15: 85 s, half refunded
+    assert math.isclose(q2.ab[3]["cd_until"], 0.1 + 90 - 45, abs_tol=0.11)   # Dec 16: 90 s, half refunded
 
 
 def test_empowered_stars_fire_three_arrows(gm, nav):

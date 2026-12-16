@@ -678,6 +678,10 @@ class O2AbilityMixin:
         dur = stat(a, "stun", tier)
         self.cc(v, "stun", 1, dur, u, {"from": a["name"]})
         self.add_status(u, "stun", 1, dur, u, {"self": True, "from": a["name"]})   # Yago too (not crowd control on him)
+        if stat(a, "self_resist", tier):                   # Dec 16 (Dan): 6% AD and SD Resist on cast for 3 s
+            self.refresh_status(u, "resist", stat(a, "self_resist", tier), stat(a, "self_resist_time", tier), u,
+                                a["name"])
+            u.st["resist"][-1][3]["type"] = "both"
         u.shared = {"on": v.uid, "until": round(self.t + dur, 6), "slot": c["slot"]}
         dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
         dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": stat(a, "ad_ps", tier),
@@ -1727,6 +1731,8 @@ class O2AbilityMixin:
             v.st["weaken"] = [s for s in v.st.get("weaken", []) if s[3].get("from") != a["name"]]
             self.cc(v, "weaken", stat(a, "weaken", tier), stat(a, "weaken_time", tier), u, {"from": a["name"]})
             self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            if stat(a, "damage", tier):                     # Dec 16 (Dan): now deals 35 (+15% SD)
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
         self.event("roar", name=u.name, hit=[v.name for v in got])
 
     def _fire_dominion(self, u, a, c):                                   # Draconic Dominion

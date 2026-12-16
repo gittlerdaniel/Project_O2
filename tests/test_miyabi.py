@@ -25,9 +25,9 @@ def cast(w, u, slot, **kw):
 def test_miyabi_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None,) * 4)
-    assert (m.max_hp, m.damage, m.attack_speed, m.range) == (658, 62, 0.625, 3.5)
+    assert (m.max_hp, m.damage, m.attack_speed, m.range) == (665, 62, 0.625, 3.5) # Dec 16 (Dan)
     level(w, m, 16)
-    assert math.isclose(m.max_hp, 1948)
+    assert math.isclose(m.max_hp, 1955)   # Dec 16: 665 + 15 x 86
 
 
 def test_echo_strike_adds_a_second_strike_for_60_percent(gm, nav):
@@ -73,7 +73,7 @@ def test_flash_draw_charges_to_reach_then_cuts_through(gm, nav):
     run(w, 0.1)
     assert math.isclose(w.eff_speed(m), m.speed * 0.4)
     run(w, 1.6)
-    dmg = 85 + 0.65 * m.damage
+    dmg = 90 + 0.65 * m.damage # Dec 16 (Dan)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
     assert m.pos[0] > 107.0
 

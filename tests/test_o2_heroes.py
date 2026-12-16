@@ -30,7 +30,7 @@ def cast(w, u, slot, **kw):
 
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
-    want = {"Grimstag": (730, 88, 64, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # Hero Roster (Dan, Dec 13)
+    want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.135, 0.12),        # Hero Roster (Dan, Dec 13)
             "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.09),
             "Vaelos": (639, 82, 54, 3.3, 0.66, 0.023, 11.0, 0.10, 0.115),
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
@@ -55,7 +55,7 @@ def test_rough_estimate_damage_shred_and_steal(gm, nav):
     k = keep(w, v, "ad")
     cast(w, g, 0, target=v.uid)
     run(w, 0.2)
-    assert abs(lost(v) - (90 + 0.6 * 64) * k) < 0.5
+    assert abs(lost(v) - (90 + 0.6 * 63) * k) < 0.5
     assert abs(w.resist(v, "ad") - (0.103 * 0 + (1 - (1 - 0.103)) - 0.10)) < 1e-6     # 10.3% - 10 points
     assert abs(w.resist(g, "ad") - (1 - (1 - 0.135) * (1 - 0.10))) < 1e-6                # he gains it
     run(w, 5.1)
@@ -71,7 +71,7 @@ def test_rough_estimate_full_tier_and_out_of_range(gm, nav):
     cast(w, g, 0, target=far.uid)
     run(w, 0.2)
     assert abs(w.resist(far, "ad") - (0.103 - 0.20)) < 1e-6             # 20% at full tier (Dec 15; was 30%)
-    assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 8) < 0.3
+    assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 10) < 0.3 # Dec 16 (Dan)
 
 
 def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
@@ -82,7 +82,7 @@ def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
     k = keep(w, on, "ad")
     cast(w, g, 1, point=(120.0, 220.0))
     run(w, 0.8)
-    assert abs(lost(on) - (100 + 0.8 * 64) * k) < 0.5 and lost(off) == 0
+    assert abs(lost(on) - (95 + 0.8 * 63) * k) < 0.5 and lost(off) == 0
     assert abs(on.pos[0] - 101.5) < 0.3                                    # to 1.5 m in front of him
 
 
@@ -94,7 +94,7 @@ def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
     behind = hero(w, "B", "Vaelos", (97.0, 220.0), dummy=True)
     cast(w, g, 2, point=(110.0, 220.0))
     run(w, 0.5)
-    dmg = 80 + 0.5 * 64
+    dmg = 80 + 0.5 * 63
     assert abs(lost(v) - dmg * keep(w, v, "ad")) < 0.5
     assert abs(lost(t) - dmg * 1.5) < 0.5 and lost(behind) == 0
 
@@ -296,7 +296,7 @@ def test_heckle_weakens(gm, nav):
     assert abs(lost(v) - 60 * keep(w, v, "sd")) < 0.5
     w.order_attack(v.uid, ally.uid)
     run(w, 0.3)
-    assert abs(lost(ally) - 64 * 0.85 * keep(w, ally, "ad")) < 0.5         # 15% less damage
+    assert abs(lost(ally) - 63 * 0.85 * keep(w, ally, "ad")) < 0.5         # 15% less damage
 
 
 def test_fanfare_lullaby_and_fan_favorite(gm, nav):

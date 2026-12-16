@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_thalia_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Thalia", (100.0, 220.0), tiers=(None,) * 4)
-    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (660, 63, 0.67, 11.5)
+    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (660, 61, 0.67, 11.5) # Dec 16 (Dan)
     level(w, t, 16)
     assert math.isclose(t.max_hp, 660 + 15 * 82)
 
@@ -92,7 +92,7 @@ def test_rootbreaker_three_lines_hit_each_enemy_once(gm, nav):
                dummy=True)                                                   # between two lines at range
     cast(w, t, 3, point=(112.0, 220.0))
     run(w, 0.6)
-    dmg = 110 + 0.7 * t.damage
+    dmg = 100 + 0.7 * t.damage # Dec 16 (Dan)
     assert math.isclose(lost(close), dmg * (1 - w.resist(close, "ad")))
     assert math.isclose(lost(side), dmg * (1 - w.resist(side, "ad"))) and w._has(side, "root")
     assert lost(gap) == 0 and not w._has(gap, "root")

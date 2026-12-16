@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_nadaar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     n = hero(w, "A", "Nadaar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (n.max_hp, n.damage, n.attack_speed, n.range) == (700, 62, 0.638, 3.0)
+    assert (n.max_hp, n.damage, n.attack_speed, n.range) == (700, 63, 0.638, 3.0) # Dec 16 (Dan)
     level(w, n, 16)
     assert math.isclose(n.max_hp, 2020)
 
@@ -36,7 +36,7 @@ def test_iron_scales_barrier_and_thorns_outlast_the_barrier(gm, nav):
     v = hero(w, "B", "Captain", (102.0, 220.0), dummy=True)
     cast(w, n, 0)
     run(w, 0.4)
-    assert math.isclose(sum(b[0] for b in n.barriers), 80 + 0.5 * w.spirit(n))
+    assert math.isclose(sum(b[0] for b in n.barriers), 85 + 0.5 * w.spirit(n)) # Dec 16 (Dan)
     n.barriers = []                                                   # broken: thorns still run
     w.dmg_q.append({"src": v, "tgt": n, "amt": 30.0, "type": "ad", "basic": True, "ability": None, "heal_frac": 0.0})
     w._resolve({})
@@ -58,7 +58,7 @@ def test_warding_bond_takes_a_share_and_bursts_with_what_he_stored(gm, nav):
     assert math.isclose(hp_m - mate.hp, 70.0) and math.isclose(hp_n - n.hp, 30.0)
     foe_hp = foe.hp
     run(w, 4.0)
-    burst = (60 + 0.4 * w.spirit(n) + 0.30 * 30.0) * (1 - w.resist(foe, "sd"))
+    burst = (70 + 0.4 * w.spirit(n) + 0.30 * 30.0) # Dec 16 (Dan) * (1 - w.resist(foe, "sd"))
     assert math.isclose(foe_hp - foe.hp, burst)
 
 
@@ -69,7 +69,7 @@ def test_quelling_roar_weakens_and_slows_enemy_heroes(gm, nav):
     cast(w, n, 2)
     run(w, 0.5)
     assert math.isclose(w.eff_speed(v), v.speed * 0.8) and math.isclose(w._st(v, "weaken")[0][0], 0.12)
-    assert lost(v) == 0
+    assert math.isclose(lost(v), (35 + 0.15 * w.spirit(n)) * (1 - w.resist(v, "sd")))   # Dec 16 (Dan): now deals damage
 
 
 def test_draconic_dominion_leashes_and_steals(gm, nav):

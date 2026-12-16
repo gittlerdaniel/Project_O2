@@ -58,7 +58,7 @@ def test_thunderclap_damages_all_but_taunts_heroes_only(gm, nav):
     v = hero(w, "B", "Mara", (103.0, 220.0))
     cast(w, o, 1)
     run(w, 0.2)
-    assert math.isclose(lost(v), (65 + 0.4 * w.spirit(o)) * (1 - w.resist(v, "sd")), rel_tol=0.01)
+    assert math.isclose(lost(v), (60 + 0.4 * w.spirit(o)) * (1 - w.resist(v, "sd")), rel_tol=0.01)
     assert w.taunter(v) is o and not w.order_cast(v.uid, 0, point=o.pos)
 
 
