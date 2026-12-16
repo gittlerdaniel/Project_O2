@@ -92,7 +92,7 @@ KITS_O2 = {
         {"name": "Assassinate", "kind": "strike", "ult": True, "range": T(6, 6, 9, 9), "cast": T(0.4),
          "cd": T(110, 90, 90, 90), "damage": T(200, 200, 250, 250), "ad": T(1.5, 1.5, 1.5, 1.8), "missing": T(0.25)},
     ],
-    # ---- Phase 1 (Dec 13), from the Hero Roster export (data/dragnarok_heroes.json) ----
+    # ---- Phase 1 (Dec 13), from the Hero Roster ----
     "Yago": [
         {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(13, 13, 9, 9),
          "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(5),

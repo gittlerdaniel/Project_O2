@@ -1,4 +1,4 @@
-"""Zhari (phase 3, Dec 15): stats and every move against the Hero Roster export (data/dragnarok_heroes.json), with
+"""Zhari (phase 3, Dec 15): stats and every move against the Hero Roster, with
 Dan's Dec 15 calls: Boarding Swing goes the way she casts (Akshan's rule) at 14.7 m/s and its hook catches walls or
 structures (option B); each Ricochet bounce does 25% less than the hit before it."""
 import math

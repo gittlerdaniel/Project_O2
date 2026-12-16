@@ -1,4 +1,4 @@
-"""Torvar (phase 2, Dec 13): Rage and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+"""Torvar (phase 2, Dec 13): Rage and every move against the Hero Roster."""
 import collections
 import math
 

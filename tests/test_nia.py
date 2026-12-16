@@ -1,4 +1,4 @@
-"""Nia (phase 3, Dec 15): stats and every move against the Hero Roster export (data/dragnarok_heroes.json).
+"""Nia (phase 3, Dec 15): stats and every move against the Hero Roster.
 Dan's Dec 15 call: the AI uses Night Flight for ganks and as an escape (option B), not for travel."""
 import collections
 import math

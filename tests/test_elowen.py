@@ -1,4 +1,4 @@
-"""Elowen (phase 3, Dec 15): stats and every move against the Hero Roster export (data/dragnarok_heroes.json), with
+"""Elowen (phase 3, Dec 15): stats and every move against the Hero Roster, with
 Dan's Dec 15 calls on Magical Friends: nymph spirits are close troopers at 2x (Big ones 4x), worth half a close
 trooper's souls and XP (Big ones a full one), and walk straight to the nearest lane to push."""
 import math

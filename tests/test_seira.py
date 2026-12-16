@@ -1,4 +1,4 @@
-"""Seira (phase 3, Dec 15): stats and every move against the Hero Roster export (data/dragnarok_heroes.json).
+"""Seira (phase 3, Dec 15): stats and every move against the Hero Roster.
 Dan's Dec 15 call: the AI uses Dimension Door to join fights, and as an escape only once damage can't interrupt it."""
 import math
 

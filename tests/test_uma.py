@@ -1,4 +1,4 @@
-"""Uma (phase 3, Dec 14): stats and every move against the Hero Roster export (data/dragnarok_heroes.json), with
+"""Uma (phase 3, Dec 14): stats and every move against the Hero Roster, with
 Dan's Dec 14 calls: Thick Hide counts basic attacks and ability hits but not damage-over-time ticks; Stampede turns
 47.3 degrees a second and reaches full power at 42.7 m."""
 import math

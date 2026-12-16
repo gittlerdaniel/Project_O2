@@ -1,4 +1,4 @@
-"""Miyabi (phase 2, Dec 13): stats and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+"""Miyabi (phase 2, Dec 13): stats and every move against the Hero Roster."""
 import math
 
 import pytest

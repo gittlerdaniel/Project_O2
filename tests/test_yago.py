@@ -1,4 +1,4 @@
-"""Yago (phase 1, Dec 13): stats and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+"""Yago (phase 1, Dec 13): stats and every move against the Hero Roster."""
 import math
 
 import pytest

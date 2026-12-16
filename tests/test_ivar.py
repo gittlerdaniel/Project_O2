@@ -1,4 +1,4 @@
-"""Ivar (phase 1, Dec 13): stats and every move against the Hero Roster export (data/dragnarok_heroes.json)."""
+"""Ivar (phase 1, Dec 13): stats and every move against the Hero Roster."""
 import math
 
 import pytest
