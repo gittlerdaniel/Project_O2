@@ -478,6 +478,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "target": v.uid}
             elif a["kind"] == "breath":
                 ok, kw = d <= stat(a, "length", t), {"point": v.pos}
+            elif a["kind"] in ("forge_drop", "molten_pour"):     # Crucible (Dec 16)
+                ok, kw = d <= stat(a, "range", t), {"point": v.pos}
+            elif a["kind"] in ("searing_lava", "stoking"):
+                continue                                          # Searing Lava: o2_upkeep decides it
             elif a["kind"] == "warding":
                 ok = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u
                          and dist(m.pos, u.pos) <= stat(a, "radius", t) and dist(m.pos, v.pos) <= 12.0

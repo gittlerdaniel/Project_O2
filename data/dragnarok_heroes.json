@@ -12032,6 +12032,50 @@
    },
    "difficulty": "Hard",
    "popularity": 1.12
+  },
+  "Crucible": {
+   "slot": 31,
+   "pronouns": "they",
+   "role": "Frontliner",
+   "class": "Cleric",
+   "subclass": "Forge Domain",
+   "ancestry": "A forge construct built in the temple of Gond, god of craft, in Waterdeep",
+   "motive": "Forced",
+   "range": "melee",
+   "damage_type": "AD",
+   "power_spike": "Mid",
+   "positions": [
+    "Tank"
+   ],
+   "base_stats": {
+    "health": 695,
+    "health_per_level": 93,
+    "health_at_16": 2090,
+    "health_regen": 1.8,
+    "move_speed": 6.8,
+    "attack_damage": 61.0,
+    "attack_damage_per_level": 5.2,
+    "attack_speed": 0.638,
+    "attack_speed_growth_pct": 2.6,
+    "attack_type": "melee",
+    "attack_range": 3.5,
+    "ad_resist_pct": 12.0,
+    "sd_resist_pct": 14.3
+   },
+   "kit_summary": "Year 1 Spring drop (patch 1.2). Damage tank: Stoking Blaze (passive stacks in combat), Forge Drop (line stun), Searing Lava (cone, spends stacks, healing cut), Molten Pour (ultimate, molten ground that grounds, slows and burns).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "Shield and the regen flask; early buys: Squire's Sword, Chainmail",
+    "core": "Pit Fighter's Belt, then Titan Carapace, then Resilience",
+    "finish": "Duelist's Sash and Guardian Banner",
+    "skill_order": [
+     "Forge Drop",
+     "Searing Lava",
+     "Stoking Blaze"
+    ],
+    "skill_order_other_position": {}
+   }
   }
  }
 }

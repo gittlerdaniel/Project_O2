@@ -53,7 +53,8 @@ class O2AbilityMixin:
     # =============== helpers ===============
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
-                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls"):
+                  "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls",
+                  "pours"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -221,6 +222,8 @@ class O2AbilityMixin:
         for u in [x for x in self.units.values() if x.kind in ("trooper", "neutral") and x.alive]:
             self._dots_tick(u)
         self._gzones_tick()
+        self._stoke_tick()                                       # Crucible's Stoking Blaze (Dec 16)
+        self._pours_tick()                                       # Crucible's Molten Pour ground
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -2297,6 +2300,160 @@ class O2AbilityMixin:
             v.soul_mult, v.nymph = worth, nm
             made.append(v)
         self.event("nymphs", name=u.name, team=u.team, lane=lane, count=len(made), pos=(round(p[0], 1), round(p[1], 1)))
+
+    # ---- Crucible (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
+    def stoke_contact(self, v, lst):
+        """In combat (Stoking Blaze): a Hero has hit, or been hit by, an enemy Hero in the last 5 s."""
+        if v.kind != "hero":
+            return
+        for e in lst:
+            src = e["src"]
+            if src is None or src.kind != "hero" or src.team == v.team or e.get("amt", 0) <= 0:
+                continue
+            v.hero_contact = self.t
+            src.hero_contact = self.t
+
+    def _stoke_slot(self, u):
+        if not getattr(u, "kit", None):
+            return None
+        return next((i for i, a in enumerate(u.kit) if a["kind"] == "stoking"), None)
+
+    def _stoke_tick(self):
+        """Stoking Blaze: 1 stack a second in combat, up to the cap; 3 s after combat ends (8 s after the last hit,
+        Dan, Dec 16) stacks fall off 2 a second. Stacks are whole: the count is the accumulated time rounded down."""
+        for u in self.units.values():
+            if u.kind != "hero":
+                continue
+            slot = self._stoke_slot(u)
+            if slot is None or not u.ab[slot]["unlocked"]:
+                continue
+            a, t = u.kit[slot], u.ab[slot]["tier"]
+            sb = getattr(u, "stoke", None) or {"acc": 0.0}
+            since = self.t - getattr(u, "hero_contact", -1e9)
+            if u.alive and since <= stat(a, "combat", t) + 1e-9:
+                sb["acc"] = min(stat(a, "cap", t), sb["acc"] + stat(a, "gain", t) * DT)
+            elif since > stat(a, "combat", t) + stat(a, "grace", t) + 1e-9:
+                sb["acc"] = max(0.0, sb["acc"] - stat(a, "decay", t) * DT)
+            sb["per_resist"], sb["per_ad"] = stat(a, "per_resist", t), stat(a, "per_ad", t)
+            u.stoke = sb
+
+    def stoke_stacks(self, u):
+        sb = getattr(u, "stoke", None)
+        return int(sb["acc"] + 1e-9) if sb else 0
+
+    def stoke_resist(self, u):
+        """Stoking Blaze's AD and SD Resist right now (one source, Dan's Dec 9 resist rules)."""
+        sb = getattr(u, "stoke", None)
+        return self.stoke_stacks(u) * sb["per_resist"] if sb else 0.0
+
+    def stoke_ad(self, u):
+        sb = getattr(u, "stoke", None)
+        return self.stoke_stacks(u) * sb["per_ad"] if sb else 0.0
+
+    def _fire_forge_drop(self, u, a, c):                                 # Forge Drop
+        """A 9 m molten crack along the ground: damage and a stun on every enemy in the line, troopers included.
+        A Hero can step out during the windup (a thrown line, like Hook Drag). T2: 1 s later it erupts again along
+        the same line for 65% to Heroes and 100% to troopers and monsters, no stun (Dan, Dec 16); a Hero can step
+        out of that one too."""
+        from .abilities import BODY
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L, half = stat(a, "range", tier), stat(a, "width", tier) / 2.0
+        p0 = u.pos
+
+        def caught(window, pos, u=u):
+            got = []
+            for v in self.enemies_near(u, p0, L + half, pos=pos):
+                p = pos.get(v.uid, v.pos) if pos else self._start.get(v.uid, v.pos)
+                w = (p[0] - p0[0], p[1] - p0[1])
+                along = w[0] * d[0] + w[1] * d[1]
+                lat = abs(w[0] * d[1] - w[1] * d[0])
+                if along < 0 or along > L + 1e-9 or lat > half + 1e-9:
+                    continue
+                if v.kind == "hero" and self.dodged(u, v, window, half + BODY - lat, a["name"]):
+                    continue
+                got.append(v)
+            return got
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        hit = caught(stat(a, "cast", tier), None)
+        for v in hit:
+            self.deal(u, v, dmg, "ad", a["name"])
+            self.cc(v, "stun", 1, stat(a, "stun", tier), u)
+        self.event("forge_drop", name=u.name, team=u.team, hit=[v.name for v in hit if v.kind == "hero"], n=len(hit))
+        if stat(a, "second", tier):
+            def erupt(u=u, a=a, tier=tier, dmg=dmg):
+                if not u.alive:
+                    return
+                got = caught(stat(a, "second_delay", tier), {})
+                for v in got:
+                    self.deal(u, v, dmg * (stat(a, "second_hero", tier) if v.kind == "hero" else 1.0), "ad", a["name"])
+                self.event("forge_drop_2", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"],
+                           n=len(got))
+            self.after(stat(a, "second_delay", tier), erupt)
+
+    def _fire_searing_lava(self, u, a, c):                               # Searing Lava
+        """A 60 degree cone (Dan, Dec 16) in front: damage and a healing cut, both bigger for each Stoking Blaze
+        stack, which it spends (all of them). Healing cuts don't stack: the biggest applies (Wound Fester, Rot
+        Bloom). Heroes can step out during the 0.3 s windup like other cones."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        n = self.stoke_stacks(u)
+        if getattr(u, "stoke", None):
+            u.stoke["acc"] = 0.0                                       # spends all current stacks
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage + n * stat(a, "per_dmg", tier)
+        cut = stat(a, "heal_cut", tier) + n * stat(a, "per_cut", tier)
+        hit = []
+        for v in self.in_cone_units(u, u.pos, d, stat(a, "range", tier), half_angle=stat(a, "angle", tier) / 2):
+            if v.kind == "hero" and self.dodged(u, v, stat(a, "cast", tier), CONE_DODGE_NEED, a["name"]):
+                continue
+            hit.append(v)
+            self.deal(u, v, dmg, "ad", a["name"])
+            if v.kind == "hero":
+                v.st["heal_cut"] = [x for x in v.st.get("heal_cut", []) if x[3].get("from") != a["name"]]
+                self.cc(v, "heal_cut", cut, stat(a, "cut_time", tier), u, {"from": a["name"]})
+        self.event("searing_lava", name=u.name, team=u.team, stacks=n, cut=round(cut, 3),
+                   hit=[v.name for v in hit if v.kind == "hero"], n=len(hit))
+
+    def _fire_molten_pour(self, u, a, c):                                # Molten Pour
+        """A 60 degree, 8 m cone of molten metal: impact damage on everyone it lands on (Heroes can step out
+        during the 0.6 s windup), then the same cone stays as molten ground (Dan, Dec 16): enemies inside are
+        grounded, slowed and burned; it all ends when they step out (refreshed each tick, like the other ground
+        zones). Not a wall: a Hero who reads it walks out (the ground zones' ZONE_WALK_OUT rule)."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        L, half = stat(a, "range", tier), stat(a, "angle", tier) / 2
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        hit = []
+        for v in self.in_cone_units(u, u.pos, d, L, half_angle=half):
+            if v.kind == "hero" and self.dodged(u, v, stat(a, "cast", tier), CONE_DODGE_NEED, a["name"]):
+                continue
+            hit.append(v)
+            self.deal(u, v, dmg, "ad", a["name"])
+        self._o2_lists()
+        self.pours.append({"owner": u.uid, "a": a, "tier": tier, "pos": u.pos, "dir": d,
+                           "until": self.t + stat(a, "duration", tier), "walk": {}})
+        self.event("molten_pour", name=u.name, team=u.team, hit=[v.name for v in hit if v.kind == "hero"], n=len(hit))
+
+    def _pours_tick(self):
+        for z in list(self.pours):
+            u = self.units.get(z["owner"])
+            if u is None or self.t + 1e-9 >= z["until"]:
+                self.pours.remove(z)
+                continue
+            a, tier = z["a"], z["tier"]
+            L, half = stat(a, "range", tier), stat(a, "angle", tier) / 2
+            per = (stat(a, "burn", tier) + stat(a, "burn_ad", tier) * u.damage) * DT
+            for v in self.in_cone_units(u, z["pos"], z["dir"], L, half_angle=half):
+                if v.kind == "hero":
+                    out = z["walk"].get(v.uid)
+                    if out is None:                                # first time inside: does it read it and leave?
+                        left = self._area_dodge(u, v, _add(z["pos"], z["dir"], L / 2), L / 2, ZONE_WALK_OUT, a["name"])
+                        out = z["walk"][v.uid] = (self.t + ZONE_WALK_OUT) if left else -1.0
+                    if out > 0 and self.t > out:
+                        continue
+                    self.cc(v, "ground", 1, 0.25, u, {"ult": True})
+                    self.cc(v, "slow", stat(a, "slow", tier), 0.25, u, {"ult": True})
+                self.deal(u, v, per, "ad", a["name"])
 
     # ---- Uma (phase 3, Dan, Dec 14; Hero Roster) ----
     def thick_hide_hits(self, v, lst):

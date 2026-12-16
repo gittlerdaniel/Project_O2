@@ -420,6 +420,21 @@ KITS_O2 = {
          "radius": T(4, 4, 4, 6), "damage": T(100, 150, 150, 150), "damage_max": T(250, 350, 350, 350),
          "ad": T(0.50), "ad_max": T(0.90), "knockup": T(0.75), "knockup_max": T(1.5), "cd": T(140, 140, 110, 110)},
     ],
+    "Crucible": [                                               # Year 1 Spring drop (Dan, Dec 14-16; Hero Roster)
+        {"name": "Stoking Blaze", "kind": "stoking", "passive": True, "combat": T(5), "gain": T(1),
+         "cap": T(8, 10, 10, 10), "per_resist": T(0.01, 0.01, 0.012, 0.012), "per_ad": T(2, 2, 2, 3),
+         "grace": T(3), "decay": T(2), "cd": T(0)},
+        {"name": "Forge Drop", "kind": "forge_drop", "cast": T(0.4), "range": T(9), "width": T(1.5),
+         "damage": T(90), "ad": T(0.70, 0.70, 0.70, 0.85), "stun": T(0.75, 0.75, 0.75, 1.25),
+         "second": T(0, 0, 1, 1), "second_delay": T(1), "second_hero": T(0.65), "cd": T(13, 11, 11, 11)},
+        {"name": "Searing Lava", "kind": "searing_lava", "cast": T(0.3), "range": T(4, 6, 6, 6), "angle": T(60),
+         "damage": T(70), "ad": T(0.50), "heal_cut": T(0.25), "cut_time": T(3),
+         "per_dmg": T(8, 8, 10, 10), "per_cut": T(0.025, 0.025, 0.03, 0.03), "cd": T(10, 10, 10, 7)},
+        {"name": "Molten Pour", "kind": "molten_pour", "ult": True, "cast": T(0.6), "range": T(8), "angle": T(60),
+         "damage": T(150, 190, 190, 190), "ad": T(0.75, 0.75, 0.75, 0.90), "duration": T(5, 5, 7, 7),
+         "slow": T(0.35, 0.50, 0.50, 0.50), "burn": T(35), "burn_ad": T(0.20, 0.20, 0.20, 0.30),
+         "cd": T(125, 125, 110, 110)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -455,6 +470,7 @@ SKILL_ORDER_O2 = {
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
     "Miyabi": [2, 0, 1],     # Flash Draw, Echo Strike, Stillness (Roster, as a Tank; Dan, Dec 15: Tank/Jungle; Jungle order in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
+    "Crucible": [1, 2, 0],   # Forge Drop, Searing Lava, Stoking Blaze (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -523,6 +539,8 @@ JOBS_O2 = {
               "Ricochet": ("Waveclear", ("Poke",)), "Cannonade": ("Area", ("Lock-down",))},       # Roster job tags
     "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
+    "Crucible": {"Stoking Blaze": ("Self-buff", ()), "Forge Drop": ("Lock-down", ("Area", "Waveclear")),
+                 "Searing Lava": ("Anti-heal", ("Burst",)), "Molten Pour": ("Zone", ("Area",))},     # Roster job tags
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -533,6 +551,8 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Crucible": ["Squire's Sword", "Chainmail", "Pit Fighter's Belt", "Titan Carapace", "Resilience", "Duelist's Sash",
+        "Guardian Banner"],          # Tank (Year 1 Spring; Roster)
     "Allegro": ["Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook", "Echo Stone"],          # Support
     "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC

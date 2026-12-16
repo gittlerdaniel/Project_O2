@@ -28,8 +28,11 @@ PICKS_PER_GAME = 12                # 6 Heroes a side
 
 
 def _meta():
+    """Live Heroes only: locked ones (data/live_roster.json) have no public stats until they are released."""
     d = json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"]
-    return {n: (h["difficulty"], h["popularity"]) for n, h in d.items()}
+    lr = os.path.join(ROOT, "data", "live_roster.json")
+    locked = set(json.load(open(lr)).get("locked", [])) if os.path.exists(lr) else set()
+    return {n: (h["difficulty"], h["popularity"]) for n, h in d.items() if n not in locked}
 
 
 def pro_rate(rec):

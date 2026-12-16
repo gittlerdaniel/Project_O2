@@ -23,12 +23,14 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
+LAVA_HEALED = 1.5          # PICK (Dec 16): s since a heal that counts as "being healed"
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune", "flamewake", "thick_hide")
+                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -118,8 +120,12 @@ class JobsMixin:
             return _d(u.pos, pt) <= stat(a, "range", t), {"point": pt}
         if k == "flicker":                                 # Ghasha: dash at the Hero, blast on arrival (PICK)
             return d <= stat(a, "distance", t) + stat(a, "radius", t), {"point": v.pos}
-        if k in ("flamewake", "thick_hide"):
+        if k in ("flamewake", "thick_hide", "stoking"):
             return False, {}                               # passives
+        if k in ("forge_drop", "molten_pour"):             # Crucible: aimed straight at the Hero
+            return d <= stat(a, "range", t), {"point": v.pos}
+        if k == "searing_lava":
+            return False, {}                               # o2_upkeep decides it (Dan, Dec 16: big moments)
         if k == "swing":
             return False, {}                               # Zhari: o2_upkeep decides it (PICK)
         if k == "cannonade":                               # Zhari: the lane starts just short of the Hero (PICK)
@@ -502,6 +508,33 @@ class JobsMixin:
                 m = max(held, key=lambda x: (round(self._hard_cc_left(x), 3), x.sym))
                 w.order_item(u.uid, "Shepherd's Crook", target=m.uid)
 
+    def _searing_lava_upkeep(self, u):
+        """Searing Lava spends every Stoking Blaze stack (and the resists and AD they give), so it waits for a big
+        moment (Dan, Dec 16): an enemy Hero in the cone's reach and one of: Crucible is at full stacks; that Hero
+        is under LAVA_LOW of its health; it was healed in the last LAVA_HEALED s; or the fight is ending (his group
+        called the retreat, or he is under LAVA_LOW himself)."""
+        w = self.w
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "searing_lava"), None)
+        if i is None or not u.alive or getattr(u, "cast", None) or not self._ready(u, i):
+            return
+        a, t = u.kit[i], u.ab[i]["tier"]
+        foes = sorted((f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                       and w.sees(u.team, f) and _d(f.pos, u.pos) <= stat(a, "range", t)),
+                      key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+        if not foes:
+            return
+        s = next((k for k, x in enumerate(u.kit) if x["kind"] == "stoking"), None)
+        full = s is not None and w.stoke_stacks(u) >= int(stat(u.kit[s], "cap", u.ab[s]["tier"]))
+        call = (self.state.get(u.uid, {}).get("fight") or {}).get("call")
+        ending = call == "retreat" or u.hp < LAVA_LOW * u.max_hp
+        pick = None
+        for f in foes:
+            if full or ending or f.hp < LAVA_LOW * f.max_hp or w.t - getattr(f, "healed_at", -1e9) <= LAVA_HEALED:
+                pick = f
+                break
+        if pick is not None and w.order_cast(u.uid, i, point=pick.pos):
+            self._job_note(u, a, "Anti-heal")
+
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
         ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""
@@ -536,6 +569,7 @@ class JobsMixin:
                         _d(fo.pos, u.pos) <= reach and fo.hp - dmg * (1 - w.resist(fo, "sd")) < stat(a, "execute", t) * fo.max_hp:
                     w.order_cast(u.uid, hf["slot"], recast=True, point=fo.pos)
                     break
+        self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
         vt = getattr(u, "vault", None)                     # Jiao's Crane Vault (PICK): dash in as soon as the recast opens
         if vt and w.t + 1e-9 < vt["until"]:
             w.order_cast(u.uid, vt["slot"], recast=True)

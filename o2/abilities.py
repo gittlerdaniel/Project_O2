@@ -299,6 +299,8 @@ class AbilityMixin:
             keep *= 1 - 0.03
         if u.kind == "hero" and getattr(u, "hide", None):            # Uma's Thick Hide (Dec 14)
             keep *= 1 - self.hide_resist(u)
+        if u.kind == "hero" and getattr(u, "stoke", None):           # Crucible's Stoking Blaze (Dec 16)
+            keep *= 1 - self.stoke_resist(u)
         for v, _, _, ex in self._st(u, "resist"):
             if ex.get("type") in (dtype, "both"):
                 keep *= 1 - v

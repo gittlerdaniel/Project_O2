@@ -89,7 +89,10 @@ class ItemMixin:
 
     def ad_flat(self, u):
         """Flat bonus AD from statuses (Wild Gallop)."""
-        return sum(v for v, *_ in self._st(u, "ad_flat")) if getattr(u, "st", None) is not None else 0.0
+        st = sum(v for v, *_ in self._st(u, "ad_flat")) if getattr(u, "st", None) is not None else 0.0
+        if getattr(u, "stoke", None):                                # Crucible's Stoking Blaze (Dec 16)
+            st += self.stoke_ad(u)
+        return st
 
     def cdr(self, u):
         return min(CDR_CAP, self.item_total(u, "cdr"))   # adds up, capped at 40% (Dan, Dec 9)

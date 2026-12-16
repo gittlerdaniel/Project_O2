@@ -430,7 +430,7 @@
   "attack_damage": 56.0,
   "attack_damage_per_level": 3.0,
   "attack_speed": 0.665,
-  "attack_speed_per_level": 0.030,
+  "attack_speed_per_level": 0.03,
   "attack_range": 11.5,
   "ad_resist": 0.097,
   "sd_resist": 0.124
@@ -449,5 +449,20 @@
   "attack_range": 11.5,
   "ad_resist": 0.118,
   "sd_resist": 0.121
+ },
+ "Crucible": {
+  "role": "Frontline",
+  "attack_type": "melee",
+  "health": 695,
+  "health_per_level": 93,
+  "health_regen": 1.8,
+  "move_speed": 6.8,
+  "attack_damage": 61.0,
+  "attack_damage_per_level": 5.2,
+  "attack_speed": 0.638,
+  "attack_speed_per_level": 0.026,
+  "attack_range": 3.5,
+  "ad_resist": 0.12,
+  "sd_resist": 0.143
  }
 }

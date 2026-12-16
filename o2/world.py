@@ -683,6 +683,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 self.item_thorns(v, e)
                 self.scales_thorns(v, e)    # Iron Scales
             self.thick_hide_hits(v, lst)    # Uma's Thick Hide stacks (Dec 14)
+            self.stoke_contact(v, lst)      # Crucible's Stoking Blaze: who is in combat (Dec 16)
             self.flight_hits(v, lst)        # Nia's Night Flight: an enemy Hero or tower knocks her down (Dec 15)
             if getattr(v, "warding", None) and self.t <= v.warding["until"] + 1e-9:
                 v.warding["stored"] += total                            # Warding Bond: everything he takes
@@ -1251,6 +1252,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         """Per-game stats (Dan, Dec 14): healing a Hero gave an ally, or itself."""
         if gained > 0 and v.kind == "hero":
             v.stats["heal_recv"] += gained                           # Squire4Hire logging (Dec 15): any source
+            v.healed_at = self.t                                     # Searing Lava's AI: "being healed" (Dec 16)
         if gained <= 0 or src is None or src.kind != "hero" or v.kind != "hero" or src.team != v.team:
             return
         src.stats["heal_self" if src is v else "heal_ally"] += gained
