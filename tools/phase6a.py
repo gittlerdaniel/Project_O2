@@ -38,11 +38,15 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 flat[t] = v
         players = flat
     lanes = {}
-    if roster == "random":                                  # Dan, Dec 13: a random Hero per position for each team
+    if roster == "random" or isinstance(roster, dict):     # Dan, Dec 13: a random Hero per position for each team
         from o2.draft import roll_game, POSITION_BUILDS, POSITION_SKILL_ORDER
         from o2.kits import KITS
         w.farmers = set()
-        game = roll_game(seed)                              # Dan, Dec 14: no mirror picks
+        if isinstance(roster, dict):                        # Dec 16: drafted lineups {"A": (lineup, farmers), "B": ...}
+            game = roster
+        else:
+            feat = [h for h in os.environ.get("O2_FEATURE", "").split(",") if h.strip()]
+            game = roll_game(seed, featured=feat or None)   # Dan, Dec 14: no mirror picks
         for team, r in (("A", rating_a), ("B", rating_b)):
             other = "B" if team == "A" else "A"         # O2_SWAP_LINEUPS: each side plays the other's roll (side test)
             lineup, farm = game[other if os.environ.get("O2_SWAP_LINEUPS") else team]

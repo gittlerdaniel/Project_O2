@@ -40,7 +40,10 @@ def built_heroes():
     from .kits import KITS
     data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     dummies = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
-    return [n for n in data if n != "_source" and n in KITS and n not in dummies]   # dummies never picked (Dec 14)
+    lr = os.path.join(ROOT, "data", "live_roster.json")       # Dec 16: Heroes in the engine but not released yet
+    locked = set(json.load(open(lr)).get("locked", [])) if os.path.exists(lr) else set()
+    return [n for n in data if n != "_source" and n in KITS and n not in dummies   # dummies never picked (Dec 14)
+            and n not in locked]
 
 
 SECOND_POSITION_WEIGHT = 0.6     # Dan, Dec 15: draft weight of a Hero in their second position (first = 1)
@@ -66,12 +69,14 @@ def pools():
     return {p: sorted(v) for p, v in out.items()}
 
 
-def roll_team(seed, team, exclude=()):
+def roll_team(seed, team, exclude=(), force=()):
     """One team's lineup: [(name, lane, position)], fixed by the game's seed and the team. exclude: Heroes the other
-    team already has (Dan, Dec 14: no mirror picks)."""
+    team already has (Dan, Dec 14: no mirror picks). force (Dec 16, featured Heroes): Heroes this team must play,
+    each in its first Roster position when that slot comes up (one that can't be placed is left out)."""
     rng = random.Random(f"draft-{seed}-{team}")
     pl = pools()
     taken = set()
+    force = [h for h in force if h not in exclude]
 
     def weighted(cands, pos):
         """Dan, Dec 15: a Hero in their second Roster position counts SECOND_POSITION_WEIGHT of a full pick."""
@@ -79,7 +84,11 @@ def roll_team(seed, team, exclude=()):
         return rng.choices(cands, weights=ws)[0]
 
     def pick(pos):
-        choices = [n for n in pl.get(pos, []) if n not in taken]
+        f = next((h for h in force if h not in taken and _first_position(h) == pos), None)
+        if f is not None:
+            taken.add(f)
+            return f
+        choices = [n for n in pl.get(pos, []) if n not in taken and n not in force]
         n = weighted(choices, pos)
         if n in exclude:                      # a mirror: re-pick from the Heroes the other team doesn't have
             n = weighted([c for c in choices if c not in exclude], pos)
@@ -88,6 +97,12 @@ def roll_team(seed, team, exclude=()):
 
     jungle, sdc, adc = pick("Jungle"), pick("SDC"), pick("ADC")
     flex = rng.choice(("Tank", "Support"))
+    if force:                                 # a featured second Tank or Support decides the flex slot
+        want = [_first_position(h) for h in force if h not in taken and _first_position(h) in ("Tank", "Support")]
+        if want.count("Tank") > 1:            # two featured Tanks need the 2-Tank lineup (and two Supports the other)
+            flex = "Tank"
+        elif want.count("Support") > 1:
+            flex = "Support"
     if flex == "Tank":
         t1, t2, sup = pick("Tank"), pick("Tank"), pick("Support")
         return [(t1, "left", "Tank"), (adc, "left", "ADC"), (sdc, "mid", "SDC"), (t2, "right", "Tank"),
@@ -97,8 +112,20 @@ def roll_team(seed, team, exclude=()):
             (s2, "right", "Support"), (jungle, "jungle", "Jungle")], {adc, tank}
 
 
-def roll_game(seed):
+FEATURE_SHARE = 0.5    # Dan, Dec 16: a featured Hero (changed or new this patch) is in about half the batch games
+
+
+def roll_game(seed, featured=None):
     """Both teams' lineups for a game (Dan, Dec 14: no mirror picks, as in a pro draft). Team A rolls as before;
-    Team B rolls from the Heroes Team A didn't take. {"A": (lineup, farmers), "B": (lineup, farmers)}."""
-    a = roll_team(seed, "A")
-    return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]})}
+    Team B rolls from the Heroes Team A didn't take. {"A": (lineup, farmers), "B": (lineup, farmers)}.
+    featured (Dec 16; O2_FEATURE): each listed Hero joins this game with chance FEATURE_SHARE, on a random team."""
+    if not featured:
+        a = roll_team(seed, "A")
+        return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]})}
+    frng = random.Random(f"feature-{seed}")
+    force = {"A": [], "B": []}
+    for h in sorted(featured):
+        if h in built_heroes() and frng.random() < FEATURE_SHARE:
+            force[frng.choice("AB")].append(h)
+    a = roll_team(seed, "A", force=force["A"])
+    return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]}, force=force["B"])}

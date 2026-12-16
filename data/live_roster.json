@@ -1,0 +1,5 @@
+{
+ "_note": "Dan, Dec 16: Heroes in the engine but not released yet go in locked (no batches, drafts or public stats). A released Hero gets {\"year\", \"month\"}: legal in BvT-TV and public at once, in regional events, Masters and Worlds after the first regional event after its release.",
+ "locked": [],
+ "released": {}
+}
