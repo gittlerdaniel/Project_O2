@@ -12170,7 +12170,9 @@
      "Outrun"
     ],
     "skill_order_other_position": {}
-   }
+   },
+   "difficulty": "Hard",
+   "popularity": 1.24
   }
  }
 }
