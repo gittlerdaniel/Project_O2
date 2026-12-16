@@ -400,7 +400,7 @@ KITS_O2 = {
          "bounces": T(3, 3, 5, 5), "radius": T(5), "delay": T(0.15), "damage": T(45, 60, 60, 60), "ad": T(0.60),
          "falloff": T(0.25, 0.25, 0.25, 0.20), "self_bounce": T(0, 0, 0, 1), "cd": T(9, 7, 7, 7)},
         {"name": "Cannonade", "kind": "cannonade", "ult": True, "reach": T(14), "length": T(20), "width": T(6, 6, 8, 8),
-         "windup": T(0.5), "sweep": T(1.0), "damage": T(190, 190, 285, 285), "ad": T(0.75, 0.75, 0.75, 0.90),
+         "windup": T(0.5), "sweep": T(0.5), "damage": T(190, 190, 285, 285), "ad": T(0.75, 0.75, 0.75, 0.90),
          "silence": T(1.5, 1.5, 1.5, 2.5), "cd": T(115, 90, 90, 90)},
     ],
     "Uma": [                                                    # phase 3 (Dan, Dec 14; Hero Roster)
