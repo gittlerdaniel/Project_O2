@@ -32,7 +32,7 @@ def test_bluffstone_stats_match_roster(gm, nav):
     b = hero(w, "A", "Bluffstone", (100.0, 220.0), tiers=(None,) * 4)
     assert (b.max_hp, b.damage, b.attack_speed, b.range) == (645, 58, 0.64, 11.0)  # Dec 16 2nd round (Dan)
     level(w, b, 16)
-    assert math.isclose(b.max_hp, 660 + 15 * 80)
+    assert math.isclose(b.max_hp, 645 + 15 * 81)   # Dec 16 2nd round (Dan); same 1,860 as before
 
 
 def test_faultline_hits_twice_a_second_apart(gm, nav):

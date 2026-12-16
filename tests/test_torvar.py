@@ -32,7 +32,7 @@ def test_torvar_stats_match_roster(gm, nav):
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None,) * 4)
     assert (t.max_hp, t.damage, t.attack_speed, t.range) == (745, 60, 0.625, 2.6)  # Dec 16 2nd round (Dan)
     level(w, t, 16)
-    assert math.isclose(t.max_hp, 723 + 15 * 86)
+    assert math.isclose(t.max_hp, 745 + 15 * 85)   # Dec 16 2nd round (Dan)
 
 
 def test_rage_follows_lost_health_attack_speed_and_healing(gm, nav):

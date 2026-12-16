@@ -67,7 +67,7 @@ def test_rushing_current_damages_then_speeds_allies(gm, nav):
     off = hero(w, "B", "Diplomat", (108.0, 226.0), dummy=True)        # off the 3 m wide line
     cast(w, m, 1, point=(120.0, 220.0))
     run(w, 0.6)
-    assert math.isclose(lost(v), (60 + 0.4 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(off) == 0
+    assert math.isclose(lost(v), (60 + 0.35 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(off) == 0   # 35% SD (2nd round Dec 16)
     assert math.isclose(w.eff_speed(mate), mate.speed * 1.25) and math.isclose(w.eff_speed(m), m.speed * 1.25)
     mate.pos = (104.0, 230.0)                                       # leaves the water
     run(w, 1.2)

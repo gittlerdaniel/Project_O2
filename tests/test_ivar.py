@@ -83,7 +83,7 @@ def test_barbed_bolt_slows_and_finishes_the_weak_at_t3(gm, nav):
     h0 = v2.hp
     cast(w2, i2, 1, point=(110.0, 220.0))
     run(w2, 0.8)
-    assert math.isclose(h0 - v2.hp, (85 + 0.9 * i2.damage) * 1.40 * keep(w2, v2))
+    assert math.isclose(h0 - v2.hp, (100 + 0.9 * i2.damage) * 1.40 * keep(w2, v2))  # Dec 16 2nd round (Dan)
 
 
 def test_murk_flask_nearsights_enemies_and_speeds_him(gm, nav):
@@ -95,6 +95,10 @@ def test_murk_flask_nearsights_enemies_and_speeds_him(gm, nav):
     run(w, 0.4)
     assert w.nearsighted(v) and not w.nearsighted(i) and not w.nearsighted(mate)
     assert math.isclose(w.eff_speed(i), i.speed * 1.15)
+    hit = (30 + 0.15 * i.damage) * (1 - w.resist(v, "ad"))          # 2nd round Dec 16 (Dan): once, when it lands
+    assert math.isclose(lost(v), hit) and mate.hp == mate.max_hp
+    run(w, 2.0)
+    assert math.isclose(lost(v), hit)                                # not per second
 
 
 def test_nailstorm_harder_longer_piercing_attacks_without_ending_the_hide(gm, nav):

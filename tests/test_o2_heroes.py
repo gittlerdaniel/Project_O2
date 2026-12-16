@@ -171,7 +171,7 @@ def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, 0, 0, 3))
     assert abs(w.eff_speed(r) - 6.9 * 1.10) < 1e-6   # Dec 16 2nd round (Dan)                        # T1: +10% speed, always
-    assert abs(w.resist(r, "sd") - (1 - (1 - 0.09) * 0.9)) < 1e-6           # T2: +10% SD Resist, always
+    assert abs(w.resist(r, "sd") - (1 - (1 - 0.094) * 0.9)) < 1e-6   # 9.4% (2nd round Dec 16)           # T2: +10% SD Resist, always
     level(w, r, 6)
     assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
     r.hp = 500
@@ -211,7 +211,7 @@ def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     k = keep(w, v, "sd")
     assert abs(lost(v) - 105 * k) < 0.5                                   # 2nd round Dec 16: 65 (+40)
     run(w, 1.1)
-    assert abs(lost(v) - 125 * 1.8 * k) < 0.5                             # explodes again at 80%
+    assert abs(lost(v) - 105 * 1.8 * k) < 0.5                             # explodes again at 80% (84)
 
 
 def test_chain_lightning_bounces_without_repeats(gm, nav):

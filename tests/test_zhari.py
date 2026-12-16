@@ -27,7 +27,7 @@ def test_zhari_stats_match_roster(gm, nav):
     u = hero(w, "A", "Zhari", (100.0, 220.0), tiers=(None,) * 4)
     assert (u.max_hp, u.damage, u.attack_speed, u.range) == (706, 66, 0.656, 11.5)  # Dec 16 2nd round (Dan)
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1838)
+    assert math.isclose(u.max_hp, 1846)   # 706 + 15 x 76 # Dec 16 2nd round (Dan)
 
 
 def test_zhari_drafts_as_adc():
@@ -62,9 +62,9 @@ def test_ricochet_bounces_with_falloff_and_returns_to_a_lone_enemy(gm, nav):
     run(w, 1.5)
     base = 70 + 0.6 * u.damage   # Dec 16 2nd round (Dan)
     k = 1 - w.resist(m1, "ad")
-    # 4 hits: m1, m2, m1, m2 at 100%, 75%, 56.25%, 42.19%
+    # 4 hits: m1, m2, m1, m2 at 100%, 80%, 64%, 51.2% (20% falloff, 2nd round Dec 16)
     assert math.isclose(lost(m1), base * (1 + 0.8 ** 2) * k, rel_tol=1e-6)   # 20% falloff per bounce
-    assert math.isclose(lost(m2), base * (0.75 + 0.75 ** 3) * k, rel_tol=1e-6)
+    assert math.isclose(lost(m2), base * (0.8 + 0.8 ** 3) * k, rel_tol=1e-6)
 
     w = arena(gm, nav)
     u = hero(w, "A", "Zhari", (100.0, 200.0), tiers=(None, None, 0, None))
@@ -72,7 +72,7 @@ def test_ricochet_bounces_with_falloff_and_returns_to_a_lone_enemy(gm, nav):
     m.hp = m.max_hp = 5000.0
     cast(w, u, 2, point=(100.0, 210.0))
     run(w, 1.5)
-    assert math.isclose(lost(m), base * (1 + 0.75 + 0.75 ** 2 + 0.75 ** 3) * (1 - w.resist(m, "ad")), rel_tol=1e-6)
+    assert math.isclose(lost(m), base * (1 + 0.8 + 0.8 ** 2 + 0.8 ** 3) * (1 - w.resist(m, "ad")), rel_tol=1e-6)   # 20% falloff (2nd round Dec 16)
 
 
 def test_ricochet_t3_can_bounce_off_zhari(gm, nav):

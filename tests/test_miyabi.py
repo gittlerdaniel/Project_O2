@@ -27,7 +27,7 @@ def test_miyabi_stats_match_roster(gm, nav):
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(None,) * 4)
     assert (m.max_hp, m.damage, m.attack_speed, m.range) == (685, 62, 0.625, 3.5)  # Dec 16 2nd round (Dan)
     level(w, m, 16)
-    assert math.isclose(m.max_hp, 1955)   # Dec 16: 665 + 15 x 86
+    assert math.isclose(m.max_hp, 1960)   # 2nd round Dec 16: 685 + 15 x 85
 
 
 def test_echo_strike_adds_a_second_strike_for_60_percent(gm, nav):

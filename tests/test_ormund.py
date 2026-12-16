@@ -31,7 +31,7 @@ def test_ormund_stats_match_roster(gm, nav):
     o = hero(w, "A", "Ormund", (100.0, 220.0), tiers=(None,) * 4)
     assert (o.max_hp, o.damage, o.attack_speed, o.range) == (715, 60, 0.625, 11.5)  # Dec 16 2nd round (Dan)
     level(w, o, 16)
-    assert math.isclose(o.max_hp, 2100)
+    assert math.isclose(o.max_hp, 2095)   # 715 + 15 x 92 # Dec 16 2nd round (Dan)
 
 
 def test_overcharge_speed_regen_and_bonus_on_basic_attacks(gm, nav):
