@@ -12216,7 +12216,9 @@
      "Tailwind"
     ],
     "skill_order_other_position": {}
-   }
+   },
+   "difficulty": "Medium",
+   "popularity": 1.11
   }
  }
 }
