@@ -423,7 +423,8 @@ class JobsMixin:
             if k == "draw":                                # Flash Draw as an escape: a tap, no charge (PICK)
                 L = stat(a, "min_dist", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * (L - 1.0) / d, u.pos[1] + (away[1] - u.pos[1]) * (L - 1.0) / d)}
-            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker", "phase_shot"):
+            elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker", "phase_shot",
+                       "scramble"):                        # Flynn's Scramble: tumble away (Dec 16)
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net", "kickback"):          # Captain's jet, Diplomat's net, Wickward's recoil: backwards
