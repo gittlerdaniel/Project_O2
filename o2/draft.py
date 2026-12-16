@@ -63,12 +63,24 @@ def roll_style(name, pos, seed, team):
     return style, STYLE_BUILDS.get((name, pos, style)), STYLE_SKILL_ORDER.get((name, style))
 
 
+def unlocked_for_test():
+    """Test switch O2_UNLOCK (Dan, Dec 16): Heroes that play as if released, for launch batches before their patch,
+    e.g. O2_UNLOCK=Flynn,Crucible,Hildy. data/live_roster.json is never changed by it."""
+    return {h.strip() for h in os.environ.get("O2_UNLOCK", "").split(",") if h.strip()}
+
+
+def locked_heroes():
+    """Heroes in the engine but not released yet (data/live_roster.json), less any unlocked by O2_UNLOCK."""
+    lr = os.path.join(ROOT, "data", "live_roster.json")
+    locked = set(json.load(open(lr)).get("locked", [])) if os.path.exists(lr) else set()
+    return locked - unlocked_for_test()
+
+
 def built_heroes():
     from .kits import KITS
     data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     dummies = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
-    lr = os.path.join(ROOT, "data", "live_roster.json")       # Dec 16: Heroes in the engine but not released yet
-    locked = set(json.load(open(lr)).get("locked", [])) if os.path.exists(lr) else set()
+    locked = locked_heroes()                                    # Dec 16: Heroes in the engine but not released yet
     return [n for n in data if n != "_source" and n in KITS and n not in dummies   # dummies never picked (Dec 14)
             and n not in locked]
 

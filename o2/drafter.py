@@ -212,8 +212,11 @@ def lineup(filled, team):
 def live_roster():
     """data/live_roster.json: {"locked": [Heroes in the engine but not released], "released": {Hero: {"year",
     "month"}}}. Missing file = every built Hero is live, none newly released."""
+    from .draft import locked_heroes
     p = os.path.join(ROOT, "data", "live_roster.json")
-    return json.load(open(p)) if os.path.exists(p) else {"locked": [], "released": {}}
+    live = json.load(open(p)) if os.path.exists(p) else {"locked": [], "released": {}}
+    live["locked"] = sorted(locked_heroes())                    # O2_UNLOCK test switch (Dan, Dec 16)
+    return live
 
 
 def legal_heroes(ctx, built, live=None):

@@ -9,6 +9,8 @@ A Hero's record = every batch from the last patch that changed it onward (all ba
 
 The batch for a patch should feature that patch's changed Heroes:
   python tools/o2_batch.py --seeds 253-502 --tag p17 --env O2_FEATURE=Hero1,Hero2,...
+A launch batch for Heroes still locked in data/live_roster.json also unlocks them (test switch O2_UNLOCK):
+  python tools/o2_batch.py --seeds 503-802 --tag l12 --env "O2_UNLOCK=Flynn,Crucible,Hildy" --env "O2_FEATURE=Flynn,Crucible,Hildy"
 (250 games at 30 live Heroes; 200 for a 1-3 Hero patch; 300 for 10+ Heroes or a launch; about 8.3 a live Hero.)
 """
 import json
