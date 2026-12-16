@@ -1,7 +1,30 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16.",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there).",
  "patches": [
   {"patch": "Dec 16", "tag": "p16", "changed": []},
-  {"patch": "Dec 16", "tag": "p16b", "changed": []}
+  {"patch": "Dec 16", "tag": "p16b", "changed": []},
+  {
+   "patch": "Dec 16 (2nd round)",
+   "tag": "p16c",
+   "changed": [
+    "Ivar",
+    "Miyabi",
+    "Nadaar",
+    "Rev",
+    "Rhomir",
+    "Seira",
+    "Uma",
+    "Torvar",
+    "Yago",
+    "Zhari",
+    "Allegro",
+    "Bluffstone",
+    "Maelyn",
+    "Ormund",
+    "Syrelle",
+    "Vaelos",
+    "Wickward"
+   ]
+  }
  ]
 }
