@@ -33,7 +33,7 @@ def test_growth_runs_from_20_percent_to_full_at_20_minutes():
 def test_hunters_knife_starts_at_20_percent(gm, nav):
     w = arena(gm, nav)
     z = quiet(hero(w, "A", "Diplomat", (176.0, 220.0), items=("Hunter's Knife",)))
-    assert math.isclose(w.item_total(z, "ad"), 3.0) and math.isclose(w.item_total(z, "health"), 30.0)
+    assert math.isclose(w.item_total(z, "ad"), 2.4) and math.isclose(w.item_total(z, "health"), 30.0)
     z.hp = 300.0
     t = trooper(w, "B", (186.0, 220.0))
     w.order_attack(z.uid, t.uid)

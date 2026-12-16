@@ -47,7 +47,7 @@ def test_minds_eye_bursts_after_a_second_and_gives_vision(gm, nav):
     run(w, 1.35)
     assert lost(f) == 0                                            # 0.5 s cast + 1 s delay
     run(w, 0.3)
-    dmg = 45 + 0.70 * w.spirit(u)
+    dmg = 50 + 0.65 * w.spirit(u)                                  # Dec 15
     assert math.isclose(lost(f), dmg * (1 - w.resist(f, "sd")), rel_tol=1e-6) and lost(g) == 0
     assert any(sp["team"] == "A" and sp["half"] == 8 for sp in w.strips)
     assert f.uid in w.vis["A"]

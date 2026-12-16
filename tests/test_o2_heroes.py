@@ -209,9 +209,9 @@ def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
     run(w, 0.3)
     k = keep(w, v, "sd")
-    assert abs(lost(v) - 180 * k) < 0.5
+    assert abs(lost(v) - 125 * k) < 0.5                                   # Dec 15: 85 (+40)
     run(w, 1.1)
-    assert abs(lost(v) - 180 * 1.8 * k) < 0.5                             # explodes again at 80%
+    assert abs(lost(v) - 125 * 1.8 * k) < 0.5                             # explodes again at 80%
 
 
 def test_chain_lightning_bounces_without_repeats(gm, nav):
@@ -222,8 +222,8 @@ def test_chain_lightning_bounces_without_repeats(gm, nav):
     cast(w, vl, 1, target=foes[0].uid)
     run(w, 2.0)
     hit = [u for u in foes + ts if lost(u) > 0]
-    assert len(hit) == 5                                                   # 4 jumps: 5 targets
-    assert all(abs(lost(u) - 50 * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
+    assert len(hit) == 4                                                   # Dec 15: 3 jumps, 4 targets
+    assert all(abs(lost(u) - 20 * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
 
 
 def test_cold_cone_damage_and_slow(gm, nav):
@@ -232,7 +232,7 @@ def test_cold_cone_damage_and_slow(gm, nav):
     v = hero(w, "B", "Mara", (106.0, 222.0), dummy=True)
     cast(w, vl, 2, point=(110.0, 220.0))
     run(w, 0.6)
-    assert abs(lost(v) - 80 * keep(w, v, "sd")) < 0.5
+    assert abs(lost(v) - 35 * keep(w, v, "sd")) < 0.5                    # Dec 15: 35
     assert abs(w.eff_speed(v) - v.speed * 0.75) < 1e-6                    # T1: 25%
 
 
@@ -242,7 +242,7 @@ def test_skyfall_damage_per_second(gm, nav):
     v = hero(w, "B", "Grimstag", (115.0, 220.0), dummy=True)
     cast(w, vl, 3, point=(115.0, 220.0))
     run(w, 6.0)
-    assert abs(lost(v) - 90 * 4 * keep(w, v, "sd")) < 3.0                 # up to 360
+    assert abs(lost(v) - 85 * 4 * keep(w, v, "sd")) < 3.0                 # Dec 15: 85/s, up to 340
 
 
 # ======================= Mara =======================

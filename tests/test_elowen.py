@@ -37,9 +37,9 @@ def trooper(w, team, pos, role="close"):
 def test_elowen_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Elowen", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (630, 52, 0.675, 10.5)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (635, 55, 0.675, 10.5)   # Dec 15
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1755)
+    assert math.isclose(u.max_hp, 1760)
 
 
 def test_elowen_drafts_as_support_or_sdc_with_the_roster_orders():
@@ -60,8 +60,8 @@ def test_skipping_stone_pierces_hits_minions_harder_and_disarms_at_t3(gm, nav):
     w.dodge_chance = lambda *x: 0.0
     cast(w, u, 0, point=(100.0, 230.0))
     run(w, 0.4)
-    dmg = 80 + 0.5 * w.spirit(u)
-    assert math.isclose(lost(m), dmg * 1.3 * (1 - w.resist(m, "sd")), rel_tol=1e-6)
+    dmg = 110 + 0.7 * w.spirit(u)                                   # Dec 15: 70 (+40) at 70% SD
+    assert math.isclose(lost(m), dmg * 1.4 * (1 - w.resist(m, "sd")), rel_tol=1e-6)
     assert math.isclose(lost(f), dmg * (1 - w.resist(f, "sd")), rel_tol=1e-6) and lost(g) > 0
     assert w._has(f, "disarm") and not w._has(g, "disarm")           # only the first Hero
 

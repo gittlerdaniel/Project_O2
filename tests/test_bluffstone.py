@@ -42,10 +42,10 @@ def test_faultline_hits_twice_a_second_apart(gm, nav):
     off = hero(w, "B", "Diplomat", (110.0, 224.0), dummy=True)
     cast(w, b, 0, point=(120.0, 220.0))
     run(w, 0.5)
-    first = (55 + 0.7 * w.spirit(b)) * keep(w, v)
+    first = (35 + 0.7 * w.spirit(b))   # Dec 15 * keep(w, v)
     assert math.isclose(lost(v), first) and lost(off) == 0
     run(w, 1.0)
-    assert math.isclose(lost(v), first + (80 + 0.8 * w.spirit(b)) * keep(w, v))
+    assert math.isclose(lost(v), first + (60 + 0.8 * w.spirit(b)) * keep(w, v))
 
 
 def test_quicksand_pit_slows_then_roots_once_after_lingering(gm, nav):

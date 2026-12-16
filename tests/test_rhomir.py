@@ -41,7 +41,7 @@ def test_grand_salvo_four_missiles_one_after_another(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, r, 0, point=(110.0, 220.0))
     run(w, 0.6)
-    one = (30 + 0.05 * w.spirit(r)) * keep(w, v)
+    one = (45 + 0.15 * w.spirit(r)) * keep(w, v)              # Dec 15: 45 + 15% SD
     assert 0 < lost(v) < 4 * one                                       # they land one at a time
     run(w, 0.6)
     assert math.isclose(lost(v), 4 * one)
@@ -67,7 +67,7 @@ def test_shove_off_damage_knockback_and_attack_speed_slow(gm, nav):
     as0 = w.eff_attack_speed(v)
     cast(w, r, 2)
     run(w, 1.0)
-    assert math.isclose(lost(v), (60 + 0.3 * w.spirit(r)) * keep(w, v))
+    assert math.isclose(lost(v), (70 + 0.3 * w.spirit(r)) * keep(w, v))   # Dec 15: 70
     assert math.isclose(v.pos[0], 107.0, abs_tol=0.05)
     assert math.isclose(w.eff_attack_speed(v), as0 * 0.70)
 
