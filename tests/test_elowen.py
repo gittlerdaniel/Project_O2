@@ -94,6 +94,10 @@ def test_backing_choir_empowers_a_minion_or_an_ally_and_uses_charges(gm, nav):
     cast(w, u, 2, target=ally.uid)
     run(w, 0.4)
     assert w.resist(ally, "ad") > r0 and math.isclose(w.eff_speed(ally), s0 * 1.10, rel_tol=1e-6)
+    assert not m.barriers                                                       # minions get no shield
+    shield = sum(b_[0] for b_ in ally.barriers)                                 # Dec 15 (Dan): 45 (+15% SD) for 3 s
+    assert math.isclose(shield, (45 + 0.15 * w.spirit(u)) * (1 + w.heal_power(u)), rel_tol=1e-6)
+    assert all(math.isclose(b_[1], w.t - 0.4 + 0.25 + 3, abs_tol=0.11) for b_ in ally.barriers)
     assert u.ab[2]["charges"] == 0 and not w.order_cast(u.uid, 2, target=ally.uid)    # 2 charges at base
     assert not w.order_cast(u.uid, 2, target=foe.uid)
 

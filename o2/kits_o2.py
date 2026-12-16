@@ -354,7 +354,8 @@ KITS_O2 = {
          "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(16, 16, 12, 12)},
         {"name": "Backing Choir", "kind": "choir", "range": T(18, 24, 24, 24), "cast": T(0.25), "charges": T(2, 3, 4, 5),
          "cd": T(16, 16, 14, 14), "duration": T(8, 8, 8, 10), "minion_dmg": T(0.30), "minion_resist": T(0.20),
-         "hero_resist": T(0.10), "hero_move": T(0.10)},
+         "hero_resist": T(0.10), "hero_move": T(0.10),
+         "hero_shield": T(45), "hero_shield_sd": T(0.15), "hero_shield_time": T(3)},   # Dec 15 (Dan): shield on an ally Hero
         {"name": "Magical Friends", "kind": "nymphs", "ult": True, "reach": T(12), "cast": T(1.0), "cd": T(120, 120, 95, 95),
          "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
          "souls": T(0.5), "big_souls": T(1.0)},

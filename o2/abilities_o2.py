@@ -2247,6 +2247,9 @@ class O2AbilityMixin:
         else:                                              # an empowered ally: resists and move speed
             self.refresh_status(v, "resist", stat(a, "hero_resist", tier), dur, u, a["name"])
             self.refresh_status(v, "move_pct", stat(a, "hero_move", tier), dur, u, a["name"])
+            if a.get("hero_shield"):                       # Dec 15 (Dan): plus a small shield, 45 (+15% SD) for 3 s
+                self.grant_barrier(v, stat(a, "hero_shield", tier) + stat(a, "hero_shield_sd", tier) * self.spirit(u),
+                                   self.t + stat(a, "hero_shield_time", tier), u)
         v.st["resist"][-1][3]["type"] = "both"
         self.event("choir", name=u.name, team=u.team, on=v.name, kind=v.kind)
 
