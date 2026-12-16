@@ -6,7 +6,8 @@ import math
 import pytest
 
 from o2.draft import built_heroes, roll_game
-from o2.drafter import (BVT, OFFICIAL, MetaRead, catch_up, draft, fits, legal_heroes, lineup, strength_from)
+from o2.drafter import (BVT, OFFICIAL, MetaRead, catch_up, draft, fits, legal_heroes, lineup, start_read,
+                        strength_from)
 from o2.season import REGIONS, load_year0
 
 
@@ -113,3 +114,11 @@ def test_featured_heroes_show_up_and_the_plain_roll_is_unchanged():
     seen = sum("Thalia" in {h for t in "AB" for h, _, _ in roll_game(s, featured=["Thalia"])[t][0]}
                for s in range(5000, 5000 + n))
     assert seen / n > 0.5
+
+
+def test_year_start_read_is_close_but_not_exact():
+    truth = {"Thalia": 56.0, "Yago": 44.0, "Mara": 50.0}
+    bad, good = start_read(truth, 40, "T1"), start_read(truth, 95, "T2")
+    assert all(abs(bad[h] - t) <= 4.7 + 1e-9 for h, t in truth.items())
+    assert all(abs(good[h] - t) <= 1.6 + 1e-9 for h, t in truth.items())
+    assert bad != truth and start_read(truth, 40, "T1") == bad                  # seeded

@@ -67,6 +67,19 @@ def strength_from(record):
     return {h: 100.0 * (r["wins"] + 0.5 * PRIOR_GAMES) / (r["games"] + PRIOR_GAMES) for h, r in record.items()}
 
 
+START_ERROR_AT = ((40, 4.7), (64, 3.1), (95, 1.6))   # PICK (Dan, Dec 16: "a sense of what's strong, not 100%"):
+                                                     # Year 1 starting read = truth +/- up to this, by Drafting
+
+
+def start_read(truth, drafting, team_name, year=1):
+    """A team's read at the start of a year: each Hero's true strength +/- a seeded error (uniform, up to
+    START_ERROR_AT for its coach's Drafting). The weekly catch-up then shrinks the error."""
+    import random as _r
+    e = _interp(START_ERROR_AT, drafting)
+    rng = _r.Random(f"start-read-{year}-{team_name}")
+    return {h: t + rng.uniform(-e, e) for h, t in sorted(truth.items())}
+
+
 class MetaRead:
     """One team's read of every Hero's strength (win %). week() closes part of the gap to the truth."""
 
