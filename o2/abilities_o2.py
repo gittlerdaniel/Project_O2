@@ -7,6 +7,8 @@ and cooldown refunds on takedowns. Numbers come from kits_o2.KITS_O2; anything n
 or here.
 """
 import math
+import os as _os_st
+_STARS_ON_TARGET = _os_st.environ.get("O2_STARS_ON_TARGET", "2")   # Dec 15 (Dan): at most 2 stars hit the arrow's target (all | skip | N)
 
 from .geometry import dist, point_seg_dist
 from .kits import stat
@@ -1931,12 +1933,15 @@ class O2AbilityMixin:
 
             def burst(where, hit_v, u=u, a=a, tier=tier, d=d, cap=cap):
                 th = math.atan2(d[1], d[0])
+                tcap = {"uid": hit_v.uid, "left": int(_STARS_ON_TARGET)} \
+                    if hit_v is not None and _STARS_ON_TARGET.isdigit() else None   # shared by this burst's stars
                 for j in range(n_stars):                                 # scattered evenly around the burst point
                     sa = th + 2 * math.pi * (j + 0.5) / n_stars
                     self.star_bits.append({"owner": u.uid, "team": u.team, "pos": where,
                                            "dir": (math.cos(sa), math.sin(sa)), "left": stat(a, "star_travel", tier),
                                            "bounces": int(stat(a, "bounces", tier)), "dmg": dmg, "speed": stat(a, "star_speed", tier),
-                                           "skip": hit_v.uid if hit_v is not None else None, "cap": cap, "name": a["name"]})
+                                           "skip": hit_v.uid if (hit_v is not None and _STARS_ON_TARGET == "skip") else None,
+                                           "cap": cap, "tcap": tcap, "name": a["name"]})   # Dec 15 (Dan): stars can hit the arrow's target too
 
             def on_hit(p, v, where, burst=burst, cap=cap):
                 if self._star_hit_ok(cap, v):
@@ -1962,7 +1967,7 @@ class O2AbilityMixin:
 
     def _stars_tick(self):
         """Stars travel 5 m each, bouncing off walls up to 2 times; each stops on the first enemy it touches.
-        A star can't hit the enemy the arrow burst on until it has bounced (PICK: in open ground they spread thin)."""
+        Dec 15 (Dan): a star can hit the enemy the arrow burst on too (was: only after a bounce)."""
         from .kits import PROJECTILE_HIT_RADIUS
         for s in list(self.star_bits):
             u = self.units.get(s["owner"])
@@ -1975,12 +1980,18 @@ class O2AbilityMixin:
                     continue
                 if v.kind == "trooper" and v.progress < 0:
                     continue
+                tc = s.get("tcap")
+                if tc is not None and v.uid == tc["uid"] and tc["left"] <= 0:
+                    continue                                     # this burst's stars already hit the arrow's target enough
                 q = self._start.get(v.uid, v.pos)
                 if point_seg_dist(q, a, b) <= PROJECTILE_HIT_RADIUS + 1e-9:
                     key = (round(dist(a, q), 6), v.sym)
                     if best is None or key < best[0]:
                         best = (key, v)
             if best is not None:
+                tc = s.get("tcap")
+                if tc is not None and best[1].uid == tc["uid"]:
+                    tc["left"] -= 1
                 if u is not None and self._star_hit_ok(s["cap"], best[1]):
                     self.deal(u, best[1], s["dmg"], "sd", s["name"])
                 self.star_bits.remove(s)

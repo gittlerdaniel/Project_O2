@@ -38,7 +38,8 @@ def run(name, pos, level):
     t_end = w.t + SECS
     casts = 0
     while w.t < t_end - 1e-9:
-        d.hp = d.max_hp                                  # the dummy never dies
+        d.hp = d.max_hp * 100.0                          # the dummy never dies (health above its max, so a big
+                                                         # burst can't kill it; % max-health damage still uses max_hp)
         if not getattr(a, "cast", None):
             for i, ab in enumerate(a.kit or []):
                 if ab.get("ult") or a.ab[i]["tier"] <= 0 or not b._ready(a, i):

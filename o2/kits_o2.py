@@ -43,18 +43,20 @@ KITS_O2 = {
          "perm_move": T(0, 0.10, 0.10, 0.10), "perm_sd_resist": T(0, 0, 0.10, 0.10), "perm_spell": T(0, 0, 0, 0.10)},
     ],
     "Vaelos": [
+        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 85 (T2 +40), 75% SD; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
+        # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
         {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(4, 5, 5, 5),
-         "cast": T(0.4), "land": T(0.6), "cd": T(12, 12, 10, 10), "damage": T(110, 110, 180, 180), "sd": T(0.9),
+         "cast": T(0.4), "land": T(0.6), "cd": T(12, 12, 10, 10), "damage": T(85, 85, 125, 125), "sd": T(0.75),
          "second": T(0, 0, 0, 0.8), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
-         "jumps": T(4, 6, 6, 6), "cd": T(8), "damage": T(50, 50, 50, 80), "sd": T(0.5, 0.5, 0.95, 0.95),
+         "jumps": T(4, 6, 6, 6), "cd": T(8), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.45),
          "stun": T(0, 0, 0.5, 0.5)},
         {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
-         "cd": T(16, 16, 13, 13), "damage": T(80, 80, 80, 140), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
+         "cd": T(16, 16, 13, 13), "damage": T(75, 75, 75, 135), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
          "slow_time": T(1.5, 2.5, 2.5, 2.5)},
         {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
          "cd": T(120, 120, 100, 100), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
-         "dps": T(90, 90, 110, 110), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.005)},
+         "dps": T(85, 85, 105, 105), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.005)},
     ],
     "Mara": [
         {"name": "Splitshot", "kind": "sweep", "range": T(10, 10, 10, 13), "angle": T(70), "cast": T(0.25),
@@ -157,14 +159,15 @@ KITS_O2 = {
          "move_pct": T(0.25), "dps": T(40, 55, 55, 55), "sd": T(0.15, 0.15, 0.15, 0.30), "slow": T(0.25)},
     ],
     "Bluffstone": [
+        # Dec 15 (Dan): Bluffstone nerf - Faultline 13 s, hits 35 / 60 (T3 +20 / +25); Inner Vessel 60% SD
         {"name": "Faultline", "kind": "faultline", "range": T(15, 18, 18, 18), "width": T(5, 7, 7, 7), "cast": T(0.4),
-         "cd": T(11, 11, 8, 8), "delay": T(1), "first": T(55, 55, 55, 85), "first_sd": T(0.7),
-         "second": T(80, 80, 80, 120), "second_sd": T(0.8)},       # the crack starts at his feet (PICK)
+         "cd": T(13, 13, 10, 10), "delay": T(1), "first": T(35, 35, 35, 55), "first_sd": T(0.7),
+         "second": T(60, 60, 60, 85), "second_sd": T(0.8)},       # the crack starts at his feet (PICK)
         {"name": "Quicksand Pit", "kind": "pit", "range": T(14), "radius": T(6, 6, 8, 8), "cast": T(0.25),
          "cd": T(16, 13, 13, 13), "duration": T(4, 4, 5, 5), "slow": T(0.35, 0.35, 0.35, 0.45), "root_after": T(1.5),
          "root": T(1, 1, 1, 1.5)},
         {"name": "Inner Vessel", "kind": "vessel", "cast": T(0.25), "cd": T(20), "duration": T(2, 2, 2, 2.5),
-         "radius": T(8, 8, 8, 10), "damage": T(70, 90, 90, 90), "sd": T(0.8, 1.0, 1.0, 1.0),
+         "radius": T(8, 8, 8, 10), "damage": T(70, 90, 90, 90), "sd": T(0.6, 0.8, 0.8, 0.8),
          "move_pct": T(0, 0, 0.25, 0.25), "move_time": T(2)},     # he holds the full time (PICK)
         {"name": "Deep Wish", "kind": "wish", "ult": True, "range": T(12), "radius": T(8), "cast": T(0.5),
          "cd": T(150, 150, 120, 120), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
@@ -236,15 +239,16 @@ KITS_O2 = {
          "execute": T(0.12, 0.12, 0.12, 0.20), "cd": T(120, 120, 100, 100)},
     ],
     "Rhomir": [
+        # Dec 15 (Dan): Rhomir buff - Grand Salvo 45 dmg, 15% SD (T3 +10%); Shove Off 70 (100 at T1); Change of Scenery 30% SD (T2 +15%)
         {"name": "Grand Salvo", "kind": "salvo", "range": T(14, 14, 14, 17), "missiles": T(4, 5, 5, 5), "gap": T(0.15),
-         "cast": T(0.25), "speed": T(35), "damage": T(30), "sd": T(0.05, 0.05, 0.05, 0.10), "cd": T(12, 12, 9, 9)},
+         "cast": T(0.25), "speed": T(35), "damage": T(45), "sd": T(0.15, 0.15, 0.15, 0.25), "cd": T(12, 12, 9, 9)},
         {"name": "Forcecage", "kind": "cage", "range": T(12, 15, 15, 15), "cast": T(0.25), "delay": T(0.5), "radius": T(6),
          "duration": T(3, 4, 4, 4), "slow": T(0.60), "slow_time": T(2, 2, 2, 3), "cd": T(18, 18, 14, 14)},
-        {"name": "Shove Off", "kind": "shove", "radius": T(5, 5, 5, 6), "cast": T(0.25), "damage": T(60, 90, 90, 90),
+        {"name": "Shove Off", "kind": "shove", "radius": T(5, 5, 5, 6), "cast": T(0.25), "damage": T(70, 100, 100, 100),
          "sd": T(0.30), "knockback": T(4, 4, 4, 6), "knock_time": T(0.5), "as_slow": T(0.30, 0.40, 0.40, 0.40),
          "as_time": T(3), "cd": T(16, 16, 12, 12)},
         {"name": "Change of Scenery", "kind": "swap", "ult": True, "range": T(15, 20, 20, 20), "cast": T(0.25),
-         "lock": T(1), "damage": T(70, 70, 100, 100), "sd": T(0.25, 0.25, 0.35, 0.35), "heal": T(120, 180, 180, 180),
+         "lock": T(1), "damage": T(70, 70, 100, 100), "sd": T(0.30, 0.30, 0.45, 0.45), "heal": T(120, 180, 180, 180),
          "heal_taken": T(0.30), "taken_window": T(4), "cd": T(130, 130, 130, 85)},
     ],
     "Nadaar": [
@@ -271,17 +275,19 @@ KITS_O2 = {
          "break": T(14, 14, 14, 21), "dps": T(45), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(120, 120, 95, 95)},
     ],
     "Qadir": [
+        # Dec 15 (Dan): Qadir buff - Shooting Stars 25% SD per hit, stars can hit the arrow's target; Starfire Breath 10 m,
+        # 35 dps (45 at T1), 30% SD per second; empowered breath 14 m
         {"name": "Shooting Stars", "kind": "stars", "range": T(12, 12, 16, 16), "cast": T(0.25), "speed": T(30),
          "stars": T(4, 4, 4, 6), "star_travel": T(5), "bounces": T(2), "star_speed": T(20), "damage": T(20, 20, 30, 30),
-         "sd": T(0.15), "cd": T(9, 7, 7, 7)},
+         "sd": T(0.25), "cd": T(9, 7, 7, 7)},
         {"name": "Starlit Chalice", "kind": "chalice", "passive_regen": T(0.004, 0.004, 0.004, 0.012), "passive_below": T(0.5),
          "heal": T(80, 105, 105, 105), "sd": T(0.30, 0.40, 0.40, 0.40), "cd": T(24, 24, 16, 16)},
-        {"name": "Starfire Breath", "kind": "breath", "duration": T(3), "length": T(7), "angle": T(60),
-         "move_pct": T(-0.40, -0.40, -0.40, -0.10), "dps": T(25, 35, 35, 35), "sd": T(0.15), "linger": T(1, 1, 3, 3),
+        {"name": "Starfire Breath", "kind": "breath", "duration": T(3), "length": T(10), "angle": T(60),
+         "move_pct": T(-0.40, -0.40, -0.40, -0.10), "dps": T(35, 45, 45, 45), "sd": T(0.30), "linger": T(1, 1, 3, 3),
          "cd": T(14, 14, 14, 12)},
         {"name": "Celestial Blessing", "kind": "blessing", "ult": True, "window": T(10, 12, 12, 12), "refund": T(0.5),
          "sd_pct": T(0, 0, 0.10, 0.10), "arrows": T(3, 3, 3, 5), "fan": T(20), "extra_stars": T(2), "hit_cap": T(12),
-         "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(10), "cd": T(90, 80, 80, 80)},
+         "immune": T(1, 1, 1, 2), "breath_time": T(5, 5, 5, 6), "breath_length": T(14), "cd": T(90, 80, 80, 80)},
     ],
     "Dorla": [
         {"name": "Rot Bloom", "kind": "rot", "range": T(10), "cast": T(0.25), "duration": T(6, 6, 8, 8),
@@ -337,15 +343,16 @@ KITS_O2 = {
     ],
 
     "Elowen": [                                                 # phase 3 (Dan, Dec 15; Hero Roster)
+        # Dec 15 (Dan): Elowen buff - Skipping Stone 7 s (5 s at T2), 70 dmg (110 at T1); Magical Friends 120 s (95 s at T2)
         {"name": "Skipping Stone", "kind": "skip_stone", "range": T(12), "width": T(1.0), "cast": T(0.25),
-         "damage": T(50, 80, 80, 80), "sd": T(0.50), "minion_more": T(0.30), "disarm": T(0, 0, 0, 1.0),
-         "cd": T(8, 8, 6, 6)},
+         "damage": T(70, 110, 110, 110), "sd": T(0.50), "minion_more": T(0.30), "disarm": T(0, 0, 0, 1.0),
+         "cd": T(7, 7, 5, 5)},
         {"name": "Traveling Tune", "kind": "tune", "cast": T(0.25), "duration": T(4, 6, 6, 6),
          "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(16, 16, 12, 12)},
         {"name": "Backing Choir", "kind": "choir", "range": T(18, 24, 24, 24), "cast": T(0.25), "charges": T(2, 3, 4, 5),
          "cd": T(16, 16, 14, 14), "duration": T(8, 8, 8, 10), "minion_dmg": T(0.30), "minion_resist": T(0.20),
          "hero_resist": T(0.10), "hero_move": T(0.10)},
-        {"name": "Magical Friends", "kind": "nymphs", "ult": True, "reach": T(12), "cast": T(1.0), "cd": T(125, 125, 100, 100),
+        {"name": "Magical Friends", "kind": "nymphs", "ult": True, "reach": T(12), "cast": T(1.0), "cd": T(120, 120, 95, 95),
          "count": T(5, 7, 7, 7), "big": T(0, 0, 0, 2), "strength": T(2.0), "big_strength": T(4.0),
          "souls": T(0.5), "big_souls": T(1.0)},
     ],
@@ -363,15 +370,17 @@ KITS_O2 = {
          "sd": T(0.35, 0.35, 0.45, 0.45), "cd": T(110, 110, 110, 80)},
     ],
     "Seira": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
+        # Dec 15 (Dan): Seira - Mind's Eye 50 (T2 +25), 65% SD (T3 +25%); Pact's Power 23 s (T2 -7 s), no T3 SD bonus,
+        # T3 attack speed +15%
         {"name": "Mind's Eye", "kind": "minds_eye", "range": T(25, 25, 25, 35), "cast": T(0.5), "delay": T(1.0),
-         "radius": T(8), "damage": T(45, 45, 65, 65), "sd": T(0.70, 0.70, 0.70, 1.00), "vision": T(4, 8, 8, 8),
+         "radius": T(8), "damage": T(50, 50, 75, 75), "sd": T(0.65, 0.65, 0.65, 0.90), "vision": T(4, 8, 8, 8),
          "cd": T(18, 18, 14, 14)},
         {"name": "Phase Shot", "kind": "phase_shot", "distance": T(8, 8, 8, 10), "cast": T(0.25), "strike": T(11.5),
          "damage": T(40, 40, 40, 90), "sd": T(0.45), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
          "barrier_time": T(2), "cd": T(20, 16, 16, 16)},
-        {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08, 0.08, 0.08, 0.18), "duration": T(5, 7, 7, 7),
-         "attack_speed": T(0.15, 0.15, 0.15, 0.25), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
-         "cd": T(22, 22, 14, 14)},
+        {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08), "duration": T(5, 7, 7, 7),
+         "attack_speed": T(0.15, 0.15, 0.15, 0.30), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
+         "cd": T(23, 23, 16, 16)},
         {"name": "Dimension Door", "kind": "door", "ult": True, "wait": T(3), "lockout": T(5), "dmg_ok": T(0, 0, 1, 1),
          "arrive_as": T(0, 0, 0, 0.20), "arrive_move": T(0, 0, 0, 0.20), "arrive_time": T(5),
          "cd": T(145, 115, 115, 115)},
