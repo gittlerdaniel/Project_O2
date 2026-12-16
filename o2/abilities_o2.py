@@ -197,7 +197,7 @@ class O2AbilityMixin:
             for x in self.enemies_near(a, a.pos, self.eff_range(a) + ex["width"]):
                 if x is not v and point_seg_dist(self._start.get(x.uid, x.pos), a.pos, end) <= ex["width"] / 2 + 1e-9:
                     self.deal(a, x, entry["amt"] * pierce, "ad", "Nailstorm")       # later targets take reduced damage
-        ch = self._st(a, "charged")                             # Liquid Courage: the next 3 auto attacks within 5 s
+        ch = self._st(a, "charged")                             # Liquid Courage: every auto attack for 5 s (Dec 16, 2nd round)
         if ch and ch[0][3]["left"] > 0:
             ex = ch[0][3]
             entry["amt"] += ch[0][0] + ex["ad"] * a.damage
@@ -662,7 +662,7 @@ class O2AbilityMixin:
         self.refresh_status(u, "resist", stat(a, "dr", tier), stat(a, "dr_time", tier), u, a["name"])
         u.st["resist"][-1][3]["type"] = "both"                # damage reduction: both damage types
         u.st["charged"] = [(stat(a, "bonus", tier), round(self.t + stat(a, "window", tier), 6), u.uid,
-                            {"left": int(stat(a, "hits", tier)), "ad": stat(a, "ad", tier), "from": a["name"],
+                            {"left": float("inf"), "ad": stat(a, "ad", tier), "from": a["name"],   # every auto, 5 s (Dec 16)
                              "type": "both"})]
         self.event("chug", name=u.name, team=u.team)
 
@@ -1157,6 +1157,9 @@ class O2AbilityMixin:
         if dist(u.pos, pt) > R:
             pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
         self._o2_lists()
+        if stat(a, "damage", tier) or stat(a, "ad", tier):         # Dec 16 (2nd round): 30 + 15% AD once, on landing,
+            for v in self.enemies_near(u, pt, stat(a, "radius", tier)):    # to every enemy in the cloud (not per second)
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
         self.murks.append({"owner": u.uid, "a": a, "tier": tier, "pos": pt, "until": self.t + stat(a, "duration", tier)})
         self.event("murk", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
 
@@ -3510,7 +3513,11 @@ class O2AbilityMixin:
                 and not self.untouchable(v) and not (v.kind == "hero" and not self.sees(u.team, v))
                 and self._los(u.pos, v.pos)]
         if foes:
-            self.deal(u, foes[0], stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+            # Dec 16 (2nd round): 20% SD + 20% AD; split by source (Dan): half the base + the AD share as AD damage,
+            # half the base + the SD share as SD damage
+            base = stat(a, "damage", tier) / 2
+            self.deal(u, foes[0], base + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            self.deal(u, foes[0], base + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
         self.event("phase_shot", name=u.name, team=u.team, on=foes[0].name if foes else None)
 
     def _fire_pact(self, u, a, c):                                       # Pact's Power (the active)
