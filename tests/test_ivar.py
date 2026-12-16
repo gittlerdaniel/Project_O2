@@ -29,9 +29,9 @@ def keep(w, v):
 def test_ivar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (i.max_hp, i.damage, i.attack_speed, i.range) == (660, 63, 0.651, 10.5)
+    assert (i.max_hp, i.damage, i.attack_speed, i.range) == (675, 63, 0.651, 10.5)   # Dan, Dec 15 (health 675, +79)
     level(w, i, 16)
-    assert math.isclose(i.max_hp, 660 + 15 * 80)
+    assert math.isclose(i.max_hp, 675 + 15 * 79)
 
 
 def test_gloaming_fades_in_hides_and_comes_out_hitting_harder(gm, nav):

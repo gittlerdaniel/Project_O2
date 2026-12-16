@@ -183,8 +183,8 @@
  "Ivar": {
   "role": "Assassin",
   "attack_type": "ranged",
-  "health": 660,
-  "health_per_level": 80,
+  "health": 675,
+  "health_per_level": 79,
   "health_regen": 1.7,
   "move_speed": 7.2,
   "attack_damage": 63,
@@ -438,8 +438,8 @@
  "Nia": {
   "role": "Assassin",
   "attack_type": "ranged",
-  "health": 678,
-  "health_per_level": 79,
+  "health": 693,
+  "health_per_level": 78,
   "health_regen": 1.2,
   "move_speed": 6.7,
   "attack_damage": 57.0,

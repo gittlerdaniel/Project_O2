@@ -24,9 +24,9 @@ def nav(gm):
 def test_nia_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Nia", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (678, 57, 0.64, 11.5)     # Dan, Dec 15
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (693, 57, 0.64, 11.5)     # Dan, Dec 15 (health 693, +78)
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 678 + 79 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
+    assert math.isclose(u.max_hp, 693 + 78 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
 
 
 def test_nia_drafts_as_jungler_or_sdc():
