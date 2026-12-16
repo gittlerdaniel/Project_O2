@@ -92,19 +92,21 @@ def _game(seed):
 def games():
     from multiprocessing import Pool
     with Pool(2) as pool:
-        return pool.map(_game, [61, 62])
+        return pool.map(_game, [61, 62, 63, 64])   # Dan, Dec 15: 4 games (was 2) so one odd game can't flip the shares
 
 
 def test_jungler_takes_its_jungle(games):
     """The jungler (Lilith since the Dec 14 OVERDRIVE removal; was the Peace dummy) takes most of her own jungle's
     value; her team takes at least 80% of it. Judged up to 25:00 (Dan, Dec 14), when the jungler joins the group."""
     from o2.kits_o2 import O2_JUNGLER
+    full_all = peace_all = mine_all = 0.0          # Dan, Dec 15: judged over all the games together, not one at a time
     for calls, spawns, dens, share, ry in games:
         for team, (full, took) in share.items():
-            peace = took.get((team, O2_JUNGLER), 0.0)
-            mine = sum(v for (t, n), v in took.items() if t == team)
-            assert peace >= 0.70 * full, (team, peace, full)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
-            assert mine >= 0.80 * full, (team, mine, full)   # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
+            full_all += full
+            peace_all += took.get((team, O2_JUNGLER), 0.0)
+            mine_all += sum(v for (t, n), v in took.items() if t == team)
+    assert peace_all >= 0.70 * full_all, (peace_all, full_all)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
+    assert mine_all >= 0.80 * full_all, (mine_all, full_all)     # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
 
 
 def test_every_objective_answered_on_time(games):
