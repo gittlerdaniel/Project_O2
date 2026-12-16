@@ -1,6 +1,7 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured).",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16.",
  "patches": [
-  {"patch": "Dec 16", "tag": "p16", "changed": []}
+  {"patch": "Dec 16", "tag": "p16", "changed": []},
+  {"patch": "Dec 16", "tag": "p16b", "changed": []}
  ]
 }

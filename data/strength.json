@@ -1,212 +1,212 @@
 {
  "Allegro": {
-  "games": 48,
-  "wins": 27,
+  "games": 148,
+  "wins": 92,
   "since": "Dec 16",
-  "strength": 54.19,
-  "raw": 56.2
+  "strength": 60.49,
+  "raw": 62.2
  },
  "Bluffstone": {
-  "games": 37,
-  "wins": 18,
+  "games": 94,
+  "wins": 51,
   "since": "Dec 16",
-  "strength": 49.17,
-  "raw": 48.6
+  "strength": 53.4,
+  "raw": 54.3
  },
  "Dorla": {
-  "games": 51,
-  "wins": 19,
+  "games": 171,
+  "wins": 82,
   "since": "Dec 16",
-  "strength": 41.29,
-  "raw": 37.3
+  "strength": 48.2,
+  "raw": 48.0
  },
  "Elowen": {
-  "games": 51,
-  "wins": 28,
+  "games": 160,
+  "wins": 83,
   "since": "Dec 16",
-  "strength": 53.35,
-  "raw": 54.9
+  "strength": 51.63,
+  "raw": 51.9
  },
  "Ghasha": {
-  "games": 27,
-  "wins": 20,
+  "games": 78,
+  "wins": 49,
   "since": "Dec 16",
-  "strength": 62.85,
-  "raw": 74.1
+  "strength": 59.84,
+  "raw": 62.8
  },
  "Grimstag": {
-  "games": 43,
-  "wins": 19,
+  "games": 206,
+  "wins": 104,
   "since": "Dec 16",
-  "strength": 46.25,
-  "raw": 44.2
+  "strength": 50.44,
+  "raw": 50.5
  },
  "Hester": {
-  "games": 46,
-  "wins": 26,
+  "games": 139,
+  "wins": 71,
   "since": "Dec 16",
-  "strength": 54.31,
-  "raw": 56.5
+  "strength": 50.92,
+  "raw": 51.1
  },
  "Ivar": {
-  "games": 58,
-  "wins": 29,
+  "games": 150,
+  "wins": 65,
   "since": "Dec 16",
-  "strength": 50.0,
-  "raw": 50.0
+  "strength": 44.24,
+  "raw": 43.3
  },
  "Jiao": {
-  "games": 26,
-  "wins": 13,
+  "games": 74,
+  "wins": 37,
   "since": "Dec 16",
   "strength": 50.0,
   "raw": 50.0
  },
  "Kairon": {
-  "games": 42,
-  "wins": 25,
+  "games": 141,
+  "wins": 73,
   "since": "Dec 16",
-  "strength": 56.1,
-  "raw": 59.5
+  "strength": 51.52,
+  "raw": 51.8
  },
  "Lilith": {
-  "games": 23,
-  "wins": 13,
+  "games": 82,
+  "wins": 45,
   "since": "Dec 16",
-  "strength": 53.22,
-  "raw": 56.5
+  "strength": 53.79,
+  "raw": 54.9
  },
  "Maelyn": {
-  "games": 63,
-  "wins": 33,
+  "games": 154,
+  "wins": 90,
   "since": "Dec 16",
-  "strength": 51.73,
-  "raw": 52.4
+  "strength": 57.32,
+  "raw": 58.4
  },
  "Mara": {
-  "games": 40,
-  "wins": 24,
+  "games": 115,
+  "wins": 66,
   "since": "Dec 16",
-  "strength": 56.29,
-  "raw": 60.0
+  "strength": 56.13,
+  "raw": 57.4
  },
  "Miyabi": {
-  "games": 45,
-  "wins": 28,
+  "games": 220,
+  "wins": 106,
   "since": "Dec 16",
-  "strength": 58.02,
-  "raw": 62.2
+  "strength": 48.36,
+  "raw": 48.2
  },
  "Nadaar": {
-  "games": 40,
-  "wins": 18,
+  "games": 189,
+  "wins": 85,
   "since": "Dec 16",
-  "strength": 46.86,
+  "strength": 45.53,
   "raw": 45.0
  },
  "Nia": {
-  "games": 42,
-  "wins": 18,
+  "games": 112,
+  "wins": 53,
   "since": "Dec 16",
-  "strength": 45.43,
-  "raw": 42.9
+  "strength": 47.79,
+  "raw": 47.3
  },
  "Ormund": {
-  "games": 40,
-  "wins": 21,
+  "games": 177,
+  "wins": 98,
   "since": "Dec 16",
-  "strength": 51.57,
-  "raw": 52.5
+  "strength": 54.74,
+  "raw": 55.4
  },
  "Puck": {
-  "games": 48,
-  "wins": 21,
+  "games": 158,
+  "wins": 73,
   "since": "Dec 16",
-  "strength": 45.81,
-  "raw": 43.8
+  "strength": 46.7,
+  "raw": 46.2
  },
  "Qadir": {
-  "games": 33,
-  "wins": 13,
+  "games": 187,
+  "wins": 88,
   "since": "Dec 16",
-  "strength": 43.82,
-  "raw": 39.4
+  "strength": 47.39,
+  "raw": 47.1
  },
  "Rev": {
-  "games": 43,
-  "wins": 19,
+  "games": 86,
+  "wins": 38,
   "since": "Dec 16",
-  "strength": 46.25,
+  "strength": 45.44,
   "raw": 44.2
  },
  "Rhomir": {
-  "games": 37,
-  "wins": 15,
+  "games": 175,
+  "wins": 67,
   "since": "Dec 16",
-  "strength": 44.22,
-  "raw": 40.5
+  "strength": 39.68,
+  "raw": 38.3
  },
  "Seira": {
-  "games": 44,
-  "wins": 21,
+  "games": 136,
+  "wins": 66,
   "since": "Dec 16",
-  "strength": 48.52,
-  "raw": 47.7
+  "strength": 48.75,
+  "raw": 48.5
  },
  "Syrelle": {
-  "games": 23,
-  "wins": 6,
+  "games": 65,
+  "wins": 34,
   "since": "Dec 16",
-  "strength": 38.2,
-  "raw": 26.1
+  "strength": 51.69,
+  "raw": 52.3
  },
  "Thalia": {
-  "games": 43,
-  "wins": 24,
+  "games": 207,
+  "wins": 117,
   "since": "Dec 16",
-  "strength": 53.75,
-  "raw": 55.8
+  "strength": 55.85,
+  "raw": 56.5
  },
  "Torvar": {
-  "games": 24,
-  "wins": 7,
+  "games": 191,
+  "wins": 74,
   "since": "Dec 16",
-  "strength": 39.5,
-  "raw": 29.2
+  "strength": 39.98,
+  "raw": 38.7
  },
  "Uma": {
-  "games": 42,
-  "wins": 21,
+  "games": 78,
+  "wins": 35,
   "since": "Dec 16",
-  "strength": 50.0,
-  "raw": 50.0
+  "strength": 46.06,
+  "raw": 44.9
  },
  "Vaelos": {
-  "games": 36,
-  "wins": 27,
+  "games": 91,
+  "wins": 67,
   "since": "Dec 16",
-  "strength": 65.1,
-  "raw": 75.0
+  "strength": 68.76,
+  "raw": 73.6
  },
  "Wickward": {
-  "games": 37,
-  "wins": 19,
+  "games": 123,
+  "wins": 76,
   "since": "Dec 16",
-  "strength": 50.83,
-  "raw": 51.4
+  "strength": 59.89,
+  "raw": 61.8
  },
  "Yago": {
-  "games": 40,
-  "wins": 19,
+  "games": 162,
+  "wins": 71,
   "since": "Dec 16",
-  "strength": 48.43,
-  "raw": 47.5
+  "strength": 44.61,
+  "raw": 43.8
  },
  "Zhari": {
-  "games": 28,
-  "wins": 9,
+  "games": 119,
+  "wins": 38,
   "since": "Dec 16",
-  "strength": 40.31,
-  "raw": 32.1
+  "strength": 34.92,
+  "raw": 31.9
  }
 }
