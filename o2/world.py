@@ -655,6 +655,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 x *= self._dealt_mult(a, v)
                 if e["ability"]:
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
+                if a.kind == "hero" and v.kind == "hero":
+                    x *= self.resist_bonus_mult(a, v, e["type"])             # Hildy's resist bonus (Dec 16)
             if v.kind == "hero" and not e.get("shared") and getattr(self, "wardings", None):
                 w_ = self.warder_for(v)                                 # Warding Bond: he takes a share of the hit
                 if w_ is not None:

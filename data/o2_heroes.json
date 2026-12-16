@@ -464,5 +464,20 @@
   "attack_range": 3.5,
   "ad_resist": 0.12,
   "sd_resist": 0.143
+ },
+ "Hildy": {
+  "role": "Assassin",
+  "attack_type": "melee",
+  "health": 660,
+  "health_per_level": 82,
+  "health_regen": 1.4,
+  "move_speed": 6.9,
+  "attack_damage": 58.0,
+  "attack_damage_per_level": 3.4,
+  "attack_speed": 0.64,
+  "attack_speed_per_level": 0.034,
+  "attack_range": 3.2,
+  "ad_resist": 0.122,
+  "sd_resist": 0.126
  }
 }

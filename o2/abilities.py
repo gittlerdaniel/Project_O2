@@ -635,6 +635,9 @@ class AbilityMixin:
         if a["kind"] == "vault" and self.vault_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True
+        if a["kind"] == "mason" and self.mason_recast(u, slot):          # Hildy (Dec 16)
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "flight" and self.flight_recast(u, slot):
             self.event("recast", name=u.name, ability=a["name"])
             return True

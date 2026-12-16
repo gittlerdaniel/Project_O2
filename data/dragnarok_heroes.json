@@ -12075,6 +12075,52 @@
      "Stoking Blaze"
     ],
     "skill_order_other_position": {}
+   },
+   "difficulty": "Medium",
+   "popularity": 0.94
+  },
+  "Hildy": {
+   "slot": 32,
+   "pronouns": "she",
+   "role": "Assassin",
+   "class": "Wizard",
+   "subclass": "Runecrafter (homebrew)",
+   "ancestry": "Shield dwarf from Mithral Hall",
+   "motive": "Bargained",
+   "range": "melee",
+   "damage_type": "SD",
+   "power_spike": "Mid/Late",
+   "positions": [
+    "Jungle"
+   ],
+   "base_stats": {
+    "health": 660,
+    "health_per_level": 82,
+    "health_at_16": 1890,
+    "health_regen": 1.4,
+    "move_speed": 6.9,
+    "attack_damage": 58.0,
+    "attack_damage_per_level": 3.4,
+    "attack_speed": 0.64,
+    "attack_speed_growth_pct": 3.4,
+    "attack_type": "melee",
+    "attack_range": 3.2,
+    "ad_resist_pct": 12.2,
+    "sd_resist_pct": 12.6
+   },
+   "kit_summary": "Year 1 Spring drop (patch 1.2). SD tank-killer jungler: resist bonus on her hits (no slot), Shatter (targeted double shred), Runic Ritual (pulsing rune circle, camp clear), Mason's Mark (staff throw, recast to teleport), Spirit Break (ultimate: ramping slow, then burst and heavy double shred).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "Hunter's Knife (kept all game) and the regen flask; early buy: Witchbane Needle",
+    "core": "Beastbane Harness, then Spellshredder, then Archmage's Orb",
+    "finish": "Last Stand, with Hunter's Knife kept all game",
+    "skill_order": [
+     "Runic Ritual",
+     "Shatter",
+     "Mason's Mark"
+    ],
+    "skill_order_other_position": {}
    }
   }
  }

@@ -24,7 +24,8 @@ REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
-LAVA_HEALED = 1.5          # PICK (Dec 16): s since a heal that counts as "being healed"
+LAVA_HEALED = 1.5
+MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line          # PICK (Dec 16): s since a heal that counts as "being healed"
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
@@ -126,6 +127,8 @@ class JobsMixin:
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "searing_lava":
             return False, {}                               # o2_upkeep decides it (Dan, Dec 16: big moments)
+        if k == "mason":
+            return False, {}                               # Hildy: o2_upkeep (Dan, Dec 16: engage and escape)
         if k == "swing":
             return False, {}                               # Zhari: o2_upkeep decides it (PICK)
         if k == "cannonade":                               # Zhari: the lane starts just short of the Hero (PICK)
@@ -150,7 +153,7 @@ class JobsMixin:
         if k == "hexfall":                                 # Syrelle: start charging at a Hero within full reach
             return d <= stat(a, "range_max", t), {"point": v.pos}
         if k in TARGET_KINDS:
-            if k in ("appraise", "mark", "heckle", "strike", "dominion", "magnet") and v.kind != "hero":
+            if k in ("appraise", "mark", "heckle", "strike", "dominion", "magnet", "spirit_break") and v.kind != "hero":
                 return False, {}
             return d <= stat(a, "range", t), {"target": v.uid}
         if k in ("aura", "spin", "self_bomb", "pulse", "slam", "global_pulse", "tether", "shared_round", "ripple", "whirl",
@@ -535,6 +538,41 @@ class JobsMixin:
         if pick is not None and w.order_cast(u.uid, i, point=pick.pos):
             self._job_note(u, a, "Anti-heal")
 
+    def _mason_upkeep(self, u):
+        """Mason's Mark (Dan, Dec 16): Engage - in a called fight, throw onto her target when it is out of melee
+        reach but within throw range, then teleport at once. Escape - under MASON_LOW health with an enemy Hero
+        within 6 m, throw toward her own side at full range (away from the nearest enemies), then teleport at once.
+        Otherwise held. The recast goes out as soon as the staff is down."""
+        w = self.w
+        sf = getattr(u, "staff", None)
+        if sf:
+            if sf["tp_at"] is None and getattr(u, "mason_go", False):
+                w.order_cast(u.uid, sf["slot"], recast=True)
+            return
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "mason"), None)
+        if i is None or not u.alive or getattr(u, "cast", None) or not self._ready(u, i):
+            return
+        a, t = u.kit[i], u.ab[i]["tier"]
+        R = stat(a, "range", t)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        near = [f for f in foes if _d(f.pos, u.pos) <= 6.0]
+        if near and u.hp < MASON_LOW * u.max_hp:
+            cx = sum(f.pos[0] for f in near) / len(near)
+            cy = sum(f.pos[1] for f in near) / len(near)
+            dx, dy = u.pos[0] - cx, u.pos[1] - cy
+            L = (dx * dx + dy * dy) ** 0.5 or 1.0
+            pt = (u.pos[0] + dx / L * R, u.pos[1] + dy / L * R)
+            if w.order_cast(u.uid, i, point=pt):
+                u.mason_go = True
+                self._job_note(u, a, "Escape")
+            return
+        fight = self.state.get(u.uid, {}).get("fight") or {}
+        tgt = w.units.get(fight.get("target")) if fight.get("call") == "fight" else None
+        if tgt is not None and tgt.alive and tgt.kind == "hero" and w.eff_range(u) + 1.0 < _d(tgt.pos, u.pos) <= R:
+            if w.order_cast(u.uid, i, point=tgt.pos):
+                u.mason_go = True
+                self._job_note(u, a, "Engage")
+
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
         ally casts: Fanfare on the ally hitting an enemy Hero hardest, Lullaby on the most hurt ally (under 70%)."""
@@ -570,6 +608,7 @@ class JobsMixin:
                     w.order_cast(u.uid, hf["slot"], recast=True, point=fo.pos)
                     break
         self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
+        self._mason_upkeep(u)                              # Hildy (Dan, Dec 16)
         vt = getattr(u, "vault", None)                     # Jiao's Crane Vault (PICK): dash in as soon as the recast opens
         if vt and w.t + 1e-9 < vt["until"]:
             w.order_cast(u.uid, vt["slot"], recast=True)
@@ -580,6 +619,10 @@ class JobsMixin:
                 elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)
+                elif a["kind"] == "ritual" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral":       # Hildy's Runic Ritual: her camp clear (Roster)
+                    if _d(w.units[u.target].pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]):
+                        w.order_cast(u.uid, i, point=w.units[u.target].pos)
                 elif a["kind"] == "kindle" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral":       # Ghasha's Kindle: her clear and Heat builder (PICK)
                     if _d(w.units[u.target].pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]):

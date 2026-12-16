@@ -435,11 +435,26 @@ KITS_O2 = {
          "slow": T(0.35, 0.50, 0.50, 0.50), "burn": T(35), "burn_ad": T(0.20, 0.20, 0.20, 0.30),
          "cd": T(125, 125, 110, 110)},
     ],
+    "Hildy": [                                                  # Year 1 Spring drop (Dan, Dec 14-16; Hero Roster)
+        {"name": "Shatter", "kind": "shatter", "range": T(5, 8, 8, 8), "damage": T(70, 70, 105, 105),
+         "sd": T(0.50, 0.50, 0.50, 0.80), "shred": T(0.10), "shred_time": T(4, 4, 5, 5), "cd": T(9, 9, 9, 7)},
+        {"name": "Runic Ritual", "kind": "ritual", "range": T(8), "radius": T(4, 6, 6, 6), "pulses": T(2, 2, 3, 3),
+         "damage": T(55, 55, 55, 75), "sd": T(0.35), "monster_bonus": T(0.40), "silence": T(0, 0, 0, 0.5),
+         "cd": T(10)},
+        {"name": "Mason's Mark", "kind": "mason", "range": T(10, 10, 15, 15), "stay": T(4, 5, 5, 5),
+         "tp_time": T(0.25), "radius": T(2.5), "damage": T(40, 40, 40, 55), "sd": T(0.30, 0.30, 0.30, 0.50),
+         "cd": T(14, 12, 12, 12)},
+        {"name": "Spirit Break", "kind": "spirit_break", "ult": True, "range": T(6, 8, 8, 8), "last": T(2.5),
+         "slow_from": T(0.10), "slow_to": T(0.50), "damage": T(120, 160, 160, 160), "sd": T(0.60),
+         "shred": T(0.20, 0.20, 0.20, 0.28), "shred_time": T(6), "splash_radius": T(3), "splash_shred": T(0.08),
+         "splash_time": T(5), "cd": T(115, 115, 75, 75)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
 PASSIVES_O2 = {
     "Torvar": {"kind": "rage", "as_per": 0.003, "heal_per": 0.0012},
+    "Hildy": {"kind": "resist_bonus", "resist_bonus": 0.8},   # +0.8% damage per 1% of resist (Roster, Dec 14)
 }
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
@@ -471,6 +486,7 @@ SKILL_ORDER_O2 = {
     "Miyabi": [2, 0, 1],     # Flash Draw, Echo Strike, Stillness (Roster, as a Tank; Dan, Dec 15: Tank/Jungle; Jungle order in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
     "Crucible": [1, 2, 0],   # Forge Drop, Searing Lava, Stoking Blaze (Roster)
+    "Hildy": [1, 0, 2],      # Runic Ritual, Shatter, Mason's Mark (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -541,6 +557,8 @@ JOBS_O2 = {
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
     "Crucible": {"Stoking Blaze": ("Self-buff", ()), "Forge Drop": ("Lock-down", ("Area", "Waveclear")),
                  "Searing Lava": ("Anti-heal", ("Burst",)), "Molten Pour": ("Zone", ("Area",))},     # Roster job tags
+    "Hildy": {"Shatter": ("Shred", ("Poke",)), "Runic Ritual": ("Waveclear", ("Area",)),
+              "Mason's Mark": ("Mobility", ("Engage", "Escape")), "Spirit Break": ("Shred", ("Lock-down",))},  # Roster
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -551,6 +569,7 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Hildy": ["Witchbane Needle", "Beastbane Harness", "Spellshredder", "Archmage's Orb", "Last Stand"],   # Jungle (Year 1 Spring; Roster)
     "Crucible": ["Squire's Sword", "Chainmail", "Pit Fighter's Belt", "Titan Carapace", "Resilience", "Duelist's Sash",
         "Guardian Banner"],          # Tank (Year 1 Spring; Roster)
     "Allegro": ["Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook", "Echo Stone"],          # Support

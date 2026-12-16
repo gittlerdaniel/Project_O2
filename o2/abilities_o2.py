@@ -29,11 +29,12 @@ CONE_DODGE_NEED = 2.5          # PICK: m to step out of a wide cone during its c
 ZONE_WALK_OUT = 1.0            # PICK: a Hero who reads a lingering zone walks out after about this long
 ASCEND_CC = ("stun", "root", "slow", "disarm", "knockup")
 DISPEL = ("stun", "root", "slow", "disarm", "knockup", "shred", "amp", "tethered", "weaken", "leash")
-TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet", "rot")   # aimed at one enemy
+TARGET_KINDS = ("appraise", "chain", "mark", "heckle", "dot", "strike", "swap", "dominion", "magnet", "rot",
+                "shatter", "spirit_break")   # aimed at one enemy
 ANY_HERO_KINDS = ("portrait",)                                                  # one ally or one enemy Hero
 ALLY_KINDS = ("inspire", "ally_heal", "tonic", "whet", "shell", "sporecoat", "choir")       # aimed at one ally
 SELF_OK_KINDS = ("tonic", "whet", "shell", "sporecoat")                                       # ...or the caster himself
-HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion", "magnet")
+HERO_ONLY = ("appraise", "mark", "heckle", "strike", "swap", "dominion", "magnet", "spirit_break")
 
 
 def _norm(v):
@@ -54,7 +55,7 @@ class O2AbilityMixin:
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
                   "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls",
-                  "pours"):
+                  "pours", "runes"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -224,6 +225,8 @@ class O2AbilityMixin:
         self._gzones_tick()
         self._stoke_tick()                                       # Crucible's Stoking Blaze (Dec 16)
         self._pours_tick()                                       # Crucible's Molten Pour ground
+        self._staff_tick()                                       # Hildy's Mason's Mark staff
+        self._runes_tick()                                       # Hildy's Spirit Break
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -2454,6 +2457,149 @@ class O2AbilityMixin:
                     self.cc(v, "ground", 1, 0.25, u, {"ult": True})
                     self.cc(v, "slow", stat(a, "slow", tier), 0.25, u, {"ult": True})
                 self.deal(u, v, per, "ad", a["name"])
+
+    # ---- Hildy (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
+    def resist_bonus_mult(self, a, v, dtype):
+        """Hildy's hits on Heroes: +0.8% damage for every 1% of the resist the hit checks (AD Resist for basic
+        attacks, SD Resist for abilities). Read on the target's resist with its items and its other enemies'
+        shreds, before Hildy's own shreds and penetration (Dan, Dec 16), never below 0."""
+        k = self.passive(a, "resist_bonus") if getattr(a, "kind", None) == "hero" else 0.0
+        if not k or v.kind != "hero" or dtype not in ("ad", "sd"):
+            return 1.0
+        r = self.resist(v, dtype)                                      # no src: no penetration
+        r += sum(s_[0] for s_ in self._st(v, "shred") if s_[2] == a.uid and s_[3].get("type") in (dtype, "both"))
+        return 1.0 + k * max(0.0, r)
+
+    def _fire_shatter(self, u, a, c):                                    # Shatter
+        tier = c["tier"]
+        v = self.units.get(c.get("target"))
+        if v is None or not v.alive:
+            return
+        self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+        self.cc(v, "shred", stat(a, "shred", tier), stat(a, "shred_time", tier), u, {"type": "both", "from": a["name"]})
+        self.event("shatter", name=u.name, team=u.team, on=v.name)
+
+    def _fire_ritual(self, u, a, c):                                     # Runic Ritual
+        """A rune circle at a spot within 8 m that pulses 0.5 s and 1.5 s after the cast (and 2.5 s at T2),
+        damaging every enemy inside; +40% to monsters; T3: each pulse silences for 0.5 s. A Hero standing in it
+        can read it and step out before a pulse (like other areas that land late)."""
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        rad = stat(a, "radius", tier)
+        left = set()                                                   # Heroes who read it and stepped out
+
+        def pulse(n, u=u, a=a, tier=tier, pt=pt, rad=rad, left=left):
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            got = []
+            for v in self.enemies_near(u, pt, rad, pos={}):
+                if v.kind == "hero" and (v.uid in left or self._area_dodge(u, v, pt, rad, 0.5 + n, a["name"])):
+                    left.add(v.uid)
+                    continue
+                got.append(v)
+                self.deal(u, v, dmg * (1 + stat(a, "monster_bonus", tier)) if v.kind == "neutral" else dmg, "sd",
+                          a["name"])
+                if v.kind == "hero" and stat(a, "silence", tier):
+                    self.cc(v, "silence", 1, stat(a, "silence", tier), u)
+            self.event("ritual_pulse", name=u.name, team=u.team, n=n + 1, hit=[v.name for v in got if v.kind == "hero"],
+                       count=len(got))
+        for n in range(int(stat(a, "pulses", tier))):
+            self.after(0.5 + n, lambda n=n: pulse(n))
+        self.event("ritual", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _fire_mason(self, u, a, c):                                      # Mason's Mark
+        """Throws her chisel-staff to a spot within reach: damage to enemies within 2.5 m where it lands. The recast
+        teleports her to it 0.25 s later, damaging enemies there again. The staff stays 4 s (5 s at T1), then
+        returns on its own. The cooldown starts when she teleports or the staff returns (Roster). PICKs: the staff
+        lands at once; a stun or grounding during the 0.25 s cancels the teleport (the staff returns, cooldown
+        starts); she can fight while it is out."""
+        tier, slot = c["tier"], c["slot"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        if not self.map.in_bounds(pt) or not self.map.clear_of_walls(pt, 0.5):
+            pt = self.open_spot_near(pt) or u.pos
+        u.ab[slot]["cd_until"] = float("inf")
+        u.staff = {"slot": slot, "a": a, "tier": tier, "pos": pt, "until": round(self.t + stat(a, "stay", tier), 6),
+                   "tp_at": None}
+        self._mason_hit(u, a, tier, pt, "staff")
+
+    def _mason_hit(self, u, a, tier, pt, where):
+        got = self.enemies_near(u, pt, stat(a, "radius", tier), pos={})
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
+        self.event("mason", name=u.name, team=u.team, at=where, pos=(round(pt[0], 1), round(pt[1], 1)),
+                   hit=[v.name for v in got if v.kind == "hero"])
+
+    def mason_recast(self, u, slot):
+        sf = getattr(u, "staff", None)
+        if not sf or sf["slot"] != slot or sf["tp_at"] is not None or self.t + 1e-9 >= sf["until"] or \
+                self.stunned(u) or self.grounded(u) or not u.alive:
+            return False
+        sf["tp_at"] = round(self.t + stat(sf["a"], "tp_time", sf["tier"]), 6)
+        return True
+
+    def _mason_done(self, u, sf, why):
+        u.staff, u.mason_go = None, False
+        cd = stat(sf["a"], "cd", sf["tier"]) * (1 - self.cdr(u))
+        u.ab[sf["slot"]]["cd_until"] = round(self.t + cd, 6)
+        self.event("mason_end", name=u.name, team=u.team, why=why)
+
+    def _staff_tick(self):
+        for u in [x for x in self.units.values() if x.kind == "hero" and getattr(x, "staff", None)]:
+            sf = u.staff
+            if sf["tp_at"] is not None and self.t + 1e-9 >= sf["tp_at"]:
+                if not u.alive or self.stunned(u) or self.grounded(u):
+                    self._mason_done(u, sf, "cancelled")
+                    continue
+                u.pos, u.path, u.wp, u.motion = sf["pos"], [], 0, None
+                self._mason_hit(u, sf["a"], sf["tier"], sf["pos"], "teleport")
+                self._mason_done(u, sf, "teleported")
+            elif sf["tp_at"] is None and (self.t + 1e-9 >= sf["until"] or not u.alive):
+                self._mason_done(u, sf, "returned")
+
+    def _fire_spirit_break(self, u, a, c):                               # Spirit Break (ultimate)
+        """A master rune on one enemy Hero: a slow ramping from 10% to 50% over 2.5 s, then it shatters for burst
+        damage and a heavy shred of both resists on the target, and the burst damage plus a light shred on other
+        enemies within 3 m. An ultimate debuff: nothing removes it, and it still shatters if Hildy dies."""
+        tier = c["tier"]
+        v = self.units.get(c.get("target"))
+        if v is None or not v.alive:
+            return
+        self._o2_lists()
+        self.runes.append({"owner": u.uid, "on": v.uid, "a": a, "tier": tier, "t0": self.t,
+                           "until": round(self.t + stat(a, "last", tier), 6)})
+        self.event("spirit_break", name=u.name, team=u.team, on=v.name)
+
+    def _runes_tick(self):
+        for r in list(self.runes):
+            u, v = self.units.get(r["owner"]), self.units.get(r["on"])
+            a, tier = r["a"], r["tier"]
+            if v is None or not v.alive or u is None:
+                self.runes.remove(r)
+                continue
+            if self.t + 1e-9 < r["until"]:
+                f = (self.t - r["t0"]) / stat(a, "last", tier)
+                slow = stat(a, "slow_from", tier) + (stat(a, "slow_to", tier) - stat(a, "slow_from", tier)) * f
+                v.st["slow"] = [s_ for s_ in v.st.get("slow", []) if s_[3].get("from") != a["name"]]
+                self.add_status(v, "slow", slow, 0.25, u, {"from": a["name"], "ult": True})
+                continue
+            self.runes.remove(r)
+            v.st["slow"] = [s_ for s_ in v.st.get("slow", []) if s_[3].get("from") != a["name"]]
+            dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
+            self.deal(u, v, dmg, "sd", a["name"])
+            self.cc(v, "shred", stat(a, "shred", tier), stat(a, "shred_time", tier), u,   # lands after the burst
+                    {"type": "both", "from": a["name"], "ult": True})
+            splash = [x for x in self.enemies_near(u, v.pos, stat(a, "splash_radius", tier), heroes_only=True, pos={})
+                      if x is not v]
+            for x in splash:
+                self.deal(u, x, dmg, "sd", a["name"])
+                self.cc(x, "shred", stat(a, "splash_shred", tier), stat(a, "splash_time", tier), u,
+                        {"type": "both", "from": a["name"] + " splash", "ult": True})
+            self.event("spirit_shatter", name=u.name, team=u.team, on=v.name, splash=[x.name for x in splash])
 
     # ---- Uma (phase 3, Dan, Dec 14; Hero Roster) ----
     def thick_hide_hits(self, v, lst):
