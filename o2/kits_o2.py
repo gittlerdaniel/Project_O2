@@ -43,13 +43,14 @@ KITS_O2 = {
          "perm_move": T(0, 0.10, 0.10, 0.10), "perm_sd_resist": T(0, 0, 0.10, 0.10), "perm_spell": T(0, 0, 0, 0.10)},
     ],
     "Vaelos": [
-        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
+        # Dec 15 (Dan): Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Cinder Burst radius 3 m (T1 +1);
+        # Chain Lightning 11 s, 3 jumps (T1 +1), T3 scaling +15%; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
         # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
-        {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(4, 5, 5, 5),
+        {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(3, 4, 4, 4),
          "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(85, 85, 125, 125), "sd": T(0.70),
          "second": T(0, 0, 0, 0.8), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
-         "jumps": T(4, 6, 6, 6), "cd": T(8), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.45),
+         "jumps": T(3, 4, 4, 4), "cd": T(11), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.40),
          "stun": T(0, 0, 0.5, 0.5)},
         {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
          "cd": T(16, 16, 13, 13), "damage": T(35, 35, 35, 60), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
