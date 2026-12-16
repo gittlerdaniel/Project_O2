@@ -80,6 +80,8 @@ class ItemMixin:
         u.base_damage = d.get("attack_damage", 0.0) * (1 + d.get("attack_growth_pct", 0.0) / 100.0 * (lv - 1)) \
             + d.get("attack_damage_per_level", 0.0) * (lv - 1) + self.item_total(u, "ad")     # O2: flat per level
         u.damage = (u.base_damage + self.ad_flat(u)) * (1 + self.ad_pct(u))
+        if getattr(u, "mount", None):                            # Flynn: the pair's health splits 70/30 (Dec 15)
+            self.mount_split(u)
         if "attack_speed_per_level" in d:                       # O2 Heroes: attack speed grows by a % per level
             u.attack_speed = d.get("attack_speed", 1.0) * (1 + d["attack_speed_per_level"] * (lv - 1))
 

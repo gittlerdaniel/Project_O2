@@ -78,6 +78,9 @@ class AbilityMixin:
             u.ab.append({"unlocked": False, "tier": 0, "cd_until": 0.0, "charges": maxc, "recharge_at": None})
         u.points_spent = 0
         u.manual_points = False
+        from .kits_o2 import FOOT_KITS_O2
+        if u.name in FOOT_KITS_O2:
+            self.mount_init(u)                                          # Flynn's mount (Dec 16)
         if any(a["kind"] == "kindle" for a in kit):
             u.heat, u.heat_at = 0.0, -1e9                           # Ghasha's Heat meter
         self._spend_points(u)
@@ -184,6 +187,14 @@ class AbilityMixin:
         """Nearsight: sees and targets nothing beyond its own basic attack range."""
         return self._has(u, "nearsight")
 
+    def feared(self, u):
+        """Fear (Flynn's Corral Herd, Dec 16): can't attack or cast; walks the way the fear sends it."""
+        return self._has(u, "fear")
+
+    def fear_dir(self, u):
+        live = [s for s in self._st(u, "fear")]
+        return live[-1][3].get("dir", u.facing) if live else u.facing
+
     def taunter(self, u):
         """Taunt: forced to basic-attack the taunter (walking to it) and can't cast. The newest taunt wins."""
         live = [s for s in self._st(u, "taunt") if s[2] in self.units and self.units[s[2]].alive]
@@ -194,6 +205,9 @@ class AbilityMixin:
 
     def floor_hp(self, u):
         """Can't die: health can't drop below 1 while the status lasts. Returns True if it saved the unit."""
+        if u.hp < 1.0 and getattr(u, "mount", None) and u.mount["on"]:
+            self.dismount(u)                                           # Flynn: Marcy breaks, he lands on foot
+            return True
         if u.hp < 1.0 and self.cant_die(u):
             u.hp = 1.0
             return True
@@ -408,10 +422,10 @@ class AbilityMixin:
                 self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
             if kind in ("silence", "taunt", "ground", "nearsight"):
                 self.event(kind, name=tgt.name, team=tgt.team, by=src.name if src else None, time=round(dur, 2))
-            if kind in ("stun", "knockup", "silence", "taunt") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
+            if kind in ("stun", "knockup", "silence", "taunt", "fear") and getattr(tgt, "cast", None) and not tgt.cast.get("unint"):
                 self.event("cast_interrupted", name=tgt.name, ability=tgt.cast["name"])
                 tgt.cast = None                               # silence and taunt stop casting too (PICK, like League)
-            if kind in ("stun", "knockup", "silence", "taunt") and getattr(tgt, "channel", None):
+            if kind in ("stun", "knockup", "silence", "taunt", "fear") and getattr(tgt, "channel", None):
                 self._end_channel(tgt, interrupted=True)
         self.cc_q = []
 
@@ -528,6 +542,8 @@ class AbilityMixin:
             return self._fail(u, slot, "spinning")                       # Typhoon: no other moves
         if self.taunter(u) is not None:
             return self._fail(u, slot, "taunted")
+        if self.feared(u):
+            return self._fail(u, slot, "feared")
         if getattr(u, "cast", None):
             return self._fail(u, slot, "already casting")
         if getattr(u, "door", None):

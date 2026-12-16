@@ -365,7 +365,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     # ---------------- orders (Heroes) ----------------
     def order_move(self, uid, goal):
-        if self.taunter(self.units[uid]) is not None:
+        if self.taunter(self.units[uid]) is not None or self.feared(self.units[uid]):
             return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor = "move", None, None
@@ -377,7 +377,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def order_attack_move(self, uid, spot):
         """Walk to `spot`; attack the nearest enemy that comes within reach, never chasing further than
         HERO_LEASH from the spot. A stand-in for Phase 5 decisions."""
-        if self.taunter(self.units[uid]) is not None:
+        if self.taunter(self.units[uid]) is not None or self.feared(self.units[uid]):
             return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target = "attack_move", None
@@ -387,7 +387,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self.event("order_attack_move", uid=uid, name=u.name, to=_r(spot))
 
     def order_attack(self, uid, target_uid):
-        if self.taunter(self.units[uid]) is not None:
+        if self.taunter(self.units[uid]) is not None or self.feared(self.units[uid]):
             return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor = "attack", target_uid, None
@@ -395,7 +395,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
 
     def order_clear_camp(self, uid, camp_id):
         """Attack the camp's Strays one by one until it is cleared (a stand-in for Phase 5 decisions)."""
-        if self.taunter(self.units[uid]) is not None:
+        if self.taunter(self.units[uid]) is not None or self.feared(self.units[uid]):
             return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor, u.path = "camp", None, None, []
@@ -403,7 +403,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         self.event("order_clear_camp", uid=uid, name=u.name, camp=camp_id)
 
     def order_hold(self, uid):
-        if self.taunter(self.units[uid]) is not None:
+        if self.taunter(self.units[uid]) is not None or self.feared(self.units[uid]):
             return False                            # taunted: forced to attack the taunter
         u = self.units[uid]
         u.mode, u.target, u.anchor, u.path = "hold", None, None, []
@@ -445,6 +445,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         for u in self.units.values():
             if u.kind == "hero" and not u.alive and self.t + 1e-9 >= u.respawn_at:
                 u.alive, u.pos, u.hp = True, u.base, u.max_hp
+                if getattr(u, "mount", None):
+                    self.mount_respawn(u)               # Flynn: always back on Marcy (Dan, Dec 16)
                 u.mode, u.target, u.path, u.anchor = "idle", None, [], None
                 u.cd = 0.0
                 self.event("respawn", uid=u.uid, name=u.name, team=u.team)
@@ -473,6 +475,11 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 tt = self.taunter(u)
                 if tt is not None and tt.uid in idx:
                     u.mode, u.target, u.anchor, u.path = "attack", tt.uid, None, []
+            if u.kind == "hero" and u.st.get("fear") and self.feared(u):    # fear (Dec 16): walk the set way
+                d = self.fear_dir(u)
+                goal, _ = self._clip(u.pos, (u.pos[0] + d[0] * 12.0, u.pos[1] + d[1] * 12.0))
+                u.mode, u.target, u.anchor, u.goal = "move", None, None, goal
+                u.path, u.wp = [u.pos, goal], 1
         prev = {u.uid: u.target for u in live}
         for u in live:
             if u.kind == "trooper":
@@ -535,6 +542,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             if v.alive:
                 before = v.hp
                 v.hp = min(v.max_hp, v.hp + amt * self.heal_mult(v))     # Wound Fester cuts healing
+                if getattr(v, "mount", None):
+                    self.mount_overflow(v, before + amt * self.heal_mult(v) - v.hp)   # Flynn (Dec 16)
                 self._count_heal(src, v, v.hp - before)
                 if v.kind == "hero" and self.heal_mult(v) < 1.0:        # Squire4Hire (Dec 15): healing the
                     cut = max(self._st(v, "heal_cut"), key=lambda s_: s_[0])   # biggest cut stopped, credited
@@ -607,6 +616,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     heal += BASE_HEAL_PCT * u.max_hp * DT
                 before = u.hp
                 u.hp = min(u.max_hp, u.hp + heal)
+                if getattr(u, "mount", None):
+                    self.mount_overflow(u, before + heal - u.hp)            # Flynn (Dec 16)
                 if from_ally and heal > 0:                      # credit allies their share of what landed
                     got, mult = u.hp - before, self.heal_mult(u)
                     for suid, amt in from_ally.items():
@@ -686,6 +697,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 self.scales_thorns(v, e)    # Iron Scales
             self.thick_hide_hits(v, lst)    # Uma's Thick Hide stacks (Dec 14)
             self.stoke_contact(v, lst)      # Crucible's Stoking Blaze: who is in combat (Dec 16)
+            self.mount_refunds(v, lst)      # Flynn on foot: landed hits shorten Here Marcy! (Dec 16)
             self.flight_hits(v, lst)        # Nia's Night Flight: an enemy Hero or tower knocks her down (Dec 15)
             if getattr(v, "warding", None) and self.t <= v.warding["until"] + 1e-9:
                 v.warding["stored"] += total                            # Warding Bond: everything he takes

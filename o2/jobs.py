@@ -31,7 +31,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
-                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking")
+                  "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun")
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -129,6 +129,12 @@ class JobsMixin:
             return False, {}                               # o2_upkeep decides it (Dan, Dec 16: big moments)
         if k == "mason":
             return False, {}                               # Hildy: o2_upkeep (Dan, Dec 16: engage and escape)
+        if k in ("lasso", "corral"):                       # Flynn: aimed straight at the Hero
+            return d <= stat(a, "range", t), {"point": v.pos}
+        if k == "outrun":                                  # Flynn: the sprint when he is going in (PICK)
+            return d <= stat(a, "range", t) if "range" in a else d <= 16.0, {}
+        if k in ("scramble", "here_marcy"):
+            return False, {}                               # escape only / o2_upkeep (Dan, Dec 16)
         if k == "swing":
             return False, {}                               # Zhari: o2_upkeep decides it (PICK)
         if k == "cannonade":                               # Zhari: the lane starts just short of the Hero (PICK)
@@ -609,6 +615,10 @@ class JobsMixin:
                     break
         self._searing_lava_upkeep(u)                       # Crucible (Dan, Dec 16)
         self._mason_upkeep(u)                              # Hildy (Dan, Dec 16)
+        m = getattr(u, "mount", None)                      # Flynn: call Marcy as soon as it's ready (Dan, Dec 16)
+        if m and not m["on"] and m["calling"] is None and u.alive and u.ab[3]["unlocked"] and self._ready(u, 3) \
+                and not w.stunned(u):
+            w.order_cast(u.uid, 3)
         vt = getattr(u, "vault", None)                     # Jiao's Crane Vault (PICK): dash in as soon as the recast opens
         if vt and w.t + 1e-9 < vt["until"]:
             w.order_cast(u.uid, vt["slot"], recast=True)

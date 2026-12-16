@@ -12124,6 +12124,53 @@
    },
    "difficulty": "Medium",
    "popularity": 1.08
+  },
+  "Flynn": {
+   "slot": 33,
+   "pronouns": "he",
+   "role": "Support",
+   "class": "Ranger",
+   "subclass": "Beast Master",
+   "ancestry": "Lightfoot halfling from Mistledale, in the Dalelands",
+   "motive": "Forced",
+   "range": "ranged",
+   "damage_type": "AD",
+   "power_spike": "Early/Mid",
+   "positions": [
+    "Support"
+   ],
+   "base_stats": {
+    "health": 850,
+    "health_per_level": 57,
+    "health_at_16": 1705,
+    "health_regen": 1.5,
+    "move_speed": 7.0,
+    "move_speed_on_foot": 6.4,
+    "attack_damage": 50.0,
+    "attack_damage_per_level": 3.5,
+    "attack_speed": 0.681,
+    "attack_speed_growth_pct": 3.8,
+    "attack_type": "ranged",
+    "attack_range": 11.5,
+    "ad_resist_pct": 11.0,
+    "sd_resist_pct": 10.5,
+    "split": "Marcy 70%, Flynn 30% (items too)"
+   },
+   "kit_summary": "Year 1 Spring drop (patch 1.2). Mounted catcher Support: mounted Lasso, Trap Net, Outrun, Corral Herd (fear); on foot Short Rope, Sharpslinger, Scramble, Here Marcy! (remount).",
+   "kit_tables": [],
+   "moves": [],
+   "build": {
+    "start": "Beggar's Purse and the regen flask",
+    "early": "Flowing Cape (sold later)",
+    "core": "Warhorn of Marching, then Pit Fighter's Belt, then Guardian Banner",
+    "finish": "Shepherd's Crook, with Beggar's Purse kept all game",
+    "skill_order": [
+     "Lasso",
+     "Trap Net",
+     "Outrun"
+    ],
+    "skill_order_other_position": {}
+   }
   }
  }
 }

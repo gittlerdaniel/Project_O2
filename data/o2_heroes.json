@@ -479,5 +479,20 @@
   "attack_range": 3.2,
   "ad_resist": 0.122,
   "sd_resist": 0.126
+ },
+ "Flynn": {
+  "role": "Support",
+  "attack_type": "ranged",
+  "health": 850,
+  "health_per_level": 57,
+  "health_regen": 1.5,
+  "move_speed": 7.0,
+  "attack_damage": 50.0,
+  "attack_damage_per_level": 3.5,
+  "attack_speed": 0.681,
+  "attack_speed_per_level": 0.038,
+  "attack_range": 11.5,
+  "ad_resist": 0.11,
+  "sd_resist": 0.105
  }
 }

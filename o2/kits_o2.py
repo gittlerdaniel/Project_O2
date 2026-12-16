@@ -449,6 +449,19 @@ KITS_O2 = {
          "shred": T(0.20, 0.20, 0.20, 0.28), "shred_time": T(6), "splash_radius": T(3), "splash_shred": T(0.08),
          "splash_time": T(5), "cd": T(115, 115, 75, 75)},
     ],
+    "Flynn": [                                                  # Year 1 Spring drop (Dan, Dec 14-16): MOUNTED moves
+        {"name": "Lasso", "kind": "lasso", "cast": T(0.35), "range": T(10, 12, 12, 12), "width": T(1.1),
+         "damage": T(80, 80, 100, 100), "ad": T(0.55), "low_bonus": T(0, 0, 0.5, 0.5), "stun": T(0.5, 0.5, 0.5, 1.0),
+         "jerk": T(3, 3, 3, 5), "jerk_time": T(0.2), "cd": T(16, 13, 13, 13)},
+        {"name": "Trap Net", "kind": "trap_net", "range": T(10), "land": T(0.4), "radius": T(3, 3, 3, 4.5),
+         "damage": T(50, 70, 70, 70), "ad": T(0.40), "slow": T(0.30, 0.30, 0.45, 0.45),
+         "slow_time": T(1.5, 1.5, 1.5, 2.0), "root": T(1), "cd": T(14, 14, 12, 12)},
+        {"name": "Outrun", "kind": "outrun", "move_pct": T(0.45, 0.45, 0.45, 0.60), "time": T(1.5, 1.5, 1.5, 2.0),
+         "cd_cut": T(0, 1, 1, 1), "cd": T(16, 16, 10, 10)},
+        {"name": "Corral Herd", "kind": "corral", "ult": True, "range": T(14, 14, 16, 16), "speed": T(18),
+         "width": T(3), "damage": T(170, 170, 215, 215), "ad": T(0.65, 0.65, 0.65, 0.85), "fear": T(1.25),
+         "cd": T(130, 105, 105, 105)},
+    ],
 }
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
@@ -456,6 +469,25 @@ PASSIVES_O2 = {
     "Torvar": {"kind": "rage", "as_per": 0.003, "heal_per": 0.0012},
     "Hildy": {"kind": "resist_bonus", "resist_bonus": 0.8},   # +0.8% damage per 1% of resist (Roster, Dec 14)
 }
+
+# Flynn's ON-FOOT moves (Dan, Dec 14-16): the same slots as his mounted moves; each tier upgrades both forms.
+# Separate cooldowns per form (Dan, Dec 16); the ultimate's cooldown is shared (Corral Herd / Here Marcy!).
+FOOT_KITS_O2 = {
+    "Flynn": [
+        {"name": "Short Rope", "kind": "short_rope", "range": T(7), "width": T(1.1), "damage": T(30, 30, 55, 55),
+         "ad": T(0.30, 0.30, 0.50, 0.50), "tether": T(3), "snap": T(9), "slow": T(0.25, 0.25, 0.25, 0.35),
+         "cd": T(9, 6, 6, 6)},
+        {"name": "Sharpslinger", "kind": "sling", "range": T(13, 16, 16, 16), "width": T(1.0),
+         "damage": T(55, 55, 80, 80), "ad": T(0.50), "refund": T(0, 0, 0, 0.5), "cd": T(6)},
+        {"name": "Scramble", "kind": "scramble", "distance": T(4, 6, 6, 6), "dash_time": T(0.3), "width": T(1.0),
+         "damage": T(30, 30, 50, 50), "ad": T(0.15), "knock": T(0, 0, 0, 3), "cd": T(10, 10, 8, 8)},
+        {"name": "Here Marcy!", "kind": "here_marcy", "ult": True, "back": T(10), "time": T(0.6), "width": T(3),
+         "damage": T(85, 85, 85, 120), "ad": T(0.35), "slow": T(0.30, 0.30, 0.30, 0.50), "slow_time": T(1.5),
+         "remount": T(0.5), "return_frac": T(0.5), "refund_basic": T(1, 1, 2, 2), "refund_ability": T(2.5, 2.5, 4, 4),
+         "cd": T(130, 105, 105, 105)},
+    ],
+}
+MOUNT_O2 = {"Flynn": {"marcy": 0.70, "foot_speed": 6.4}}   # Marcy holds 70% of the pair's health (Dan, Dec 15)
 
 # Skill order (PICK): which basic ability unlocks first and gets maxed first.
 SKILL_ORDER_O2 = {
@@ -487,6 +519,7 @@ SKILL_ORDER_O2 = {
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
     "Crucible": [1, 2, 0],   # Forge Drop, Searing Lava, Stoking Blaze (Roster)
     "Hildy": [1, 0, 2],      # Runic Ritual, Shatter, Mason's Mark (Roster)
+    "Flynn": [0, 1, 2],      # Lasso/Short Rope, Trap Net/Sharpslinger, Outrun/Scramble (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
     "Zhari": [2, 1, 0],      # Ricochet, Hogtie, Boarding Swing (Roster)
@@ -559,6 +592,10 @@ JOBS_O2 = {
                  "Searing Lava": ("Anti-heal", ("Burst",)), "Molten Pour": ("Zone", ("Area",))},     # Roster job tags
     "Hildy": {"Shatter": ("Shred", ("Poke",)), "Runic Ritual": ("Waveclear", ("Area",)),
               "Mason's Mark": ("Mobility", ("Engage", "Escape")), "Spirit Break": ("Shred", ("Lock-down",))},  # Roster
+    "Flynn": {"Lasso": ("Lock-down", ("Engage",)), "Trap Net": ("Lock-down", ("Area",)), "Outrun": ("Mobility", ()),
+              "Corral Herd": ("Engage", ("Area", "Lock-down")), "Short Rope": ("Peel", ()),
+              "Sharpslinger": ("Poke", ()), "Scramble": ("Escape", ()),
+              "Here Marcy!": ("Engage", ("Self-defence",))},       # Roster job tags, both forms
 }
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
@@ -569,6 +606,7 @@ JOBS_O2 = {
 # Second positions: draft.POSITION_BUILDS.
 import os as _os
 BUILDS_O2 = {
+    "Flynn": ["Flowing Cape", "Warhorn of Marching", "Pit Fighter's Belt", "Guardian Banner", "Shepherd's Crook"],   # Support (Year 1 Spring; Roster)
     "Hildy": ["Witchbane Needle", "Beastbane Harness", "Spellshredder", "Archmage's Orb", "Last Stand"],   # Jungle (Year 1 Spring; Roster)
     "Crucible": ["Squire's Sword", "Chainmail", "Pit Fighter's Belt", "Titan Carapace", "Resilience", "Duelist's Sash",
         "Guardian Banner"],          # Tank (Year 1 Spring; Roster)

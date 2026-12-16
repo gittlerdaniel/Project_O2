@@ -55,7 +55,7 @@ class O2AbilityMixin:
     def _o2_lists(self):
         for k in ("gzones", "banners", "wards", "currents", "shells", "paint_walls", "portraits", "pits", "wishes",
                   "timers", "murks", "bonds", "chains", "typhoons", "cages", "wardings", "dominions", "balls", "magnets", "star_bits", "puffs", "cannons", "draws", "embers", "walls",
-                  "pours", "runes"):
+                  "pours", "runes", "ropes"):
             if not hasattr(self, k):
                 setattr(self, k, [])
 
@@ -227,6 +227,7 @@ class O2AbilityMixin:
         self._pours_tick()                                       # Crucible's Molten Pour ground
         self._staff_tick()                                       # Hildy's Mason's Mark staff
         self._runes_tick()                                       # Hildy's Spirit Break
+        self._ropes_tick()                                       # Flynn's Short Rope tethers
         self._currents_tick()
         self._shells_tick()
         self._paint_walls_tick()
@@ -2457,6 +2458,305 @@ class O2AbilityMixin:
                     self.cc(v, "ground", 1, 0.25, u, {"ult": True})
                     self.cc(v, "slow", stat(a, "slow", tier), 0.25, u, {"ult": True})
                 self.deal(u, v, per, "ad", a["name"])
+
+    # ---- Flynn (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
+    # The mount (Dan, Dec 15-16): the pair's health splits 70% Marcy / 30% Flynn, items and levels too. u.hp and
+    # u.max_hp are the body in front: Marcy while mounted, Flynn on foot; the other pool is kept in u.mount. Marcy
+    # breaking dismounts him (no overflow: he lands with his own pool). Mounted, heals and regen fill Marcy, the
+    # rest tops up Flynn; on foot they go to Flynn. The two move sets keep separate cooldowns; slot tiers are shared
+    # and so is the ultimate's cooldown. He always respawns mounted; on foot before level 6 he stays on foot.
+    def mount_init(self, u):
+        import copy
+        from .kits_o2 import FOOT_KITS_O2, MOUNT_O2
+        share = MOUNT_O2[u.name]["marcy"]
+        full = u.max_hp
+        u.mount = {"on": True, "share": share, "mount_kit": u.kit, "foot_kit": FOOT_KITS_O2[u.name],
+                   "mount_ab": u.ab, "foot_ab": copy.deepcopy(u.ab), "marcy_max": full * share,
+                   "flynn_max": full * (1 - share), "flynn_hp": full * (1 - share), "speed": u.speed,
+                   "foot_speed": MOUNT_O2[u.name]["foot_speed"], "calling": None}
+        u.max_hp = u.hp = full * share
+
+    def mount_split(self, u):
+        """After a level or a buy: u.max_hp was just set to the pair's full health. Split it; the body not in front
+        gains its share of any growth the same way (League style: added to current health too)."""
+        m = u.mount
+        full = u.max_hp
+        new_marcy, new_flynn = full * m["share"], full * (1 - m["share"])
+        if m["on"]:
+            m["flynn_hp"] = max(0.0, m["flynn_hp"] + new_flynn - m["flynn_max"])
+            u.max_hp = new_marcy
+        else:
+            u.max_hp = new_flynn
+        m["marcy_max"], m["flynn_max"] = new_marcy, new_flynn
+        m["flynn_hp"] = min(m["flynn_hp"], new_flynn)
+
+    def mount_overflow(self, u, extra):
+        """Mounted: healing past Marcy's full pool tops up Flynn's."""
+        m = u.mount
+        if m["on"] and extra > 1e-9:
+            m["flynn_hp"] = min(m["flynn_max"], m["flynn_hp"] + extra)
+
+    def _mount_swap(self, u, on):
+        m = u.mount
+        old, new = (m["foot_ab"], m["mount_ab"]) if on else (m["mount_ab"], m["foot_ab"])
+        for i in range(len(old)):
+            new[i]["unlocked"], new[i]["tier"] = old[i]["unlocked"], old[i]["tier"]
+        new[3]["cd_until"] = old[3]["cd_until"]                        # the ultimate's cooldown is shared
+        u.ab = new
+        u.kit = m["mount_kit"] if on else m["foot_kit"]
+        u.cast, u.channel = None, None
+        m["on"] = on
+        u.speed = m["speed"] if on else m["foot_speed"]
+
+    def dismount(self, u):
+        m = u.mount
+        u.hp, u.max_hp = m["flynn_hp"], m["flynn_max"]                # no overflow (Dan, Dec 16)
+        self._mount_swap(u, False)
+        self.event("dismount", name=u.name, team=u.team)
+
+    def remount(self, u, frac):
+        m = u.mount
+        m["flynn_hp"] = u.hp
+        self._mount_swap(u, True)
+        u.max_hp = m["marcy_max"]
+        u.hp = m["marcy_max"] * frac
+        self.event("remount", name=u.name, team=u.team, marcy=round(u.hp, 1))
+
+    def mount_respawn(self, u):
+        m = u.mount
+        if not m["on"]:
+            self._mount_swap(u, True)
+        m["calling"] = None
+        u.max_hp = u.hp = m["marcy_max"]
+        m["flynn_hp"] = m["flynn_max"]
+
+    def mount_refunds(self, v, lst):
+        """On foot, every basic attack and every ability (once per cast) that lands on an enemy shortens Here
+        Marcy!'s cooldown (Roster): 1 s / 2.5 s at base, 2 s / 4 s from T2."""
+        for e in lst:
+            u = e["src"]
+            m = getattr(u, "mount", None) if u is not None else None
+            if not m or m["on"] or u.team == v.team or e.get("amt", 0) <= 0 or not u.ab[3]["unlocked"]:
+                continue
+            a, tier = m["foot_kit"][3], u.ab[3]["tier"]
+            if e["basic"]:
+                cut = stat(a, "refund_basic", tier)
+            else:
+                key = (e["ability"], round(self.t, 1))
+                if key in m.setdefault("refunded", set()):
+                    continue
+                m["refunded"].add(key)
+                cut = stat(a, "refund_ability", tier)
+            ab = u.ab[3]
+            ab["cd_until"] = round(max(self.t, ab["cd_until"] - cut), 6)
+
+    def _first_in_line(self, u, d, L, half, window, ability, pos=None):
+        """The first enemy (Hero, trooper or monster) along a line; Heroes may step out during `window`."""
+        from .abilities import BODY
+        best = None
+        for v in self.enemies_near(u, u.pos, L + half, pos=pos):
+            p = (pos or self._start).get(v.uid, v.pos)
+            w = (p[0] - u.pos[0], p[1] - u.pos[1])
+            along = w[0] * d[0] + w[1] * d[1]
+            lat = abs(w[0] * d[1] - w[1] * d[0])
+            if along < 0 or along > L + 1e-9 or lat > half + 1e-9:
+                continue
+            if best is None or (round(along, 6), v.sym) < (round(best[0], 6), best[1].sym):
+                best = (along, v, lat)
+        if best is None:
+            return None
+        along, v, lat = best
+        if v.kind == "hero" and window > 0 and self.dodged(u, v, window, half + BODY - lat, ability):
+            return None
+        return v
+
+    def _fire_lasso(self, u, a, c):                                      # Lasso (mounted)
+        """A lasso along a line: the first enemy hit (troopers block it) takes damage (+50% under half health from
+        T2), is stunned, then jerked toward Flynn. PICKs: it lands at the end of the 0.35 s windup (a Hero can step
+        out, like Hook Drag); the jerk is a 0.2 s pull when the stun ends."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        v = self._first_in_line(u, d, stat(a, "range", tier), stat(a, "width", tier) / 2, stat(a, "cast", tier),
+                                a["name"])
+        if v is None:
+            self.event("lasso", name=u.name, team=u.team, hit=None)
+            return
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        if v.hp < 0.5 * v.max_hp:
+            dmg *= 1 + stat(a, "low_bonus", tier)
+        self.deal(u, v, dmg, "ad", a["name"])
+        stun = stat(a, "stun", tier)
+        self.cc(v, "stun", 1, stun, u)
+
+        def jerk(u=u, v=v, a=a, tier=tier):
+            if not v.alive or not u.alive:
+                return
+            dd = self._dir(v, (u.pos[0] - v.pos[0], u.pos[1] - v.pos[1]))
+            gap = max(0.0, dist(u.pos, v.pos) - 1.5)
+            self.cc(v, "displace", 1, 0, u, {"to": _add(v.pos, dd, min(stat(a, "jerk", tier), gap)),
+                                             "time": stat(a, "jerk_time", tier), "kind": "pull"})
+        self.after(stun, jerk)
+        self.event("lasso", name=u.name, team=u.team, hit=v.name)
+
+    def _fire_trap_net(self, u, a, c):                                   # Trap Net (mounted)
+        """A net over a circle within 10 m, landing 0.4 s later: damage and a slow; anyone still inside when the
+        slow ends is rooted for 1 s. Heroes may step out before it lands."""
+        tier = c["tier"]
+        pt = c.get("point") or u.pos
+        R = stat(a, "range", tier)
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
+        rad = stat(a, "radius", tier)
+
+        def land(u=u, a=a, tier=tier, pt=pt, rad=rad):
+            got = [v for v in self.enemies_near(u, pt, rad, pos={})
+                   if not self._area_dodge(u, v, pt, rad, stat(a, "land", tier), a["name"])]
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+            self.event("trap_net", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
+
+            def close(u=u, a=a, tier=tier, pt=pt, rad=rad, got=got):
+                held = [v for v in got if v.alive and dist(v.pos, pt) <= rad + 1e-9]
+                for v in held:
+                    self.cc(v, "root", 1, stat(a, "root", tier), u)
+                self.event("trap_net_root", name=u.name, team=u.team, held=[v.name for v in held if v.kind == "hero"])
+            self.after(stat(a, "slow_time", tier), close)
+        self.after(stat(a, "land", tier), land)
+
+    def _fire_outrun(self, u, a, c):                                     # Outrun (mounted)
+        tier = c["tier"]
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), stat(a, "time", tier), u, a["name"])
+        cut = stat(a, "cd_cut", tier)
+        if cut:
+            for i, ab in enumerate(u.ab[:3]):
+                if i != c["slot"] and ab["cd_until"] > self.t:
+                    ab["cd_until"] = round(max(self.t, ab["cd_until"] - cut), 6)
+        self.event("outrun", name=u.name, team=u.team)
+
+    def _fire_corral(self, u, a, c):                                     # Corral Herd (mounted ultimate)
+        """Marcy charges to a spot within 14 m at 18 m/s; crowd control can't stop her once she runs. Every enemy
+        along the 3 m wide path takes damage and is feared: it walks along the charge's direction for 1.25 s.
+        Fear from an ultimate: only an item dispel removes it. Who is hit is read when she passes them."""
+        tier = c["tier"]
+        pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
+        R = stat(a, "range", tier)
+        d = self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1]))
+        if dist(u.pos, pt) > R:
+            pt = _add(u.pos, d, R)
+        end, _ = self._clip(u.pos, pt)
+        L = dist(u.pos, end)
+        dur = max(DT, L / stat(a, "speed", tier))
+        start = u.pos
+        half = stat(a, "width", tier) / 2
+        self.add_status(u, "unstoppable", 1, dur, u, {"from": "corral"})
+        dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage
+        for v in self.enemies_near(u, start, L + half, pos={}):
+            w = (v.pos[0] - start[0], v.pos[1] - start[1])
+            along = w[0] * d[0] + w[1] * d[1]
+            lat = abs(w[0] * d[1] - w[1] * d[0])
+            if along < -0.5 or along > L + half or lat > half + 1e-9:
+                continue
+
+            def hit(v=v, u=u, a=a, tier=tier, d=d, dmg=dmg):
+                if not v.alive:
+                    return
+                self.deal(u, v, dmg, "ad", a["name"])
+                if v.kind == "hero":
+                    self.cc(v, "fear", 1, stat(a, "fear", tier), u, {"dir": d, "ult": True})
+            self.after(max(0.0, along) / stat(a, "speed", tier), hit, ult=True)
+        self._start_motion(u, end, dur, kind="dash")
+        self.event("corral", name=u.name, team=u.team, to=(round(end[0], 1), round(end[1], 1)))
+
+    def _fire_short_rope(self, u, a, c):                                 # Short Rope (on foot)
+        """A rope that tethers the first enemy in 7 m (troopers block it): damage, then a slow while the tether
+        holds, up to 3 s; it snaps if the target gets more than 9 m from Flynn. No stun. PICK: it lands at once."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        v = self._first_in_line(u, d, stat(a, "range", tier), stat(a, "width", tier) / 2, 0.0, a["name"])
+        if v is None:
+            return
+        self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+        self._o2_lists()
+        self.ropes.append({"owner": u.uid, "on": v.uid, "a": a, "tier": tier,
+                           "until": round(self.t + stat(a, "tether", tier), 6)})
+        self.event("short_rope", name=u.name, team=u.team, on=v.name)
+
+    def _ropes_tick(self):
+        for r in list(self.ropes):
+            u, v = self.units.get(r["owner"]), self.units.get(r["on"])
+            a, tier = r["a"], r["tier"]
+            if u is None or v is None or not u.alive or not v.alive or self.t + 1e-9 >= r["until"] or \
+                    dist(u.pos, v.pos) > stat(a, "snap", tier) + 1e-9:
+                self.ropes.remove(r)
+                continue
+            self.cc(v, "slow", stat(a, "slow", tier), 0.25, u)
+
+    def _fire_sling(self, u, a, c):                                      # Sharpslinger (on foot)
+        """A quick stone at the first enemy in its line. T3: half the cooldown back when it hits an enemy Hero.
+        PICK: it lands at once (a quick stone)."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        v = self._first_in_line(u, d, stat(a, "range", tier), stat(a, "width", tier) / 2, 0.0, a["name"])
+        if v is None:
+            return
+        self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+        if v.kind == "hero" and stat(a, "refund", tier):
+            ab = u.ab[c["slot"]]
+            left = ab["cd_until"] - self.t
+            ab["cd_until"] = round(self.t + left * (1 - stat(a, "refund", tier)), 6)
+        self.event("sling", name=u.name, team=u.team, on=v.name)
+
+    def _fire_scramble(self, u, a, c):                                   # Scramble (on foot)
+        """A 4 m tumble (6 m at T1) in 0.3 s the way he aims; a little damage to each enemy he passes through
+        (within 1 m of the path); T3 knocks them 3 m the way he tumbles."""
+        tier = c["tier"]
+        d = self._aim_dir(u, c)
+        end, _ = self._clip(u.pos, _add(u.pos, d, stat(a, "distance", tier)))
+        L = dist(u.pos, end)
+        half = stat(a, "width", tier)
+        got = []
+        for v in self.enemies_near(u, u.pos, L + half, pos={}):
+            w = (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1])
+            along = w[0] * d[0] + w[1] * d[1]
+            if -0.5 <= along <= L + 0.5 and abs(w[0] * d[1] - w[1] * d[0]) <= half:
+                got.append(v)
+        for v in got:
+            self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+            if stat(a, "knock", tier) and v.kind == "hero":
+                self.cc(v, "displace", 1, 0, u, {"to": _add(v.pos, d, stat(a, "knock", tier)), "time": 0.2,
+                                                 "kind": "knockback"})
+        self._start_motion(u, end, stat(a, "dash_time", tier), kind="dash")
+        self.event("scramble", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
+
+    def _fire_here_marcy(self, u, a, c):                                 # Here Marcy! (on-foot ultimate)
+        """Marcy charges in from 10 m behind him (toward his own base) and reaches him 0.6 s later (Dan, Dec 16),
+        damaging and slowing enemies along that 3 m wide path; he remounts 0.5 s after she arrives, with her at
+        50% of her max. If he dies first she doesn't come (the cooldown is spent)."""
+        tier = c["tier"]
+        bd = self._dir(u, (u.base[0] - u.pos[0], u.base[1] - u.pos[1]))
+        u.mount["calling"] = self.t
+
+        def arrive(u=u, a=a, tier=tier, bd=bd):
+            if not u.alive or getattr(u, "mount", None) is None or u.mount["on"]:
+                return
+            start = _add(u.pos, bd, stat(a, "back", tier))
+            half = stat(a, "width", tier) / 2
+            got = [v for v in self.enemies_near(u, u.pos, stat(a, "back", tier) + half, pos={})
+                   if point_seg_dist(v.pos, start, u.pos) <= half + 1e-9]
+            for v in got:
+                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+                self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u, {"ult": True})
+            self.event("marcy_arrives", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
+
+            def up(u=u, a=a, tier=tier):
+                if u.alive and getattr(u, "mount", None) and not u.mount["on"]:
+                    self.remount(u, stat(a, "return_frac", tier))
+                if getattr(u, "mount", None):
+                    u.mount["calling"] = None
+            self.after(stat(a, "remount", tier), up)
+        self.after(stat(a, "time", tier), arrive, ult=True)
+        self.event("here_marcy", name=u.name, team=u.team)
 
     # ---- Hildy (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
     def resist_bonus_mult(self, a, v, dtype):
