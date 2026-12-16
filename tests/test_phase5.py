@@ -118,7 +118,7 @@ def test_levels_keep_item_stats(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Warden", (176.0, 220.0), items=("Squire's Sword", "Hearty Charm"))
     w._give(u, LEVEL_SOULS[4])
-    assert math.isclose(u.damage, 84.8 * (1 + 0.0225 * 4) + 35) and u.max_hp == 797 + 48 * 4 + 200 + 450
+    assert math.isclose(u.damage, 84.8 * (1 + 0.0225 * 4) + 25) and u.max_hp == 797 + 48 * 4 + 200 + 450   # Dec 15: Squire's Sword 25 AD
 
 
 # ======================= stat items =======================
