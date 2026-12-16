@@ -3381,8 +3381,8 @@
    "damage_type": "AD",
    "power_spike": "Mid/Late",
    "positions": [
-    "Jungle",
-    "Tank"
+    "Tank",
+    "Jungle"
    ],
    "base_stats": {
     "health": 658,
@@ -11186,8 +11186,8 @@
    "damage_type": "AD",
    "power_spike": "Mid/Late",
    "positions": [
-    "ADC",
-    "Jungle"
+    "Jungle",
+    "ADC"
    ],
    "base_stats": {
     "health": 660,

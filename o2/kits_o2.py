@@ -438,7 +438,7 @@ SKILL_ORDER_O2 = {
     "Thalia": [0, 1, 2],     # Rune Shot, Trailblazer, Wild Gallop (Roster)
     "Kairon": [1, 0, 2],     # Inkblot, Broad Stroke, Wet Paint (Roster)
     "Bluffstone": [0, 1, 2], # Faultline, Quicksand Pit, Inner Vessel (Roster)
-    "Ivar": [1, 0, 2],       # Barbed Bolt, Gloaming, Murk Flask (Roster, as an ADC)
+    "Ivar": [0, 1, 2],       # Gloaming, Barbed Bolt, Murk Flask (Roster, as a Jungler; Dan, Dec 15: Jungle/ADC; ADC order in draft.py)
     "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
     "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
     "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
@@ -450,7 +450,7 @@ SKILL_ORDER_O2 = {
     "Dorla": [1, 0, 2],      # Sporecoat, Rot Bloom, Puffball (Roster)
     "Wickward": [0, 1, 2],   # Pepperbox, Proof Charge, Kickback (Roster)
     "Ghasha": [0, 2, 1],     # Kindle, Flicker, Emberwall (Roster)
-    "Miyabi": [0, 2, 1],     # Echo Strike, Flash Draw, Stillness (Roster; Tank: Flash Draw first, in draft.py)
+    "Miyabi": [2, 0, 1],     # Flash Draw, Echo Strike, Stillness (Roster, as a Tank; Dan, Dec 15: Tank/Jungle; Jungle order in draft.py)
     "Uma": [1, 2, 0],        # Hoofquake, Bull Rush, Thick Hide (Roster)
     "Nia": [0, 1, 2],        # Scatterquill, Feathercarve, Night Flight (Roster)
     "Seira": [0, 2, 1],      # Mind's Eye, Pact's Power, Phase Shot (Roster; ADC: Pact first, in draft.py)
@@ -540,8 +540,7 @@ BUILDS_O2 = {
     "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner", "Resilience",
         "Duelist's Sash"],          # Tank
     "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner"],          # Support
-    "Ivar": ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe",
-        "Storm Gauntlet"],          # ADC
+    "Ivar": ["Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe"],          # Jungle (Dan, Dec 15: Jungle/ADC; ADC build in draft.py)
     "Jiao": ["Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
     "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder"],          # Support
     "Lilith": ["Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
@@ -549,7 +548,7 @@ BUILDS_O2 = {
         "Resilience"],          # Tank
     "Mara": ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet", "Longbow of the Marches", "Giant's Blade",
         "Trollhunter's Edge", "Bloodthirst"],          # ADC
-    "Miyabi": ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],          # Jungle
+    "Miyabi": ["Squire's Sword", "Pit Fighter's Belt", "Trollhunter's Edge", "Duelist's Sash", "Titan Carapace", "Bloodthirst"],   # Tank (Dan, Dec 15: Tank/Jungle; Jungle build in draft.py)
     "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
         "Guardian Banner"],          # Tank
     "Nia": ["Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb"],          # Jungle

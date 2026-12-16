@@ -21,10 +21,9 @@ POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 1
     ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
         "Spellshredder", "Last Stand"],
     ("Grimstag", "Jungle"): ["Titan Carapace", "Warded Bulwark", "Guardian Banner", "Beastbane Harness"],
-    ("Ivar", "Jungle"): ["Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe"],
+    ("Ivar", "ADC"): ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe", "Storm Gauntlet"],
     ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner", "Warded Bulwark"],
-    ("Miyabi", "Tank"): ["Squire's Sword", "Pit Fighter's Belt", "Trollhunter's Edge", "Duelist's Sash", "Titan Carapace",
-        "Bloodthirst"],
+    ("Miyabi", "Jungle"): ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],
     ("Nia", "SDC"): ["Crystal Essence", "Archmage's Orb", "Shadow Cloak", "Spellshredder", "Echo Stone", "Last Stand"],
     ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
         "Trollhunter's Edge"],
@@ -32,8 +31,8 @@ POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 1
 POSITION_SKILL_ORDER = {
     ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)
     ("Seira", "ADC"): ["Pact's Power", "Phase Shot", "Mind's Eye"],             # Roster (Dec 15)
-    ("Ivar", "Jungle"): ["Gloaming", "Barbed Bolt", "Murk Flask"],
-    ("Miyabi", "Tank"): ["Flash Draw", "Echo Strike", "Stillness"],
+    ("Ivar", "ADC"): ["Barbed Bolt", "Gloaming", "Murk Flask"],             # Dan, Dec 15: ADC is his second position
+    ("Miyabi", "Jungle"): ["Echo Strike", "Flash Draw", "Stillness"],       # Dan, Dec 15: Jungle is his second position
 }
 
 
@@ -42,6 +41,19 @@ def built_heroes():
     data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     dummies = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
     return [n for n in data if n != "_source" and n in KITS and n not in dummies]   # dummies never picked (Dec 14)
+
+
+SECOND_POSITION_WEIGHT = 0.6     # Dan, Dec 15: draft weight of a Hero in their second position (first = 1)
+
+
+_FIRST = {}
+
+
+def _first_position(name):
+    if not _FIRST:
+        roster = json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"]
+        _FIRST.update({n: (r.get("positions") or [None])[0] for n, r in roster.items()})
+    return _FIRST.get(name)
 
 
 def pools():
@@ -61,11 +73,16 @@ def roll_team(seed, team, exclude=()):
     pl = pools()
     taken = set()
 
+    def weighted(cands, pos):
+        """Dan, Dec 15: a Hero in their second Roster position counts SECOND_POSITION_WEIGHT of a full pick."""
+        ws = [1.0 if _first_position(c) == pos else SECOND_POSITION_WEIGHT for c in cands]
+        return rng.choices(cands, weights=ws)[0]
+
     def pick(pos):
         choices = [n for n in pl.get(pos, []) if n not in taken]
-        n = rng.choice(choices)
-        if n in exclude:                      # a mirror: re-pick from the Heroes the other team doesn't have, so a
-            n = rng.choice([c for c in choices if c not in exclude])   # roll with no mirror stays as before
+        n = weighted(choices, pos)
+        if n in exclude:                      # a mirror: re-pick from the Heroes the other team doesn't have
+            n = weighted([c for c in choices if c not in exclude], pos)
         taken.add(n)
         return n
 
