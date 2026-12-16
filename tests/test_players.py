@@ -1,19 +1,21 @@
-"""Players, step 1 (Dan, Dec 14): ratings -> engine skills, comfort, affinity, the Consistency form roll, and the
-per-game player stats (healing and shielding given, crowd control on enemy Heroes, souls at 10:00 and 14:00)."""
+"""Players (Dan, Dec 14; Dec 16: the five official skills and personalities): skills -> engine, comfort, affinity,
+the personality swing, personal fight lines, and the per-game player stats (healing and shielding given, crowd
+control on enemy Heroes, souls at 10:00 and 14:00)."""
 import math
 
 import pytest
 
 from o2.gamemap import GameMap
 from o2.nav import Nav
-from o2.players import form_range, game_ratings, skills_for, NOT_LIVE
+from o2.players import comfort, form_roll, skills_for, start_shift, stay_shift, SWING
 from tests.test_phase5 import arena, hero, run
 
 
-def player(pid="p1", mech=80, lane=70, tf=75, gs=60, cons=75, comfort=None, affinity=None):
-    return {"id": pid, "handle": pid.upper(),
-            "ratings": {"mechanics": mech, "laning": lane, "teamfighting": tf, "game_sense": gs, "consistency": cons},
-            "comfort": comfort or {}, "affinity": affinity or {}}
+def player(handle="P1", pos="ADC", personality="Steady", pool=None, affinity=None, **sk):
+    skills = {"last_hit": 70, "aim": 80, "dodge": 76, "fighting": 72, "positioning": 66}
+    skills.update(sk)
+    return {"handle": handle, "pos": pos, "personality": personality, "skills": skills,
+            "pool": pool or {}, "affinity": affinity or {}}
 
 
 @pytest.fixture(scope="module")
@@ -26,47 +28,55 @@ def nav(gm):
     return Nav(gm)
 
 
-def test_form_range_is_1_6_at_95_and_6_8_at_55():
-    assert math.isclose(form_range(95), 1.6) and math.isclose(form_range(55), 6.8)
-    assert math.isclose(form_range(75), 4.2) and form_range(140) == 0.0
+def test_swing_comes_from_personality():
+    assert SWING == {"Steady": 5.0, "Reserved": 3.0, "Bold": 7.0, "Clutch": 5.0, "Tilty": 5.0}
+    for pers, r in (("Steady", 5.0), ("Reserved", 3.0), ("Bold", 7.0)):
+        rolls = [form_roll(player(personality=pers), s) for s in range(300)]
+        assert all(abs(x) <= r + 1e-9 for x in rolls) and max(rolls) > r * 0.9 and min(rolls) < -r * 0.9
+    assert form_roll(player(), 3) == form_roll(player(), 3)          # seeded by game and player
 
 
-def test_form_roll_is_seeded_within_range_and_varies_by_game():
-    p = player(cons=55)
-    rolls = [game_ratings(p, "Mara", s)[1] for s in range(200)]
-    assert all(abs(r) <= 6.8 + 1e-9 for r in rolls)
-    assert game_ratings(p, "Mara", 3) == game_ratings(p, "Mara", 3)
-    assert max(rolls) > 5.0 and min(rolls) < -5.0                    # wide spread at low Consistency
-    steady = [game_ratings(player(cons=95), "Mara", s)[1] for s in range(200)]
-    assert max(abs(r) for r in steady) <= 1.6 + 1e-9
+def test_form_moves_every_skill_by_the_same_amount():
+    p = player(pool={"Mara": 100})
+    sk, shift, form = skills_for(p, "Mara", 7)
+    assert shift == 0.0
+    for k, v in p["skills"].items():
+        assert math.isclose(sk[k], round(v + form, 2))
 
 
-def test_comfort_and_affinity_move_every_rating():
-    p = player(comfort={"Mara": 85.0}, affinity={"Mara": 5.0})
-    gr, form = game_ratings(p, "Mara", 1)
-    shift = -0.15 * 15 + 0.2 * 5                                     # -2.25 comfort, +1.0 affinity
-    assert math.isclose(gr["mechanics"], 80 + shift + form)
-    assert math.isclose(gr["consistency"], 75 + shift)               # the form roll doesn't move Consistency
-    off, form2 = game_ratings(p, "Rev", 1)                           # not in the pool: comfort 70 by default
-    assert math.isclose(off["laning"], 70 - 0.15 * 30 + form2)
+def test_comfort_pool_in_position_and_outside():
+    p = player(pos="ADC", pool={"Mara": 85})
+    assert comfort(p, "Mara") == 85.0
+    assert comfort(p, "Thalia") == 70.0                              # an ADC Hero not in his pool
+    assert comfort(p, "Grimstag") == 50.0                            # outside his position
+    flex = player(pos="Flex")
+    assert comfort(flex, "Grimstag") == 70.0 and comfort(flex, "Mara") == 50.0   # Flex covers Tank/Support/Jungle
 
 
-def test_ratings_map_onto_the_engine_skills():
-    sk, gr, _ = skills_for(player(), "Mara", 4)
-    assert sk["aim"] == sk["dodge"] == round(gr["mechanics"], 2)
-    assert sk["last_hit"] == round(gr["laning"], 2)
-    assert sk["fighting"] == sk["positioning"] == round(gr["teamfighting"], 2)
-    assert "game_sense" in NOT_LIVE                                   # flagged: drives nothing yet
+def test_comfort_and_affinity_shift_every_skill():
+    p = player(pool={"Mara": 85}, affinity={"Mara": 5.0})
+    sk, shift, form = skills_for(p, "Mara", 1)
+    assert math.isclose(shift, -0.15 * 15 + 0.2 * 5)                 # -2.25 comfort, +1.0 affinity
+    assert math.isclose(sk["aim"], round(80 + shift + form, 2))
+
+
+def test_personal_fight_lines():
+    assert start_shift(player(personality="Reserved")) == 0.07 and stay_shift(player(personality="Reserved")) == 0.06
+    assert start_shift(player(personality="Bold")) == -0.07 and stay_shift(player(personality="Bold")) == -0.06
+    for pers in ("Steady", "Clutch", "Tilty"):
+        assert start_shift(player(personality=pers)) == 0.0 == stay_shift(player(personality=pers))
+    assert start_shift(None) == 0.0 == stay_shift(None)
 
 
 def test_add_hero_with_and_without_a_player(gm, nav):
     w = arena(gm, nav)
     plain = w.add_hero("A", "Mara", slot=1, rating=75)
     assert set(plain.skills.values()) == {75} and plain.player is None and plain.form == 0.0
-    p = player()
+    p = player(personality="Bold")
     u = w.add_hero("B", "Mara", slot=2, player=p)
     sk, _, form = skills_for(p, "Mara", w.seed)
-    assert u.skills == sk and u.player == {"id": "p1", "handle": "P1"} and u.form == form
+    assert u.skills == sk and u.form == form
+    assert u.player == {"id": "P1", "handle": "P1", "personality": "Bold"}
 
 
 def test_healing_an_ally_and_yourself_is_counted(gm, nav):

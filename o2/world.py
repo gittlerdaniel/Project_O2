@@ -306,10 +306,12 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         u.skills = {k: rating for k in SKILLS}
         u.player, u.game_ratings, u.form = None, None, 0.0
         if player is not None:                                 # Dan, Dec 14: players drive the skills
-            from .players import skills_for
+            from .players import skills_for, player_id         # (Dec 16: the five skills and personality)
             sk, u.game_ratings, u.form = skills_for(player, name, self.seed)
             u.skills.update(sk)
-            u.player = {"id": player["id"], "handle": player.get("handle", player["id"])}
+            pid = player_id(player)
+            u.player = {"id": pid, "handle": player.get("handle", pid),
+                        "personality": player.get("personality", "Steady")}
         u.skills.update(skills or {})
         u.stats = {"heal_ally": 0.0, "heal_self": 0.0, "shield_ally": 0.0, "cc_secs": 0.0, "slow_secs": 0.0,
                    "souls_10": None, "souls_14": None,          # per-game player stats (Dan, Dec 14)

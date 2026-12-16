@@ -21,11 +21,14 @@ Agreed with Dan, Dec 9 (numbers are PLACEHOLDERS):
   * Roaming waits for 6c-2: only Heroes already within 20 m join a fight (plus the jungler's ganks).
 """
 from .world import STRUCT_RANGE
+from .players import start_shift, stay_shift
 
 FIGHT_EVERY = 0.5
 FIGHT_RADIUS = 20.0
 ENGAGE_AT = 1.10
 LEAVE_UNDER = 0.80
+PUBLIC_ENGAGE_AT = 0.87      # Dan, Dec 16: public games (w.public) start fights at 0.87 (pros 1.1) ...
+PUBLIC_LEAVE_UNDER = 0.64    # ... and stay while 0.64+ early (pros 0.8), stepping down later by the pro curve's steps
 import os as _os0
 COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "1") not in ("", "0")   # standard (Dan, Dec 12: late fights commit harder)
 COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
@@ -70,6 +73,8 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+BOLD_ALONE = 0.236          # Dan, Dec 16: chance a Bold player starts a fight alone when only his own line is met ...
+BOLD_WINDOW = 5.0           # ... rolled once per 5 s window
 LANE_PHASE = 14 * 60.0   # s: the laning phase (Dan, Dec 11: 14:00, confirmed)
 LANE_READ = 0.5           # share of the Fighting misread left for laners fighting their lane opponents
 WAVE_NEAR = 10.0          # m: troopers this close to a side's Heroes count toward its fight strength
@@ -122,7 +127,8 @@ class FightMixin:
     def engage_at(self, u):
         if self.holds_tarrasque(u.team):
             return HOLDER_ENGAGE_AT                      # Tarrasque holders force fights (Dec 11)
-        return ENGAGE_AT + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
+        base = PUBLIC_ENGAGE_AT if getattr(self.w, "public", False) else ENGAGE_AT
+        return base + SPIKE_SHIFT.get(u.name, {}).get(self._phase(), 0.0)
 
     def _wave_strength(self, team, near):
         """Troopers of `team` within WAVE_NEAR of the Heroes `near`: their health x damage per second each."""
@@ -229,7 +235,8 @@ class FightMixin:
     def reads(self, g, kind, f):
         """Fighting skill: does the group spot this moment now? Re-rolled every 0.5 s (mirror-safe key)."""
         best = max(x.skills["fighting"] for x in g)
-        p = READ_LOW + (READ_HIGH - READ_LOW) * (max(45, min(98, best)) - 45) / 53.0
+        from .brain import SKILL_FLOOR                      # Dan, Dec 16: the line continues down to 25
+        p = READ_LOW + (READ_HIGH - READ_LOW) * (max(SKILL_FLOOR, min(98, best)) - 45) / 53.0
         return self.w.roll("read", kind, f.name, int(self.w.t * 2)) < p
 
     def moment(self, g, foes):
@@ -392,11 +399,14 @@ class FightMixin:
                            if w.units.get(f) is not None and w.units[f].alive)
             leave = self.leave_under.get(team, LEAVE_UNDER) if hasattr(self, "leave_under") else LEAVE_UNDER
             leave = min(leave, commit_curve(w.t)[0])           # later fights commit harder (Dan, Dec 12)
+            if getattr(w, "public", False):                    # public games: 0.16 lower all game (Dan, Dec 16)
+                leave -= LEAVE_UNDER - PUBLIC_LEAVE_UNDER
             if self.holds_tarrasque(team):
                 leave = min(leave, HOLDER_LEAVE_UNDER)
             group_ratio = None
             if pick is not None and enemies:
                 group_ratio = self._side_strength(g) / max(1e-9, self._side_strength(enemies))
+            own = None                                   # Dec 16: per-Hero calls (personal fight lines), or None
             if pick is not None and not fighting and (group_ratio is None or group_ratio >= leave):
                 call, kind = "fight", "pick"             # not a pick if the enemies around it already outweigh us
             elif fighting or attacked:
@@ -405,10 +415,30 @@ class FightMixin:
                 prevk = next((self.state[x.uid]["fight"] for x in g if self.state[x.uid].get("fight")), None)
                 if prevk and prevk.get("kind") == "pick" and call == "fight":
                     kind = "pick"                        # a pick stays a pick for the whole chase
+                # personal stay lines (Dan, Dec 16): each Hero stays while the ratio is at its own line, the
+                # group's line + its personality's shift (Reserved +0.06, Bold -0.06); Steady = the group's call
+                if any(stay_shift(x.player) for x in g):
+                    own = {x.uid: ("fight" if ratio >= leave + stay_shift(x.player) else "retreat") for x in g}
+                    if call == "retreat" and any(c == "fight" for c in own.values()):
+                        call = "fight"                   # someone stays: the group keeps a target for him
             elif (stake := self._stake(team, g)) is not None and ratio >= stake:
                 call, kind = "fight", "contest"          # the enemy is taking an objective: fight at its stakes
-            elif ratio >= min(self.engage_at(x) for x in g) and (len(g) < BIG_FIGHT or self._engage_ready(g)):
-                call, kind = "fight", "skirmish"         # a big group needs an engage tool ready (6c-2)
+            elif len(g) < BIG_FIGHT or self._engage_ready(g):
+                # start line (Dan, Dec 16): the average of the group's personal lines (engage line + personality
+                # shift: Reserved +0.07, Bold -0.07); was the most eager member's line, the same while all were equal
+                lines = {x.uid: self.engage_at(x) + start_shift(x.player) for x in g}
+                if ratio >= sum(lines.values()) / len(lines):
+                    call, kind = "fight", "skirmish"     # a big group needs an engage tool ready (6c-2)
+                else:
+                    call, kind = None, None
+                    # a Bold player whose own line is met can go in alone: 23.6% per 5 s window (Dan, Dec 16);
+                    # teammates join when they see him hit ("attacked" above) and leave on their own stay lines
+                    for x in sorted(g, key=lambda h: h.sym):
+                        if (x.player or {}).get("personality") == "Bold" and ratio >= lines[x.uid] and \
+                                w.roll("bold", x.name, int(w.t // BOLD_WINDOW)) < BOLD_ALONE:
+                            call, kind = "fight", "bold"
+                            own = {h.uid: ("fight" if h is x else None) for h in g}
+                            break
             else:
                 call, kind = None, None
             if call is None:
@@ -427,14 +457,18 @@ class FightMixin:
                 start = target.pos if target is not None else tuple(sum(c) / len(g) for c in zip(*[x.pos for x in g]))
             for x in g:
                 old = self.state[x.uid].get("fight")
-                if call is None:
+                xcall = own[x.uid] if own is not None and call is not None else call
+                if xcall == "fight" and target is None:
+                    xcall = None
+                if xcall is None:
                     self.state[x.uid]["fight"] = None
                     continue
-                self.state[x.uid]["fight"] = {"call": call, "kind": kind, "target": target.uid if target else None,
+                xt = target if xcall == "fight" or own is None else None     # a Hero retreating alone drops it
+                self.state[x.uid]["fight"] = {"call": xcall, "kind": kind, "target": xt.uid if xt else None,
                                               "ratio": round(min(ratio, 99), 2), "start": start,
                                               "moment": getattr(self, "_moment", None) if target else None}
-                if old is None or old["call"] != call or (target and old.get("target") != target.uid):
-                    w.event("fight_call", name=x.name, team=team, call=call, kind=kind, ratio=round(min(ratio, 99), 2),
+                if old is None or old["call"] != xcall or (target and old.get("target") != target.uid):
+                    w.event("fight_call", name=x.name, team=team, call=xcall, kind=kind, ratio=round(min(ratio, 99), 2),
                             target=target.name if target else None, group=[h.name for h in g],
                             enemies=[f.name for f in near_foes])
 
@@ -494,7 +528,8 @@ class FightMixin:
                     continue
                 theirs = [x for x in foes if _d(x.pos, f.pos) <= 25.0]
                 ratio = self._side_strength(mates + [h]) / max(1e-9, self._side_strength(theirs))
-                if ratio >= ENGAGE_AT and (best is None or d < best[0]):
+                if ratio >= (PUBLIC_ENGAGE_AT if getattr(w, "public", False) else ENGAGE_AT) and \
+                        (best is None or d < best[0]):
                     best = (d, f, ratio)
             if best:
                 st["roam"] = {"to": best[1].uid, "pos": best[1].pos, "until": w.t + ROAM_LIMIT, "from": h.pos,

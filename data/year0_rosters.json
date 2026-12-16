@@ -1,0 +1,733 @@
+{
+ "Korea": {
+  "Zenith Gaming": {
+   "coach": "Cookie",
+   "starters": {
+    "ADC": "Gyeol",
+    "SDC": "Jaehan",
+    "Tank": "Wontae",
+    "Jungle": "Sn4ck",
+    "Support": "Dahun",
+    "Flex": "GuRi"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "VX5": {
+   "coach": "Reborn",
+   "starters": {
+    "ADC": "Tumble",
+    "SDC": "Sparkle",
+    "Tank": "Dojin",
+    "Jungle": "Tuesday",
+    "Support": "Tempo",
+    "Flex": "SuHwan"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Astra.K": {
+   "coach": "Hanbyul",
+   "starters": {
+    "ADC": "Fl4sk",
+    "SDC": "Ohmy",
+    "Tank": "Minjae",
+    "Jungle": "Vinyl",
+    "Support": "Eunho",
+    "Flex": "Hogan"
+   },
+   "sub": "Wrinkle",
+   "size": 7
+  },
+  "HK Valor": {
+   "coach": "Poach",
+   "starters": {
+    "ADC": "B4NK",
+    "SDC": "HaRim",
+    "Tank": "JIHOO",
+    "Jungle": "Yoonseo",
+    "Support": "Chime",
+    "Flex": "gimbap"
+   },
+   "sub": "NaRae",
+   "size": 7
+  },
+  "Hanil Rampage": {
+   "coach": "KimB",
+   "starters": {
+    "ADC": "sundae",
+    "SDC": "Ev3r",
+    "Tank": "Gunho",
+    "Jungle": "Jeongwoo",
+    "Support": "Seoho",
+    "Flex": "Velcro"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Ember Gaming": {
+   "coach": "SeoJun",
+   "starters": {
+    "ADC": "Minsung",
+    "SDC": "Taegwon",
+    "Tank": "Anchovy",
+    "Jungle": "Dr1ft",
+    "Support": "Cotton",
+    "Flex": "Fennel"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "TX Ironwolf": {
+   "coach": "Daniel",
+   "starters": {
+    "ADC": "TaeHo",
+    "SDC": "Marble",
+    "Tank": "Yuchan",
+    "Jungle": "Jaeyoung",
+    "Support": "PostiT",
+    "Flex": "Ihyun"
+   },
+   "sub": "Wool",
+   "size": 7
+  },
+  "DAON Esports": {
+   "coach": "Wooz",
+   "starters": {
+    "ADC": "Oatmeal",
+    "SDC": "Tilde",
+    "Tank": "Tarp",
+    "Jungle": "Hakjun",
+    "Support": "Yewon",
+    "Flex": "Donghyun"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "_unsigned": [
+   "Parcel",
+   "Sigh",
+   "Hayan",
+   "Bridge",
+   "Hamster",
+   "ByungHo",
+   "Esc",
+   "Fossil",
+   "Almost",
+   "H0ney",
+   "Grape",
+   "Okay",
+   "dubu",
+   "Rewind",
+   "Gl1mpse",
+   "Bongsu",
+   "Stapler",
+   "PaPer",
+   "SunWoo",
+   "L1ttle",
+   "Bam1",
+   "Jinseok",
+   "R1ver",
+   "Mirror",
+   "Rainy",
+   "ReMy",
+   "Mildew",
+   "Yeongsu",
+   "Ocean",
+   "Vacant",
+   "Sehyun",
+   "Plenty",
+   "Zzuri",
+   "Gwang",
+   "Ambient",
+   "Quiet"
+  ],
+  "_holdouts": [
+   "M4RC",
+   "Tangent",
+   "Zero0"
+  ]
+ },
+ "China": {
+  "Paper Tiger Esports": {
+   "coach": "Tianyu",
+   "starters": {
+    "ADC": "Bingbing",
+    "SDC": "Lanling",
+    "Tank": "Teapot",
+    "Jungle": "Moth",
+    "Support": "Weiwei",
+    "Flex": "Zhengyang"
+   },
+   "sub": "Sharkie",
+   "size": 7
+  },
+  "Tianji Gaming": {
+   "coach": "Haoran",
+   "starters": {
+    "ADC": "Qiuqiu",
+    "SDC": "Haohao",
+    "Tank": "Yichen",
+    "Jungle": "Moonwalk",
+    "Support": "Mingzhe",
+    "Flex": "guagua"
+   },
+   "sub": "Zhijie",
+   "size": 7
+  },
+  "CX Qilin": {
+   "coach": "Random",
+   "starters": {
+    "ADC": "Dumpling",
+    "SDC": "Fanfan",
+    "Tank": "Cement",
+    "Jungle": "Cheetah",
+    "Support": "Yaya",
+    "Flex": "Lucas"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Nobody Special": {
+   "coach": "Wenwen",
+   "starters": {
+    "ADC": "ahao",
+    "SDC": "dlc",
+    "Tank": "Tonghao",
+    "Jungle": "Zerox",
+    "Support": "Blossom",
+    "Flex": "Qiqi"
+   },
+   "sub": "mumu",
+   "size": 7
+  },
+  "Star Strikers": {
+   "coach": "Flyer",
+   "starters": {
+    "ADC": "Zihan",
+    "SDC": "Sleepyhead",
+    "Tank": "Daguo",
+    "Jungle": "Hexi",
+    "Support": "Linlin",
+    "Flex": "Rainbow"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "9tailz Gaming": {
+   "coach": "Mickie",
+   "starters": {
+    "ADC": "K1te",
+    "SDC": "Xuanxuan",
+    "Tank": "Dayong",
+    "Jungle": "Wuji",
+    "Support": "Lullaby",
+    "Flex": "Fengfeng"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Yunxi ME": {
+   "coach": "J1ang",
+   "starters": {
+    "ADC": "Marlow",
+    "SDC": "Wanning",
+    "Tank": "Bunker",
+    "Jungle": "Qingfeng",
+    "Support": "Sorry",
+    "Flex": "Dalin"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "LUX Esports": {
+   "coach": "PaoZa",
+   "starters": {
+    "ADC": "Ellis",
+    "SDC": "nianhua",
+    "Tank": "Xiongxiong",
+    "Jungle": "Nightcrawl",
+    "Support": "Hello",
+    "Flex": "Haoyu"
+   },
+   "sub": "Tiantian",
+   "size": 7
+  },
+  "_unsigned": [
+   "Fengche",
+   "Cinema",
+   "Yuhang",
+   "Qianyu",
+   "Lantern",
+   "Ruyi",
+   "Yinuo",
+   "Jingyi",
+   "Yifan",
+   "Clover",
+   "Dazhuang",
+   "Roll",
+   "Prowl",
+   "Paradox",
+   "Oneday",
+   "Spare",
+   "Hongtao",
+   "Jiu",
+   "Bearhug",
+   "Nianyi",
+   "BigBoss",
+   "Jianguo",
+   "Cozy",
+   "Firefly",
+   "Zhaoyu",
+   "Xinyi",
+   "Tangtang",
+   "Tianqi",
+   "Noodle",
+   "Maple",
+   "Shanshan",
+   "Chengyi",
+   "Whisper",
+   "Pudding",
+   "Everyday"
+  ],
+  "_holdouts": []
+ },
+ "Europe": {
+  "Nordlicht": {
+   "coach": "dAAnXX",
+   "starters": {
+    "ADC": "Gaspy",
+    "SDC": "Ruiz",
+    "Tank": "Sixten",
+    "Jungle": "Andii",
+    "Support": "Ozzy",
+    "Flex": "Haggis"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Brigand": {
+   "coach": "Baptx",
+   "starters": {
+    "ADC": "Pietje",
+    "SDC": "Oskarro",
+    "Tank": "Tjark",
+    "Jungle": "Yigo",
+    "Support": "Niko",
+    "Flex": "Lucho"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Dynamo Kraft": {
+   "coach": "Josztwa",
+   "starters": {
+    "ADC": "Kolya",
+    "SDC": "Fynnix",
+    "Tank": "Bariss",
+    "Jungle": "Joosty",
+    "Support": "Bisou",
+    "Flex": "Cemo"
+   },
+   "sub": "Matteoz",
+   "size": 7
+  },
+  "Salvo Squad": {
+   "coach": "Joakimm",
+   "starters": {
+    "ADC": "Fedez",
+    "SDC": "Arvid",
+    "Tank": "Yorgi",
+    "Jungle": "Lukaz",
+    "Support": "Szymi",
+    "Flex": "Chema"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Team Noir": {
+   "coach": "Cube",
+   "starters": {
+    "ADC": "Yanx",
+    "SDC": "Eiriz",
+    "Tank": "Tonton",
+    "Jungle": "Tarasik",
+    "Support": "Mathz",
+    "Flex": "Radz"
+   },
+   "sub": "Stefke",
+   "size": 7
+  },
+  "Z0MB13Z": {
+   "coach": "Kostas",
+   "starters": {
+    "ADC": "Emilio",
+    "SDC": "Hannz",
+    "Tank": "Macek",
+    "Jungle": "Frede",
+    "Support": "Quique",
+    "Flex": "Gigi"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Rising Phoenix": {
+   "coach": "PQTO",
+   "starters": {
+    "ADC": "Bramm",
+    "SDC": "Stelz",
+    "Tank": "Nacho",
+    "Jungle": "Mattix",
+    "Support": "Kaspar",
+    "Flex": "Kallen"
+   },
+   "sub": "Moustik",
+   "size": 7
+  },
+  "Outliers": {
+   "coach": "Erasmuzzz",
+   "starters": {
+    "ADC": "Emrox",
+    "SDC": "Floh",
+    "Tank": "Tolgaa",
+    "Jungle": "Pavvel",
+    "Support": "Gianni",
+    "Flex": "Alfz"
+   },
+   "sub": "Hedgy",
+   "size": 7
+  },
+  "_unsigned": [
+   "Oliwer",
+   "Raph",
+   "Fridge",
+   "Kike",
+   "Ludde",
+   "Rasmuz",
+   "Larsito",
+   "Neno",
+   "Hugon",
+   "Hamish",
+   "Jorgito",
+   "Mossy",
+   "Tiagz",
+   "Maksimus",
+   "Kubix",
+   "Theoz",
+   "Ivoo",
+   "Lasko",
+   "Skjold",
+   "Pepelu",
+   "Cally",
+   "Luki",
+   "Jirka",
+   "Noe",
+   "Sergi",
+   "Teo",
+   "Wilko",
+   "sadpelmen",
+   "Stoffel",
+   "Vinter",
+   "Daantje",
+   "Aatz",
+   "Mikkelz",
+   "Baltazar",
+   "Jannek"
+  ],
+  "_holdouts": []
+ },
+ "Americas": {
+  "Static": {
+   "coach": "Tatertots",
+   "starters": {
+    "ADC": "Tobyy",
+    "SDC": "ninehunt",
+    "Tank": "Murph",
+    "Jungle": "Dash",
+    "Support": "Willow",
+    "Flex": "Chuy"
+   },
+   "sub": "Ravenn",
+   "size": 7
+  },
+  "Halcyon": {
+   "coach": "Facuu",
+   "starters": {
+    "ADC": "Colby",
+    "SDC": "Calvino",
+    "Tank": "Kodiak",
+    "Jungle": "Poutine",
+    "Support": "Buttercup",
+    "Flex": "kindaok"
+   },
+   "sub": "Biel",
+   "size": 7
+  },
+  "Saguaro": {
+   "coach": "Feared",
+   "starters": {
+    "ADC": "Cheddarz",
+    "SDC": "Dorian",
+    "Tank": "Gordo",
+    "Jungle": "Quincy",
+    "Support": "Nina",
+    "Flex": "Bartholomew"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Rust Belt Esports": {
+   "coach": "Taylorr",
+   "starters": {
+    "ADC": "Brixton",
+    "SDC": "Milo",
+    "Tank": "Bigdawg",
+    "Jungle": "Stormz",
+    "Support": "Cande",
+    "Flex": "Loonie"
+   },
+   "sub": "Dudu",
+   "size": 7
+  },
+  "Team Anvil": {
+   "coach": "Plunge",
+   "starters": {
+    "ADC": "Jaxxon",
+    "SDC": "Brodie",
+    "Tank": "Grady",
+    "Jungle": "Possum",
+    "Support": "Roo",
+    "Flex": "Moonbeam"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "Quest Force": {
+   "coach": "Rodrigo",
+   "starters": {
+    "ADC": "Tibs",
+    "SDC": "Pancake",
+    "Tank": "Carlao",
+    "Jungle": "Kip",
+    "Support": "Lari",
+    "Flex": "Wrangler"
+   },
+   "sub": "Tuque",
+   "size": 7
+  },
+  "Brightline Rebellion": {
+   "coach": "Braeden",
+   "starters": {
+    "ADC": "Sleeplezz",
+    "SDC": "FROSTBYTE",
+    "Tank": "Pancho",
+    "Jungle": "Kellan",
+    "Support": "Lilyy",
+    "Flex": "Kenzie"
+   },
+   "sub": "Zephyr",
+   "size": 7
+  },
+  "Wildfire": {
+   "coach": "littlemichael",
+   "starters": {
+    "ADC": "Hollis",
+    "SDC": "Ezzy",
+    "Tank": "Moonpie",
+    "Jungle": "Santi",
+    "Support": "Gumdrop",
+    "Flex": "Ricochet"
+   },
+   "sub": null,
+   "size": 6
+  },
+  "_unsigned": [
+   "Everlast",
+   "Bugsy",
+   "Thiaguin",
+   "Dougie",
+   "Jasper",
+   "Cornbread",
+   "WAFFLEZZ",
+   "Nightowl",
+   "Vexxed",
+   "Cinnamon",
+   "Truckstop",
+   "Tanner",
+   "Joao",
+   "Marshmallow",
+   "Pretzel",
+   "Memo",
+   "Lauty",
+   "Lowkeyy",
+   "Parker",
+   "Beckett",
+   "Peaches",
+   "Maxi",
+   "Hazel",
+   "Brisket",
+   "Tyrone",
+   "MrPickles",
+   "Ollie",
+   "Juniper",
+   "Fiona",
+   "Gnarly",
+   "Fefo",
+   "Bruninha",
+   "Chepe",
+   "Alderan",
+   "Hambone",
+   "Ryker",
+   "Pedrin",
+   "Jeb",
+   "Dede",
+   "Gabz"
+  ],
+  "_holdouts": [
+   "Kayden",
+   "Chilly"
+  ]
+ },
+ "_orgless": {
+  "Korea": [
+   {
+    "name": "Chicken Fingers",
+    "players": {
+     "ADC": "Gyuwon",
+     "SDC": "Pebble",
+     "Tank": "M4RC",
+     "Jungle": "hojun",
+     "Support": "Nutmeg",
+     "Flex": "Zero0"
+    },
+    "avg": 65.9
+   },
+   {
+    "name": "Moby Dick",
+    "players": {
+     "ADC": "DoYun",
+     "SDC": "Hyeonu",
+     "Tank": "Lemon",
+     "Jungle": "Moss",
+     "Support": "B0ri",
+     "Flex": "Sidecar"
+    },
+    "avg": 64.9
+   },
+   {
+    "name": "Team Basketball",
+    "players": {
+     "ADC": "Lotto",
+     "SDC": "KAYO",
+     "Tank": "KaNg",
+     "Jungle": "Plum",
+     "Support": "Mintchoco",
+     "Flex": "Tangent"
+    },
+    "avg": 63.9
+   }
+  ],
+  "China": [
+   {
+    "name": "Century Egg",
+    "players": {
+     "ADC": "Sundown",
+     "SDC": "Aoyu",
+     "Tank": "Boxer",
+     "Jungle": "chenchen",
+     "Support": "Doudou",
+     "Flex": "Lazy"
+    },
+    "avg": 63.6
+   },
+   {
+    "name": "Team Washing Machine",
+    "players": {
+     "ADC": "Xingchen",
+     "SDC": "Ruoxi",
+     "Tank": "Haolin",
+     "Jungle": "Xiaoyao",
+     "Support": "Aimee",
+     "Flex": "Sh1yi"
+    },
+    "avg": 61.2
+   },
+   {
+    "name": "WATCH OUT!",
+    "players": {
+     "ADC": "Nowhere",
+     "SDC": "Ech0",
+     "Tank": "Troll",
+     "Jungle": "Kiwi",
+     "Support": "Daisy",
+     "Flex": "yyds"
+    },
+    "avg": 64.9
+   }
+  ],
+  "Europe": [
+   {
+    "name": "Snake Oil Salesmen",
+    "players": {
+     "ADC": "Zhan",
+     "SDC": "Dimka",
+     "Tank": "Anazz",
+     "Jungle": "Miro",
+     "Support": "coldtea",
+     "Flex": "Matty"
+    },
+    "avg": 64.1
+   },
+   {
+    "name": "Team Basilisk",
+    "players": {
+     "ADC": "Danii",
+     "SDC": "Lorrenzo",
+     "Tank": "Bertie",
+     "Jungle": "Elof",
+     "Support": "Lukec",
+     "Flex": "Lolo"
+    },
+    "avg": 63.9
+   },
+   {
+    "name": "Empire of Z",
+    "players": {
+     "ADC": "Brunoo",
+     "SDC": "Clemz",
+     "Tank": "Sandy",
+     "Jungle": "nightmarker",
+     "Support": "Solvee",
+     "Flex": "Bjarke"
+    },
+    "avg": 63.1
+   }
+  ],
+  "Americas": [
+   {
+    "name": "Light Show",
+    "players": {
+     "ADC": "Tucu",
+     "SDC": "Wezzy",
+     "Tank": "Trentt",
+     "Jungle": "lilrocket",
+     "Support": "Dottie",
+     "Flex": "Chilly"
+    },
+    "avg": 62.6
+   },
+   {
+    "name": "Chads or Chuds",
+    "players": {
+     "ADC": "Nathaniel",
+     "SDC": "Kayden",
+     "Tank": "Gordie",
+     "Jungle": "Lachlan",
+     "Support": "Sprinkles",
+     "Flex": "Jellybean"
+    },
+    "avg": 61.9
+   }
+  ]
+ }
+}

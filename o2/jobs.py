@@ -49,7 +49,8 @@ def _d(a, b):
 
 def right_chance(u):
     f = skill(u, "fighting")
-    return RIGHT_AT_45 + (RIGHT_AT_98 - RIGHT_AT_45) * min(1.0, max(0.0, (f - 45.0) / 53.0))
+    from .brain import SKILL_FLOOR                          # Dan, Dec 16: the line continues down to 25
+    return RIGHT_AT_45 + (RIGHT_AT_98 - RIGHT_AT_45) * min(1.0, max((SKILL_FLOOR - 45.0) / 53.0, (f - 45.0) / 53.0))
 
 
 import os as _os

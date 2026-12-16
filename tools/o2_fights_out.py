@@ -191,6 +191,10 @@ if REPLAY:
     from o2_replay import Recorder
     rec = Recorder()
 PLAYERS = json.load(open(os.environ["O2_PLAYERS"])) if os.environ.get("O2_PLAYERS") else None   # Dec 14
+PUBLIC = os.environ.get("O2_PUBLIC", "") not in ("", "0")       # Dan, Dec 16: a public lobby (o2/public.py)
+if PUBLIC:
+    from o2.public import public_players
+    PLAYERS = public_players(int(sys.argv[1]))
 def _lane_opponent(w, b, h):
     """The enemy Hero h faces: same position (if set) and nearest physical lane; the jungler faces the jungler."""
     foes = [u for u in w.units.values() if u.kind == "hero" and u.team != h.team]
@@ -299,7 +303,7 @@ def _trace_tick(w, b):
 w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
                              on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
-                             players=PLAYERS)
+                             players=PLAYERS, public=PUBLIC)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
 fights = []
@@ -323,6 +327,7 @@ print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
                   "heroes": _hero_rows(w, b),
                   # Squire4Hire (Dec 15): labels the season layer will fill (env O2_PATCH / O2_REGION / O2_EVENT
                   # for now); the draft is the rolled lineup in slot order until a draft AI exists (no bans yet)
+                  "public": PUBLIC,
                   "patch": os.environ.get("O2_PATCH"), "region": os.environ.get("O2_REGION"),
                   "event": os.environ.get("O2_EVENT"), "seed": int(sys.argv[1]),
                   "draft": {"picks": [{"team": e["team"], "heroes": e["heroes"]} for e in w.log if e.get("e") == "lineup"],

@@ -125,12 +125,14 @@ def _roster():
     return _ROSTER
 
 
-LH_CURVE = [(45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)]     # Dan, Dec 9 (straight lines between points)
+LH_CURVE = [(25, 0.564), (45, 0.70), (70, 0.87), (80, 0.92), (98, 0.99)]   # Dan, Dec 9 (straight lines between points);
+                                                                            # 25 point: the 45-70 slope continued (Dan, Dec 16)
+SKILL_FLOOR = 25.0      # Dan, Dec 16: every skill curve continues at its 45 slope down to 25 (public players); 45+ unchanged
 
 
 def lh_chance(rating):
     """Chance a last-hit attempt is timed right, from the Last hitting skill (Dan, Dec 9)."""
-    r = max(45.0, min(98.0, float(rating)))
+    r = max(SKILL_FLOOR, min(98.0, float(rating)))
     for (r0, p0), (r1, p1) in zip(LH_CURVE, LH_CURVE[1:]):
         if r <= r1:
             return p0 + (p1 - p0) * (r - r0) / (r1 - r0)
@@ -141,20 +143,20 @@ def tower_lh(rating):
     """Dec 11 (Dan: farming under tower should be harder; Claude's numbers): a last-hit attempt on a trooper your
     own structure is shooting lands this much as often - 45 rating x0.80, 98 rating x0.97, straight line between
     (Dan, Dec 11: gentler; was x0.65 to x0.95)."""
-    r = max(45.0, min(98.0, float(rating)))
+    r = max(SKILL_FLOOR, min(98.0, float(rating)))
     return 0.80 + 0.17 * (r - 45.0) / 53.0
 
 
 def judge_spread(fighting):
     """Fighting skill: how far off a Hero's read of a fight can be (PLACEHOLDER): 45 -> +/-30%, 98 -> +/-5%."""
-    f = max(45.0, min(98.0, float(fighting)))
+    f = max(SKILL_FLOOR, min(98.0, float(fighting)))
     return 0.30 - (f - 45.0) / 53.0 * 0.25
 
 
 def danger_factor(positioning):
     """Positioning skill: a Hero backs off once the visible enemy burst reaches this share of its health
     (PLACEHOLDER): 45 -> 130% (notices late), 75 -> 96%, 98 -> 70% (backs off early)."""
-    p = max(45.0, min(98.0, float(positioning)))
+    p = max(SKILL_FLOOR, min(98.0, float(positioning)))
     return 1.30 - (p - 45.0) / 53.0 * 0.60
 
 

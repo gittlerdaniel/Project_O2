@@ -18,7 +18,7 @@ TEAM = {"A": "Team A", "B": "Team B"}
 
 
 def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, skills=None, on_tick=None,
-                swap_b=False, swap_a=False, roster=None, players=None):
+                swap_b=False, swap_a=False, roster=None, players=None, public=False):
     """jungle=True adds the jungler and turns on camps and objectives (step 6b).
     players (Dan, Dec 14; o2/players.py): {"A": [player, ...], "B": [...]} in lineup slot order; their ratings,
     comfort, affinity and form set each Hero's skills. None: every skill = the team rating, as before. A team may
@@ -26,6 +26,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
     skills: None (every skill = the team rating) or "seeded" (rating +/- a seeded 0-5 per skill)."""
     from o2.world import seeded_skills
     w = World(waves=True, structures=True, jungle=jungle, seed=seed)
+    w.public = public              # Dan, Dec 16: public lobby (fight lines 0.87 / 0.64; o2/fights.py)
     w.team_names = {}
     if players:                                            # Dec 14: {"team": name, "players": [...]} per side
         flat = {}
