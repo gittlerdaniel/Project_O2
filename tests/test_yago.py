@@ -123,6 +123,7 @@ def test_shared_round_t2_regen_afterwards(gm, nav):
     y.hp = 500.0
     cast(w, y, 3)
     run(w, 0.6 + 3.0)                                              # through the 3 s stun
+    y.hp = 500.0                                                   # 1.0.E: the brew's lifesteal topped him up; reset
     h0 = y.hp
     run(w, 2.0)
     assert math.isclose(y.hp - h0, 20.0, rel_tol=1e-6)            # +10 health per second

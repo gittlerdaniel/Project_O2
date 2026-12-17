@@ -77,14 +77,14 @@ def test_change_of_scenery_swaps_locks_both_and_heals_from_damage_taken(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None, None, None, 0))
     r.data = dict(r.data, health_regen=0.0)
     v = hero(w, "B", "Captain", (112.0, 220.0), dummy=True)
-    w.deal(v, r, 200.0, "pure")
+    w.deal(v, r, 300.0, "pure")                                       # 1.0.E: more than the 240 heal, so max health does not cap it
     w._resolve({})
     hp0 = r.hp
     cast(w, r, 3, target=v.uid)
     run(w, 0.3)
     assert r.pos == (112.0, 220.0) and v.pos == (100.0, 220.0)
     assert w.stunned(r) and w.stunned(v)
-    assert math.isclose(r.hp - hp0, 150 + 0.30 * 200, rel_tol=1e-6)   # 1.0.E: 150 flat
+    assert math.isclose(r.hp - hp0, 150 + 0.30 * 300, rel_tol=1e-6)   # 1.0.E: 150 flat
     assert math.isclose(lost(v), (110 + 0.30 * w.spirit(r)) * keep(w, v))  # Dec 16 2nd round (Dan)
     run(w, 1.0)
     assert not w.stunned(r) and not w.stunned(v)

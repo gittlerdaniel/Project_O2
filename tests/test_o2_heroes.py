@@ -163,7 +163,7 @@ def test_wardens_veil_spell_resist_for_allies_in_range(gm, nav):
     cast(w, r, 2)
     run(w, 0.3)
     assert abs(w.resist(near, "sd") - (1 - (1 - 0.124) * (1 - 0.30))) < 1e-6
-    assert abs(w.resist(far, "sd") - 0.115) < 1e-6
+    assert abs(w.resist(far, "sd") - 0.10) < 1e-6                       # Vaelos 10% (1.0.E)
     assert abs(w.eff_speed(near) - near.speed * 1.15) < 1e-6               # T3 speed
     run(w, 6.2)
     assert abs(w.resist(near, "sd") - 0.124) < 1e-6
