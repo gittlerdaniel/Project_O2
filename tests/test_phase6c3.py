@@ -1,4 +1,5 @@
-"""Phase 6c-3 (light version, Dan Dec 10): escapes are only Escape-tagged abilities and are kept for escaping;
+"""Phase 6c-3 (light version, Dan Dec 10): escapes are only Escape-tagged abilities (plus, Dan Dec 16, exit defence:
+Self-defence or Peel abilities used on the way out) and are kept for escaping;
 the rest fires when ready; ultimates wait for 2+ enemies or a kill."""
 import sys
 sys.path.insert(0, "tools")
@@ -21,9 +22,13 @@ def test_every_test_ability_has_a_primary_tag():
 
 
 def test_escapes_use_only_escape_tagged_abilities():
+    """Getting out uses Escape-tagged abilities, Blink, or (Dan, Dec 16: exit defence) a Self-defence or Peel
+    ability on the nearest enemy Hero first."""
     tagged = {a for h in JOBS for a, (p, s) in JOBS[h].items() if p == "Escape" or "Escape" in s}
+    defence = {a for h in JOBS for a, (p, s) in JOBS[h].items()
+               if a not in tagged and ("Self-defence" in (p,) + tuple(s) or "Peel" in (p,) + tuple(s))}
     used = [e["using"] for w in _logs() for e in w.log if e["e"] in ("escape", "get_out") and e["using"] != "walk"]
-    assert all(u in tagged or u == "Blink" for u in used), used
+    assert all(u in tagged or u in defence or u == "Blink" for u in used), used
 
 
 def test_skarn_inkjet_is_kept_for_escaping():
