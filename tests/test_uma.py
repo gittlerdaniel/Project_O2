@@ -84,7 +84,8 @@ def test_bull_rush_drags_the_first_hero_2_m_past_her(gm, nav):
     assert math.isclose(u.pos[1], 208.0, abs_tol=0.05)    # 8 m charge
     assert math.isclose(f.pos[1], 210.0, abs_tol=0.05)    # carried, lands 2 m past her
     assert math.isclose(g.pos[1], 205.0, abs_tol=0.05)    # only the first at base
-    assert lost(f) == 0.0                                  # no damage without a wall
+    assert math.isclose(lost(f), (75 + 0.30 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # Dan, Dec 17: the hit
+    assert lost(g) == 0.0                                  # not caught: no damage
 
 
 def _wall_lane(w):
@@ -110,7 +111,7 @@ def test_bull_rush_into_a_wall_slams_and_stuns(gm, nav):
     f = hero(w, "B", "Captain", foe, dummy=True)
     cast(w, u, 2, point=mid)
     run(w, 0.8)
-    assert ev(w, "wall_slam") and math.isclose(lost(f), (150 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
+    assert ev(w, "wall_slam") and math.isclose(lost(f), 2 * (75 + 0.30 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # hit + wall (Dec 17)
     assert w.stunned(f) or any(e["e"] == "stun" and e["name"] == f.name for e in w.log)
 
 

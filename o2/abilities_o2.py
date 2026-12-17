@@ -3156,7 +3156,8 @@ class O2AbilityMixin:
 
     def _fire_bull_rush(self, u, a, c):                                  # Bull Rush
         """She charges in a line; the first enemy Hero in her path (every one at T3) is carried to the end and lands
-        2 m past her. No damage of its own; a Hero driven into a wall takes the wall damage and is stunned. Who is
+        2 m past her. Dan, Dec 17: every caught Hero takes the hit damage when she catches it (unstoppable ones too,
+        though they aren't carried); a Hero driven into a wall takes the wall damage on top and is stunned. Who is
         caught is decided at the start of the charge, from where the Heroes stand (PICK: within `width` m of her
         path, 1 m)."""
         tier = c["tier"]
@@ -3178,6 +3179,7 @@ class O2AbilityMixin:
         caught = [x[2] for x in cands] if stat(a, "catch_all", tier) else [x[2] for x in cands[:1]]
         dragged = []
         for v in caught:
+            self.deal(u, v, stat(a, "hit_damage", tier) + stat(a, "hit_ad", tier) * u.damage, "ad", a["name"])
             if self.unstoppable(v):
                 continue
             land, wall2 = self._clip(end, _add(end, d, stat(a, "release", tier)))
@@ -3920,7 +3922,7 @@ class O2AbilityMixin:
         tier = c["tier"]
         d = self._aim_dir(u, c)
         self._o2_lists()
-        L = math.hypot(self.map.W, self.map.H)
+        L = stat(a, "range", tier)                                      # Dan, Dec 17: 30 m (was the whole map)
         self.cannons.append({"owner": u.uid, "team": u.team, "a": a, "tier": tier, "pos": u.pos, "dir": d, "left": L,
                              "t0": self.t - stat(a, "cast", tier), "hit": set(),
                              "dmg": stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage})

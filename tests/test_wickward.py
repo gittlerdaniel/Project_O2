@@ -65,22 +65,25 @@ def test_kickback_blasts_knocks_back_and_recoils(gm, nav):
     assert math.isclose(k.pos[0], 92.0, abs_tol=0.1) and math.isclose(v.pos[0], 107.0, abs_tol=0.1)
 
 
-def test_eldritch_cannon_hits_everyone_in_the_line_far_away(gm, nav):
+def test_eldritch_cannon_hits_everyone_in_the_line_within_30_m(gm, nav):
+    """Dan, Dec 17: the shot travels 30 m (was the whole map)."""
     w = arena(gm, nav)
     k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Captain", (130.0, 220.0), dummy=True)
-    v2 = hero(w, "B", "Mara", (140.0, 222.0), dummy=True)
-    for x in (v, v2):
+    v = hero(w, "B", "Captain", (118.0, 220.0), dummy=True)
+    v2 = hero(w, "B", "Mara", (127.0, 222.0), dummy=True)
+    far = hero(w, "B", "Diplomat", (136.0, 220.0), dummy=True)
+    for x in (v, v2, far):
         x.skills = dict(x.skills, dodging=0)
     w.roll = lambda *a: 1.0                                          # no dodges in this test
     cast(w, k, 3, point=(140.0, 220.0))
     run(w, 2.5)
     dmg = 185 + 1.3 * k.damage   # Dec 16 2nd round (Dan)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
+    assert lost(far) == 0.0                                          # past the 30 m
 
 
 def test_eldritch_cannon_ai_only_shoots_within_30_m(gm, nav):
-    """Dan, Dec 17: the AI takes the execute only on a Hero within 30 m (was anywhere on the map); shot speed 75."""
+    """Dan, Dec 17: the AI takes the execute only on a Hero within its 30 m range (was anywhere on the map); speed 75."""
     import collections
     from o2.brain import Brain
     for dist, fires in ((40.0, False), (25.0, True)):

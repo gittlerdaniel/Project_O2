@@ -317,7 +317,7 @@ KITS_O2 = {
         {"name": "Kickback", "kind": "kickback", "cast": T(0.2), "length": T(6), "angle": T(90), "damage": T(30, 30, 30, 70),
          "ad": T(0.50), "knockback": T(4), "knock_time": T(0.3), "distance": T(8, 8, 8, 10), "dash_time": T(0.3),
          "ad_pct": T(0, 0, 0.15, 0.15), "ad_time": T(3), "cd": T(16, 12, 12, 12)},
-        {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(999), "cast": T(1), "width": T(5, 5, 8, 8),
+        {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(30), "cast": T(1), "width": T(5, 5, 8, 8),
          "speed": T(75, 75, 90, 90), "damage": T(185, 185, 185, 260), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
     ],
     "Miyabi": [
@@ -413,7 +413,8 @@ KITS_O2 = {
          "shield_ad": T(0.15, 0.15, 0.15, 0.25), "shield_time": T(3), "radius": T(6, 8, 8, 8),
          "damage": T(60, 60, 60, 100), "ad": T(0.40), "ground": T(2), "cd": T(16, 16, 11, 11)},
         {"name": "Bull Rush", "kind": "bull_rush", "distance": T(8, 12, 12, 12), "dash_time": T(0.5), "width": T(1.0),
-         "catch_all": T(0, 0, 0, 1), "release": T(2), "wall_damage": T(150, 185, 185, 185), "wall_ad": T(0.40),
+         "catch_all": T(0, 0, 0, 1), "release": T(2), "hit_damage": T(75, 95, 95, 95), "hit_ad": T(0.30),
+         "wall_damage": T(75, 95, 95, 95), "wall_ad": T(0.30),   # Dan, Dec 17: hit + wall, 30% AD each
          "stun": T(1, 1, 1.5, 1.5), "cd": T(19, 19, 16, 16)},
         {"name": "Stampede", "kind": "stampede", "ult": True, "range": T(30), "duration": T(7, 7, 7, 9),
          "speed_from": T(0.30), "speed_to": T(0.80), "turn": T(47.3), "full_dist": T(42.7), "reach": T(2.0),
