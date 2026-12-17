@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_wickward_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None,) * 4)
-    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (660, 60, 0.65, 11.5)  # Dec 16 2nd round (Dan)
+    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (645, 60, 0.65, 11.5)  # 1.0.E (Dan, Dec 17): 645, +85 (still 1,920 at 16)
     level(w, k, 16)
     assert math.isclose(k.max_hp, 1920)
 

@@ -25,9 +25,9 @@ def cast(w, u, slot, **kw):
 def test_ghasha_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None,) * 4)
-    assert (g.max_hp, g.damage, g.attack_speed, g.range) == (725, 62, 0.65, 11.5) and g.heat == 0.0
+    assert (g.max_hp, g.damage, g.attack_speed, g.range) == (720, 62, 0.65, 11.5) and g.heat == 0.0   # 1.0.E (Dan, Dec 17): 720
     level(w, g, 16)
-    assert math.isclose(g.max_hp, 1925)
+    assert math.isclose(g.max_hp, 1920)                                # 720 + 15 x 80
 
 
 def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):

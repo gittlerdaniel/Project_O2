@@ -14,7 +14,7 @@ T = lambda *v: tuple(v) if len(v) == 4 else (v[0],) * 4
 
 KITS_O2 = {
     "Grimstag": [
-        {"name": "Rough Estimate", "kind": "appraise", "range": T(9), "cd": T(13, 13, 10, 10),
+        {"name": "Rough Estimate", "kind": "appraise", "range": T(9), "cd": T(15, 15, 12, 12),
          "damage": T(90, 90, 135, 135), "ad": T(0.6), "shred": T(0.10, 0.10, 0.10, 0.20),    # T3 +10% (Dec 15; was +20%)
          "shred_rich": T(0.02), "shred_time": T(5), "slow": T(0, 0.10, 0.10, 0.10),
          "self_move": T(0, 0.10, 0.10, 0.10), "move_time": T(5)},                # shred_rich, move_time: PICK
@@ -22,7 +22,7 @@ KITS_O2 = {
          "cd": T(16, 16, 16, 11), "damage": T(95, 165, 165, 165), "ad": T(0.8), "pull_to": T(1.5),
          "pull_time": T(0.25)},                                                   # pull_time: PICK
         {"name": "Spiked Sweep", "kind": "sweep", "range": T(5), "angle": T(120), "cast": T(0.25),
-         "cd": T(11, 8, 8, 8), "damage": T(80, 80, 115, 115), "ad": T(0.5), "trooper_bonus": T(0.5),
+         "cd": T(13, 10, 10, 10), "damage": T(65, 65, 95, 95), "ad": T(0.5), "trooper_bonus": T(0.5),
          "slow": T(0, 0, 0, 0.40), "slow_time": T(1.2)},
         {"name": "Rally", "kind": "banner", "ult": True, "cast": T(0.8), "cd": T(130, 110, 110, 110),
          "run": T(6), "self_move": T(0.25), "trail_width": T(4), "trail_life": T(4), "ally_move": T(0.20),
@@ -47,8 +47,8 @@ KITS_O2 = {
         # Chain Lightning 11 s, 3 jumps (T1 +1), T3 scaling +15%; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
         # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
         {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(3, 4, 4, 4),
-         "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(65, 65, 105, 105), "sd": T(0.70),
-         "second": T(0, 0, 0, 0.8), "second_delay": T(1.0)},
+         "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(65, 65, 90, 90), "sd": T(0.70),
+         "second": T(0, 0, 0, 0.5), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
          "jumps": T(3, 4, 4, 4), "cd": T(14), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.40),
          "stun": T(0, 0, 0.5, 0.5)},
@@ -57,7 +57,7 @@ KITS_O2 = {
          "slow_time": T(1.5, 2.0, 2.0, 2.0)},
         {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
          "cd": T(135, 135, 135, 115), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
-         "dps": T(85, 85, 100, 100), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.004)},
+         "dps": T(55, 55, 70, 70), "sd": T(0.6, 0.6, 0.75, 0.75), "max_hp": T(0, 0, 0, 0.004)},
     ],
     "Mara": [
         {"name": "Splitshot", "kind": "sweep", "range": T(10, 10, 10, 13), "angle": T(70), "cast": T(0.25),
@@ -83,8 +83,8 @@ KITS_O2 = {
          "move_pct": T(0.10, 0.10, 0.10, 0.15), "duration": T(6, 6, 6, 7)},
     ],
     "Lilith": [
-        {"name": "Ambush", "kind": "strike", "range": T(8, 8, 8, 10), "cast": T(0.25), "cd": T(10, 10, 7, 7),
-         "damage": T(70, 115, 115, 115), "ad": T(0.8), "isolated": T(0.5, 0.5, 0.5, 1.0), "iso_radius": T(6)},
+        {"name": "Ambush", "kind": "strike", "range": T(10, 10, 10, 12), "cast": T(0.25), "cd": T(10, 10, 7, 7),
+         "damage": T(75, 120, 120, 120), "ad": T(0.8), "isolated": T(0.5, 0.5, 0.5, 1.0), "iso_radius": T(6)},
         {"name": "Infect", "kind": "dot", "range": T(6, 8, 8, 8), "cd": T(12, 10, 10, 10), "duration": T(5),
          "dps": T(12, 12, 20, 20), "ad": T(0.15, 0.15, 0.25, 0.25), "bounce": T(0, 0, 0, 3)},
         {"name": "Vanish", "kind": "vanish", "distance": T(6, 8, 8, 8), "dash_time": T(0.25), "cd": T(18, 18, 18, 14),
@@ -94,16 +94,16 @@ KITS_O2 = {
     ],
     # ---- Phase 1 (Dec 13), from the Hero Roster ----
     "Yago": [
-        {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(13, 13, 9, 9),
+        {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(13, 13, 8, 8),
          "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(5),
-         "bonus": T(30, 30, 30, 40), "ad": T(0.2, 0.2, 0.2, 0.3)},
+         "bonus": T(30, 30, 30, 40), "ad": T(0.25, 0.25, 0.25, 0.35)},
         {"name": "Cask Bomb", "kind": "cask", "range": T(6, 8, 8, 8), "cast": T(0.25), "cd": T(12, 12, 12, 9),
          "speed": T(25), "damage": T(55, 90, 90, 90), "ad": T(0.4, 0.4, 0.4, 0.6), "radius": T(2, 2, 3, 3),
          "silence": T(1.5, 1.5, 2.0, 2.0)},                                     # speed: PICK
         {"name": "Stumble Sway", "kind": "roll", "distance": T(6, 8, 8, 8), "dash_time": T(0.5),
          "cd": T(15, 15, 9, 9), "attack_speed": T(0), "as_time": T(0)},      # the weave is look only (Plan)
         {"name": "Shared Round", "kind": "shared_round", "ult": True, "radius": T(4), "cast": T(0.5),
-         "cd": T(90, 75, 75, 75), "stun": T(3, 3, 3, 4), "dps": T(40, 80, 80, 80), "ad_ps": T(0.3, 0.3, 0.3, 0.6),
+         "lifesteal": T(1.0), "cd": T(90, 70, 70, 70), "stun": T(3, 3, 3, 4), "dps": T(40, 80, 80, 80), "ad_ps": T(0.3, 0.3, 0.3, 0.6),
          "regen": T(0, 0, 10, 10), "regen_time": T(6),
          "self_resist": T(0.10), "self_resist_time": T(3)},   # dps per second: the Roster's per-0.5 s tick x 2; Dec 16 (Dan): 6% AD/SD Resist for 3 s on cast
     ],
@@ -111,7 +111,7 @@ KITS_O2 = {
         {"name": "Bright Tonic", "kind": "tonic", "range": T(10, 14, 14, 14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
          "hps": T(25, 25, 30, 30), "sd": T(0.10, 0.10, 0.15, 0.15), "duration": T(4, 4, 4, 5)},
         {"name": "Whetstone Dust", "kind": "whet", "range": T(10, 12, 12, 12), "cast": T(0.25), "cd": T(14, 14, 12, 12),
-         "duration": T(4, 4, 5, 5), "attack_speed": T(0.30, 0.30, 0.30, 0.40), "ad_pct": T(0.10, 0.10, 0.10, 0.15)},
+         "duration": T(3, 3, 4, 4), "attack_speed": T(0.30, 0.30, 0.30, 0.40), "ad_pct": T(0.10, 0.10, 0.10, 0.15)},
         {"name": "Hardening Powder", "kind": "powder", "range": T(10), "cast": T(0.25), "cd": T(16, 16, 16, 11),
          "radius": T(3, 4, 4, 4), "barrier": T(70), "barrier_sd": T(0.30, 0.30, 0.45, 0.45), "barrier_time": T(3),
          "damage": T(60, 80, 80, 80), "sd": T(0.40, 0.40, 0.60, 0.60)},     # bursts as the cast ends (PICK)
@@ -124,7 +124,7 @@ KITS_O2 = {
          "radius": T(3), "damage": T(55), "sd": T(0.60, 0.60, 0.60, 0.95), "knockback": T(4, 4, 4, 7),
          "knock_time": T(1.0)},
         {"name": "Rushing Current", "kind": "current", "range": T(14, 14, 14, 20), "width": T(3, 3, 4, 4),
-         "cast": T(0.5), "cd": T(14, 14, 12, 12), "life": T(4), "damage": T(60, 95, 95, 95), "sd": T(0.35),
+         "cast": T(0.5), "cd": T(14, 14, 12, 12), "life": T(4), "damage": T(45, 80, 80, 80), "sd": T(0.35),
          "move_pct": T(0.25, 0.25, 0.25, 0.35), "linger": T(1)},
         {"name": "Deluge", "kind": "ground_zone", "range": T(12), "cast": T(0.5), "land": T(0), "cd": T(18, 18, 18, 15),
          "radius": T(6, 6, 8, 8), "duration": T(3, 3, 3, 5), "dps": T(30, 30, 40, 40), "sd": T(0.20),
@@ -140,10 +140,10 @@ KITS_O2 = {
         {"name": "Trailblazer", "kind": "trailblazer", "cast": T(0.25), "cd": T(32, 32, 25, 25),
          "as_per": T(0.02, 0.03, 0.03, 0.03), "max_stacks": T(5, 5, 5, 6), "stack_time": T(3),
          "strip": T(6), "reveal_time": T(4)},              # the arrow reveals its whole path at once (PICK: no speed given)
-        {"name": "Wild Gallop", "kind": "gallop", "cd": T(18, 18, 14, 14), "duration": T(4),
+        {"name": "Wild Gallop", "kind": "gallop", "cd": T(20, 20, 16, 16), "duration": T(4),
          "move_pct": T(0.30, 0.40, 0.40, 0.40), "ad_flat": T(10, 10, 10, 20), "takedown_reset": T(0)},
         {"name": "Rootbreaker", "kind": "root_fan", "ult": True, "range": T(12, 15, 15, 15), "width": T(1), "fan": T(30),
-         "lines": T(3), "cast": T(0.5), "cd": T(115, 115, 90, 90), "damage": T(100, 100, 145, 145),
+         "lines": T(3), "cast": T(0.5), "cd": T(115, 115, 90, 90), "damage": T(95, 95, 140, 140),
          "ad": T(0.7, 0.7, 0.7, 0.9), "root": T(1.5, 1.5, 1.5, 2.0)},
     ],
     "Kairon": [
@@ -151,7 +151,7 @@ KITS_O2 = {
          "cast": T(0.25), "cd": T(5), "charges": T(1, 1, 1, 2), "damage": T(25, 25, 30, 30),
          "sd": T(0.20, 0.20, 0.30, 0.30)},                  # the band sweeps its whole range at once (PICK: no speed)
         {"name": "Inkblot", "kind": "ink_blot", "range": T(12), "cast": T(0.25), "cd": T(12, 10, 10, 10),
-         "speed": T(25), "damage": T(80, 80, 80, 110), "sd": T(0.50, 0.50, 0.50, 0.85), "radius": T(3, 3, 5, 5),
+         "speed": T(25), "damage": T(70, 70, 70, 95), "sd": T(0.50, 0.50, 0.50, 0.85), "radius": T(3, 3, 5, 5),
          "splash": T(0.5), "disarm": T(1.5, 1.5, 2.0, 2.0)},                       # speed: PICK
         {"name": "Wet Paint", "kind": "paint_wall", "range": T(10), "cast": T(0.25), "cd": T(16, 16, 12, 12),
          "length": T(8, 8, 8, 12), "life": T(4, 5, 5, 5), "damage": T(40), "sd": T(0.25, 0.25, 0.25, 0.50),
@@ -169,7 +169,7 @@ KITS_O2 = {
          "cd": T(18, 15, 15, 15), "duration": T(3, 3, 4, 4), "slow": T(0.35, 0.35, 0.35, 0.45), "root_after": T(1.5),
          "root": T(1, 1, 1, 1.5)},
         {"name": "Inner Vessel", "kind": "vessel", "cast": T(0.25), "cd": T(20), "duration": T(2, 2, 2, 2.5),
-         "radius": T(8, 8, 8, 10), "damage": T(70, 90, 90, 90), "sd": T(0.6, 0.8, 0.8, 0.8),
+         "radius": T(8, 8, 8, 10), "damage": T(60, 80, 80, 80), "sd": T(0.6, 0.8, 0.8, 0.8),
          "move_pct": T(0, 0, 0.25, 0.25), "move_time": T(2)},     # he holds the full time (PICK)
         {"name": "Deep Wish", "kind": "wish", "ult": True, "range": T(12), "radius": T(8), "cast": T(0.5),
          "cd": T(150, 150, 120, 120), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
@@ -181,17 +181,17 @@ KITS_O2 = {
         {"name": "Barbed Bolt", "kind": "barbed_bolt", "range": T(12, 16, 16, 16), "cast": T(0.3), "cd": T(10),
          "speed": T(30), "damage": T(65, 65, 100, 100), "ad": T(0.9), "slow": T(0.25, 0.25, 0.35, 0.35), "slow_time": T(2),
          "low_bonus": T(0, 0, 0, 0.40), "low_at": T(0.40)},                    # speed: PICK
-        {"name": "Murk Flask", "kind": "murk", "range": T(12, 15, 15, 15), "cast": T(0.25), "damage": T(30), "ad": T(0.15), "cd": T(18, 18, 18, 12),
-         "radius": T(5, 5, 6, 6), "duration": T(4, 4, 5, 5), "self_move": T(0.15)},
+        {"name": "Murk Flask", "kind": "murk", "range": T(12, 15, 15, 15), "cast": T(0.25), "damage": T(30), "ad": T(0.15), "npc_mult": T(1.7), "cd": T(18, 18, 18, 12),
+         "radius": T(5, 5, 7, 7), "duration": T(4, 4, 5, 5), "self_move": T(0.15)},
         {"name": "Nailstorm", "kind": "nailstorm", "ult": True, "keeps_hidden": True, "cd": T(130, 130, 100, 100),
          "duration": T(6, 6, 6, 9), "bonus": T(25, 35, 35, 35), "pierce": T(0.70, 0.85, 0.85, 0.85),
-         "range_flat": T(2), "pierce_width": T(1.0)},                          # pierce_width: PICK
+         "range_flat": T(3.5), "pierce_width": T(1.0)},                          # pierce_width: PICK
     ],
     "Puck": [
-        {"name": "Ripple Slam", "kind": "ripple", "radius": T(4), "cd": T(15, 15, 10, 10), "damage": T(70, 115, 115, 115),
+        {"name": "Ripple Slam", "kind": "ripple", "radius": T(4), "cd": T(15, 15, 10, 10), "damage": T(80, 130, 130, 130),
          "ad": T(0.5), "knockup": T(0.75, 0.75, 0.75, 1.25)},
         {"name": "Shelter Step", "kind": "shelter", "distance": T(3, 3, 4, 4), "range": T(10, 10, 12, 12),
-         "dash_time": T(0.25), "cd": T(17, 13, 13, 13), "barrier": T(60), "sd": T(0.30, 0.30, 0.30, 0.55),
+         "dash_time": T(0.25), "cd": T(15, 11, 11, 11), "barrier": T(60), "sd": T(0.30, 0.30, 0.30, 0.60),
          "barrier_time": T(2.5)},                                           # dash_time: PICK
         {"name": "Kinship", "kind": "kinship", "range": T(10), "cd": T(6), "duration": T(60), "bonds": T(1, 2, 2, 2),
          "resist": T(0.05, 0.05, 0.07, 0.07), "per50": T(0.01, 0.01, 0.01, 0.02), "close": T(6)},
@@ -242,22 +242,22 @@ KITS_O2 = {
     ],
     "Rhomir": [
         # Dec 15 (Dan): Rhomir buff - Grand Salvo 45 dmg, 15% SD (T3 +10%); Shove Off 70 (100 at T1); Change of Scenery 30% SD (T2 +15%)
-        {"name": "Grand Salvo", "kind": "salvo", "range": T(14, 14, 14, 17), "missiles": T(4, 6, 6, 6), "gap": T(0.15),
-         "cast": T(0.25), "speed": T(35), "damage": T(60), "sd": T(0.2, 0.2, 0.2, 0.3), "cd": T(12, 12, 9, 9)},
+        {"name": "Grand Salvo", "kind": "salvo", "range": T(14, 14, 14, 17), "missiles": T(5, 7, 7, 7), "gap": T(0.15),
+         "cast": T(0.25), "speed": T(35), "damage": T(60), "sd": T(0.2, 0.2, 0.2, 0.3), "cd": T(12, 12, 8, 8)},
         {"name": "Forcecage", "kind": "cage", "range": T(12, 15, 15, 15), "cast": T(0.25), "delay": T(0.5), "radius": T(6),
-         "duration": T(4, 5, 5, 5), "slow": T(0.60), "slow_time": T(2, 2, 2, 3), "cd": T(18, 18, 14, 14)},
+         "duration": T(4, 5, 5, 5), "slow": T(0.60), "slow_time": T(2.5, 2.5, 2.5, 3.5), "cd": T(18, 18, 14, 14)},
         {"name": "Shove Off", "kind": "shove", "radius": T(5, 5, 5, 6), "cast": T(0.25), "damage": T(70, 105, 105, 105),
          "sd": T(0.30), "knockback": T(4, 4, 4, 6), "knock_time": T(0.5), "as_slow": T(0.3, 0.5, 0.5, 0.5),
          "as_time": T(3), "cd": T(14, 14, 10, 10)},
         {"name": "Change of Scenery", "kind": "swap", "ult": True, "range": T(15, 20, 20, 20), "cast": T(0.25),
-         "lock": T(1), "damage": T(110, 110, 150, 150), "sd": T(0.30, 0.30, 0.45, 0.45), "heal": T(120, 180, 180, 180),
+         "lock": T(1), "damage": T(110, 110, 150, 150), "sd": T(0.30, 0.30, 0.45, 0.45), "heal": T(150, 210, 210, 210),
          "heal_taken": T(0.30), "taken_window": T(4), "cd": T(130, 130, 130, 85)},
     ],
     "Nadaar": [
         {"name": "Iron Scales", "kind": "scales", "cast": T(0.25), "duration": T(5, 7, 7, 7), "barrier": T(85, 85, 135, 135),
          "sd": T(0.50, 0.50, 0.50, 0.75), "thorns": T(20), "ad": T(0.25, 0.25, 0.25, 0.40), "cd": T(16, 16, 12, 12)},
         {"name": "Warding Bond", "kind": "warding", "cast": T(0.25), "radius": T(8, 8, 10, 10), "duration": T(4),
-         "share": T(0.30, 0.30, 0.30, 0.45), "resist": T(0, 0.15, 0.15, 0.15), "burst": T(70), "burst_sd": T(0.40),
+         "share": T(0.30, 0.30, 0.30, 0.45), "resist": T(0.10, 0.15, 0.15, 0.15), "burst": T(70), "burst_sd": T(0.40),
          "burst_radius": T(5), "stored": T(0.30, 0.30, 0.30, 0.50), "stored_cap": T(500), "cd": T(22, 22, 16, 16)},
         {"name": "Quelling Roar", "kind": "roar", "cast": T(0.3), "radius": T(6), "weaken": T(0.12),
          "weaken_time": T(3, 3, 3, 5), "slow": T(0.20, 0.30, 0.30, 0.30), "slow_time": T(2, 2, 2, 3), "cd": T(15, 15, 12, 12),
@@ -268,7 +268,7 @@ KITS_O2 = {
     ],
     "Ormund": [
         {"name": "Overcharge", "kind": "overcharge", "duration": T(5, 5, 6, 6), "move_pct": T(0.20, 0.20, 0.20, 0.30),
-         "regen_pct": T(0.01, 0.01, 0.015, 0.015), "bonus": T(10), "sd": T(0.20, 0.20, 0.20, 0.30), "cd": T(16, 13, 13, 13)},
+         "regen_pct": T(0.01, 0.01, 0.015, 0.015), "bonus": T(10), "sd": T(0.20, 0.20, 0.20, 0.25), "cd": T(17, 14, 14, 14)},
         {"name": "Thunderclap", "kind": "thunderclap", "radius": T(5, 5, 5, 7), "damage": T(55, 55, 55, 80), "sd": T(0.40),
          "taunt": T(1, 1, 1.5, 1.5), "weaken": T(0, 0.10, 0.10, 0.10), "cd": T(16, 16, 12, 12)},
         {"name": "Ball Lightning", "kind": "ball", "range": T(12), "cast": T(0.25), "size": T(1.5, 2.5, 2.5, 2.5),
@@ -316,14 +316,14 @@ KITS_O2 = {
          "cd": T(13, 13, 13, 10)},
         {"name": "Kickback", "kind": "kickback", "cast": T(0.2), "length": T(6), "angle": T(90), "damage": T(30, 30, 30, 70),
          "ad": T(0.50), "knockback": T(4), "knock_time": T(0.3), "distance": T(8, 8, 8, 10), "dash_time": T(0.3),
-         "ad_pct": T(0, 0, 0.15, 0.15), "ad_time": T(3), "cd": T(14, 10, 10, 10)},
+         "ad_pct": T(0, 0, 0.15, 0.15), "ad_time": T(3), "cd": T(16, 12, 12, 12)},
         {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(999), "cast": T(1), "width": T(5, 5, 8, 8),
          "speed": T(45, 45, 55, 55), "damage": T(185, 185, 185, 260), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
     ],
     "Miyabi": [
-        {"name": "Echo Strike", "kind": "echo", "duration": T(4, 4, 4, 6), "share": T(0.60, 0.80, 0.80, 0.80), "cd": T(16, 16, 10, 10)},
+        {"name": "Echo Strike", "kind": "echo", "duration": T(4, 4, 4, 6), "share": T(0.70, 0.90, 0.90, 0.90), "cd": T(16, 16, 10, 10)},
         {"name": "Stillness", "kind": "stillness", "duration": T(3), "dr": T(0.15, 0.30, 0.30, 0.30),
-         "heal_pct": T(0.04, 0.04, 0.04, 0.07), "refund": T(0.5), "cd": T(18, 18, 14, 14)},
+         "heal_pct": T(0.05, 0.05, 0.05, 0.08), "refund": T(0.5), "cd": T(18, 18, 14, 14)},
         {"name": "Flash Draw", "kind": "draw", "charge": T(1.5), "slow_self": T(0.60), "min_dist": T(4, 4, 6, 6),
          "max_dist": T(10, 10, 15, 15), "dash_time": T(0.25), "width": T(1.5), "damage": T(90), "ad": T(0.65, 0.65, 0.65, 0.90),
          "slow": T(0.30, 0.45, 0.45, 0.45), "slow_time": T(1.5), "cd": T(15, 15, 15, 12)},
@@ -337,10 +337,10 @@ KITS_O2 = {
          "cd": T(8, 8, 6, 6)},
         {"name": "Emberwall", "kind": "emberwall", "range": T(9), "cast": T(0.4), "length": T(6, 6, 8, 8), "thick": T(1),
          "damage": T(90, 90, 130, 130), "sd": T(0.30), "duration": T(4, 4, 4, 6), "heat_cost": T(30), "heat_time": T(2),
-         "heat_hero": T(10), "heat_npc": T(5), "cd": T(16, 12, 12, 12)},
+         "heat_hero": T(10), "heat_npc": T(5), "cd": T(17, 13, 13, 13)},
         {"name": "Flicker", "kind": "flicker", "distance": T(4, 4, 4, 6), "dash_time": T(0.25), "radius": T(2, 2, 3, 3),
          "damage": T(60, 60, 90, 90), "ad": T(0.30), "move_pct": T(0.20), "move_time": T(1.5, 1.5, 1.5, 3),
-         "heat_cost": T(40), "heat_heal": T(70), "heat_hero": T(10), "heat_npc": T(5), "cd": T(14, 11, 11, 11)},
+         "heat_cost": T(40), "heat_heal": T(70), "heat_hero": T(10), "heat_npc": T(5), "cd": T(16, 13, 13, 13)},
         {"name": "Flamewake", "kind": "flamewake", "ult": True, "passive": True, "protect": T(0.5), "hp": T(200, 200, 350, 350),
          "radius": T(5), "damage": T(200), "sd": T(0.40), "vuln": T(0.25, 0.25, 0.25, 0), "vuln_time": T(2),
          "cd": T(150, 120, 120, 120)},
@@ -370,9 +370,9 @@ KITS_O2 = {
          "per_hit": T(45, 55, 55, 55), "sd": T(0.20), "max_hits": T(5), "slow": T(0.15), "slow_time": T(0.5),
          "barrier": T(0, 0, 0, 75), "barrier_sd": T(0, 0, 0, 0.30), "barrier_time": T(2.5), "cd": T(12, 12, 8, 8)},
         {"name": "Night Flight", "kind": "flight", "cast": T(0.5), "duration": T(6), "move": T(0.40, 0.50, 0.50, 0.50),
-         "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(25, 25, 25, 18)},
+         "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(22, 22, 22, 15)},
         {"name": "Waning Crescent", "kind": "crescent", "ult": True, "strikes": T(3, 3, 4, 4), "window": T(10),
-         "gap": T(1), "range": T(10, 12, 12, 12), "width": T(3, 4, 4, 4), "damage": T(65), "true": T(25),
+         "gap": T(1), "range": T(10, 12, 12, 12), "width": T(3, 4, 4, 4), "damage": T(85), "true": T(25),
          "sd": T(0.35, 0.35, 0.45, 0.45), "cd": T(110, 110, 110, 80)},
     ],
     "Seira": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
@@ -383,13 +383,13 @@ KITS_O2 = {
          "cd": T(18, 18, 14, 14)},
         {"name": "Phase Shot", "kind": "phase_shot", "distance": T(8, 8, 8, 10), "cast": T(0.25), "strike": T(11.5),
          "damage": T(40, 40, 40, 90), "sd": T(0.20), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
-         "barrier_time": T(2), "ad": T(0.20), "cd": T(20, 16, 16, 16)},
+         "barrier_time": T(2), "ad": T(0.35), "cd": T(20, 16, 16, 16)},
         {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08), "duration": T(5, 7, 7, 7),
          "attack_speed": T(0.15, 0.15, 0.15, 0.30), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
          "cd": T(23, 23, 16, 16)},
         {"name": "Dimension Door", "kind": "door", "ult": True, "wait": T(3), "lockout": T(5), "dmg_ok": T(0, 0, 1, 1),
          "arrive_as": T(0, 0, 0, 0.20), "arrive_move": T(0, 0, 0, 0.20), "arrive_time": T(5),
-         "cd": T(145, 115, 115, 115)},
+         "cd": T(140, 110, 110, 110)},
     ],
     "Zhari": [                                                  # phase 3 (Dan, Dec 15; Hero Roster)
         {"name": "Boarding Swing", "kind": "swing", "hook_range": T(12), "prep": T(2.0), "speed": T(14.7),
@@ -399,12 +399,12 @@ KITS_O2 = {
         {"name": "Hogtie", "kind": "hogtie", "range": T(12, 15, 15, 15), "cast": T(0.25), "speed": T(25),
          "damage": T(30, 50, 50, 50), "ad": T(0.50, 0.50, 0.50, 0.65), "root": T(1.5, 1.5, 2.0, 2.0),
          "cd": T(14, 14, 14, 11)},
-        {"name": "Ricochet", "kind": "ricochet", "range": T(10), "cast": T(0.25), "speed": T(40),
+        {"name": "Ricochet", "kind": "ricochet", "range": T(12), "cast": T(0.25), "speed": T(40),
          "bounces": T(3, 3, 5, 5), "radius": T(5), "delay": T(0.15), "damage": T(70, 85, 85, 85), "ad": T(0.60),
          "falloff": T(0.20, 0.20, 0.20, 0.15), "self_bounce": T(0, 0, 0, 1), "cd": T(9, 7, 7, 7)},
-        {"name": "Cannonade", "kind": "cannonade", "ult": True, "reach": T(14), "length": T(20), "width": T(6, 6, 8, 8),
+        {"name": "Cannonade", "kind": "cannonade", "ult": True, "reach": T(14), "length": T(25), "width": T(6, 6, 8, 8),
          "windup": T(0.5), "sweep": T(0.5), "damage": T(190, 190, 285, 285), "ad": T(0.75, 0.75, 0.75, 0.90),
-         "silence": T(1.5, 1.5, 1.5, 2.5), "cd": T(115, 90, 90, 90)},
+         "silence": T(1.5, 1.5, 1.5, 2.5), "cd": T(105, 80, 80, 80)},
     ],
     "Uma": [                                                    # phase 3 (Dan, Dec 14; Hero Roster)
         {"name": "Thick Hide", "kind": "thick_hide", "passive": True, "per_stack": T(0.01, 0.02, 0.02, 0.02),

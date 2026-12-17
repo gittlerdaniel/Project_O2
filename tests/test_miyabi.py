@@ -30,7 +30,7 @@ def test_miyabi_stats_match_roster(gm, nav):
     assert math.isclose(m.max_hp, 1960)   # 2nd round Dec 16: 685 + 15 x 85
 
 
-def test_echo_strike_adds_a_second_strike_for_60_percent(gm, nav):
+def test_echo_strike_adds_a_second_strike_for_70_percent(gm, nav):
     w = arena(gm, nav)
     m = hero(w, "A", "Miyabi", (100.0, 220.0), tiers=(0, None, None, None))
     v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
@@ -38,7 +38,7 @@ def test_echo_strike_adds_a_second_strike_for_60_percent(gm, nav):
     run(w, 0.1)
     w.order_attack(m.uid, v.uid)
     run(w, 0.15)
-    assert math.isclose(lost(v), 1.6 * m.damage * (1 - w.resist(v, "ad")))
+    assert math.isclose(lost(v), 1.7 * m.damage * (1 - w.resist(v, "ad")))   # 1.0.E (Dan, Dec 17): 70%
 
 
 def test_stillness_roots_reduces_damage_heals_and_refunds_on_full_channel(gm, nav):
@@ -50,7 +50,7 @@ def test_stillness_roots_reduces_damage_heals_and_refunds_on_full_channel(gm, na
     run(w, 0.1)
     assert not w.can_move(m) and not w.order_cast(m.uid, 1)
     run(w, 3.1)
-    assert math.isclose(m.hp - 300.0, 0.04 * m.max_hp * 3, rel_tol=0.05)
+    assert math.isclose(m.hp - 300.0, 0.05 * m.max_hp * 3, rel_tol=0.05)   # 1.0.E: 5% per second
     assert math.isclose(m.ab[1]["cd_until"], 18 - 9, abs_tol=0.11) and w.can_move(m)   # 18 s, half refunded (3rd round Dec 16)
 
 

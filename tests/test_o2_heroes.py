@@ -32,10 +32,10 @@ def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.124, 0.12),        # Dec 16 3rd round (Dan)
             "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
-            "Vaelos": (615, 83, 53, 3.3, 0.625, 0.023, 11.0, 0.092, 0.115),   # Dec 16 3rd round (Dan)
+            "Vaelos": (615, 83, 53, 3.3, 0.625, 0.023, 11.0, 0.092, 0.10),    # 1.0.E (Dan, Dec 17): 10% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
-            "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.121, 0.121)}
+            "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.124, 0.121)}   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
         u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
         assert (u.max_hp, u.damage, u.attack_speed, u.range) == (hp, ad, as_, rng)
@@ -71,7 +71,7 @@ def test_rough_estimate_full_tier_and_out_of_range(gm, nav):
     cast(w, g, 0, target=far.uid)
     run(w, 0.2)
     assert abs(w.resist(far, "ad") - (0.103 - 0.20)) < 1e-6             # 20% at full tier (Dec 15; was 30%)
-    assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 10) < 0.3 # Dec 16 (Dan)
+    assert w._has(far, "slow") and abs(g.ab[0]["cd_until"] - w.t - 12) < 0.3 # 1.0.E (Dan, Dec 17): 15 - 3
 
 
 def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
@@ -94,7 +94,7 @@ def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
     behind = hero(w, "B", "Vaelos", (97.0, 220.0), dummy=True)
     cast(w, g, 2, point=(110.0, 220.0))
     run(w, 0.5)
-    dmg = 80 + 0.5 * 63
+    dmg = 65 + 0.5 * 63                                                    # 1.0.E (Dan, Dec 17)
     assert abs(lost(v) - dmg * keep(w, v, "ad")) < 0.5
     assert abs(lost(t) - dmg * 1.5) < 0.5 and lost(behind) == 0
 
@@ -211,9 +211,9 @@ def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
     run(w, 0.3)
     k = keep(w, v, "sd")
-    assert abs(lost(v) - 105 * k) < 0.5                                   # 2nd round Dec 16: 65 (+40)
+    assert abs(lost(v) - 90 * k) < 0.5                                    # 1.0.E (Dan, Dec 17): 65 (+25)
     run(w, 1.1)
-    assert abs(lost(v) - 105 * 1.8 * k) < 0.5                             # explodes again at 80% (84)
+    assert abs(lost(v) - 90 * 1.5 * k) < 0.5                              # explodes again at 50% (1.0.E)
 
 
 def test_chain_lightning_bounces_without_repeats(gm, nav):
@@ -244,7 +244,7 @@ def test_skyfall_damage_per_second(gm, nav):
     v = hero(w, "B", "Grimstag", (115.0, 220.0), dummy=True)
     cast(w, vl, 3, point=(115.0, 220.0))
     run(w, 6.0)
-    assert abs(lost(v) - 85 * 4 * keep(w, v, "sd")) < 3.0                 # Dec 15: 85/s, up to 340
+    assert abs(lost(v) - 55 * 4 * keep(w, v, "sd")) < 3.0                 # 1.0.E (Dan, Dec 17): 55/s, up to 220
 
 
 # ======================= Mara =======================
@@ -332,14 +332,14 @@ def test_ambush_isolated_bonus(gm, nav):
     alone = hero(w, "B", "Mara", (107.0, 220.0), dummy=True)
     cast(w, l1, 0, target=alone.uid)
     run(w, 0.4)
-    assert abs(lost(alone) - (70 + 0.8 * 60) * 1.5 * keep(w, alone, "ad")) < 0.5
+    assert abs(lost(alone) - (75 + 0.8 * 60) * 1.5 * keep(w, alone, "ad")) < 0.5
     w2 = arena(gm, nav)
     l2 = hero(w2, "A", "Lilith", (100.0, 220.0), tiers=(0, None, None, None))
     v = hero(w2, "B", "Mara", (107.0, 220.0), dummy=True)
     hero(w2, "B", "Allegro", (110.0, 220.0), dummy=True)                   # a friend within 6 m
     cast(w2, l2, 0, target=v.uid)
     run(w2, 0.4)
-    assert abs(lost(v) - (70 + 0.8 * 60) * keep(w2, v, "ad")) < 0.5
+    assert abs(lost(v) - (75 + 0.8 * 60) * keep(w2, v, "ad")) < 0.5
 
 
 def test_infect_refreshes_never_stacks(gm, nav):

@@ -5,7 +5,7 @@ import pytest
 
 from o2.gamemap import GameMap
 from o2.nav import Nav
-from tests.test_phase4 import arena, hero, lost, run, level
+from tests.test_phase4 import arena, hero, lost, run, level, trooper
 
 
 @pytest.fixture(scope="module")
@@ -101,6 +101,19 @@ def test_murk_flask_nearsights_enemies_and_speeds_him(gm, nav):
     assert math.isclose(lost(v), hit)                                # not per second
 
 
+def test_murk_flask_hits_npcs_for_170_percent(gm, nav):
+    """1.0.E (Dan, Dec 17): the landing hit does 170% to every NPC, Heroes and structures unchanged."""
+    w = arena(gm, nav)
+    i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Captain", (102.0, 222.0), dummy=True)
+    tr = trooper(w, "B", (100.0, 221.0))
+    cast(w, i, 2, point=(101.0, 220.0))
+    run(w, 0.4)
+    base = 30 + 0.15 * i.damage
+    assert math.isclose(lost(v), base * (1 - w.resist(v, "ad")))
+    assert math.isclose(lost(tr), base * 1.7 * (1 - w.resist(tr, "ad")))
+
+
 def test_nailstorm_harder_longer_piercing_attacks_without_ending_the_hide(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(0, None, None, 0))
@@ -112,7 +125,7 @@ def test_nailstorm_harder_longer_piercing_attacks_without_ending_the_hide(gm, na
     cast(w, i, 3)
     run(w, 0.1)
     assert getattr(i, "invis", None)                                   # casting Nailstorm keeps him hidden
-    assert math.isclose(w.eff_range(i), 12.5)
+    assert math.isclose(w.eff_range(i), 14.0)            # 1.0.E (Dan, Dec 17): +3.5 m
     w.order_attack(i.uid, v.uid)
     run(w, 0.3)
     hit = (i.damage + 25) * 1.15                                       # Gloaming's bonus applies too

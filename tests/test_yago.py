@@ -53,7 +53,7 @@ def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
         if v.hp < before:
             hits.append((w.t, before - v.hp))
     k = keep(w, v, "ad")
-    empowered = (y.damage + 30 + 0.2 * y.damage) * k
+    empowered = (y.damage + 30 + 0.25 * y.damage) * k              # 1.0.E (Dan, Dec 17): 25% AD
     inside = [h for t, h in hits if t <= t_end - 0.15]
     after = [h for t, h in hits if t > t_end + 0.15]
     assert len(inside) >= 4 and all(math.isclose(h, empowered) for h in inside)   # more than the old 3
@@ -99,6 +99,20 @@ def test_shared_round_stuns_both_and_burns_the_enemy(gm, nav):
     assert math.isclose(h0 - v.hp, (40 + 0.30 * y.damage) * keep(w, v, "ad"), rel_tol=1e-6)   # 20 + 15% AD per 0.5 s
     run(w, 2.1)
     assert not w.stunned(v) and not w.stunned(y)                   # 3 s
+
+
+def test_shared_round_lifesteal_heals_yago_for_the_brew(gm, nav):
+    """1.0.E (Dan, Dec 17): 100% lifesteal on the brew's damage (after the target's resists), nothing else."""
+    w = arena(gm, nav)
+    y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
+    y.data = dict(y.data, health_regen=0.0)
+    v = hero(w, "B", "Warden", (103.0, 220.0), dummy=True)
+    y.hp = 400.0
+    cast(w, y, 3)
+    run(w, 0.6)
+    h_y, h_v = y.hp, v.hp
+    run(w, 1.0)
+    assert h_v - v.hp > 0 and math.isclose(y.hp - h_y, h_v - v.hp, rel_tol=1e-6)
 
 
 def test_shared_round_t2_regen_afterwards(gm, nav):

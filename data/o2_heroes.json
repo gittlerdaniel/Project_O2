@@ -43,7 +43,7 @@
   "attack_speed_per_level": 0.023,
   "attack_range": 11.0,
   "ad_resist": 0.092,
-  "sd_resist": 0.115
+  "sd_resist": 0.1
  },
  "Mara": {
   "role": "Marksman",
@@ -87,7 +87,7 @@
   "attack_speed": 0.67,
   "attack_speed_per_level": 0.031,
   "attack_range": 2.6,
-  "ad_resist": 0.121,
+  "ad_resist": 0.124,
   "sd_resist": 0.121
  },
  "Yago": {
@@ -108,8 +108,8 @@
  "Hester": {
   "role": "Support",
   "attack_type": "ranged",
-  "health": 623,
-  "health_per_level": 71,
+  "health": 605,
+  "health_per_level": 72,
   "health_regen": 0.6,
   "move_speed": 6.8,
   "attack_damage": 49,
@@ -118,21 +118,21 @@
   "attack_speed_per_level": 0.026,
   "attack_range": 11.5,
   "ad_resist": 0.103,
-  "sd_resist": 0.115
+  "sd_resist": 0.095
  },
  "Maelyn": {
   "role": "Frontline",
   "attack_type": "melee",
   "health": 675,
   "health_per_level": 92,
-  "health_regen": 1.7,
-  "move_speed": 7.1,
+  "health_regen": 1.5,
+  "move_speed": 6.7,
   "attack_damage": 56,
   "attack_damage_per_level": 3.6,
   "attack_speed": 0.658,
   "attack_speed_per_level": 0.028,
   "attack_range": 3.5,
-  "ad_resist": 0.14,
+  "ad_resist": 0.132,
   "sd_resist": 0.109
  },
  "Thalia": {
@@ -142,11 +142,11 @@
   "health_per_level": 82,
   "health_regen": 1.2,
   "move_speed": 7.2,
-  "attack_damage": 61,
+  "attack_damage": 60,
   "attack_damage_per_level": 4.2,
   "attack_speed": 0.67,
   "attack_speed_per_level": 0.028,
-  "attack_range": 11.5,
+  "attack_range": 10.5,
   "ad_resist": 0.121,
   "sd_resist": 0.11
  },
@@ -178,7 +178,7 @@
   "attack_speed_per_level": 0.015,
   "attack_range": 11.0,
   "ad_resist": 0.075,
-  "sd_resist": 0.11
+  "sd_resist": 0.105
  },
  "Ivar": {
   "role": "Assassin",
@@ -273,7 +273,7 @@
  "Nadaar": {
   "role": "Frontline",
   "attack_type": "melee",
-  "health": 700,
+  "health": 707,
   "health_per_level": 88,
   "health_regen": 1.7,
   "move_speed": 6.8,
@@ -283,7 +283,7 @@
   "attack_speed_per_level": 0.023,
   "attack_range": 3.0,
   "ad_resist": 0.13,
-  "sd_resist": 0.121
+  "sd_resist": 0.13
  },
  "Ormund": {
   "role": "Frontline",
@@ -333,8 +333,8 @@
  "Wickward": {
   "role": "Marksman",
   "attack_type": "ranged",
-  "health": 660,
-  "health_per_level": 84,
+  "health": 645,
+  "health_per_level": 85,
   "health_regen": 1.4,
   "move_speed": 6.8,
   "attack_damage": 60,
@@ -353,7 +353,7 @@
   "health_regen": 1.5,
   "move_speed": 7.3,
   "attack_damage": 62,
-  "attack_damage_per_level": 3.6,
+  "attack_damage_per_level": 3.8,
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.04,
   "attack_range": 3.5,
@@ -363,7 +363,7 @@
  "Ghasha": {
   "role": "Bruiser",
   "attack_type": "ranged",
-  "health": 725,
+  "health": 720,
   "health_per_level": 80,
   "health_regen": 1.6,
   "move_speed": 6.8,
@@ -373,7 +373,7 @@
   "attack_speed_per_level": 0.034,
   "attack_range": 11.5,
   "ad_resist": 0.118,
-  "sd_resist": 0.121
+  "sd_resist": 0.105
  },
  "Uma": {
   "role": "Frontline",
@@ -411,7 +411,7 @@
   "health": 706,
   "health_per_level": 76,
   "health_regen": 1.4,
-  "move_speed": 6.8,
+  "move_speed": 7.1,
   "attack_damage": 66.0,
   "attack_damage_per_level": 1.5,
   "attack_speed": 0.656,
@@ -427,7 +427,7 @@
   "health_per_level": 87,
   "health_regen": 0.9,
   "move_speed": 7.1,
-  "attack_damage": 57.0,
+  "attack_damage": 58.0,
   "attack_damage_per_level": 3.0,
   "attack_speed": 0.665,
   "attack_speed_per_level": 0.03,
@@ -442,9 +442,9 @@
   "health_per_level": 77,
   "health_regen": 1.2,
   "move_speed": 6.7,
-  "attack_damage": 57.0,
+  "attack_damage": 58.0,
   "attack_damage_per_level": 3.7,
-  "attack_speed": 0.64,
+  "attack_speed": 0.66,
   "attack_speed_per_level": 0.023,
   "attack_range": 11.5,
   "ad_resist": 0.118,

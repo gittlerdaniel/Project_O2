@@ -35,16 +35,16 @@ def test_rhomir_stats_match_roster(gm, nav):
     assert math.isclose(r.max_hp, 690 + 15 * 75)   # Dec 16 3rd round (Dan)
 
 
-def test_grand_salvo_four_missiles_one_after_another(gm, nav):
+def test_grand_salvo_five_missiles_one_after_another(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(0, None, None, None))
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, r, 0, point=(110.0, 220.0))
     run(w, 0.6)
     one = (60 + 0.20 * w.spirit(r)) * keep(w, v)              # 3rd round Dec 16: 60 + 20% SD
-    assert 0 < lost(v) < 4 * one                                       # they land one at a time
+    assert 0 < lost(v) < 5 * one                                       # they land one at a time (1.0.E: 5)
     run(w, 0.6)
-    assert math.isclose(lost(v), 4 * one)
+    assert math.isclose(lost(v), 5 * one)
 
 
 def test_forcecage_slows_whoever_crosses_the_edge_not_allies(gm, nav):
@@ -84,7 +84,7 @@ def test_change_of_scenery_swaps_locks_both_and_heals_from_damage_taken(gm, nav)
     run(w, 0.3)
     assert r.pos == (112.0, 220.0) and v.pos == (100.0, 220.0)
     assert w.stunned(r) and w.stunned(v)
-    assert math.isclose(r.hp - hp0, 120 + 0.30 * 200, rel_tol=1e-6)
+    assert math.isclose(r.hp - hp0, 150 + 0.30 * 200, rel_tol=1e-6)   # 1.0.E: 150 flat
     assert math.isclose(lost(v), (110 + 0.30 * w.spirit(r)) * keep(w, v))  # Dec 16 2nd round (Dan)
     run(w, 1.0)
     assert not w.stunned(r) and not w.stunned(v)

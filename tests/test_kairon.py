@@ -59,7 +59,7 @@ def test_inkblot_full_on_the_first_enemy_half_around_and_disarms(gm, nav):
     near = hero(w, "B", "Diplomat", (107.5, 221.5), dummy=True)          # within 3 m of the impact
     cast(w, k, 1, point=(110.0, 220.0))
     run(w, 0.8)
-    full = 80 + 0.5 * w.spirit(k)
+    full = 70 + 0.5 * w.spirit(k)                                      # 1.0.E (Dan, Dec 17)
     assert math.isclose(lost(v), full * keep(w, v)) and math.isclose(lost(near), full * 0.5 * keep(w, near))
     assert w._has(v, "disarm") and w._has(near, "disarm") and not w.can_attack(v)
 

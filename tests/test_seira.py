@@ -23,7 +23,7 @@ def nav(gm):
 def test_seira_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Seira", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (625, 57, 0.665, 11.5)  # Dec 16 2nd round (Dan)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (625, 58, 0.665, 11.5)  # 1.0.E (Dan, Dec 17): 58 AD
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1930)
 
@@ -64,7 +64,7 @@ def test_phase_shot_blinks_and_darts_the_nearest_enemy(gm, nav):
     assert lost(m) > 0 and lost(f) == 0                              # the nearest enemy, a minion here
     assert sum(b[0] for b in u.barriers) == pytest.approx(90 + 0.30 * w.spirit(u))   # T2 barrier
     # 2nd round Dec 16 (Dan): 40 + 20% SD + 20% AD, split by source: half the base + the AD share as AD damage
-    ad = (20 + 0.2 * u.damage) * (1 - w.resist(m, "ad"))
+    ad = (20 + 0.35 * u.damage) * (1 - w.resist(m, "ad"))          # 1.0.E: 35% AD
     sd = (20 + 0.2 * w.spirit(u)) * (1 - w.resist(m, "sd"))
     assert lost(m) == pytest.approx(ad + sd)
 
@@ -78,10 +78,10 @@ def test_phase_shot_split_scales_with_both(gm, nav):
     w.resist = lambda v, t, *a, **k: 0.5 if (v is f and t == "ad") else real(v, t, *a, **k)   # 50% AD Resist only
     cast(w, u, 1, point=(100.0, 210.0))
     run(w, 0.4)
-    want = (20 + 0.2 * u.damage) * 0.5 + (20 + 0.2 * 100.0)          # only the AD half is resisted
+    want = (20 + 0.35 * u.damage) * 0.5 + (20 + 0.2 * 100.0)         # only the AD half is resisted (1.0.E: 35% AD)
     assert lost(f) == pytest.approx(want)
-    assert lost(f) != pytest.approx((40 + 0.2 * u.damage + 0.2 * 100.0) * 0.5)   # not all AD...
-    assert lost(f) != pytest.approx(40 + 0.2 * u.damage + 0.2 * 100.0)           # ...and not all SD
+    assert lost(f) != pytest.approx((40 + 0.35 * u.damage + 0.2 * 100.0) * 0.5)   # not all AD...
+    assert lost(f) != pytest.approx(40 + 0.35 * u.damage + 0.2 * 100.0)           # ...and not all SD
 
 
 def test_pacts_power_adds_spell_damage_to_darts_and_attack_speed(gm, nav):
@@ -118,7 +118,7 @@ def test_dimension_door_waits_standing_still_then_teleports(gm, nav):
     assert not w.order_cast(u.uid, 3, point=(150.0, 150.0))
     run(w, 2.2)
     assert u.pos == (200.0, 300.0) and ev(w, "door_arrive")
-    assert u.ab[3]["cd_until"] == pytest.approx(ev(w, "door_arrive")[0]["t"] + 115, abs=0.11)
+    assert u.ab[3]["cd_until"] == pytest.approx(ev(w, "door_arrive")[0]["t"] + 110, abs=0.11)                          # 1.0.E: 140 - 30
     assert any(s_[0] == 0.20 for s_ in u.st.get("attack_speed", []))          # T3: +20% for 5 s
 
 

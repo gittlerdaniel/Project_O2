@@ -88,7 +88,7 @@ def test_inner_vessel_untargetable_then_bursts_where_he_went_in(gm, nav):
     assert b.hp == b.max_hp                                           # can't be hit
     run(w, 2.0)
     assert not w.untouchable(b) and b.pos == (100.0, 220.0)
-    assert math.isclose(lost(v), (70 + 0.8 * w.spirit(b)) * keep(w, v))
+    assert math.isclose(lost(v), (60 + 0.8 * w.spirit(b)) * keep(w, v))
 
 
 def test_deep_wish_allies_inside_cannot_die(gm, nav):
@@ -147,7 +147,7 @@ def test_inner_vessel_recast_ends_it_early(gm, nav):
     run(w, 0.1)
     assert not w.untouchable(b) and lost(v) > 0
     run(w, 2.0)
-    assert math.isclose(lost(v), (70 + 0.8 * w.spirit(b)) * keep(w, v))   # the burst went off once
+    assert math.isclose(lost(v), (60 + 0.8 * w.spirit(b)) * keep(w, v))   # the burst went off once
 
 
 def _brain(w):

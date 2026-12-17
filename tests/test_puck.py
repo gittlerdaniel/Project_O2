@@ -38,7 +38,8 @@ def test_ripple_slam_damages_and_knocks_up_around_him(gm, nav):
     far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)
     cast(w, p, 0)
     run(w, 0.1)
-    assert math.isclose(lost(v), (70 + 0.5 * p.damage) * (1 - w.resist(v, "ad"))) and lost(far) == 0
+    assert math.isclose(lost(v), (80 + 0.5 * p.damage)   # 1.0.E: 80
+                        * (1 - w.resist(v, "ad"))) and lost(far) == 0
     assert w.stunned(v)                                                # knocked up
 
 

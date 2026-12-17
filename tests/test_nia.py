@@ -24,9 +24,9 @@ def nav(gm):
 def test_nia_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Nia", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (708, 57, 0.64, 11.5)     # Dec 16 3rd round (Dan) (health 708, +77)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (708, 58, 0.66, 11.5)     # 1.0.E (Dan, Dec 17): 58 AD, 0.66; health 708, +77
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 708 + 77 * 15) and math.isclose(u.damage, 57 + 3.7 * 15)
+    assert math.isclose(u.max_hp, 708 + 77 * 15) and math.isclose(u.damage, 58 + 3.7 * 15)
 
 
 def test_nia_drafts_as_jungler_or_sdc():
@@ -104,7 +104,7 @@ def test_waning_crescent_strikes_one_at_a_time_with_true_damage(gm, nav):
     w.dodge_chance = lambda *x: 0.0
     cast(w, u, 3, point=f.pos)
     run(w, 0.15)
-    one = 25 + 40 * (1 - w.resist(f, "sd"))
+    one = 25 + 60 * (1 - w.resist(f, "sd"))                        # 1.0.E: 85 per strike, 25 of it true
     assert math.isclose(lost(f), one, rel_tol=1e-6) and lost(g) > 0    # through every enemy
     assert u.crescent["left"] == 2 and not w.order_cast(u.uid, 3, recast=True, point=f.pos)   # 1 s apart
     run(w, 1.0)

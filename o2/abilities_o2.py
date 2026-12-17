@@ -279,7 +279,7 @@ class O2AbilityMixin:
             src = self.units.get(d["src"])
             if src is not None:
                 self.deal(src, v, (d["dps"] + d["ad"] * src.damage + d.get("sd", 0.0) * self.spirit(src)) * DT,
-                          d["type"], d["name"])
+                          d["type"], d["name"], heal_frac=d.get("lifesteal", 0.0))
             keep.append(d)
         v.dots = keep
 
@@ -699,7 +699,8 @@ class O2AbilityMixin:
         u.shared = {"on": v.uid, "until": round(self.t + dur, 6), "slot": c["slot"]}
         dots = [d for d in getattr(v, "dots", []) if not (d["src"] == u.uid and d["name"] == a["name"])]
         dots.append({"src": u.uid, "name": a["name"], "dps": stat(a, "dps", tier), "ad": stat(a, "ad_ps", tier),
-                     "type": "ad", "until": self.t + dur, "ult": True})
+                     "type": "ad", "until": self.t + dur, "ult": True,
+                     "lifesteal": stat(a, "lifesteal", tier)})     # Dan, Dec 17 (1.0.E): Yago heals 100% of the brew's damage
         v.dots = dots
         if stat(a, "regen", tier):
             self.later.append(lambda u=u, a=a, tier=tier, dur=dur: self.add_status(
@@ -1159,7 +1160,9 @@ class O2AbilityMixin:
         self._o2_lists()
         if stat(a, "damage", tier) or stat(a, "ad", tier):         # Dec 16 (2nd round): 30 + 15% AD once, on landing,
             for v in self.enemies_near(u, pt, stat(a, "radius", tier)):    # to every enemy in the cloud (not per second)
-                self.deal(u, v, stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage, "ad", a["name"])
+                mult = (stat(a, "npc_mult", tier) or 1.0) if v.kind not in ("hero", "structure") else 1.0
+                self.deal(u, v, (stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage) * mult, "ad", a["name"])
+                # Dan, Dec 17 (1.0.E): 170% to every NPC (troopers, camps, Basilisks, Manticore, Tarrasque)
         self.murks.append({"owner": u.uid, "a": a, "tier": tier, "pos": pt, "until": self.t + stat(a, "duration", tier)})
         self.event("murk", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
 

@@ -25,9 +25,9 @@ def cast(w, u, slot, **kw):
 def test_nadaar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     n = hero(w, "A", "Nadaar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (n.max_hp, n.damage, n.attack_speed, n.range) == (700, 63, 0.638, 3.0) # Dec 16 (Dan)
+    assert (n.max_hp, n.damage, n.attack_speed, n.range) == (707, 63, 0.638, 3.0) # 1.0.E (Dan, Dec 17): 707
     level(w, n, 16)
-    assert math.isclose(n.max_hp, 2020)
+    assert math.isclose(n.max_hp, 2027)                                  # 707 + 15 x 88
 
 
 def test_iron_scales_barrier_and_thorns_outlast_the_barrier(gm, nav):
