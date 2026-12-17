@@ -30,7 +30,7 @@ def cast(w, u, slot, **kw):
 
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
-    want = {"Grimstag": (730, 88, 63, 5.7, 0.625, 0.011, 3.5, 0.124, 0.12),        # Dec 16 3rd round (Dan)
+    want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
             "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
             "Vaelos": (615, 83, 53, 3.3, 0.625, 0.023, 11.0, 0.092, 0.10),    # 1.0.E (Dan, Dec 17): 10% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
@@ -55,7 +55,7 @@ def test_rough_estimate_damage_shred_and_steal(gm, nav):
     k = keep(w, v, "ad")
     cast(w, g, 0, target=v.uid)
     run(w, 0.2)
-    assert abs(lost(v) - (90 + 0.6 * 63) * k) < 0.5
+    assert abs(lost(v) - (90 + 0.45 * 63) * k) < 0.5                    # 1.0.6: 45% AD
     assert abs(w.resist(v, "ad") - (0.103 * 0 + (1 - (1 - 0.103)) - 0.10)) < 1e-6     # 10.3% - 10 points
     assert abs(w.resist(g, "ad") - (1 - (1 - 0.124) * (1 - 0.10))) < 1e-6                # he gains it (3rd round Dec 16: 12.4%)
     run(w, 5.1)
@@ -82,7 +82,7 @@ def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
     k = keep(w, on, "ad")
     cast(w, g, 1, point=(120.0, 220.0))
     run(w, 0.8)
-    assert abs(lost(on) - (95 + 0.8 * 63) * k) < 0.5 and lost(off) == 0
+    assert abs(lost(on) - (75 + 0.6 * 63) * k) < 0.5                  # 1.0.6: 75 + 60% AD and lost(off) == 0
     assert abs(on.pos[0] - 101.5) < 0.3                                    # to 1.5 m in front of him
 
 
@@ -178,14 +178,14 @@ def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
     assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
     r.hp = 500
     w.cc(r, "slow", 0.4, 5.0)
-    cast(w, r, 1, point=(105.0, 220.0))                                   # Argent Pillar on its 18 s cooldown
+    cast(w, r, 1, point=(105.0, 220.0))                                   # Argent Pillar on its 20 s cooldown (1.0.6)
     run(w, 0.4)
     cast(w, r, 3)
     run(w, 0.2)
     assert not w._has(r, "slow")                                           # dispelled on cast
     run(w, 4.9)
     assert r.hp > 500 + 25 * 4.5                                           # 25/s (+20% SD)
-    assert abs((r.ab[1]["cd_until"] - w.t) - (18 - 5.5 - 4.9 * 0.5)) < 0.25    # 18 s, recovering 50% faster
+    assert abs((r.ab[1]["cd_until"] - w.t) - (20 - 5.5 - 4.9 * 0.5)) < 0.25    # 20 s (1.0.6), recovering 50% faster
 
 
 def test_ascendant_form_longer_crowd_control_near_her(gm, nav):

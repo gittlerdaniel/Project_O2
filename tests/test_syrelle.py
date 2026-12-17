@@ -42,7 +42,7 @@ def test_binding_curse_stops_on_the_first_enemy_and_silences(gm, nav):
     behind = hero(w, "B", "Diplomat", (109.0, 220.0), dummy=True)
     cast(w, s, 0, point=(110.0, 220.0))
     run(w, 0.6)
-    assert math.isclose(lost(v), (50 + 0.35 * w.spirit(s)) * keep(w, v)) and lost(behind) == 0
+    assert math.isclose(lost(v), (60 + 0.35 * w.spirit(s)) * keep(w, v)) and lost(behind) == 0
     assert w.silenced(v)
 
 
@@ -86,7 +86,7 @@ def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
     assert stats("basic attack") > 0 and stats("Soul Sentinels") == 0      # basic attacks don't call them
     cast(w, s, 0, point=v.pos)
     run(w, 0.5)
-    curse = (50 + 0.35 * w.spirit(s)) * keep(w, v)
+    curse = (60 + 0.35 * w.spirit(s)) * keep(w, v)
     sentinel = (6 + 0.1 * w.spirit(s)) * keep(w, v)
     assert math.isclose(stats("Binding Curse"), curse) and math.isclose(stats("Soul Sentinels"), 2 * sentinel)
 

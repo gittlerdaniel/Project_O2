@@ -33,7 +33,7 @@ def hit(w, src, tgt, amt=10.0, basic=True, ability=None):
 def test_uma_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Uma", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 64, 0.625, 2.6)  # Dec 16 2nd round (Dan)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 64, 0.64, 2.6)  # 1.0.6 (Dan, Dec 17): 0.64
     level(w, u, 16)
     assert math.isclose(u.max_hp, 2120)
 
@@ -69,7 +69,7 @@ def test_hoofquake_shields_damages_and_grounds(gm, nav):
     far = hero(w, "B", "Diplomat", (108.0, 220.0), dummy=True)
     cast(w, u, 1)
     run(w, 0.5)
-    assert math.isclose(sum(b[0] for b in u.barriers), 100 + 0.10 * u.damage)
+    assert math.isclose(sum(b[0] for b in u.barriers), 100 + 0.15 * u.damage)                         # 1.0.6: 15% AD
     assert math.isclose(lost(f), (60 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
     assert w._has(f, "ground") and lost(far) == 0.0       # 6 m radius at base
 
@@ -110,7 +110,7 @@ def test_bull_rush_into_a_wall_slams_and_stuns(gm, nav):
     f = hero(w, "B", "Captain", foe, dummy=True)
     cast(w, u, 2, point=mid)
     run(w, 0.8)
-    assert ev(w, "wall_slam") and math.isclose(lost(f), (120 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
+    assert ev(w, "wall_slam") and math.isclose(lost(f), (150 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
     assert w.stunned(f) or any(e["e"] == "stun" and e["name"] == f.name for e in w.log)
 
 

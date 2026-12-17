@@ -25,7 +25,7 @@ def cast(w, u, slot, **kw):
 def test_ghasha_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(None,) * 4)
-    assert (g.max_hp, g.damage, g.attack_speed, g.range) == (720, 62, 0.65, 11.5) and g.heat == 0.0   # 1.0.E (Dan, Dec 17): 720
+    assert (g.max_hp, g.damage, g.attack_speed, g.range) == (720, 61, 0.65, 11.5) and g.heat == 0.0   # 1.0.E (Dan, Dec 17): 720
     level(w, g, 16)
     assert math.isclose(g.max_hp, 1920)                                # 720 + 15 x 80
 
@@ -33,11 +33,11 @@ def test_ghasha_stats_match_roster(gm, nav):
 def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
-    v2 = hero(w, "B", "Mara", (111.0, 221.0), dummy=True)
+    v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)          # 1.0.6 (Dan, Dec 17): 10 m range
+    v2 = hero(w, "B", "Mara", (109.0, 221.0), dummy=True)
     cast(w, g, 0, point=v.pos)
     run(w, 0.8)
-    dmg = 95 + 0.4 * g.damage   # Dec 16 3rd round (Dan)
+    dmg = 95 + 0.35 * g.damage   # 1.0.6 (Dan, Dec 17)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
     assert math.isclose(g.heat, 20.0)
 

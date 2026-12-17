@@ -70,7 +70,7 @@ def test_cask_bomb_bursts_on_the_first_enemy_and_silences(gm, nav):
     far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)         # outside it
     cast(w, y, 1, point=(106.0, 220.0))
     run(w, 0.6)
-    dmg = 55 + 0.4 * y.damage   # Dec 16 3rd round (Dan)
+    dmg = 80 + 0.4 * y.damage   # 1.0.6 (Dan, Dec 17)
     assert lost(t) > 0 and math.isclose(lost(v), dmg * keep(w, v, "ad")) and lost(far) == 0
     assert w.silenced(v) and not w.silenced(far)
     assert not w.order_cast(v.uid, 0, point=(100.0, 220.0))
@@ -129,10 +129,10 @@ def test_shared_round_t2_regen_afterwards(gm, nav):
     assert math.isclose(y.hp - h0, 20.0, rel_tol=1e-6)            # +10 health per second
 
 
-def test_shared_round_needs_an_enemy_hero_in_4_m(gm, nav):
+def test_shared_round_needs_an_enemy_hero_in_7_m(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, None, 0))
-    v = hero(w, "B", "Warden", (106.0, 220.0), dummy=True)
+    v = hero(w, "B", "Warden", (108.0, 220.0), dummy=True)            # 1.0.6 (Dan, Dec 17): 7 m reach; 8 m is out
     cast(w, y, 3)
     run(w, 0.6)
     assert not w.stunned(v) and not w.stunned(y)

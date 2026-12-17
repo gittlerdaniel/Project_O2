@@ -41,7 +41,7 @@ def test_grand_salvo_five_missiles_one_after_another(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, r, 0, point=(110.0, 220.0))
     run(w, 0.6)
-    one = (60 + 0.20 * w.spirit(r)) * keep(w, v)              # 3rd round Dec 16: 60 + 20% SD
+    one = (60 + 0.25 * w.spirit(r)) * keep(w, v)              # 1.0.6 (Dan, Dec 17): 60 + 25% SD
     assert 0 < lost(v) < 5 * one                                       # they land one at a time (1.0.E: 5)
     run(w, 0.6)
     assert math.isclose(lost(v), 5 * one)

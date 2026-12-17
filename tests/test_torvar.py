@@ -30,7 +30,7 @@ def keep(w, v):
 def test_torvar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     t = hero(w, "A", "Torvar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (745, 60, 0.625, 2.6)  # Dec 16 2nd round (Dan)
+    assert (t.max_hp, t.damage, t.attack_speed, t.range) == (745, 60, 0.625, 3.5)  # 1.0.6 (Dan, Dec 17): 3.5 m
     level(w, t, 16)
     assert math.isclose(t.max_hp, 745 + 15 * 85)   # Dec 16 2nd round (Dan)
 
