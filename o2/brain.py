@@ -430,6 +430,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
     def _escape(self, u, foe, away):
         """Simple escape (6c will do more): a leap, a launch, Captain's jet (it pushes him backwards) or Blink."""
         w = self.w
+        used = self.exit_defence(u)                     # Dan, Dec 16: a ready Self-defence or Peel move first
+        if used:
+            return used
         used = self.escape_ability(u, foe, away)        # 6c-3: only abilities tagged Escape (Dan, Dec 10)
         if used:
             return used

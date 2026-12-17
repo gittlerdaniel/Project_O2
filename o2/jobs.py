@@ -23,6 +23,7 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
@@ -472,6 +473,46 @@ class JobsMixin:
             if w.order_cast(u.uid, i, **kw):
                 self._job_note(u, a, "Escape")
                 return a["name"]
+        return None
+
+    def exit_defence(self, u):
+        """Dan, Dec 16: a Hero getting out of a fight (retreat, caught out, bailing, escaping a gank) also uses a ready
+        Self-defence or Peel ability on the nearest enemy Hero it reaches, before running (Rhomir's Shove Off was
+        ready at 94% of his deaths, because only Escape-tagged abilities were allowed on the way out). Abilities
+        tagged Escape stay with escape_ability; ones _reach leaves to other code (passives, Stillness, Inner Vessel,
+        dashes) are skipped there. An ultimate goes only where ult_worth allows it. Skill rolls as in a fight.
+        Returns the ability's name or None."""
+        w = self.w
+        if not EXIT_DEFENCE or w.stunned(u) or getattr(u, "cast", None) or \
+                (u.motion is not None and not u.motion.get("can_act")):
+            return None
+        foes = sorted((f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive
+                       and (w.sees(u.team, f) or _d(f.pos, u.pos) <= 8.0) and _d(f.pos, u.pos) <= 15.0),
+                      key=lambda f: (round(_d(f.pos, u.pos), 4), f.sym))
+        if not foes:
+            return None
+        rooted = w._has(u, "root") or w._has(u, "tethered")
+        for i in range(len(u.ab or [])):
+            a = u.kit[i]
+            prim, secs = self.job_tags(u, a)
+            tags = (prim,) + tuple(secs)
+            if "Escape" in tags or not ("Self-defence" in tags or "Peel" in tags) or not self._ready(u, i):
+                continue
+            if rooted and a["kind"] in MOVEMENT_KINDS:
+                continue
+            if w.roll("exit_def", u.name, i, int(w.t // JOB_WINDOW)) >= right_chance(u):
+                continue                                   # a worse player forgets it on the way out
+            t = u.ab[i]["tier"]
+            for v in foes:
+                ok, kw = self._reach(u, a, t, v)
+                if not ok:
+                    continue
+                if a.get("ult") and not self.ult_worth(u, a, t, v, foes, [], {"call": "retreat"}):
+                    break
+                if w.order_cast(u.uid, i, **kw):
+                    self._job_note(u, a, "Exit defence")
+                    return a["name"]
+                break
         return None
 
     # ---------------- O2 upkeep (every decision pass) ----------------
