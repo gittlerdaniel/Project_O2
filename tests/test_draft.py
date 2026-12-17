@@ -29,3 +29,17 @@ def test_lineups_are_fixed_by_seed_and_never_mirror():
         a, b = ({n for n, _, _ in g[t][0]} for t in "AB")
         assert not a & b, (s, a & b)
         assert len(b) == 6 and all(n in pl[p] for n, _, p in g["B"][0])
+
+
+def test_feature_share_1_puts_the_hero_in_every_game(monkeypatch):
+    """Dan, Dec 17: a focused batch (O2_FEATURE_SHARE=1) has the featured Hero in every game; O2_FEATURE_TEAM pins the side."""
+    monkeypatch.setenv("O2_FEATURE_SHARE", "1")
+    sides = set()
+    for seed in range(1703, 1733):
+        g = roll_game(seed, featured=["Yago"])
+        on = [t for t in "AB" if "Yago" in [n for n, _, _ in g[t][0]]]
+        assert len(on) == 1
+        sides.add(on[0])
+    assert sides == {"A", "B"}
+    monkeypatch.setenv("O2_FEATURE_TEAM", "A")
+    assert all("Yago" in [n for n, _, _ in roll_game(s, featured=["Yago"])["A"][0]] for s in range(1703, 1733))

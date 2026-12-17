@@ -163,8 +163,11 @@ def roll_game(seed, featured=None):
         return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]})}
     frng = random.Random(f"feature-{seed}")
     force = {"A": [], "B": []}
+    share = float(os.environ.get("O2_FEATURE_SHARE", FEATURE_SHARE))   # Dan, Dec 17: 1 = in every game (focused batch)
+    side = os.environ.get("O2_FEATURE_TEAM", "")                     # "A" or "B" pins the side; empty = random side
     for h in sorted(featured):
-        if h in built_heroes() and frng.random() < FEATURE_SHARE:
-            force[frng.choice("AB")].append(h)
+        if h in built_heroes() and frng.random() < share:
+            t = frng.choice("AB")
+            force[side if side in ("A", "B") else t].append(h)
     a = roll_team(seed, "A", force=force["A"])
     return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]}, force=force["B"])}
