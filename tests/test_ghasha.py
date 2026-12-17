@@ -34,7 +34,7 @@ def test_kindle_bursts_on_impact_hits_all_in_burst_and_builds_heat(gm, nav):
     w = arena(gm, nav)
     g = hero(w, "A", "Ghasha", (100.0, 220.0), tiers=(0, None, None, None))
     v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)          # 1.0.6 (Dan, Dec 17): 10 m range
-    v2 = hero(w, "B", "Mara", (109.0, 221.0), dummy=True)
+    v2 = hero(w, "B", "Mara", (108.5, 221.0), dummy=True)            # within 2 m of where the arrow bursts
     cast(w, g, 0, point=v.pos)
     run(w, 0.8)
     dmg = 95 + 0.35 * g.damage   # 1.0.6 (Dan, Dec 17)
