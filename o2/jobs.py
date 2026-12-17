@@ -24,6 +24,7 @@ REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
+CANNON_REACH = 30.0       # Dan, Dec 17: the AI only takes an Eldritch Cannon shot at a Hero within this many metres
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
@@ -1077,7 +1078,7 @@ class JobsMixin:
                     self._job_note(u, a, "Burst")
 
     def _wickward_upkeep(self, u):
-        """Eldritch Cannon (PICK, Dec 13): at any seen enemy Hero on the map it would kill (the shot's damage after
+        """Eldritch Cannon (PICK, Dec 13): at any seen enemy Hero within CANNON_REACH (Dan, Dec 17: 30 m) it would kill (the shot's damage after
         resists beats its health), aiming where it will be when the shot arrives (straight-line lead on its path);
         nearest first. Pepperbox: dropped between her and an enemy Hero diving within 6 m."""
         w = self.w
@@ -1088,7 +1089,8 @@ class JobsMixin:
             if a["kind"] == "cannon":
                 dmg = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
                 foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
-                        and w.sees(u.team, f) and dmg * (1 - w.resist(f, "ad", src=u)) >= f.hp]
+                        and w.sees(u.team, f) and dmg * (1 - w.resist(f, "ad", src=u)) >= f.hp
+                        and _d(f.pos, u.pos) <= CANNON_REACH]          # Dan, Dec 17: no cross-map shots
                 if foes:
                     f = min(foes, key=lambda f: (round(_d(f.pos, u.pos), 3), f.sym))
                     eta = stat(a, "cast", t) + _d(f.pos, u.pos) / stat(a, "speed", t)

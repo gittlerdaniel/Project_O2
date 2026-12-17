@@ -77,3 +77,23 @@ def test_eldritch_cannon_hits_everyone_in_the_line_far_away(gm, nav):
     run(w, 2.5)
     dmg = 185 + 1.3 * k.damage   # Dec 16 2nd round (Dan)
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
+
+
+def test_eldritch_cannon_ai_only_shoots_within_30_m(gm, nav):
+    """Dan, Dec 17: the AI takes the execute only on a Hero within 30 m (was anywhere on the map); shot speed 75."""
+    import collections
+    from o2.brain import Brain
+    for dist, fires in ((40.0, False), (25.0, True)):
+        w = arena(gm, nav)
+        k = hero(w, "A", "Wickward", (100.0, 220.0), tiers=(None, None, None, 0))
+        v = hero(w, "B", "Captain", (100.0 + dist, 220.0), dummy=True)
+        v.hp = 50.0                                                  # the shot would kill it
+        w.sees = lambda team, u: True                                # both in sight: only the distance differs
+        br = Brain.__new__(Brain)
+        br.w = w
+        br.stats = collections.defaultdict(dict)
+        br.state = collections.defaultdict(dict)
+        run(w, 0.1)
+        br._wickward_upkeep(k)
+        assert bool(getattr(k, "cast", None)) == fires, dist
+    assert [a for a in k.kit if a["name"] == "Eldritch Cannon"][0]["speed"][0] == 75

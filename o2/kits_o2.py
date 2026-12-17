@@ -318,7 +318,7 @@ KITS_O2 = {
          "ad": T(0.50), "knockback": T(4), "knock_time": T(0.3), "distance": T(8, 8, 8, 10), "dash_time": T(0.3),
          "ad_pct": T(0, 0, 0.15, 0.15), "ad_time": T(3), "cd": T(16, 12, 12, 12)},
         {"name": "Eldritch Cannon", "kind": "cannon", "ult": True, "range": T(999), "cast": T(1), "width": T(5, 5, 8, 8),
-         "speed": T(45, 45, 55, 55), "damage": T(185, 185, 185, 260), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
+         "speed": T(75, 75, 90, 90), "damage": T(185, 185, 185, 260), "ad": T(1.30, 1.30, 1.30, 1.45), "cd": T(125, 90, 90, 90)},
     ],
     "Miyabi": [
         {"name": "Echo Strike", "kind": "echo", "duration": T(4, 4, 4, 6), "share": T(0.70, 0.90, 0.90, 0.90), "cd": T(16, 16, 10, 10)},
