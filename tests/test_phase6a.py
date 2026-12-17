@@ -120,13 +120,15 @@ def _mirror_game(seed):
 
 def test_mirrored_laning_games_have_no_team_bias():
     """Dan, Dec 11 (option 2): mirrored games are not bit-exact mirrors (floating-point drift from the first tick
-    eventually flips a near-tie), so instead of one exactly even game, 8 mirrored games must show no team bias:
-    neither team ahead on souls in more than 3 more games than the other (16 games on Dec 11: 11 even, 2 vs 3)."""
+    eventually flips a near-tie), so instead of one exactly even game, mirrored games must show no team bias.
+    Dec 17 (Dan): 16 games, and neither team ahead on souls in more than 6 more games than the other (fails at 10-2 or
+    worse, about 1 in 25 by chance). The old 8-game, 3-game limit failed on 1.0.6 at 5-1 (about 1 in 5 by chance);
+    16 seeds then came out 8-4 with 4 even, and seeds 8-15 alone 3-3."""
     from multiprocessing import Pool
     with Pool(2) as pool:
-        d = pool.map(_mirror_game, range(8))
+        d = pool.map(_mirror_game, range(16))
     ahead_a, ahead_b = sum(x > 1e-6 for x in d), sum(x < -1e-6 for x in d)
-    assert abs(ahead_a - ahead_b) <= 3, d
+    assert abs(ahead_a - ahead_b) <= 6, d
 
 
 def test_mirrored_laning_game_basics():
