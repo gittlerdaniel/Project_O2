@@ -23,6 +23,8 @@ AREA_MIN = 2                               # an ultimate (or Area use of one) mu
 REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of reach, the nearest enemy in reach
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
+KEEP_RATIO = 1.3           # Dan, Dec 17 (engine step 1): an Engage that is also an Escape is spent engaging only in
+KEEP_HP = 0.50             # a called fight at this strength ratio or more, with the Hero above this share of health
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
@@ -310,6 +312,14 @@ class JobsMixin:
             return True
         return False
 
+    def _engage_worth_escape(self, u, fight):
+        """Engine step 1 (Dan, Dec 17): an ability whose primary job is Engage and which is also tagged Escape
+        (Soulrend, Gloaming, Flash Draw, Change of Scenery, Stumble Sway, Rising Palm) is spent engaging only when
+        clearly winning - his group has called a fight at a strength ratio of KEEP_RATIO or more and he is above
+        KEEP_HP of his health. Otherwise it is kept, and escape_ability uses it when he is in trouble."""
+        return bool(fight) and fight.get("call") == "fight" and (fight.get("ratio") or 0.0) >= KEEP_RATIO \
+            and u.hp > KEEP_HP * u.max_hp
+
     def _held_needed(self, u, job, foes, mates):
         """Is a held job (Escape, Peel, Self-defence, Finisher) likely to be needed soon, so the ability is kept?"""
         if job == "Escape":
@@ -362,6 +372,8 @@ class JobsMixin:
                         self._job_note(u, a, "Peel")
                         n += 1
                     continue
+                if prim == "Engage" and "Escape" in secs and not self._engage_worth_escape(u, fight):
+                    continue                               # kept for escaping unless clearly winning (Dan, Dec 17)
                 v = tgt
                 ok, kw = self._reach(u, a, t, v)
                 if not ok:

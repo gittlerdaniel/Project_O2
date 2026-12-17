@@ -37,3 +37,18 @@ def test_skarn_inkjet_is_kept_for_escaping():
     assert "ready" not in jobs
 
 
+
+
+def test_engage_escapes_are_kept_unless_clearly_winning():
+    """Engine step 1 (Dan, Dec 17): an Engage that is also tagged Escape is spent engaging only in a called fight
+    at a strength ratio of 1.3+ with the Hero above 50% health; otherwise it is kept for escaping."""
+    from types import SimpleNamespace as NS
+    from o2 import jobs
+    J = [c for c in vars(jobs).values() if isinstance(c, type) and hasattr(c, "_engage_worth_escape")][0]
+    ok = lambda hp, f: J._engage_worth_escape(None, NS(hp=hp, max_hp=100.0), f)
+    assert ok(80, {"call": "fight", "ratio": 1.3})
+    assert not ok(80, {"call": "fight", "ratio": 1.29})         # a normal 1.1 fight is not enough
+    assert not ok(50, {"call": "fight", "ratio": 2.0})          # at half health it is kept
+    assert not ok(80, {"call": "retreat", "ratio": 2.0}) and not ok(80, None)
+    engage_escapes = {a for h in JOBS for a, (p, s) in JOBS[h].items() if p == "Engage" and "Escape" in s}
+    assert {"Soulrend", "Gloaming", "Flash Draw", "Change of Scenery", "Stumble Sway", "Rising Palm"} <= engage_escapes
