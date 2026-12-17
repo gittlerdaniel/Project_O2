@@ -1,0 +1,137 @@
+"""Ability use for chosen Heroes (Dan, Dec 16): plays the same game as o2_fights_out.py (same seed, same result) and
+adds a "casts" block for each Hero named in O2_WATCH (default Yago,Rhomir) who is in the game:
+  - casts per ability, and how many casts hit at least one enemy Hero within 2.5 s
+  - damage per ability split by target: enemy Heroes or minions/monsters, with the number of separate hits on each
+  - crowd control put on enemy Heroes, by kind, credited to the ability that Hero cast last
+  - ultimates: who they were cast on (name and position), and whether the caster or the target died within 6 s
+  - deaths: when, and which abilities were ready at that moment
+It only records; nothing in the game changes. Usage: o2_casts.py seed  (prints JSON)
+Through the batch runner: python tools/o2_batch.py --seeds ... --tag ... --tool o2_casts.py"""
+import contextlib
+import io
+import json
+import os
+import runpy
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+import o2.world as W
+
+WATCH = set(n.strip() for n in os.environ.get("O2_WATCH", "Yago,Rhomir").split(",") if n.strip())
+HIT_WINDOW = 2.5
+REC = {}            # uid -> record
+
+
+def rec_for(world, u):
+    if u is None or getattr(u, "kind", None) != "hero" or u.name not in WATCH:
+        return None
+    r = REC.get(u.uid)
+    if r is None:
+        r = REC[u.uid] = {"name": u.name, "team": u.team, "casts": {}, "cast_log": [], "hero_hits": [],
+                          "dmg": {}, "cc": {}, "ults": [], "deaths": [], "last_cast": None}
+    return r
+
+
+_event = W.World.event
+
+
+def event(self, e, **kw):
+    if e == "cast" and kw.get("name") in WATCH:
+        u = next((x for x in self.units.values() if x.kind == "hero" and x.name == kw["name"]
+                  and x.team == kw["team"]), None)
+        r = rec_for(self, u)
+        if r is not None:
+            a = kw["ability"]
+            r["casts"][a] = r["casts"].get(a, 0) + 1
+            r["cast_log"].append((round(self.t, 2), a))
+            r["last_cast"] = a
+            kit = {k["name"]: k for k in u.kit}
+            if kit.get(a, {}).get("ult"):
+                r["ults"].append({"t": round(self.t, 2), "ability": a, "target": kw.get("target")})
+    if e == "hero_death":
+        u = self.units.get(kw.get("uid"))
+        r = rec_for(self, u)
+        if r is not None:
+            ready = [u.kit[i]["name"] for i in range(len(u.kit))
+                     if u.ab[i]["unlocked"] and ("charges" in u.kit[i] and u.ab[i]["charges"] > 0
+                                                 or "charges" not in u.kit[i] and self.t + 1e-9 >= u.ab[i]["cd_until"])]
+            r["deaths"].append({"t": round(self.t, 2), "ready": ready, "by": kw.get("by")})
+        for rr in REC.values():                 # did an ultimate's target die soon after?
+            for ul in rr["ults"]:
+                if u is not None and u.team != rr["team"] and u.name == ul.get("target") and 0 <= self.t - ul["t"] <= 6.0:
+                    ul["target_died"] = True
+    return _event(self, e, **kw)
+
+
+_resolve = W.World._resolve
+
+
+def resolve(self, hit_ok):
+    q = list(self.dmg_q)
+    out = _resolve(self, hit_ok)
+    for e in q:
+        src, v = e.get("src"), e.get("tgt")
+        r = rec_for(self, src)
+        if r is None or v is None or v.team == src.team or "final" not in e:
+            continue
+        a = e.get("ability") or ("basic attack" if e.get("basic") else "other")
+        kind = "hero" if v.kind == "hero" else ("structure" if v.kind == "structure" else "minion_monster")
+        d = r["dmg"].setdefault(a, {}).setdefault(kind, [0, 0.0])
+        d[0] += 1
+        d[1] += e["final"]
+        if kind == "hero" and a not in ("basic attack", "other"):
+            r["hero_hits"].append((round(self.t, 2), a))
+    return out
+
+
+_cc = W.World.cc
+
+
+def cc(self, tgt, kind, value, dur, src=None, extra=None):
+    r = rec_for(self, src)
+    if r is not None and tgt is not None and getattr(tgt, "kind", None) == "hero" and tgt.team != src.team:
+        a = r["last_cast"] or "?"
+        c = r["cc"].setdefault(a, {}).setdefault(kind, [0, 0.0])
+        c[0] += 1
+        c[1] += float(extra["time"]) if kind == "displace" and extra and "time" in extra else float(dur)
+    return _cc(self, tgt, kind, value, dur, src, extra)
+
+
+W.World.event, W.World._resolve, W.World.cc = event, resolve, cc
+
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf):
+    runpy.run_path(os.path.join(HERE, "o2_fights_out.py"), run_name="__main__")
+text = buf.getvalue().strip().splitlines()
+game = json.loads(text[-1])
+for line in text[:-1]:
+    print(line, file=sys.stderr)
+
+pos = {}
+for e in game.get("lineup", []):
+    for n, lane, p in e["heroes"]:
+        pos[(e["team"], n)] = p
+deaths_by = {}                                  # caster deaths, to mark ultimates where the caster died within 6 s
+for r in REC.values():
+    for d in r["deaths"]:
+        deaths_by.setdefault(r["name"] + r["team"], []).append(d["t"])
+out = []
+for r in REC.values():
+    casts_hit = {}
+    for t, a in r["cast_log"]:
+        hit = any(a == b and t <= tt <= t + HIT_WINDOW for tt, b in r["hero_hits"])
+        casts_hit[a] = casts_hit.get(a, 0) + int(hit)
+    foe = "B" if r["team"] == "A" else "A"
+    for ul in r["ults"]:
+        ul["target_pos"] = pos.get((foe, ul.get("target")))
+        ul["caster_died"] = any(0 <= t - ul["t"] <= 6.0 for t in deaths_by.get(r["name"] + r["team"], []))
+        ul.setdefault("target_died", False)
+    out.append({"name": r["name"], "team": r["team"], "position": pos.get((r["team"], r["name"])),
+                "win": game["winner"] == r["team"], "casts": r["casts"], "casts_hit_hero": casts_hit,
+                "dmg": {a: {k: [v[0], round(v[1])] for k, v in d.items()} for a, d in r["dmg"].items()},
+                "cc": {a: {k: [v[0], round(v[1], 1)] for k, v in d.items()} for a, d in r["cc"].items()},
+                "ults": r["ults"], "deaths": r["deaths"]})
+game["casts"] = out
+print(json.dumps(game))

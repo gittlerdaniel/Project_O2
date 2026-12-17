@@ -12,7 +12,7 @@ Usage examples (Windows: `python`; Linux and Mac: `python3`)
   python tools/o2_batch.py --summary base side                      # re-print summaries of earlier batches
 
 Options
-  --seeds   list and ranges: 37-52 or 37,40,44-46
+  --seeds   list and ranges: 37-52 or 37,40,44-46, or @file holding them (e.g. @data/seeds_yago_rhomir.txt)
   --tag     batch name (folder under out/batch)
   --jobs    games at once (default 12, or fewer if the machine has fewer cores; Dan's PC measured best at 8-12,
             16 is fine for overnight runs)
@@ -41,6 +41,8 @@ DEFAULT_JOBS = 12          # Dan, Dec 14: his PC (20 cores / 28 threads) gains l
 
 
 def parse_seeds(text):
+    if text.startswith("@"):                     # Dec 16: a file of seeds (commas, ranges or one per line)
+        text = open(text[1:]).read().replace("\n", ",")
     seeds = []
     for part in text.split(","):
         part = part.strip()
