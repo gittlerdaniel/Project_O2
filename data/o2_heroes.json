@@ -101,7 +101,7 @@
   "attack_damage_per_level": 4.0,
   "attack_speed": 0.675,
   "attack_speed_per_level": 0.023,
-  "attack_range": 2.6,
+  "attack_range": 3.5,
   "ad_resist": 0.138,
   "sd_resist": 0.121
  },
@@ -386,7 +386,7 @@
   "attack_damage_per_level": 4.2,
   "attack_speed": 0.64,
   "attack_speed_per_level": 0.024,
-  "attack_range": 2.6,
+  "attack_range": 3.5,
   "ad_resist": 0.143,
   "sd_resist": 0.121
  },

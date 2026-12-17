@@ -33,7 +33,7 @@ def hit(w, src, tgt, amt=10.0, basic=True, ability=None):
 def test_uma_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Uma", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 64, 0.64, 2.6)  # 1.0.6 (Dan, Dec 17): 0.64
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (755, 64, 0.64, 3.5)  # 1.0.6 (Dan, Dec 17): 0.64, 3.5 m
     level(w, u, 16)
     assert math.isclose(u.max_hp, 2120)
 

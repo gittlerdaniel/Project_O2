@@ -29,7 +29,7 @@ def cast(w, u, slot, **kw):
 def test_yago_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None,) * 4)
-    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 65, 0.675, 2.6)  # Dec 16 2nd round (Dan)
+    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 65, 0.675, 3.5)  # 1.0.6 (Dan, Dec 17): 3.5 m
     assert math.isclose(w.resist(y, "ad"), 0.138) and math.isclose(w.resist(y, "sd"), 0.121)
     level(w, y, 16)
     assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 65 + 15 * 4.0)   # Dec 16 2nd round (Dan)
