@@ -30,9 +30,9 @@ def keep(w, v):
 def test_rhomir_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rhomir", (100.0, 220.0), tiers=(None,) * 4)
-    assert (r.max_hp, r.damage, r.attack_speed, r.range) == (690, 55, 0.668, 11.5)  # Dec 16 3rd round (Dan)
+    assert (r.max_hp, r.damage, r.attack_speed, r.range) == (684, 55, 0.668, 11.5)   # 1.0.8 (Dan, Dec 18): 684;  # Dec 16 3rd round (Dan)
     level(w, r, 16)
-    assert math.isclose(r.max_hp, 690 + 15 * 75)   # Dec 16 3rd round (Dan)
+    assert math.isclose(r.max_hp, 684 + 15 * 75)   # Dec 16 3rd round (Dan)
 
 
 def test_grand_salvo_five_missiles_one_after_another(gm, nav):

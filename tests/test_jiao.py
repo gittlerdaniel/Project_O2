@@ -30,9 +30,9 @@ def keep(w, v):
 def test_jiao_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None,) * 4)
-    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (710, 66, 0.651, 2.6)
+    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (705, 66, 0.651, 2.6)   # 1.0.8 (Dan, Dec 18): 705
     level(w, j, 16)
-    assert math.isclose(j.max_hp, 710 + 15 * 79)
+    assert math.isclose(j.max_hp, 705 + 15 * 79)
 
 
 def test_still_point_reach_missing_health_and_root(gm, nav):
@@ -46,7 +46,7 @@ def test_still_point_reach_missing_health_and_root(gm, nav):
     assert math.isclose(w.eff_range(j), 4.5)
     w.order_attack(j.uid, v.uid)
     run(w, 0.1)
-    expect = j.damage + 40 + 0.4 * j.damage + 0.08 * (v.max_hp - h0)
+    expect = j.damage + 30 + 0.4 * j.damage   # 1.0.8 (Dan, Dec 18): 30 + 0.08 * (v.max_hp - h0)
     assert math.isclose(h0 - v.hp, expect * keep(w, v)) and w._has(v, "root")
     assert math.isclose(w.eff_range(j), 2.6)                          # spent
 

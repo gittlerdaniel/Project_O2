@@ -32,7 +32,7 @@ def test_yago_stats_match_roster(gm, nav):
     assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 65, 0.675, 3.5)  # 1.0.6 (Dan, Dec 17): 3.5 m
     assert math.isclose(w.resist(y, "ad"), 0.138) and math.isclose(w.resist(y, "sd"), 0.121)
     level(w, y, 16)
-    assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 65 + 15 * 4.0)   # Dec 16 2nd round (Dan)
+    assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 65 + 15 * 4.3)   # 1.0.8 (Dan, Dec 18): +4.3
 
 
 def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):

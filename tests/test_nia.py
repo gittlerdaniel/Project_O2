@@ -45,7 +45,7 @@ def test_scatterquill_hits_on_the_way_out_and_leaves_feathers(gm, nav):
     f = hero(w, "B", "Captain", (100.0, 204.0), dummy=True)        # close in: all 3 feather paths cross it
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 0.4)
-    assert math.isclose(lost(f), 5 * (45 + 20.0) * (1 - w.resist(f, "sd")), rel_tol=1e-6)   # 1.0.7 (Dan, Dec 17): 30 (+15)
+    assert math.isclose(lost(f), 5 * (45 + 30.0) * (1 - w.resist(f, "sd")), rel_tol=1e-6)   # 1.0.7: 30 (+15); 1.0.8: 30% SD at T3
     assert len(u.feathers) == 5 and all(math.isclose(math.dist(q["pos"], (100.0, 200.0)), 10.0) for q in u.feathers)
     assert not w.order_cast(u.uid, 0, point=(100.0, 210.0))            # 4 s cooldown at T3 (3rd round Dec 16)
     run(w, 4.8)

@@ -31,11 +31,11 @@ def cast(w, u, slot, **kw):
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
-            "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
+            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.103, 0.11),   # 1.0.8 (Dan, Dec 18): +2% AS growth, 11% SD Resist
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.092, 0.09),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
-            "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
+            "Mara": (675, 80, 59, 3.4, 0.65, 0.034, 12.0, 0.103, 0.124),   # 1.0.8: 0.65
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
-            "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.124, 0.121)}   # 1.0.E: 12.4% AD Resist
+            "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.124, 0.121)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
         u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
         assert (u.max_hp, u.damage, u.attack_speed, u.range) == (hp, ad, as_, rng)
@@ -94,7 +94,7 @@ def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
     behind = hero(w, "B", "Vaelos", (97.0, 220.0), dummy=True)
     cast(w, g, 2, point=(110.0, 220.0))
     run(w, 0.5)
-    dmg = 65 + 0.5 * 63                                                    # 1.0.E (Dan, Dec 17)
+    dmg = 65 + 0.4 * 63                                                    # 1.0.8 (Dan, Dec 18): 40% AD
     assert abs(lost(v) - dmg * keep(w, v, "ad")) < 0.5
     assert abs(lost(t) - dmg * 1.5) < 0.5 and lost(behind) == 0
 
@@ -173,7 +173,7 @@ def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, 0, 0, 3))
     assert abs(w.eff_speed(r) - 6.9 * 1.10) < 1e-6   # Dec 16 2nd round (Dan)                        # T1: +10% speed, always
-    assert abs(w.resist(r, "sd") - (1 - (1 - 0.094) * 0.9)) < 1e-6   # 9.4% (2nd round Dec 16)           # T2: +10% SD Resist, always
+    assert abs(w.resist(r, "sd") - (1 - (1 - 0.11) * 0.9)) < 1e-6   # 11% (1.0.8)           # T2: +10% SD Resist, always
     level(w, r, 6)
     assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
     r.hp = 500
@@ -265,11 +265,11 @@ def test_slip_roll_and_hailfire(gm, nav):
     cast(w, m, 2, point=(90.0, 220.0))
     run(w, 0.5)
     assert abs(m.pos[0] - 92.0) < 0.1                                      # 8 m (T1)
-    assert abs(w.eff_attack_speed(m) - 0.66 * 1.25) < 1e-6                # T2: +25% after the roll
+    assert abs(w.eff_attack_speed(m) - 0.65 * 1.25) < 1e-6                # T2: +25% after the roll
     run(w, 2.0)
     cast(w, m, 3)
     run(w, 0.2)
-    assert abs(w.eff_attack_speed(m) - 0.66 * 1.80) < 1e-6 and abs(w.eff_range(m) - 15.0) < 1e-6
+    assert abs(w.eff_attack_speed(m) - 0.65 * 1.80) < 1e-6 and abs(w.eff_range(m) - 15.0) < 1e-6
     run(w, 7.0)
     assert abs(w.eff_range(m) - 12.0) < 1e-6
 
@@ -332,14 +332,14 @@ def test_ambush_isolated_bonus(gm, nav):
     alone = hero(w, "B", "Mara", (107.0, 220.0), dummy=True)
     cast(w, l1, 0, target=alone.uid)
     run(w, 0.4)
-    assert abs(lost(alone) - (75 + 0.8 * 60) * 1.5 * keep(w, alone, "ad")) < 0.5
+    assert abs(lost(alone) - (75 + 0.8 * 61) * 1.5 * keep(w, alone, "ad")) < 0.5
     w2 = arena(gm, nav)
     l2 = hero(w2, "A", "Lilith", (100.0, 220.0), tiers=(0, None, None, None))
     v = hero(w2, "B", "Mara", (107.0, 220.0), dummy=True)
     hero(w2, "B", "Allegro", (110.0, 220.0), dummy=True)                   # a friend within 6 m
     cast(w2, l2, 0, target=v.uid)
     run(w2, 0.4)
-    assert abs(lost(v) - (75 + 0.8 * 60) * keep(w2, v, "ad")) < 0.5
+    assert abs(lost(v) - (75 + 0.8 * 61) * keep(w2, v, "ad")) < 0.5
 
 
 def test_infect_refreshes_never_stacks(gm, nav):
@@ -348,7 +348,7 @@ def test_infect_refreshes_never_stacks(gm, nav):
     v = hero(w, "B", "Mara", (105.0, 220.0), dummy=True)
     cast(w, l1, 1, target=v.uid)
     run(w, 5.5)
-    assert abs(lost(v) - (12 + 0.15 * 60) * 5 * keep(w, v, "ad")) < 1.0
+    assert abs(lost(v) - (12 + 0.25 * 61) * 5 * keep(w, v, "ad")   # 1.0.8: 25% AD, 61 AD) < 1.0
     assert len(getattr(v, "dots", [])) == 0
 
 
@@ -375,7 +375,7 @@ def test_assassinate_missing_health(gm, nav):
     v.hp = h0 = v.max_hp - 300                                              # 300 missing
     cast(w, l1, 3, target=v.uid)
     run(w, 0.6)
-    assert abs((h0 - v.hp) - (200 + 1.5 * 60 + 0.25 * 300) * keep(w, v, "ad")) < 0.5
+    assert abs((h0 - v.hp) - (200 + 1.5 * 61 + 0.25 * 300) * keep(w, v, "ad")) < 0.5
 
 
 def test_item_dispel_removes_fear(gm, nav):

@@ -68,7 +68,7 @@ def test_rushing_current_damages_then_speeds_allies(gm, nav):
     cast(w, m, 1, point=(120.0, 220.0))
     run(w, 0.6)
     assert math.isclose(lost(v), (45 + 0.35 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(off) == 0   # 1.0.E: 45 + 35% SD
-    assert math.isclose(w.eff_speed(mate), mate.speed * 1.25) and math.isclose(w.eff_speed(m), m.speed * 1.25)
+    assert math.isclose(w.eff_speed(mate), mate.speed * 1.15) and math.isclose(w.eff_speed(m), m.speed * 1.15)   # 1.0.8: +15%
     mate.pos = (104.0, 230.0)                                       # leaves the water
     run(w, 1.2)
     assert math.isclose(w.eff_speed(mate), mate.speed)             # the bonus lingers 1 s
@@ -107,7 +107,7 @@ def test_maelstrom_shell_wraps_then_bursts(gm, nav):
     assert mate.barriers and math.isclose(mate.barriers[-1][0], 200.0)
     assert math.isclose(w.eff_speed(mate), mate.speed * 1.15)
     run(w, 3.5)
-    assert math.isclose(lost(v), (100 + 0.5 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(far) == 0
+    assert math.isclose(lost(v), (100 + 0.45 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(far) == 0   # 1.0.8: 45% SD
     assert w.stunned(v) and w._st(v, "stun")[0][3].get("ult")
     assert mate.hp > 400.0 + 250 - 5                               # healed (plus regen)
 

@@ -23,9 +23,9 @@ def nav(gm):
 def test_seira_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Seira", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (625, 58, 0.665, 11.5)  # 1.0.E (Dan, Dec 17): 58 AD
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (630, 58, 0.665, 11.5)   # 1.0.8 (Dan, Dec 18): 630;  # 1.0.E (Dan, Dec 17): 58 AD
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1930)
+    assert math.isclose(u.max_hp, 1935)   # 630 + 15 x 87
 
 
 def test_seira_drafts_as_sdc_or_adc_with_the_roster_orders():

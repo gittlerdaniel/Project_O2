@@ -29,7 +29,7 @@ def keep(w, v):
 def test_ivar_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     i = hero(w, "A", "Ivar", (100.0, 220.0), tiers=(None,) * 4)
-    assert (i.max_hp, i.damage, i.attack_speed, i.range) == (675, 63, 0.651, 10.5)   # Dan, Dec 15 (health 675, +79)
+    assert (i.max_hp, i.damage, i.attack_speed, i.range) == (675, 63, 0.66, 11.0)   # 1.0.8 (Dan, Dec 18): 0.66, 11 m;   # Dan, Dec 15 (health 675, +79)
     level(w, i, 16)
     assert math.isclose(i.max_hp, 675 + 15 * 79)
 
@@ -125,7 +125,7 @@ def test_nailstorm_harder_longer_piercing_attacks_without_ending_the_hide(gm, na
     cast(w, i, 3)
     run(w, 0.1)
     assert getattr(i, "invis", None)                                   # casting Nailstorm keeps him hidden
-    assert math.isclose(w.eff_range(i), 14.0)            # 1.0.E (Dan, Dec 17): +3.5 m
+    assert math.isclose(w.eff_range(i), 14.5)            # 1.0.E: +3.5 m (1.0.8: 11 m base)
     w.order_attack(i.uid, v.uid)
     run(w, 0.3)
     hit = (i.damage + 25) * 1.15                                       # Gloaming's bonus applies too

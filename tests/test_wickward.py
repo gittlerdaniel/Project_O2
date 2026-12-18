@@ -61,7 +61,7 @@ def test_kickback_blasts_knocks_back_and_recoils(gm, nav):
     v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     cast(w, k, 2, point=v.pos)
     run(w, 0.8)
-    assert math.isclose(lost(v), (30 + 0.5 * k.damage) * (1 - w.resist(v, "ad")))
+    assert math.isclose(lost(v), (30 + 0.55 * k.damage) * (1 - w.resist(v, "ad")))   # 1.0.8: 55% AD
     assert math.isclose(k.pos[0], 92.0, abs_tol=0.1) and math.isclose(v.pos[0], 107.0, abs_tol=0.1)
 
 

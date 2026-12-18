@@ -26,7 +26,7 @@ def cast(w, u, slot, **kw):
 def test_puck_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     p = hero(w, "A", "Puck", (100.0, 220.0), tiers=(None,) * 4)
-    assert (p.max_hp, p.damage, p.attack_speed, p.range) == (745, 55, 0.644, 2.6)  # Dec 16 3rd round (Dan)
+    assert (p.max_hp, p.damage, p.attack_speed, p.range) == (745, 55, 0.65, 2.6)   # 1.0.8 (Dan, Dec 18): 0.65;  # Dec 16 3rd round (Dan)
     level(w, p, 16)
     assert math.isclose(p.max_hp, 745 + 15 * 63)   # Dec 16 3rd round (Dan)
 
@@ -54,7 +54,7 @@ def test_shelter_step_short_dash_or_long_dash_to_an_ally_with_barriers(gm, nav):
     m = hero(w2, "A", "Mara", (109.0, 220.0))
     cast(w2, p2, 1, target=m.uid)
     run(w2, 0.4)
-    shield = 60 + 0.3 * w2.spirit(p2)
+    shield = 70 + 0.3 * w2.spirit(p2)   # 1.0.8 (Dan, Dec 18): 70
     assert math.isclose(p2.pos[0], 108.0, abs_tol=0.05)
     assert math.isclose(m.barriers[-1][0], shield) and math.isclose(p2.barriers[-1][0], shield)
     w3 = arena(gm, nav)
