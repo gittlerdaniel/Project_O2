@@ -43,3 +43,10 @@ def test_feature_share_1_puts_the_hero_in_every_game(monkeypatch):
     assert sides == {"A", "B"}
     monkeypatch.setenv("O2_FEATURE_TEAM", "A")
     assert all("Yago" in [n for n, _, _ in roll_game(s, featured=["Yago"])["A"][0]] for s in range(1703, 1733))
+
+
+def test_yago_jungles_and_miyabi_only_tanks():
+    """Dan, Dec 18: Yago's position is Jungle (was Tank); Miyabi is Tank only (was Tank, then Jungle)."""
+    p = pools()
+    assert "Yago" in p["Jungle"] and "Yago" not in p["Tank"]
+    assert "Miyabi" in p["Tank"] and "Miyabi" not in p["Jungle"]

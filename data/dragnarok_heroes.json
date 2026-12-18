@@ -125,7 +125,7 @@
    "damage_type": "AD",
    "power_spike": "Early/Mid",
    "positions": [
-    "Tank"
+    "Jungle"
    ],
    "difficulty": "Hard",
    "popularity": 1.22
@@ -159,8 +159,7 @@
    "damage_type": "AD",
    "power_spike": "Mid/Late",
    "positions": [
-    "Tank",
-    "Jungle"
+    "Tank"
    ],
    "difficulty": "Easy",
    "popularity": 1.29
