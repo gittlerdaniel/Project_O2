@@ -6,6 +6,8 @@ adds a "casts" block for each Hero named in O2_WATCH who is in the game (Dec 17:
   - ultimates: who they were cast on (name and position), and whether the caster or the target died within 6 s
   - deaths: when, and which abilities were ready at that moment
   - jobs (Dec 17): why each ability was used, as the AI noted it (Engage, Escape, ready, misused, ...), counted
+  - locks (Dec 17): per ability, [lock-downs put on enemy Heroes, followed up (a teammate damaged that Hero while it
+    was locked or within 0.5 s after), killed (that Hero died while locked or within 3 s after)]
 It only records; nothing in the game changes. Usage: o2_casts.py seed  (prints JSON)
 Through the batch runner: python tools/o2_batch.py --seeds ... --tag ... --tool o2_casts.py"""
 import contextlib
@@ -23,6 +25,8 @@ import o2.world as W
 WATCH = set(n.strip() for n in os.environ.get("O2_WATCH", "").split(",") if n.strip()) or None   # None: every Hero
 HIT_WINDOW = 2.5
 REC = {}            # uid -> record
+LOCK_KINDS = ("stun", "root", "knockup", "tethered", "fear", "taunt", "leash")
+LOCKS = []          # one entry per lock-down put on an enemy Hero by a watched Hero
 
 
 def rec_for(world, u):
@@ -66,6 +70,10 @@ def event(self, e, **kw):
                      if u.ab[i]["unlocked"] and ("charges" in u.kit[i] and u.ab[i]["charges"] > 0
                                                  or "charges" not in u.kit[i] and self.t + 1e-9 >= u.ab[i]["cd_until"])]
             r["deaths"].append({"t": round(self.t, 2), "ready": ready, "by": kw.get("by")})
+        if u is not None:
+            for L in LOCKS:
+                if L["tgt"] == u.uid and L["t"] <= self.t <= L["until"] + 3.0:
+                    L["killed"] = True
         for rr in REC.values():                 # did an ultimate's target die soon after?
             for ul in rr["ults"]:
                 if u is not None and u.team != rr["team"] and u.name == ul.get("target") and 0 <= self.t - ul["t"] <= 6.0:
@@ -81,6 +89,12 @@ def resolve(self, hit_ok):
     out = _resolve(self, hit_ok)
     for e in q:
         src, v = e.get("src"), e.get("tgt")
+        if src is not None and v is not None and "final" in e and getattr(v, "kind", None) == "hero" \
+                and getattr(src, "kind", None) == "hero" and e["final"] > 0:
+            for L in LOCKS:
+                if L["tgt"] == v.uid and src.team == L["team"] and src.uid != L["caster"] \
+                        and L["t"] <= self.t <= L["until"] + 0.5:
+                    L["followed"] = True
         r = rec_for(self, src)
         if r is None or v is None or v.team == src.team or "final" not in e:
             continue
@@ -104,6 +118,10 @@ def cc(self, tgt, kind, value, dur, src=None, extra=None):
         c = r["cc"].setdefault(a, {}).setdefault(kind, [0, 0.0])
         c[0] += 1
         c[1] += float(extra["time"]) if kind == "displace" and extra and "time" in extra else float(dur)
+        if kind in LOCK_KINDS and not any(L["caster"] == src.uid and L["tgt"] == tgt.uid and self.t - L["t"] < 0.3
+                                          for L in LOCKS):
+            LOCKS.append({"team": src.team, "caster": src.uid, "tgt": tgt.uid, "ability": a, "t": self.t,
+                          "until": self.t + float(dur), "followed": False, "killed": False})
     return _cc(self, tgt, kind, value, dur, src, extra)
 
 
@@ -127,6 +145,14 @@ for r in REC.values():
         deaths_by.setdefault(r["name"] + r["team"], []).append(d["t"])
 out = []
 for r in REC.values():
+    locks = {}
+    for L in LOCKS:
+        if REC.get(L["caster"]) is r:
+            x = locks.setdefault(L["ability"], [0, 0, 0])
+            x[0] += 1
+            x[1] += L["followed"]
+            x[2] += L["killed"]
+    r["locks"] = locks
     casts_hit = {}
     for t, a in r["cast_log"]:
         hit = any(a == b and t <= tt <= t + HIT_WINDOW for tt, b in r["hero_hits"])
@@ -140,6 +166,6 @@ for r in REC.values():
                 "win": game["winner"] == r["team"], "casts": r["casts"], "casts_hit_hero": casts_hit,
                 "dmg": {a: {k: [v[0], round(v[1])] for k, v in d.items()} for a, d in r["dmg"].items()},
                 "cc": {a: {k: [v[0], round(v[1], 1)] for k, v in d.items()} for a, d in r["cc"].items()},
-                "ults": r["ults"], "deaths": r["deaths"], "jobs": r["jobs"]})
+                "ults": r["ults"], "deaths": r["deaths"], "jobs": r["jobs"], "locks": r["locks"]})
 game["casts"] = out
 print(json.dumps(game))

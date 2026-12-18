@@ -9,6 +9,7 @@ The Fighting skill sets how well a Hero follows this: each 10 s window it rolls,
 that ability right (98 -> about 95%, 45 -> about 55%; placeholder). A Hero that gets it wrong uses the ability the
 old way: the moment it is ready and something is in reach (e.g. opening a fight with Skarn Inkjet).
 """
+import os as _os
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
 from .items import ITEMS
@@ -24,6 +25,8 @@ REACH_JOBS = ("Engage", "Lock-down", "Poke", "Burst")   # if the focus is out of
 PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back-line ally (or to itself)
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 KEEP_RATIO = 1.3           # Dan, Dec 17 (engine step 1): an Engage that is also an Escape is spent engaging only in
+STEP2 = _os.environ.get("O2_STEP2", "1") not in ("", "0")   # Dan, Dec 17 (engine step 2); O2_STEP2=0 turns it off
+FOLLOW_REACH = 3.0         # m: a teammate counts as follow-up within his attack range + this of the target
 KEEP_HP = 0.50             # a called fight at this strength ratio or more, with the Hero above this share of health
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
@@ -312,6 +315,13 @@ class JobsMixin:
             return True
         return False
 
+    @staticmethod
+    def _follow_up_near(u, v, mates):
+        """Engine step 2 (Dan, Dec 17): a non-ultimate whose primary job is Lock-down (Hogtie, Vow Bind, Thunderclap,
+        Binding Curse, Still Point) is used on his own initiative only when another living teammate Hero is within
+        his attack range + FOLLOW_REACH of the target, so the lock-down is followed up."""
+        return any(m is not u and m.alive and _d(m.pos, v.pos) <= m.range + FOLLOW_REACH for m in mates)
+
     def _engage_worth_escape(self, u, fight):
         """Engine step 1 (Dan, Dec 17): an ability whose primary job is Engage and which is also tagged Escape
         (Soulrend, Gloaming, Flash Draw, Change of Scenery, Stumble Sway, Rising Palm) is spent engaging only when
@@ -385,6 +395,8 @@ class JobsMixin:
                     ok, kw = self._reach(u, a, t, v)
                 if a.get("ult") and not self.ult_worth(u, a, t, v, foes, mates, fight):
                     continue                               # an ultimate is used where it's worth the most (Dan, Dec 13)
+                if STEP2 and prim == "Lock-down" and not a.get("ult") and not self._follow_up_near(u, v, mates):
+                    continue                               # waits for a teammate who can follow up (Dan, Dec 17)
                 if w.order_cast(u.uid, i, **kw):
                     self._job_note(u, a, "ready" if not a.get("ult") else "ultimate")
                     n += 1

@@ -52,3 +52,23 @@ def test_engage_escapes_are_kept_unless_clearly_winning():
     assert not ok(80, {"call": "retreat", "ratio": 2.0}) and not ok(80, None)
     engage_escapes = {a for h in JOBS for a, (p, s) in JOBS[h].items() if p == "Engage" and "Escape" in s}
     assert {"Soulrend", "Gloaming", "Flash Draw", "Change of Scenery", "Stumble Sway", "Rising Palm"} <= engage_escapes
+
+
+def test_lock_downs_wait_for_a_teammate_in_reach():
+    """Engine step 2 (Dan, Dec 17): a non-ultimate Lock-down is used on his own initiative only when another living
+    teammate Hero is within his attack range + 3 m of the target."""
+    from types import SimpleNamespace as NS
+    from o2 import jobs
+    J = [c for c in vars(jobs).values() if isinstance(c, type) and hasattr(c, "_follow_up_near")][0]
+    me = NS(pos=(0.0, 0.0), range=3.0, alive=True)
+    v = NS(pos=(10.0, 0.0))
+    near = NS(pos=(16.0, 0.0), range=3.0, alive=True)            # 6 m from the target: 3 m range + 3 m
+    far = NS(pos=(16.5, 0.0), range=3.0, alive=True)
+    dead = NS(pos=(10.0, 1.0), range=3.0, alive=False)
+    assert J._follow_up_near(me, v, [me, near])
+    assert not J._follow_up_near(me, v, [me, far])                # out of reach
+    assert not J._follow_up_near(me, v, [me, dead])               # dead teammates don't count
+    assert not J._follow_up_near(NS(pos=(10.0, 0.5), range=3.0, alive=True), v, [])   # alone
+    assert jobs.STEP2 and jobs.FOLLOW_REACH == 3.0
+    group_a = {a for h in JOBS for a, (p, s) in JOBS[h].items() if p == "Lock-down"}
+    assert {"Hogtie", "Vow Bind", "Thunderclap", "Binding Curse", "Still Point"} <= group_a
