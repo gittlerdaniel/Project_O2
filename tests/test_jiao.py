@@ -57,7 +57,7 @@ def test_crane_vault_slows_and_opens_a_dash_only_onto_a_hero(gm, nav):
     v = hero(w, "B", "Captain", (107.0, 221.0), dummy=True)
     cast(w, j, 1, point=(106.0, 220.0))
     run(w, 0.7)
-    assert lost(v) == 0 and math.isclose(w.eff_speed(v), v.speed * 0.55)     # no landing damage, 45% slow
+    assert lost(v) == 0 and math.isclose(w.eff_speed(v), v.speed * 0.45)     # no landing damage, 55% slow (1.0.7)
     assert w.order_cast(j.uid, 1, recast=True)
     run(w, 0.4)
     assert math.isclose(lost(v), (110 + 0.65 * j.damage) * keep(w, v))   # 1.0.7 (Dan, Dec 17): 110

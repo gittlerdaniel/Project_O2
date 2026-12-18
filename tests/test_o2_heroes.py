@@ -163,7 +163,7 @@ def test_wardens_veil_spell_resist_for_allies_in_range(gm, nav):
     cast(w, r, 2)
     run(w, 0.3)
     assert abs(w.resist(near, "sd") - (1 - (1 - 0.124) * (1 - 0.30))) < 1e-6
-    assert abs(w.resist(far, "sd") - 0.10) < 1e-6                       # Vaelos 10% (1.0.E)
+    assert abs(w.resist(far, "sd") - 0.09) < 1e-6                       # Vaelos 9% (1.0.7)
     assert abs(w.eff_speed(near) - near.speed * 1.15) < 1e-6               # T3 speed
     run(w, 6.2)
     assert abs(w.resist(near, "sd") - 0.124) < 1e-6
@@ -256,7 +256,7 @@ def test_quarry_bonus_only_on_her_hits(gm, nav):
     cast(w, m, 1, target=v.uid)
     w.order_attack(m.uid, v.uid)
     run(w, 1.0)                                                            # one hit lands at t = 0
-    assert abs(lost(v) - (59 + 20 + 0.3 * 59) * keep(w, v, "ad")) < 0.5
+    assert abs(lost(v) - (59 + 20 + 0.35 * 59) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
 
 
 def test_slip_roll_and_hailfire(gm, nav):
@@ -295,7 +295,7 @@ def test_heckle_weakens(gm, nav):
     ally = hero(w, "A", "Mara", (112.0, 220.0), dummy=True)
     cast(w, a, 0, target=v.uid)
     run(w, 0.4)
-    assert abs(lost(v) - 60 * keep(w, v, "sd")) < 0.5
+    assert abs(lost(v) - 55 * keep(w, v, "sd")) < 0.5   # 1.0.7: 55
     w.order_attack(v.uid, ally.uid)
     run(w, 0.3)
     assert abs(lost(ally) - 63 * 0.85 * keep(w, ally, "ad")) < 0.5         # 15% less damage
