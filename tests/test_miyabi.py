@@ -73,7 +73,7 @@ def test_flash_draw_charges_to_reach_then_cuts_through(gm, nav):
     run(w, 0.1)
     assert math.isclose(w.eff_speed(m), m.speed * 0.4)
     run(w, 1.6)
-    dmg = 90 + 0.65 * m.damage # Dec 16 (Dan)
+    dmg = 100 + 0.65 * m.damage   # 1.0.7 (Dan, Dec 17): 100
     assert math.isclose(lost(v), dmg * (1 - w.resist(v, "ad"))) and math.isclose(lost(v2), dmg * (1 - w.resist(v2, "ad")))
     assert m.pos[0] > 107.0
 

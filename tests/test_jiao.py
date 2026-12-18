@@ -60,7 +60,7 @@ def test_crane_vault_slows_and_opens_a_dash_only_onto_a_hero(gm, nav):
     assert lost(v) == 0 and math.isclose(w.eff_speed(v), v.speed * 0.55)     # no landing damage, 45% slow
     assert w.order_cast(j.uid, 1, recast=True)
     run(w, 0.4)
-    assert math.isclose(lost(v), (105 + 0.65 * j.damage) * keep(w, v))
+    assert math.isclose(lost(v), (110 + 0.65 * j.damage) * keep(w, v))   # 1.0.7 (Dan, Dec 17): 110
     w2 = arena(gm, nav)
     j2 = hero(w2, "A", "Jiao", (100.0, 220.0), tiers=(None, 0, None, None))
     trooper(w2, "B", (106.0, 220.0))                                    # only a minion caught: no recast
@@ -94,7 +94,7 @@ def test_typhoon_spins_knocks_up_once_burns_and_guards(gm, nav):
     assert not w.can_attack(j) and not w.order_cast(j.uid, 0)
     assert math.isclose(1 - w.resist(j, "ad"), (1 - r0) * 0.75)
     run(w, 1.0)
-    assert math.isclose(lost(v), (60 + 0.25 * j.damage) * 1.1 * keep(w, v), rel_tol=0.05)
+    assert math.isclose(lost(v), (65 + 0.25 * j.damage) * 1.1 * keep(w, v), rel_tol=0.05)   # 1.0.7: 65
     run(w, 1.0)
     assert not w._has(v, "knockup")                                    # only the first touch knocks up
     run(w, 1.2)

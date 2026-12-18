@@ -70,7 +70,7 @@ def test_hoofquake_shields_damages_and_grounds(gm, nav):
     cast(w, u, 1)
     run(w, 0.5)
     assert math.isclose(sum(b[0] for b in u.barriers), 100 + 0.15 * u.damage)                         # 1.0.6: 15% AD
-    assert math.isclose(lost(f), (60 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
+    assert math.isclose(lost(f), (70 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # 1.0.7 (Dan, Dec 17): 70
     assert w._has(f, "ground") and lost(far) == 0.0       # 6 m radius at base
 
 

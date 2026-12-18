@@ -25,9 +25,9 @@ def cast(w, u, slot, **kw):
 def test_qadir_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     q = hero(w, "A", "Qadir", (100.0, 220.0), tiers=(None,) * 4)
-    assert (q.max_hp, q.damage, q.attack_speed, q.range) == (650, 58, 0.658, 10.5)   # Dec 15: range 10.5
+    assert (q.max_hp, q.damage, q.attack_speed, q.range) == (670, 58, 0.658, 10.5)   # 1.0.7 (Dan, Dec 17): 670   # Dec 15: range 10.5
     level(w, q, 16)
-    assert math.isclose(q.max_hp, 1835)   # Dec 16: 650 + 15 x 79
+    assert math.isclose(q.max_hp, 1840)   # 1.0.7 (Dan, Dec 17): 670 + 15 x 78
 
 
 def test_shooting_stars_arrow_hit_then_stars_scatter_in_the_open(gm, nav):

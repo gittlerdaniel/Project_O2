@@ -72,7 +72,7 @@ def test_hardening_powder_shields_allies_and_hurts_enemies(gm, nav):
     cast(w, h, 2, point=(108.0, 220.0))
     run(w, 0.3)
     assert m.barriers and math.isclose(m.barriers[-1][0], 70 + 0.30 * w.spirit(h))
-    assert math.isclose(lost(v), (60 + 0.40 * w.spirit(h)) * (1 - w.resist(v, "sd"))) and lost(far) == 0
+    assert math.isclose(lost(v), (60 + 0.35 * w.spirit(h)) * (1 - w.resist(v, "sd"))) and lost(far) == 0   # 1.0.7 (Dan, Dec 17): 35% SD
 
 
 def test_quarry_haze_nearsights_everyone_inside_and_burns_enemies(gm, nav):

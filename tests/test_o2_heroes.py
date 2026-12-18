@@ -32,7 +32,7 @@ def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
             "Rev": (690, 90, 50, 2.8, 0.625, 0.017, 3.5, 0.103, 0.094),   # Dec 16 2nd round (Dan)
-            "Vaelos": (615, 83, 53, 3.3, 0.625, 0.023, 11.0, 0.092, 0.10),    # 1.0.E (Dan, Dec 17): 10% SD Resist
+            "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.092, 0.09),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.66, 0.034, 12.0, 0.103, 0.124),
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (669, 76, 60, 3.5, 0.67, 0.031, 2.6, 0.124, 0.121)}   # 1.0.E: 12.4% AD Resist
@@ -82,7 +82,7 @@ def test_hook_drag_pulls_what_is_on_the_line(gm, nav):
     k = keep(w, on, "ad")
     cast(w, g, 1, point=(120.0, 220.0))
     run(w, 0.8)
-    assert abs(lost(on) - (75 + 0.6 * 63) * k) < 0.5                  # 1.0.6: 75 + 60% AD and lost(off) == 0
+    assert abs(lost(on) - (75 + 0.5 * 63) * k) < 0.5                  # 1.0.7 (Dan, Dec 17): 75 + 50% AD and lost(off) == 0
     assert abs(on.pos[0] - 101.5) < 0.3                                    # to 1.5 m in front of him
 
 
