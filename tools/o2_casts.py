@@ -14,6 +14,9 @@ adds a "casts" block for each Hero named in O2_WATCH who is in the game (Dec 17:
     whether an enemy Hero was within 12 m, the job the AI noted for it, and whether the caster was alive 5 s later;
     summed per ability as "escapes": {ability: {"hurt": [n, alive 5 s], "other": [n, alive 5 s], "jobs": {...}}}
     (hurt = under 50% health with an enemy Hero within 12 m)
+  - deaths (Dec 18) also carry "esc_ready" (Escape-tagged abilities ready), "held" (crowd control on the Hero in the
+    last 0.5 s: stun, silence, knockup, displace, fear, taunt, tethered, root) and "drop" (seconds since the Hero was
+    last at 40%+ health), to tell escapable deaths from ones no escape rule could prevent
 It only records; nothing in the game changes. Usage: o2_casts.py seed  (prints JSON)
 Through the batch runner: python tools/o2_batch.py --seeds ... --tag ... --tool o2_casts.py"""
 import contextlib
@@ -35,6 +38,8 @@ REC = {}            # uid -> record
 LOCK_KINDS = ("stun", "root", "knockup", "tethered", "fear", "taunt", "leash")
 LOCKS = []          # one entry per lock-down put on an enemy Hero by a watched Hero
 REACT, STARTS, _SEEN = {}, {}, set()
+HELD_KINDS = ("stun", "silence", "knockup", "displace", "fear", "taunt", "tethered", "root")
+HELD, LAST_OK = {}, {}   # uid -> [(kind, from, until)]; uid -> last time at 40%+ health
 
 
 def rec_for(world, u):
@@ -92,7 +97,10 @@ def event(self, e, **kw):
             ready = [u.kit[i]["name"] for i in range(len(u.kit))
                      if u.ab[i]["unlocked"] and ("charges" in u.kit[i] and u.ab[i]["charges"] > 0
                                                  or "charges" not in u.kit[i] and self.t + 1e-9 >= u.ab[i]["cd_until"])]
-            r["deaths"].append({"t": round(self.t, 2), "ready": ready, "by": kw.get("by")})
+            esc = [a for a in ready if "Escape" in (lambda p_, s_: (p_,) + tuple(s_))(*JOBS.get(u.name, {}).get(a, (None, ())))]
+            held = sorted({k for k, t0, t1 in HELD.get(u.uid, []) if t0 <= self.t and t1 >= self.t - 0.5})
+            r["deaths"].append({"t": round(self.t, 2), "ready": ready, "by": kw.get("by"), "esc_ready": esc,
+                                "held": held, "drop": round(self.t - LAST_OK.get(u.uid, 0.0), 2)})
         if u is not None:
             for L in LOCKS:
                 if L["tgt"] == u.uid and L["t"] <= self.t <= L["until"] + 3.0:
@@ -110,6 +118,9 @@ _resolve = W.World._resolve
 def resolve(self, hit_ok):
     q = list(self.dmg_q)
     out = _resolve(self, hit_ok)
+    for h in self.units.values():
+        if h.kind == "hero" and h.alive and h.hp >= 0.4 * h.max_hp:
+            LAST_OK[h.uid] = self.t
     for e in q:
         src, v = e.get("src"), e.get("tgt")
         if src is not None and v is not None and "final" in e and getattr(v, "kind", None) == "hero" \
@@ -135,6 +146,9 @@ _cc = W.World.cc
 
 
 def cc(self, tgt, kind, value, dur, src=None, extra=None):
+    if tgt is not None and getattr(tgt, "kind", None) == "hero" and kind in HELD_KINDS:
+        d_ = float(extra["time"]) if kind == "displace" and extra and "time" in extra else float(dur)
+        HELD.setdefault(tgt.uid, []).append((kind, self.t, self.t + d_))
     r = rec_for(self, src)
     if r is not None and tgt is not None and getattr(tgt, "kind", None) == "hero" and tgt.team != src.team:
         a = r["last_cast"] or "?"

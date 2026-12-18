@@ -139,6 +139,31 @@ def test_step4_lead_stays_within_reach(gm, nav, monkeypatch):
     assert ok and abs(_d(z.pos, kw["point"]) - stat(a, "range", t)) < 1e-6     # clamped to the 12 m range
 
 
+def test_step4_closing_hero_led_only_until_in_reach(gm, nav, monkeypatch):
+    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
+    ally = hero(w, "A", "Thalia", (104.0, 210.0))                   # Mara walks at Thalia, 4 m ahead
+    m.target = ally.uid
+    stop = max(0.0, 4.0 - w._reach(m, ally))
+    assert abs(br._reach(z, a, t, m)[1]["point"][0] - (100.0 + stop)) < 1e-6
+
+
+def test_step4_escape_abilities_not_led(gm, nav, monkeypatch):
+    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
+    monkeypatch.setattr(type(br), "job_tags", lambda self, u, a: ("Escape", ()))
+    assert br._reach(z, a, t, m)[1]["point"] == m.pos               # an Escape's point is where the caster goes
+
+
+def test_rushing_current_is_an_escape(gm, nav):
+    """Dec 18: Rushing Current is tagged Escape but the escape AI had no aim for it, so Maelyn never ran with it."""
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Maelyn", (100.0, 200.0))
+    f = hero(w, "B", "Mara", (100.0, 206.0))
+    w.update_vision(force=True)
+    br = Brain(w, {u.uid: "mid", f.uid: "mid"})
+    assert br.escape_ability(u, f, (100.0, 180.0)) == "Rushing Current"
+
+
 def _spend(w, u, name):
     i = next(k for k, a in enumerate(u.kit) if a["name"] == name)
     u.ab[i]["cd_until"] = w.t + 10.0

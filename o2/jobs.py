@@ -119,14 +119,17 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments? Engine step 4 (Dan, Dec 18):
         an ability aimed straight at a moving enemy Hero's spot leads it (_lead_aim)."""
         ok, kw = self._reach0(u, a, t, v)
-        if STEP4 and ok and kw.get("point") is not None and kw.get("target") is None and kw["point"] == v.pos:
+        if STEP4 and ok and kw.get("point") is not None and kw.get("target") is None and kw["point"] == v.pos \
+                and self.job_tags(u, a)[0] != "Escape":     # Dec 18: an Escape's point is where the caster goes
+
             kw = dict(kw, point=self._lead_aim(u, a, t, v))
         return ok, kw
 
     def _lead_aim(self, u, a, t, v):
         """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
         time when it has a speed - going on the way v actually moved over the last tick (what a player sees; Dec 18
-        fix: the walking route is stale while a Hero chases or attacks, so it is not used). No lead for a Hero standing
+        fix: the walking route is stale while a Hero chases or attacks, so it is not used). A Hero closing on its own
+        attack target is led only to where it comes into reach of it. Abilities whose main job is Escape aren't led. No lead for a Hero standing
         still or held in place, or one that just moved faster than it can walk (a blink or a respawn). Not past the
         ability's reach (range / length / max_dist / distance), unless v itself already is."""
         w = self.w
@@ -145,7 +148,13 @@ class JobsMixin:
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
         if eta <= 0:
             return v.pos
-        aim = (v.pos[0] + vx * eta, v.pos[1] + vy * eta)
+        go = sp * eta
+        tt = w.units.get(v.target) if getattr(v, "target", None) is not None else None
+        if tt is not None and tt.alive:              # Dec 18: closing on its own target, it stops once in reach
+            to = (tt.pos[0] - v.pos[0], tt.pos[1] - v.pos[1])
+            if to[0] * vx + to[1] * vy > 0:
+                go = min(go, max(0.0, _d(v.pos, tt.pos) - w._reach(v, tt)))
+        aim = (v.pos[0] + vx / sp * go, v.pos[1] + vy / sp * go)
         key = next((k for k in ("range", "length", "max_dist", "distance") if k in a), None)
         if key is not None:
             lim = max(d, stat(a, key, t))
@@ -528,6 +537,9 @@ class JobsMixin:
             elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker", "phase_shot",
                        "scramble"):                        # Flynn's Scramble: tumble away (Dec 16)
                 L = stat(a, "distance", t)
+                kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
+            elif k == "current":                           # Dec 18: Maelyn lays Rushing Current the way she runs
+                L = stat(a, "range", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k in ("ink", "net", "kickback", "wingbeat"):   # Captain's jet, Diplomat's net, Wickward's and Perra's recoil
                 if foe is None:
