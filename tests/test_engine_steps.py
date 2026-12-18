@@ -180,7 +180,8 @@ def test_step5_escapes_down(gm, nav, monkeypatch):
 
 def test_step5_starts_a_fight_on_a_hurt_enemy_with_escapes_down(gm, nav, monkeypatch):
     import o2.fights as F
-    assert F.STEP5 and F.SPENT_START == 0.90 and F.SPENT_LOW == 0.50
+    assert not F.STEP5 and F.SPENT_START == 0.90 and F.SPENT_LOW == 0.50   # on hold: off by default (Dan, Dec 18)
+    monkeypatch.setattr(F, "STEP5", True)
     w, a, b, br = _setup(gm, nav, monkeypatch, 0.95)
     _spend(w, b, "Slip Roll")
     b.hp = 0.6 * b.max_hp
@@ -204,6 +205,7 @@ def test_step5_starts_a_fight_on_a_hurt_enemy_with_escapes_down(gm, nav, monkeyp
 
 def test_step5_spent_enemy_is_a_target_when_read(gm, nav, monkeypatch):
     import o2.fights as F
+    monkeypatch.setattr(F, "STEP5", True)
     w, a, b, br = _setup(gm, nav, monkeypatch, 1.0)
     _spend(w, b, "Slip Roll")
     monkeypatch.setattr(type(br), "reads", lambda self, g, k, f: k == "spent")

@@ -79,7 +79,7 @@ LOCK_START = 0.90           # a group starts a fight on an enemy Hero our side h
 LOCK_KINDS = ("stun", "root", "knockup")                               # before step 3
 LOCK_KINDS3 = ("stun", "root", "knockup", "tethered", "fear", "taunt", "leash")   # step 3: silence not counted
 # Engine step 5 (Dan, Dec 18): enemies with every escape on cooldown are punished
-STEP5 = _os0.environ.get("O2_STEP5", "1") not in ("", "0")   # O2_STEP5=0 turns it off
+STEP5 = _os0.environ.get("O2_STEP5", "0") not in ("", "0")   # on hold (Dan, Dec 18): off unless O2_STEP5=1
 SPENT_START = 0.90          # a group starts a fight at this ratio on an enemy in reach with its escapes down ...
 SPENT_LOW = 0.50            # ... and under 50% health
 BOLD_ALONE = 0.236          # Dan, Dec 16: chance a Bold player starts a fight alone when only his own line is met ...
