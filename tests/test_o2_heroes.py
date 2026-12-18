@@ -348,7 +348,7 @@ def test_infect_refreshes_never_stacks(gm, nav):
     v = hero(w, "B", "Mara", (105.0, 220.0), dummy=True)
     cast(w, l1, 1, target=v.uid)
     run(w, 5.5)
-    assert abs(lost(v) - (12 + 0.25 * 61) * 5 * keep(w, v, "ad")   # 1.0.8: 25% AD, 61 AD) < 1.0
+    assert abs(lost(v) - (12 + 0.25 * 61) * 5 * keep(w, v, "ad")) < 1.0   # 1.0.8: 25% AD, 61 AD
     assert len(getattr(v, "dots", [])) == 0
 
 
