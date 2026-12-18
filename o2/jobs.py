@@ -117,13 +117,13 @@ class JobsMixin:
 
     def _reach(self, u, a, t, v):
         """Can this ability reach v from where u stands, and with what order arguments? Engine step 4 (Dan, Dec 18):
-        an ability aimed straight at a moving enemy Hero's spot leads it (_lead)."""
+        an ability aimed straight at a moving enemy Hero's spot leads it (_lead_aim)."""
         ok, kw = self._reach0(u, a, t, v)
         if STEP4 and ok and kw.get("point") is not None and kw.get("target") is None and kw["point"] == v.pos:
-            kw = dict(kw, point=self._lead(u, a, t, v))
+            kw = dict(kw, point=self._lead_aim(u, a, t, v))
         return ok, kw
 
-    def _lead(self, u, a, t, v):
+    def _lead_aim(self, u, a, t, v):
         """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
         time when it has a speed - along its current path to the next waypoint (Eldritch Cannon's method). Not past
         the ability's reach (range / length / max_dist / distance), unless v itself already is."""

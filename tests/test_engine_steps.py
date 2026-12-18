@@ -182,3 +182,16 @@ def test_step5_spent_enemy_is_a_target_when_read(gm, nav, monkeypatch):
     monkeypatch.setattr(type(br), "reads", lambda self, g, k, f: True)
     monkeypatch.setattr(F, "STEP5", False)
     assert br.moment([a], [b])[0] != "spent"
+
+
+def test_no_brain_method_is_defined_twice():
+    """Dec 18: step 4's aim helper was first named _lead, hiding the siege mixin's _lead(team) (the soul lead) and
+    crashing every game at the first objective check. No two of the Brain's parts may share a method name."""
+    import collections
+    from o2.brain import Brain
+    seen = collections.defaultdict(list)
+    for c in Brain.__mro__:
+        for k, v in vars(c).items():
+            if not k.startswith("__") and (callable(v) or isinstance(v, (staticmethod, classmethod))):
+                seen[k].append(c.__name__)
+    assert not {k: v for k, v in seen.items() if len(v) > 1}
