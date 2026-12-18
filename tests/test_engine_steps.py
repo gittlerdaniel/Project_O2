@@ -1,7 +1,8 @@
 """Engine steps 3-5 (Dan, Dec 18).
 Step 3: a lock-down our side lands on an enemy Hero starts a fight on it at a strength ratio of 0.9+ (the normal start
 line is ~1.1), and follow-up counts every lock kind (stun, root, knock-up, tether, fear, taunt, leash; not silence).
-Step 4: aimed abilities lead the target (where it will be after the cast time and travel time), within range.
+Step 4: aimed abilities lead the target (where it will be after the cast time and travel time, going the way it moved
+last tick), within range.
 Step 5: in a fight, an enemy with every escape on cooldown is a punish target (Fighting-skill read); a group starts a
 fight at 0.9+ on an enemy within reach with its escapes down and under 50% health."""
 import pytest
@@ -87,50 +88,55 @@ def test_step3_follow_up_counts_every_lock_kind(gm, nav, monkeypatch):
     assert br.moment([a], [b]) == (None, None)
 
 
-def _hogtie(gm, nav, monkeypatch, target_at=(100.0, 210.0), walk_to=(130.0, 210.0)):
-    """Zhari 10 m from Mara, who walks sideways toward walk_to. Hogtie: cast 0.25 s, 25 m/s, range 12 at T0."""
+def _hogtie(gm, nav, monkeypatch, target_at=(100.0, 210.0), step=(1.0, 0.0)):
+    """Zhari 10 m from Mara, who moved last tick at her walking speed in direction `step` (a unit vector).
+    Hogtie: cast 0.25 s, 25 m/s, range 12 at T0."""
     from o2.brain import Brain
+    from o2.world import DT
     w = arena(gm, nav)
     z = hero(w, "A", "Zhari", (100.0, 200.0))
     m = hero(w, "B", "Mara", target_at)
-    m.path, m.wp = [m.pos, walk_to], 1
+    sp = w.eff_speed(m)
+    w._start = {z.uid: z.pos, m.uid: (m.pos[0] - step[0] * sp * DT, m.pos[1] - step[1] * sp * DT)}
     w.update_vision(force=True)
     br = Brain(w, {z.uid: "mid", m.uid: "mid"})
     i = next(k for k, a in enumerate(z.kit) if a["name"] == "Hogtie")
     return w, z, m, br, z.kit[i], z.ab[i]["tier"]
 
 
-def test_step4_leads_a_walking_hero(gm, nav, monkeypatch):
+def test_step4_leads_a_moving_hero(gm, nav, monkeypatch):
     import o2.jobs as J
     from o2.abilities import stat
     assert J.STEP4
     w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
     ok, kw = br._reach(z, a, t, m)
     eta = stat(a, "cast", t) + 10.0 / stat(a, "speed", t)          # 0.25 + 0.4 = 0.65 s
-    assert ok and abs(kw["point"][0] - (100.0 + w.eff_speed(m) * eta)) < 1e-6 and kw["point"][1] == 210.0
+    assert ok and abs(kw["point"][0] - (100.0 + w.eff_speed(m) * eta)) < 1e-6 and abs(kw["point"][1] - 210.0) < 1e-9
 
 
-def test_step4_no_lead_when_held_still_or_switched_off(gm, nav, monkeypatch):
+def test_step4_no_lead_when_still_held_blinking_or_switched_off(gm, nav, monkeypatch):
     import o2.jobs as J
     w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
     w.add_status(m, "root", 1.0, 2.0, src=z)
     assert br._reach(z, a, t, m)[1]["point"] == m.pos               # rooted: aimed where it stands
-    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
-    m.path, m.wp = [], 0
-    assert br._reach(z, a, t, m)[1]["point"] == m.pos               # standing still
+    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch, step=(0.0, 0.0))
+    assert br._reach(z, a, t, m)[1]["point"] == m.pos               # didn't move last tick
+    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch, step=(3.0, 0.0))
+    assert br._reach(z, a, t, m)[1]["point"] == m.pos               # moved 3x its walk speed: a blink, not a walk
+    m.path, m.wp = [m.pos, (130.0, 210.0)], 1                       # a walking route alone is not used (Dec 18 fix)
+    w._start[m.uid] = m.pos
+    assert br._reach(z, a, t, m)[1]["point"] == m.pos
     w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
     monkeypatch.setattr(J, "STEP4", False)
     assert br._reach(z, a, t, m)[1]["point"] == m.pos               # switch off: the old aim
 
 
-def test_step4_lead_stays_within_reach_and_stops_at_the_waypoint(gm, nav, monkeypatch):
+def test_step4_lead_stays_within_reach(gm, nav, monkeypatch):
     from o2.abilities import stat
     from o2.jobs import _d
-    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch, target_at=(100.0, 211.5), walk_to=(100.0, 230.0))
+    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch, target_at=(100.0, 211.5), step=(0.0, 1.0))
     ok, kw = br._reach(z, a, t, m)                                  # 11.5 m away walking straight out
     assert ok and abs(_d(z.pos, kw["point"]) - stat(a, "range", t)) < 1e-6     # clamped to the 12 m range
-    w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch, walk_to=(101.0, 210.0))
-    assert br._reach(z, a, t, m)[1]["point"] == (101.0, 210.0)       # no lead past where it is walking to
 
 
 def _spend(w, u, name):

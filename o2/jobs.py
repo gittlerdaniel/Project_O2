@@ -125,20 +125,27 @@ class JobsMixin:
 
     def _lead_aim(self, u, a, t, v):
         """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
-        time when it has a speed - along its current path to the next waypoint (Eldritch Cannon's method). Not past
-        the ability's reach (range / length / max_dist / distance), unless v itself already is."""
+        time when it has a speed - going on the way v actually moved over the last tick (what a player sees; Dec 18
+        fix: the walking route is stale while a Hero chases or attacks, so it is not used). No lead for a Hero standing
+        still or held in place, or one that just moved faster than it can walk (a blink or a respawn). Not past the
+        ability's reach (range / length / max_dist / distance), unless v itself already is."""
         w = self.w
         if getattr(v, "kind", None) != "hero" or v.team == u.team or v.motion is not None or not w.can_move(v) \
-                or any(w._has(v, k) for k in LEAD_STILL) or not v.path or v.wp >= len(v.path):
+                or any(w._has(v, k) for k in LEAD_STILL):
+            return v.pos
+        from .world import DT
+        p0 = getattr(w, "_start", {}).get(v.uid)
+        if p0 is None:
+            return v.pos
+        vx, vy = (v.pos[0] - p0[0]) / DT, (v.pos[1] - p0[1]) / DT
+        sp = (vx * vx + vy * vy) ** 0.5
+        if sp < 0.05 or sp > 1.5 * w.eff_speed(v):
             return v.pos
         d = _d(u.pos, v.pos)
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
-        nxt = v.path[v.wp]
-        L = _d(nxt, v.pos)
-        if eta <= 0 or L < 1e-6:
+        if eta <= 0:
             return v.pos
-        go = min(L, w.eff_speed(v) * eta)
-        aim = (v.pos[0] + (nxt[0] - v.pos[0]) * go / L, v.pos[1] + (nxt[1] - v.pos[1]) * go / L)
+        aim = (v.pos[0] + vx * eta, v.pos[1] + vy * eta)
         key = next((k for k in ("range", "length", "max_dist", "distance") if k in a), None)
         if key is not None:
             lim = max(d, stat(a, key, t))

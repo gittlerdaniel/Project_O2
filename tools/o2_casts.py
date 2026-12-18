@@ -10,6 +10,10 @@ adds a "casts" block for each Hero named in O2_WATCH who is in the game (Dec 17:
     was locked or within 0.5 s after), killed (that Hero died while locked or within 3 s after)]
   - react / starts (Dec 18, engine steps 3-5): game-level counts of the group moments picked (peel, punish, follow,
     spent) and of fight calls started by kind (skirmish, pick, lock, spent, ...), each counted once per team and time
+  - escapes (Dec 18): every cast of an Escape-tagged ability (primary or secondary job), with the caster's health,
+    whether an enemy Hero was within 12 m, the job the AI noted for it, and whether the caster was alive 5 s later;
+    summed per ability as "escapes": {ability: {"hurt": [n, alive 5 s], "other": [n, alive 5 s], "jobs": {...}}}
+    (hurt = under 50% health with an enemy Hero within 12 m)
 It only records; nothing in the game changes. Usage: o2_casts.py seed  (prints JSON)
 Through the batch runner: python tools/o2_batch.py --seeds ... --tag ... --tool o2_casts.py"""
 import contextlib
@@ -23,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import o2.world as W
+from o2.kits import JOBS
 
 WATCH = set(n.strip() for n in os.environ.get("O2_WATCH", "").split(",") if n.strip()) or None   # None: every Hero
 HIT_WINDOW = 2.5
@@ -38,7 +43,8 @@ def rec_for(world, u):
     r = REC.get(u.uid)
     if r is None:
         r = REC[u.uid] = {"name": u.name, "team": u.team, "casts": {}, "cast_log": [], "hero_hits": [],
-                          "dmg": {}, "cc": {}, "ults": [], "deaths": [], "last_cast": None, "jobs": {}}
+                          "dmg": {}, "cc": {}, "ults": [], "deaths": [], "last_cast": None, "jobs": {},
+                          "esc": [], "last_job": {}}
     return r
 
 
@@ -60,6 +66,7 @@ def event(self, e, **kw):
         if r is not None:
             j = r["jobs"].setdefault(kw["ability"], {})
             j[kw["job"]] = j.get(kw["job"], 0) + 1
+            r["last_job"].setdefault(kw["ability"], []).append((round(self.t, 2), kw["job"]))
     if e == "cast" and (WATCH is None or kw.get("name") in WATCH):
         u = next((x for x in self.units.values() if x.kind == "hero" and x.name == kw["name"]
                   and x.team == kw["team"]), None)
@@ -69,6 +76,12 @@ def event(self, e, **kw):
             r["casts"][a] = r["casts"].get(a, 0) + 1
             r["cast_log"].append((round(self.t, 2), a))
             r["last_cast"] = a
+            p_, s_ = JOBS.get(u.name, {}).get(a, (None, ()))
+            if "Escape" in (p_,) + tuple(s_):
+                near = any(x.kind == "hero" and x.alive and x.team != u.team
+                           and ((x.pos[0] - u.pos[0]) ** 2 + (x.pos[1] - u.pos[1]) ** 2) ** 0.5 <= 12.0
+                           for x in self.units.values())
+                r["esc"].append({"t": round(self.t, 2), "ability": a, "hp": u.hp / u.max_hp, "near": near})
             kit = {k["name"]: k for k in u.kit}
             if kit.get(a, {}).get("ult"):
                 r["ults"].append({"t": round(self.t, 2), "ability": a, "target": kw.get("target")})
@@ -163,6 +176,16 @@ for r in REC.values():
             x[1] += L["followed"]
             x[2] += L["killed"]
     r["locks"] = locks
+    esc = {}
+    for x in r["esc"]:
+        alive = not any(0 <= d["t"] - x["t"] <= 5.0 for d in r["deaths"])
+        e_ = esc.setdefault(x["ability"], {"hurt": [0, 0], "other": [0, 0], "jobs": {}})
+        k = "hurt" if x["hp"] < 0.5 and x["near"] else "other"
+        e_[k][0] += 1
+        e_[k][1] += int(alive)
+        js = [j for tj, j in r["last_job"].get(x["ability"], []) if abs(tj - x["t"]) <= 1.5]
+        jk = js[0] if js else "none"      # the AI's note for it, within 1.5 s of the cast
+        e_["jobs"][jk] = e_["jobs"].get(jk, 0) + 1
     casts_hit = {}
     for t, a in r["cast_log"]:
         hit = any(a == b and t <= tt <= t + HIT_WINDOW for tt, b in r["hero_hits"])
@@ -176,7 +199,7 @@ for r in REC.values():
                 "win": game["winner"] == r["team"], "casts": r["casts"], "casts_hit_hero": casts_hit,
                 "dmg": {a: {k: [v[0], round(v[1])] for k, v in d.items()} for a, d in r["dmg"].items()},
                 "cc": {a: {k: [v[0], round(v[1], 1)] for k, v in d.items()} for a, d in r["cc"].items()},
-                "ults": r["ults"], "deaths": r["deaths"], "jobs": r["jobs"], "locks": r["locks"]})
+                "ults": r["ults"], "deaths": r["deaths"], "jobs": r["jobs"], "locks": r["locks"], "escapes": esc})
 game["casts"] = out
 game["react"], game["starts"] = REACT, STARTS
 print(json.dumps(game))
