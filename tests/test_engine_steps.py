@@ -2,7 +2,7 @@
 Step 3: a lock-down our side lands on an enemy Hero starts a fight on it at a strength ratio of 0.9+ (the normal start
 line is ~1.1), and follow-up counts every lock kind (stun, root, knock-up, tether, fear, taunt, leash; not silence).
 Step 4: aimed abilities lead the target (where it will be after the cast time and travel time, going the way it moved
-last tick), within range.
+last tick), within range; a Hero aims with 50% (Aim 45) to 100% (Aim 98) of that lead.
 Step 5: in a fight, an enemy with every escape on cooldown is a punish target (Fighting-skill read); a group starts a
 fight at 0.9+ on an enemy within reach with its escapes down and under 50% health."""
 import pytest
@@ -111,7 +111,22 @@ def test_step4_leads_a_moving_hero(gm, nav, monkeypatch):
     w, z, m, br, a, t = _hogtie(gm, nav, monkeypatch)
     ok, kw = br._reach(z, a, t, m)
     eta = stat(a, "cast", t) + 10.0 / stat(a, "speed", t)          # 0.25 + 0.4 = 0.65 s
-    assert ok and abs(kw["point"][0] - (100.0 + w.eff_speed(m) * eta)) < 1e-6 and abs(kw["point"][1] - 210.0) < 1e-9
+    full = w.eff_speed(m) * eta
+    assert ok and abs(kw["point"][0] - (100.0 + full * J.lead_frac(z))) < 1e-6 and abs(kw["point"][1] - 210.0) < 1e-9
+    z.skills = {"aim": 98}
+    assert abs(br._reach(z, a, t, m)[1]["point"][0] - (100.0 + full)) < 1e-6         # Aim 98: the full lead
+    z.skills = {"aim": 45}
+    assert abs(br._reach(z, a, t, m)[1]["point"][0] - (100.0 + full * 0.5)) < 1e-6   # Aim 45: half
+
+
+def test_step4_lead_by_aim():
+    """Dec 18: 50% of the full lead at Aim 45, 100% at 98, the line going on down to the skill floor (25)."""
+    from types import SimpleNamespace
+    from o2.jobs import lead_frac
+    f = lambda a: lead_frac(SimpleNamespace(skills={"aim": a}))
+    assert f(45) == 0.5 and f(98) == 1.0 and f(110) == 1.0
+    assert abs(f(25) - (0.5 - 0.5 * 20 / 53)) < 1e-9 and f(10) == f(25)
+    assert f(70) < f(75) < f(80)
 
 
 def test_step4_no_lead_when_still_held_blinking_or_switched_off(gm, nav, monkeypatch):
@@ -144,6 +159,7 @@ def test_step4_closing_hero_led_only_until_in_reach(gm, nav, monkeypatch):
     ally = hero(w, "A", "Thalia", (104.0, 210.0))                   # Mara walks at Thalia, 4 m ahead
     m.target = ally.uid
     stop = max(0.0, 4.0 - w._reach(m, ally))
+    z.skills = {"aim": 98}                                          # full lead, so the stop is exact
     assert abs(br._reach(z, a, t, m)[1]["point"][0] - (100.0 + stop)) < 1e-6
 
 

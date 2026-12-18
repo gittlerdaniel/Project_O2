@@ -28,6 +28,17 @@ KEEP_RATIO = 1.3           # Dan, Dec 17 (engine step 1): an Engage that is also
 STEP2 = _os.environ.get("O2_STEP2", "1") not in ("", "0")   # Dan, Dec 17 (engine step 2); O2_STEP2=0 turns it off
 STEP4 = _os.environ.get("O2_STEP4", "1") not in ("", "0")   # Dan, Dec 18 (engine step 4): lead aim; O2_STEP4=0 off
 LEAD_STILL = ("stun", "root", "knockup", "tethered")   # a Hero held in place is aimed at where it stands
+LEAD_AT_45, LEAD_AT_98 = 0.50, 1.00   # Dan, Dec 18 (placeholder): share of the full lead a Hero aims with, by Aim
+
+
+def lead_frac(u):
+    """Step 4: how much of the full lead this Hero aims with - 50% at Aim 45, 100% at 98, the line continuing down to
+    the skill floor (about 31% at 25) like the other skill curves. Before this every Hero led perfectly, which erased
+    the skill gap (tools/skill_gap.py: the 80 team's last-hit edge over 70 fell from +94 to -1 over 16 games)."""
+    from .brain import SKILL_FLOOR
+    f = skill(u, "aim")
+    x = min(1.0, max((SKILL_FLOOR - 45.0) / 53.0, (f - 45.0) / 53.0))
+    return LEAD_AT_45 + (LEAD_AT_98 - LEAD_AT_45) * x
 FOLLOW_REACH = 3.0         # m: a teammate counts as follow-up within his attack range + this of the target
 KEEP_HP = 0.50             # a called fight at this strength ratio or more, with the Hero above this share of health
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
@@ -154,6 +165,7 @@ class JobsMixin:
             to = (tt.pos[0] - v.pos[0], tt.pos[1] - v.pos[1])
             if to[0] * vx + to[1] * vy > 0:
                 go = min(go, max(0.0, _d(v.pos, tt.pos) - w._reach(v, tt)))
+        go *= lead_frac(u)                           # Dec 18: better aimers lead closer to the full lead
         aim = (v.pos[0] + vx / sp * go, v.pos[1] + vy / sp * go)
         key = next((k for k in ("range", "length", "max_dist", "distance") if k in a), None)
         if key is not None:
