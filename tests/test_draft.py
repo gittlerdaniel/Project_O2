@@ -50,3 +50,10 @@ def test_yago_and_miyabi_jungle_only():
     p = pools()
     assert "Yago" in p["Jungle"] and "Yago" not in p["Tank"]
     assert "Miyabi" in p["Jungle"] and "Miyabi" not in p["Tank"]
+
+
+def test_yago_jungle_build():
+    """Dan, Dec 18: Yago's Jungle build - Beastbane Harness leads his core, Titan Carapace moves to his finish."""
+    from o2.kits_o2 import BUILDS_O2
+    assert BUILDS_O2["Yago"] == ["Squire's Sword", "Hearty Charm", "Beastbane Harness", "Pit Fighter's Belt",
+                                 "Duelist's Sash", "Titan Carapace", "Resilience"]

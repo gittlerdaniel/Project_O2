@@ -720,8 +720,8 @@ BUILDS_O2 = {
         "Soul Drinker"],          # SDC
     "Wickward": ["Hip Dagger", "Squire's Sword", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge",
         "Longbow of the Marches", "Bloodthirst"],          # ADC
-    "Yago": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Duelist's Sash", "Resilience",
-        "Warded Bulwark"],          # Tank
+    "Yago": ["Squire's Sword", "Hearty Charm", "Beastbane Harness", "Pit Fighter's Belt", "Duelist's Sash",
+        "Titan Carapace", "Resilience"],          # Jungle (Dan, Dec 18; was his Tank build)
     "Zhari": ["Hip Dagger", "Squire's Sword", "Bloodthirst", "Storm Gauntlet", "Giant's Blade", "Trollhunter's Edge",
         "Warded Bulwark"],          # ADC
 }
