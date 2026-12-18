@@ -353,9 +353,9 @@ KITS_O2 = {
          "damage": T(75, 120, 120, 120), "sd": T(0.70), "minion_more": T(0.40), "disarm": T(0, 0, 0, 1.0),
          "cd": T(7, 7, 5, 5)},
         {"name": "Traveling Tune", "kind": "tune", "cast": T(0.25), "duration": T(4, 6, 6, 6),
-         "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(16, 16, 10, 10)},
+         "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(17, 17, 11, 11)},
         {"name": "Backing Choir", "kind": "choir", "range": T(18, 24, 24, 24), "cast": T(0.25), "charges": T(2, 3, 4, 5),
-         "cd": T(16, 16, 14, 14), "duration": T(8, 8, 8, 10), "minion_dmg": T(0.30), "minion_resist": T(0.20),
+         "cd": T(18, 18, 16, 16), "duration": T(8, 8, 8, 10), "minion_dmg": T(0.30), "minion_resist": T(0.20),
          "hero_resist": T(0.10), "hero_move": T(0.10),
          "hero_shield": T(45), "hero_shield_sd": T(0.15), "hero_shield_time": T(3)},   # Dec 15 (Dan): shield on an ally Hero
         {"name": "Magical Friends", "kind": "nymphs", "ult": True, "reach": T(12), "cast": T(1.0), "cd": T(120, 120, 95, 95),
