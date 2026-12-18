@@ -1,10 +1,11 @@
 """Ability use for chosen Heroes (Dan, Dec 16): plays the same game as o2_fights_out.py (same seed, same result) and
-adds a "casts" block for each Hero named in O2_WATCH (default Yago,Rhomir) who is in the game:
+adds a "casts" block for each Hero named in O2_WATCH who is in the game (Dec 17: default every Hero; was Yago,Rhomir):
   - casts per ability, and how many casts hit at least one enemy Hero within 2.5 s
   - damage per ability split by target: enemy Heroes or minions/monsters, with the number of separate hits on each
   - crowd control put on enemy Heroes, by kind, credited to the ability that Hero cast last
   - ultimates: who they were cast on (name and position), and whether the caster or the target died within 6 s
   - deaths: when, and which abilities were ready at that moment
+  - jobs (Dec 17): why each ability was used, as the AI noted it (Engage, Escape, ready, misused, ...), counted
 It only records; nothing in the game changes. Usage: o2_casts.py seed  (prints JSON)
 Through the batch runner: python tools/o2_batch.py --seeds ... --tag ... --tool o2_casts.py"""
 import contextlib
@@ -19,18 +20,18 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 import o2.world as W
 
-WATCH = set(n.strip() for n in os.environ.get("O2_WATCH", "Yago,Rhomir").split(",") if n.strip())
+WATCH = set(n.strip() for n in os.environ.get("O2_WATCH", "").split(",") if n.strip()) or None   # None: every Hero
 HIT_WINDOW = 2.5
 REC = {}            # uid -> record
 
 
 def rec_for(world, u):
-    if u is None or getattr(u, "kind", None) != "hero" or u.name not in WATCH:
+    if u is None or getattr(u, "kind", None) != "hero" or (WATCH is not None and u.name not in WATCH):
         return None
     r = REC.get(u.uid)
     if r is None:
         r = REC[u.uid] = {"name": u.name, "team": u.team, "casts": {}, "cast_log": [], "hero_hits": [],
-                          "dmg": {}, "cc": {}, "ults": [], "deaths": [], "last_cast": None}
+                          "dmg": {}, "cc": {}, "ults": [], "deaths": [], "last_cast": None, "jobs": {}}
     return r
 
 
@@ -38,7 +39,14 @@ _event = W.World.event
 
 
 def event(self, e, **kw):
-    if e == "cast" and kw.get("name") in WATCH:
+    if e == "job" and (WATCH is None or kw.get("name") in WATCH):
+        u = next((x for x in self.units.values() if x.kind == "hero" and x.name == kw["name"]
+                  and x.team == kw["team"]), None)
+        r = rec_for(self, u)
+        if r is not None:
+            j = r["jobs"].setdefault(kw["ability"], {})
+            j[kw["job"]] = j.get(kw["job"], 0) + 1
+    if e == "cast" and (WATCH is None or kw.get("name") in WATCH):
         u = next((x for x in self.units.values() if x.kind == "hero" and x.name == kw["name"]
                   and x.team == kw["team"]), None)
         r = rec_for(self, u)
@@ -132,6 +140,6 @@ for r in REC.values():
                 "win": game["winner"] == r["team"], "casts": r["casts"], "casts_hit_hero": casts_hit,
                 "dmg": {a: {k: [v[0], round(v[1])] for k, v in d.items()} for a, d in r["dmg"].items()},
                 "cc": {a: {k: [v[0], round(v[1], 1)] for k, v in d.items()} for a, d in r["cc"].items()},
-                "ults": r["ults"], "deaths": r["deaths"]})
+                "ults": r["ults"], "deaths": r["deaths"], "jobs": r["jobs"]})
 game["casts"] = out
 print(json.dumps(game))
