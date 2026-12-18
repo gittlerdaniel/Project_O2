@@ -26,6 +26,8 @@ PEEL_NEAR = 8.0                            # Peel: an enemy this close to a back
 HELD = ("Escape", "Peel", "Self-defence", "Finisher")
 KEEP_RATIO = 1.3           # Dan, Dec 17 (engine step 1): an Engage that is also an Escape is spent engaging only in
 STEP2 = _os.environ.get("O2_STEP2", "1") not in ("", "0")   # Dan, Dec 17 (engine step 2); O2_STEP2=0 turns it off
+STEP4 = _os.environ.get("O2_STEP4", "1") not in ("", "0")   # Dan, Dec 18 (engine step 4): lead aim; O2_STEP4=0 off
+LEAD_STILL = ("stun", "root", "knockup", "tethered")   # a Hero held in place is aimed at where it stands
 FOLLOW_REACH = 3.0         # m: a teammate counts as follow-up within his attack range + this of the target
 KEEP_HP = 0.50             # a called fight at this strength ratio or more, with the Hero above this share of health
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
@@ -114,6 +116,38 @@ class JobsMixin:
         return dmg
 
     def _reach(self, u, a, t, v):
+        """Can this ability reach v from where u stands, and with what order arguments? Engine step 4 (Dan, Dec 18):
+        an ability aimed straight at a moving enemy Hero's spot leads it (_lead)."""
+        ok, kw = self._reach0(u, a, t, v)
+        if STEP4 and ok and kw.get("point") is not None and kw.get("target") is None and kw["point"] == v.pos:
+            kw = dict(kw, point=self._lead(u, a, t, v))
+        return ok, kw
+
+    def _lead(self, u, a, t, v):
+        """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
+        time when it has a speed - along its current path to the next waypoint (Eldritch Cannon's method). Not past
+        the ability's reach (range / length / max_dist / distance), unless v itself already is."""
+        w = self.w
+        if getattr(v, "kind", None) != "hero" or v.team == u.team or v.motion is not None or not w.can_move(v) \
+                or any(w._has(v, k) for k in LEAD_STILL) or not v.path or v.wp >= len(v.path):
+            return v.pos
+        d = _d(u.pos, v.pos)
+        eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
+        nxt = v.path[v.wp]
+        L = _d(nxt, v.pos)
+        if eta <= 0 or L < 1e-6:
+            return v.pos
+        go = min(L, w.eff_speed(v) * eta)
+        aim = (v.pos[0] + (nxt[0] - v.pos[0]) * go / L, v.pos[1] + (nxt[1] - v.pos[1]) * go / L)
+        key = next((k for k in ("range", "length", "max_dist", "distance") if k in a), None)
+        if key is not None:
+            lim = max(d, stat(a, key, t))
+            da = _d(u.pos, aim)
+            if da > lim > 0:
+                aim = (u.pos[0] + (aim[0] - u.pos[0]) * lim / da, u.pos[1] + (aim[1] - u.pos[1]) * lim / da)
+        return aim
+
+    def _reach0(self, u, a, t, v):
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS

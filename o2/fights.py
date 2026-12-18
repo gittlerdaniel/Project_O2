@@ -73,6 +73,15 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+# Engine step 3 (Dan, Dec 18): a lock-down landing starts a fight on its target, and follow-up counts every lock kind
+STEP3 = _os0.environ.get("O2_STEP3", "1") not in ("", "0")   # O2_STEP3=0 turns it off
+LOCK_START = 0.90           # a group starts a fight on an enemy Hero our side has locked down at this ratio (vs ~1.1)
+LOCK_KINDS = ("stun", "root", "knockup")                               # before step 3
+LOCK_KINDS3 = ("stun", "root", "knockup", "tethered", "fear", "taunt", "leash")   # step 3: silence not counted
+# Engine step 5 (Dan, Dec 18): enemies with every escape on cooldown are punished
+STEP5 = _os0.environ.get("O2_STEP5", "1") not in ("", "0")   # O2_STEP5=0 turns it off
+SPENT_START = 0.90          # a group starts a fight at this ratio on an enemy in reach with its escapes down ...
+SPENT_LOW = 0.50            # ... and under 50% health
 BOLD_ALONE = 0.236          # Dan, Dec 16: chance a Bold player starts a fight alone when only his own line is met ...
 BOLD_WINDOW = 5.0           # ... rolled once per 5 s window
 LANE_PHASE = 14 * 60.0   # s: the laning phase (Dan, Dec 11: 14:00, confirmed)
@@ -261,10 +270,46 @@ class FightMixin:
                 if self.reads(g, "punish", f):
                     return "punish", f
         # follow up: an enemy already locked down
-        locked = [f for f in foes if w._has(f, "stun") or w._has(f, "root") or w._has(f, "knockup")]
+        kinds = LOCK_KINDS3 if STEP3 else LOCK_KINDS
+        locked = [f for f in foes if any(w._has(f, k) for k in kinds)]
         if locked:
             return "follow", min(locked, key=lambda f: (round(self._ehp(f), 3), f.sym))
+        # step 5: an enemy in reach with every escape on cooldown, when the group reads it
+        if STEP5:
+            for f in sorted(self.spent_open(g, foes), key=lambda f: (round(self._ehp(f), 3), f.sym)):
+                if self.reads(g, "spent", f):
+                    return "spent", f
         return None, None
+
+    def escapes_down(self, f):
+        """Step 5: f has at least one unlocked Escape-tagged ability (primary or secondary) and none is ready.
+        Heroes with no escape don't count."""
+        esc = [i for i in range(len(f.ab or [])) if f.ab[i]["unlocked"]
+               and "Escape" in (lambda p, s: (p,) + tuple(s))(*self.job_tags(f, f.kit[i]))]
+        return bool(esc) and not any(self._ready(f, i) for i in esc)
+
+    def spent_open(self, g, foes, low=None):
+        """Step 5: enemy Heroes within reach of the group (attack range + 6 m) with their escapes down (and under
+        `low` of their health, if given)."""
+        w = self.w
+        return [f for f in foes if (low is None or f.hp < low * f.max_hp) and self.escapes_down(f)
+                and any(_d(f.pos, x.pos) <= w.eff_range(x) + 6.0 for x in g)]
+
+    def locked_by(self, f, team):
+        """Step 3: is enemy Hero f under a lock-down put on it by a unit of `team`?"""
+        w = self.w
+        for k in LOCK_KINDS3:
+            for s in w._st(f, k):
+                src = w.units.get(s[2]) if s[2] is not None else None
+                if src is not None and src.team == team:
+                    return True
+        return False
+
+    def lock_open(self, g, foes):
+        """Step 3: an enemy Hero our side has locked down, within reach of the group (attack range + 6 m)."""
+        w = self.w
+        return [f for f in foes if self.locked_by(f, g[0].team)
+                and any(_d(f.pos, x.pos) <= w.eff_range(x) + 6.0 for x in g)]
 
     def _engage_ready(self, g):
         """Someone in the group has an engage ability or its ultimate ready."""
@@ -441,6 +486,10 @@ class FightMixin:
                             break
             else:
                 call, kind = None, None
+            if call is None and STEP3 and ratio >= LOCK_START and self.lock_open(g, near_foes):
+                call, kind, own = "fight", "lock", None  # step 3: a lock-down landed - the group goes in on it
+            if call is None and STEP5 and ratio >= SPENT_START and self.spent_open(g, near_foes, SPENT_LOW):
+                call, kind, own = "fight", "spent", None  # step 5: a hurt enemy with its escapes down
             if call is None:
                 for x in g:
                     self.state[x.uid]["fight"] = None

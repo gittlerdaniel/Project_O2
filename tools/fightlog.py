@@ -15,7 +15,8 @@ HERO_NAMES = {"Warden", "Firefighter", "Captain", "Diplomat", "Sunshine", "Peace
 WHY = {"opener": "ordered to attack", "pick": "a pick", "skirmish": "a fight", "defend": "fighting back",
        "contest": "stopping the enemy taking an objective"}
 MOMENT = {"peel": "peels for a teammate: goes after", "punish": "punishes the over-extended",
-          "follow": "follows up on the locked-down"}
+          "follow": "follows up on the locked-down",
+          "spent": "punishes the escape-less"}
 
 
 def narrate(w, until=12.0, start=0.0, names=None):
