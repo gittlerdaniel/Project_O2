@@ -175,4 +175,4 @@ def test_builds_hold_no_starters_and_junglers_buy_no_prowler(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Torvar", None)
     b = Brain(w, {u.uid: "jungle"})
-    assert b.build_of(u) == ["Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Reaper's Scythe"]
+    assert b.build_of(u) == ["Beastbane Harness", "Bloodthirst", "Resilience", "Reaper's Scythe"]   # 1.0.9 (Dan, Dec 18)
