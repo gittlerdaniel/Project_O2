@@ -17,7 +17,7 @@ def test_1011_move_numbers():
     assert move("Lilith", "Vanish")["cd"] == T(14, 14, 14, 10)
     assert move("Puck", "Kinship")["range"] == T(12)
     assert move("Puck", "Respite")["radius"] == T(8, 10, 10, 10)
-    assert move("Syrelle", "Soul Sentinels")["monster_bonus"] == T(1.5)
+    assert move("Syrelle", "Soul Sentinels")["monster_bonus"] == T(1.4)
     assert move("Torvar", "Headlong")["damage"] == T(85, 85, 85, 130)
     assert move("Allegro", "Fanfare")["duration"] == T(5)
     assert move("Allegro", "Fan Favorite")["duration"] == T(5, 5, 5, 6)

@@ -92,11 +92,11 @@ def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
 
 
 def test_soul_sentinels_strike_camps_on_her_attacks_with_the_monster_bonus(gm, nav):
-    """1.0.11 (Dan, Dec 19): her basic attacks on a camp monster call the sentinels, at +150% damage to monsters."""
+    """1.0.11 (Dan, Dec 19): her basic attacks on a camp monster call the sentinels, at 240% damage to monsters (+140%)."""
     from o2.kits_o2 import KITS_O2, T
     from o2.kits import JOBS
     sn = next(a for a in KITS_O2["Syrelle"] if a["name"] == "Soul Sentinels")
-    assert sn["monster_bonus"] == T(1.5) and "Waveclear" in JOBS["Syrelle"]["Soul Sentinels"][1]
+    assert sn["monster_bonus"] == T(1.4) and "Waveclear" in JOBS["Syrelle"]["Soul Sentinels"][1]
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, 0, None))
     v = hero(w, "B", "Warden", (102.5, 220.0), dummy=True)
@@ -113,7 +113,7 @@ def test_soul_sentinels_strike_camps_on_her_attacks_with_the_monster_bonus(gm, n
     before = stats("Soul Sentinels")
     w.sentinels_strike(s, v)
     run(w, 0.05)
-    one = (6 + 0.1 * w.spirit(s)) * 2.5 * keep(w, v)                      # +150% to monsters
+    one = (6 + 0.1 * w.spirit(s)) * 2.4 * keep(w, v)                      # 240% to monsters
     assert math.isclose(stats("Soul Sentinels") - before, 2 * one, rel_tol=1e-6)
 
 
