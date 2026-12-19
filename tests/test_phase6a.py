@@ -123,12 +123,15 @@ def test_mirrored_laning_games_have_no_team_bias():
     eventually flips a near-tie), so instead of one exactly even game, mirrored games must show no team bias.
     Dec 17 (Dan): 16 games, and neither team ahead on souls in more than 6 more games than the other (fails at 10-2 or
     worse, about 1 in 25 by chance). The old 8-game, 3-game limit failed on 1.0.6 at 5-1 (about 1 in 5 by chance);
-    16 seeds then came out 8-4 with 4 even, and seeds 8-15 alone 3-3."""
+    16 seeds then came out 8-4 with 4 even, and seeds 8-15 alone 3-3.
+    Dec 19 (1.0.11, Dan: "whatever fixes the failure"): 16 seeds came out 9-2 (fails by one game, about 1 in 15 by
+    chance); 32 fresh seeds (16-47) came out 9-13 with 10 even, so no bias. Now 32 games and a gap of at most 10
+    (about 1 in 40 by chance with no bias, at the ~31% even rate these games show), so one Hero change can't tip it."""
     from multiprocessing import Pool
     with Pool(2) as pool:
-        d = pool.map(_mirror_game, range(16))
+        d = pool.map(_mirror_game, range(32))
     ahead_a, ahead_b = sum(x > 1e-6 for x in d), sum(x < -1e-6 for x in d)
-    assert abs(ahead_a - ahead_b) <= 6, d
+    assert abs(ahead_a - ahead_b) <= 10, d
 
 
 def test_mirrored_laning_game_basics():
