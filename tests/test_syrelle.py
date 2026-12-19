@@ -91,6 +91,32 @@ def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
     assert math.isclose(stats("Binding Curse"), curse) and math.isclose(stats("Soul Sentinels"), 2 * sentinel)
 
 
+def test_soul_sentinels_strike_camps_on_her_attacks_with_the_monster_bonus(gm, nav):
+    """1.0.11 (Dan, Dec 19): her basic attacks on a camp monster call the sentinels, at +150% damage to monsters."""
+    from o2.kits_o2 import KITS_O2, T
+    from o2.kits import JOBS
+    sn = next(a for a in KITS_O2["Syrelle"] if a["name"] == "Soul Sentinels")
+    assert sn["monster_bonus"] == T(1.5) and "Waveclear" in JOBS["Syrelle"]["Soul Sentinels"][1]
+    w = arena(gm, nav)
+    s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Warden", (102.5, 220.0), dummy=True)
+    v.kind = "neutral"                                                    # stands in for a camp monster
+    v.hp = v.max_hp = 10 ** 5
+    cast(w, s, 2)
+    run(w, 0.1)
+    w.order_attack(s.uid, v.uid)
+    run(w, 1.6)
+    stats = lambda name: w.dmg_stats.get((s.uid, name, "neutral"), 0.0)
+    assert stats("basic attack") > 0 and stats("Soul Sentinels") > 0     # her attacks call them on a camp
+    w.order_move(s.uid, s.pos)                                            # stop attacking, so only the strike below counts
+    run(w, 0.2)
+    before = stats("Soul Sentinels")
+    w.sentinels_strike(s, v)
+    run(w, 0.05)
+    one = (6 + 0.1 * w.spirit(s)) * 2.5 * keep(w, v)                      # +150% to monsters
+    assert math.isclose(stats("Soul Sentinels") - before, 2 * one, rel_tol=1e-6)
+
+
 def test_hexfall_charges_while_slowed_grows_and_executes(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, None, None, 0))

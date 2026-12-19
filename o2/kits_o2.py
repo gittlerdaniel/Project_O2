@@ -236,7 +236,8 @@ KITS_O2 = {
          "dash_time": T(0.15), "damage": T(30, 30, 30, 50), "sd": T(0.20, 0.20, 0.20, 0.40), "same": T(0.25),
          "cd": T(15, 15, 10, 10)},                                                # dash_time: PICK
         {"name": "Soul Sentinels", "kind": "sentinels", "count": T(2, 2, 2, 3), "duration": T(6, 6, 9, 9),
-         "damage": T(6, 6, 6, 15), "sd": T(0.10), "cd": T(20, 16, 16, 16)},
+         "damage": T(6, 6, 6, 15), "sd": T(0.10), "cd": T(20, 16, 16, 16),
+         "monster_bonus": T(1.5)},   # 1.0.11 (Dan, Dec 19): sentinels strike camps on her attacks, +150% to monsters
         {"name": "Hexfall", "kind": "hexfall", "ult": True, "charge": T(3), "charge_move": T(0.60),
          "range_min": T(8), "range_max": T(14), "width_min": T(1.5, 1.5, 1.5, 3.0), "width_max": T(3, 3, 3, 4.5),
          "dmg_min": T(100, 125, 125, 125), "dmg_max": T(250, 280, 280, 280), "sd_min": T(0.4), "sd_max": T(0.9),
@@ -616,7 +617,7 @@ JOBS_O2 = {
     "Jiao": {"Still Point": ("Lock-down", ("Finisher",)), "Crane Vault": ("Engage", ("Burst",)),
              "Deflection": ("Self-defence", ()), "Typhoon": ("Engage", ("Area", "Self-defence"))},
     "Syrelle": {"Binding Curse": ("Lock-down", ("Poke",)), "Soulrend": ("Engage", ("Burst", "Escape")),
-                "Soul Sentinels": ("Burst", ("Self-buff",)), "Hexfall": ("Burst", ("Finisher", "Area"))},
+                "Soul Sentinels": ("Burst", ("Self-buff", "Waveclear")), "Hexfall": ("Burst", ("Finisher", "Area"))},
     "Rhomir": {"Grand Salvo": ("Burst", ("Poke",)), "Forcecage": ("Zone", ("Lock-down",)),
                "Shove Off": ("Self-defence", ("Peel", "Area")), "Change of Scenery": ("Engage", ("Escape", "Self-defence"))},
     "Nadaar": {"Iron Scales": ("Self-defence", ()), "Warding Bond": ("Peel", ("Area",)),

@@ -422,7 +422,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         for i in range(len(u.ab or [])):
             a = u.kit[i]
             prim, secs = JOBS.get(u.name, {}).get(a["name"], (None, ()))
-            if "Waveclear" in (prim,) + tuple(secs) and self._ready(u, i) and not getattr(u, "cast", None):
+            if "Waveclear" in (prim,) + tuple(secs) and self._ready(u, i) and not getattr(u, "cast", None) \
+                    and a["kind"] != "sentinels":            # 1.0.11: Soul Sentinels clears camps, not lane waves
                 ok, kw = self._reach(u, a, u.ab[i]["tier"], v)
                 if ok and w.order_cast(u.uid, i, **kw):
                     break

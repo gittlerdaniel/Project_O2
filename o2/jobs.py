@@ -930,6 +930,10 @@ class JobsMixin:
                         w.units[u.target].kind == "neutral":       # Hildy's Runic Ritual: her camp clear (Roster)
                     if _d(w.units[u.target].pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]):
                         w.order_cast(u.uid, i, point=w.units[u.target].pos)
+                elif a["kind"] == "sentinels" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
+                    w.order_cast(u.uid, i)                 # 1.0.11: Syrelle's Soul Sentinels on a camp (Waveclear)
+                    self._job_note(u, a, "Waveclear")
                 elif a["kind"] == "kindle" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral":       # Ghasha's Kindle: her clear and Heat builder (PICK)
                     if _d(w.units[u.target].pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]):

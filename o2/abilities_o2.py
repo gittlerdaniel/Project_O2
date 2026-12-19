@@ -145,6 +145,8 @@ class O2AbilityMixin:
                                                            "until": self.t + ex["time"], "ult": True}]
         if getattr(a, "kit", None) and any(ab["kind"] == "pact" for ab in a.kit):
             self.pact_hit(a, v)                                 # Seira's Pact's Power
+        if getattr(v, "kind", None) == "neutral" and self._st(a, "sentinels"):
+            self.sentinels_strike(a, v)                         # 1.0.11: Syrelle's sentinels strike camps on her attacks
         oc = self._st(a, "overcharge")                          # Overcharge: bonus Spell Damage on each basic attack
         if oc:
             self.deal(a, v, oc[0][0] + oc[0][3]["sd"] * self.spirit(a), "sd", "Overcharge")
@@ -1454,13 +1456,15 @@ class O2AbilityMixin:
 
     # ---- Syrelle (phase 2, Dec 13) ----
     def sentinels_strike(self, u, v):
-        """Soul Sentinels: each sentinel strikes an enemy her ability just hit."""
+        """Soul Sentinels: each sentinel strikes an enemy her ability just hit, and (1.0.11) a camp monster her basic
+        attack just hit, with the monster bonus on camp monsters."""
         sn = self._st(u, "sentinels")
         if not sn or v is None or not v.alive:
             return
         n, ex = int(sn[0][0]), sn[0][3]
+        k = 1.0 + ex.get("monster_bonus", 0.0) if v.kind == "neutral" else 1.0   # 1.0.11: +150% to camp monsters
         for _ in range(n):
-            self.deal(u, v, ex["damage"] + ex["sd"] * self.spirit(u), "sd", "Soul Sentinels")
+            self.deal(u, v, (ex["damage"] + ex["sd"] * self.spirit(u)) * k, "sd", "Soul Sentinels")
 
     def _fire_curse(self, u, a, c):                                      # Binding Curse
         tier = c["tier"]
@@ -1537,7 +1541,8 @@ class O2AbilityMixin:
     def _fire_sentinels(self, u, a, c):                                  # Soul Sentinels
         tier = c["tier"]
         self.refresh_status(u, "sentinels", stat(a, "count", tier), stat(a, "duration", tier), u, a["name"])
-        u.st["sentinels"][-1][3].update(damage=stat(a, "damage", tier), sd=stat(a, "sd", tier))
+        u.st["sentinels"][-1][3].update(damage=stat(a, "damage", tier), sd=stat(a, "sd", tier),
+                                        monster_bonus=stat(a, "monster_bonus", tier) if "monster_bonus" in a else 0.0)
         self.event("sentinels", name=u.name, n=int(stat(a, "count", tier)))
 
     def _fire_hexfall(self, u, a, c):                                    # Hexfall: start charging
