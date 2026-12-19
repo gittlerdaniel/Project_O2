@@ -312,6 +312,7 @@ def test_deterministic_with_heroes(gm, nav):
     assert run() == run()
 
 
+@pytest.mark.serial
 def test_speed(gm, nav):
     """Build Plan speed check: 10 minutes of game time with 6 Heroes, waves and structures."""
     w = World(gm, nav)
