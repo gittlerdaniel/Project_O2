@@ -20,11 +20,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 15 sync; see kits_o2.BUILDS_O2)
     ("Elowen", "SDC"): ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Archmage's Orb",
         "Spellshredder", "Last Stand"],
-    ("Grimstag", "Jungle"): ["Titan Carapace", "Warded Bulwark", "Guardian Banner", "Beastbane Harness"],
     ("Ivar", "ADC"): ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe", "Storm Gauntlet"],
     ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner", "Warded Bulwark"],
     ("Miyabi", "Jungle"): ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],
-    ("Nia", "SDC"): ["Crystal Essence", "Archmage's Orb", "Shadow Cloak", "Spellshredder", "Echo Stone", "Last Stand"],
     ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
         "Trollhunter's Edge"],
 }

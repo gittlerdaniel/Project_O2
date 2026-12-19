@@ -29,13 +29,22 @@ def test_nia_stats_match_roster(gm, nav):
     assert math.isclose(u.max_hp, 708 + 77 * 15) and math.isclose(u.damage, 58 + 3.7 * 15)
 
 
-def test_nia_drafts_as_jungler_or_sdc():
+def test_nia_drafts_as_jungler_only():
+    """1.0.11 (Dan, Dec 19): Nia is a Jungler only; her SDC position and build are gone."""
     from o2.draft import pools, POSITION_BUILDS
     from o2.kits_o2 import SKILL_ORDER_O2
     p = pools()
-    assert "Nia" in p["Jungle"] and "Nia" in p["SDC"]
+    assert "Nia" in p["Jungle"] and "Nia" not in p["SDC"]
     assert SKILL_ORDER_O2["Nia"] == [0, 1, 2]
-    assert "Echo Stone" in POSITION_BUILDS[("Nia", "SDC")]
+    assert ("Nia", "SDC") not in POSITION_BUILDS
+
+
+def test_grimstag_drafts_as_tank_only():
+    """1.0.11 (Dan, Dec 19): Grimstag is a Tank only; his Jungle position and build are gone."""
+    from o2.draft import pools, POSITION_BUILDS
+    p = pools()
+    assert "Grimstag" in p["Tank"] and "Grimstag" not in p["Jungle"]
+    assert ("Grimstag", "Jungle") not in POSITION_BUILDS
 
 
 def test_scatterquill_hits_on_the_way_out_and_leaves_feathers(gm, nav):
