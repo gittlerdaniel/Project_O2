@@ -297,6 +297,25 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return any(s.kind == "structure" and s.alive and s.team != team and dist(s.pos, p) <= STRUCT_RANGE + SAFE_MARGIN
                    for s in self.w.units.values())
 
+    def _tower_exit(self, u):
+        """1.0.11 (Dec 19): out of enemy structure range straight away from the structure, when that line is clear;
+        the walk home toward its own tower can run along the edge of the range (seed 9: Allegro 1.3 s under fire)."""
+        w = self.w
+        near = [s for s in w.units.values() if s.kind == "structure" and s.alive and s.team != u.team
+                and dist(s.pos, u.pos) <= STRUCT_RANGE + SAFE_MARGIN]
+        if not near:
+            return self._retreat_point(u)
+        s = min(near, key=lambda s: (round(dist(s.pos, u.pos), 4), s.sym))
+        dx, dy = u.pos[0] - s.pos[0], u.pos[1] - s.pos[1]
+        L = (dx * dx + dy * dy) ** 0.5
+        if L < 1e-6:
+            return self._retreat_point(u)
+        r = STRUCT_RANGE + SAFE_MARGIN + 0.5
+        p = (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3))
+        if not w.nav.walkable_line(u.pos, p):
+            return self._retreat_point(u)
+        return p
+
     def _hit(self, u, v):
         return u.damage * self.w._dealt_mult(u, v) * (1 - self.w.resist(v, "ad"))
 
@@ -954,7 +973,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # 1a3. outside a fight, never stay inside enemy structure range (e.g. after being pushed in)
         if self._under_enemy_tower(u.team, u.pos) and not st.get("fight") and \
                 self._protected(u.team, u.pos):
-            self._goto(u, self._retreat_point(u))
+            self._goto(u, self._tower_exit(u))
             st["busy"] = True
             st["why"] = "out of enemy tower"
             return
