@@ -315,7 +315,7 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 110)) < 1.0 and abs(a.hp - (300 + 44)) < 1.5  # T3: he heals 40% (1.0.9)
+    assert abs(m.hp - (300 + 100)) < 1.0 and abs(a.hp - (300 + 40)) < 1.5  # T3: he heals 40% (1.0.9); 1.0.12: 100
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)

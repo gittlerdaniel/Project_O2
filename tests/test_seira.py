@@ -99,11 +99,11 @@ def test_pacts_power_adds_spell_damage_to_darts_and_attack_speed(gm, nav):
     assert n >= 1 and math.isclose(hits, n * 8.0 * (1 - w.resist(m, "sd")), rel_tol=1e-6)   # passive: 8% SD a dart
     cast(w, u, 2)
     run(w, 0.1)
-    assert math.isclose(w.eff_attack_speed(u), as0 * 1.15, rel_tol=1e-6)
+    assert math.isclose(w.eff_attack_speed(u), as0 * 1.25, rel_tol=1e-6)   # 1.0.12: +25%
     h0 = w.dmg_stats.get((u.uid, "Pact's Power", "trooper"), 0)
     run(w, 3.0)
     gained = w.dmg_stats.get((u.uid, "Pact's Power", "trooper"), 0) - h0
-    per = (8.0 + 15 + 10.0) * (1 - w.resist(m, "sd"))              # passive + 15 + 10% SD while active
+    per = (8.0 + 25 + 10.0) * (1 - w.resist(m, "sd"))              # passive + 25 (1.0.12) + 10% SD while active
     assert gained > 0 and math.isclose(gained / per, round(gained / per), rel_tol=1e-6)
     run(w, 2.5)
     assert math.isclose(w.eff_attack_speed(u), as0, rel_tol=1e-6)    # 5 s at base

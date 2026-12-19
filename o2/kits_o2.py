@@ -77,7 +77,7 @@ KITS_O2 = {
          "duration": T(5), "bonus": T(15, 15, 25, 25), "sd": T(0.2, 0.2, 0.3, 0.3), "move_pct": T(0, 0, 0, 0.15),
          "move_time": T(2)},
         {"name": "Lullaby", "kind": "ally_heal", "range": T(14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
-         "heal": T(80, 110, 110, 110), "sd": T(0.4, 0.4, 0.6, 0.6), "self_share": T(0, 0, 0, 0.4)},
+         "heal": T(70, 100, 100, 100), "sd": T(0.35, 0.35, 0.5, 0.5), "self_share": T(0, 0, 0, 0.4)},
         {"name": "Fan Favorite", "kind": "fan", "ult": True, "radius": T(6, 9, 9, 9), "cast": T(0.5), "cd": T(115),
          "heal": T(120, 120, 190, 190), "sd": T(0.65, 0.65, 1.10, 1.10), "ad_pct": T(0.20, 0.20, 0.20, 0.25),
          "move_pct": T(0.10, 0.10, 0.10, 0.15), "duration": T(5, 5, 5, 6)},
@@ -95,10 +95,10 @@ KITS_O2 = {
     # ---- Phase 1 (Dec 13), from the Hero Roster ----
     "Yago": [
         {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(13, 13, 8, 8),
-         "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(5),
-         "bonus": T(30, 30, 30, 40), "ad": T(0.25, 0.25, 0.25, 0.35)},
+         "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(6),
+         "bonus": T(40, 40, 40, 55), "ad": T(0.25, 0.25, 0.25, 0.35)},
         {"name": "Cask Bomb", "kind": "cask", "range": T(6, 8, 8, 8), "cast": T(0.25), "cd": T(9, 9, 9, 6),
-         "speed": T(25), "damage": T(80, 115, 115, 115), "ad": T(0.4, 0.4, 0.4, 0.7), "radius": T(2, 2, 3, 3),
+         "speed": T(25), "damage": T(80, 115, 115, 115), "ad": T(0.5, 0.5, 0.5, 0.8), "radius": T(2, 2, 3, 3),
          "silence": T(1.5, 1.5, 2.0, 2.0)},                                     # speed: PICK
         {"name": "Stumble Sway", "kind": "roll", "distance": T(6, 8, 8, 8), "dash_time": T(0.5),
          "cd": T(13, 13, 7, 7), "attack_speed": T(0), "as_time": T(0)},      # the weave is look only (Plan)
@@ -258,7 +258,7 @@ KITS_O2 = {
     ],
     "Nadaar": [
         {"name": "Iron Scales", "kind": "scales", "cast": T(0.25), "duration": T(5, 7, 7, 7), "barrier": T(85, 85, 135, 135),
-         "sd": T(0.50, 0.50, 0.50, 0.75), "thorns": T(20), "ad": T(0.25, 0.25, 0.25, 0.40), "cd": T(16, 16, 12, 12)},
+         "sd": T(0.50, 0.50, 0.50, 0.75), "thorns": T(20), "ad": T(0.25, 0.25, 0.25, 0.40), "cd": T(14, 14, 10, 10)},
         {"name": "Warding Bond", "kind": "warding", "cast": T(0.25), "radius": T(8, 8, 10, 10), "duration": T(4),
          "share": T(0.30, 0.30, 0.30, 0.45), "resist": T(0.10, 0.15, 0.15, 0.15), "burst": T(70), "burst_sd": T(0.40),
          "burst_radius": T(5), "stored": T(0.30, 0.30, 0.30, 0.50), "stored_cap": T(500), "cd": T(22, 22, 16, 16)},
@@ -388,7 +388,7 @@ KITS_O2 = {
          "damage": T(45, 45, 45, 95), "sd": T(0.20), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
          "barrier_time": T(2), "ad": T(0.35), "cd": T(20, 16, 16, 16)},
         {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08), "duration": T(5, 7, 7, 7),
-         "attack_speed": T(0.15, 0.15, 0.15, 0.30), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
+         "attack_speed": T(0.25, 0.25, 0.25, 0.40), "bonus": T(25, 35, 35, 35), "bonus_sd": T(0.10),
          "cd": T(21, 21, 14, 14)},
         {"name": "Dimension Door", "kind": "door", "ult": True, "wait": T(3), "lockout": T(5), "dmg_ok": T(0, 0, 1, 1),
          "arrive_as": T(0, 0, 0, 0.20), "arrive_move": T(0, 0, 0, 0.20), "arrive_time": T(5),

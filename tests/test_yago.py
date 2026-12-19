@@ -45,7 +45,7 @@ def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
     run(w, 0.6)                                                     # 0.5 s cast
     assert math.isclose(1 - w.resist(y, "ad"), (1 - r0) * 0.85)     # 15% damage reduction
     w.order_attack(y.uid, v.uid)
-    t_end = ev(w, "chug")[0]["t"] + 5.0                             # 2nd round Dec 16 (Dan): every auto for 5 s
+    t_end = ev(w, "chug")[0]["t"] + 6.0                             # 1.0.12 (Dan, Dec 19): every auto for 6 s
     hits = []
     for _ in range(80):
         before = v.hp
@@ -53,7 +53,7 @@ def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
         if v.hp < before:
             hits.append((w.t, before - v.hp))
     k = keep(w, v, "ad")
-    empowered = (y.damage + 30 + 0.25 * y.damage) * k              # 1.0.E (Dan, Dec 17): 25% AD
+    empowered = (y.damage + 40 + 0.25 * y.damage) * k              # 1.0.12: 40; 1.0.E (Dan, Dec 17): 25% AD
     inside = [h for t, h in hits if t <= t_end - 0.15]
     after = [h for t, h in hits if t > t_end + 0.15]
     assert len(inside) >= 4 and all(math.isclose(h, empowered) for h in inside)   # more than the old 3
@@ -70,7 +70,7 @@ def test_cask_bomb_bursts_on_the_first_enemy_and_silences(gm, nav):
     far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)         # outside it
     cast(w, y, 1, point=(106.0, 220.0))
     run(w, 0.6)
-    dmg = 80 + 0.4 * y.damage   # 1.0.6 (Dan, Dec 17)
+    dmg = 80 + 0.5 * y.damage   # 1.0.12 (Dan, Dec 19): 50% AD
     assert lost(t) > 0 and math.isclose(lost(v), dmg * keep(w, v, "ad")) and lost(far) == 0
     assert w.silenced(v) and not w.silenced(far)
     assert not w.order_cast(v.uid, 0, point=(100.0, 220.0))
