@@ -89,7 +89,7 @@ def test_longhaul_chain_recast_launch_and_cooldown_rules(gm, nav):
     h0 = v.hp
     assert w.order_cast(t.uid, 2, recast=True)
     run(w, 0.1)
-    sh = 30 + 0.8 * t.damage                                          # 1.0.9: a shield on recast for 4 s
+    sh = 30 + 0.9 * t.damage   # 1.0.10: 90% AD                                          # 1.0.9: a shield on recast for 4 s
     assert any(math.isclose(b[0], sh, rel_tol=1e-6) and math.isclose(b[1] - w.t, 4.0, abs_tol=0.11) for b in t.barriers)
     run(w, 0.4)
     assert dist2(t.pos, v.pos) <= 1.6 and math.isclose(h0 - v.hp, (55 + 0.75 * t.damage) * keep(w, v))

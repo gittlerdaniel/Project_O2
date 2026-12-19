@@ -94,7 +94,7 @@ def test_spiked_sweep_cone_and_trooper_bonus(gm, nav):
     behind = hero(w, "B", "Vaelos", (97.0, 220.0), dummy=True)
     cast(w, g, 2, point=(110.0, 220.0))
     run(w, 0.5)
-    dmg = 65 + 0.4 * 63                                                    # 1.0.8 (Dan, Dec 18): 40% AD
+    dmg = 65 + 0.35 * 63                                                   # 1.0.10 (Dan, Dec 19): 35% AD
     assert abs(lost(v) - dmg * keep(w, v, "ad")) < 0.5
     assert abs(lost(t) - dmg * 1.5) < 0.5 and lost(behind) == 0
 
@@ -291,8 +291,8 @@ def test_hailfire_refund_on_takedown(gm, nav):
 def test_heckle_weakens(gm, nav):
     w = arena(gm, nav)
     a = hero(w, "A", "Allegro", (100.0, 220.0), tiers=(0, None, None, None))
-    v = hero(w, "B", "Grimstag", (110.0, 220.0))
-    ally = hero(w, "A", "Mara", (112.0, 220.0), dummy=True)
+    v = hero(w, "B", "Grimstag", (108.0, 220.0))                          # 1.0.10: Heckle reaches 10 m
+    ally = hero(w, "A", "Mara", (110.0, 220.0), dummy=True)
     cast(w, a, 0, target=v.uid)
     run(w, 0.4)
     assert abs(lost(v) - 55 * keep(w, v, "sd")) < 0.5   # 1.0.7: 55

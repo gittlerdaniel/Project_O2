@@ -37,7 +37,7 @@ def trooper(w, team, pos, role="close"):
 def test_elowen_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Elowen", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (635, 55, 0.675, 10.5)   # Dec 15
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (635, 56, 0.675, 10.5)   # 1.0.10 (Dan, Dec 19): 56 AD
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1760)
 

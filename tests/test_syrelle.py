@@ -30,9 +30,9 @@ def keep(w, v):
 def test_syrelle_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None,) * 4)
-    assert (s.max_hp, s.damage, s.attack_speed, s.range) == (605, 59, 0.64, 3.2)  # Dec 16 2nd round (Dan)
+    assert (s.max_hp, s.damage, s.attack_speed, s.range) == (625, 59, 0.64, 3.2)  # Dec 16 2nd round (Dan)
     level(w, s, 16)
-    assert math.isclose(s.max_hp, 605 + 15 * 89)   # Dec 16 2nd round (Dan)
+    assert math.isclose(s.max_hp, 625 + 15 * 88)   # 1.0.10   # Dec 16 2nd round (Dan)
 
 
 def test_binding_curse_stops_on_the_first_enemy_and_silences(gm, nav):
@@ -51,7 +51,7 @@ def test_soulrend_three_lunges_same_target_bonus_and_cooldown_after(gm, nav):
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None, 0, None, None))
     v = hero(w, "B", "Warden", (102.5, 220.0), dummy=True)
     v.hp = v.max_hp = 10 ** 5
-    base = (20 + 0.20 * w.spirit(s)) * keep(w, v)   # 20% SD per lunge (2nd round Dec 16)
+    base = (30 + 0.20 * w.spirit(s)) * keep(w, v)   # 1.0.10: 30   # 20% SD per lunge (2nd round Dec 16)
     cast(w, s, 1, point=(110.0, 220.0))
     run(w, 0.5)
     assert math.isclose(lost(v), base)
