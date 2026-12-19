@@ -139,3 +139,14 @@ def test_spirit_break_ramps_then_shatters_with_heavy_shred_and_splash(gm, nav):
     main = [s for s in v.st["shred"] if s[3].get("from") == "Spirit Break"]
     side = [s for s in near.st["shred"] if s[3].get("from") == "Spirit Break splash"]
     assert main[0][0] == 0.20 and side[0][0] == 0.08 and main[0][3]["ult"]
+
+
+def test_resist_bonus_is_part_of_shatter(gm, nav):
+    """Dan, Dec 18: the resist bonus is no longer a passive; it is part of Shatter, so none until Shatter is learned."""
+    from o2.kits_o2 import KITS_O2, PASSIVES_O2, T
+    assert "Hildy" not in PASSIVES_O2
+    assert next(a for a in KITS_O2["Hildy"] if a["name"] == "Shatter")["resist_bonus"] == T(0.8)
+    w = arena(gm, nav)
+    u = hero(w, "A", "Hildy", (100.0, 220.0), tiers=(None, 0, 0, 0))
+    v = hero(w, "B", "Uma", (103.0, 220.0), tiers=(None,) * 4, dummy=True)
+    assert w.resist_bonus_mult(u, v, "sd") == 1.0

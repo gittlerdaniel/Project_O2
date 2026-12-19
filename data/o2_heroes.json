@@ -80,7 +80,7 @@
   "attack_type": "melee",
   "health": 690,
   "health_per_level": 75,
-  "health_regen": 1.75,
+  "health_regen": 2.0,
   "move_speed": 7.5,
   "attack_damage": 61,
   "attack_damage_per_level": 3.5,
@@ -170,7 +170,7 @@
   "attack_type": "ranged",
   "health": 650,
   "health_per_level": 81,
-  "health_regen": 1.2,
+  "health_regen": 1.4,
   "move_speed": 6.8,
   "attack_damage": 58,
   "attack_damage_per_level": 3.7,
@@ -213,8 +213,8 @@
  "Torvar": {
   "role": "Bruiser",
   "attack_type": "melee",
-  "health": 745,
-  "health_per_level": 85,
+  "health": 770,
+  "health_per_level": 84,
   "health_regen": 1.7,
   "move_speed": 7.1,
   "attack_damage": 60,
@@ -223,7 +223,7 @@
   "attack_speed_per_level": 0.02,
   "attack_range": 3.5,
   "ad_resist": 0.124,
-  "sd_resist": 0.12
+  "sd_resist": 0.124
  },
  "Jiao": {
   "role": "Assassin",
@@ -365,7 +365,7 @@
   "attack_type": "ranged",
   "health": 720,
   "health_per_level": 80,
-  "health_regen": 1.6,
+  "health_regen": 1.4,
   "move_speed": 6.8,
   "attack_damage": 61,
   "attack_damage_per_level": 4.1,

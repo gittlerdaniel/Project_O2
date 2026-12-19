@@ -165,10 +165,22 @@ class AbilityMixin:
         from .kits_o2 import PASSIVES_O2
         return PASSIVES_O2.get(getattr(u, "name", None), {}).get(key, 0.0)
 
+    def ability_stat(self, u, key):
+        """A number from the first ability in the kit that has `key`, at its tier; 0 while that ability is locked or for
+        a Hero without it. Dan, Dec 18: no Hero has a passive of its own, so former passives live in an ability -
+        Torvar's Rage (rage_as / rage_heal) in Whirling Axe, Hildy's resist bonus (resist_bonus) in Shatter."""
+        kit, ab = getattr(u, "kit", None), getattr(u, "ab", None)
+        if not kit or not ab:
+            return 0.0
+        for i, a in enumerate(kit):
+            if key in a and i < len(ab) and ab[i].get("unlocked"):
+                return stat(a, key, ab[i]["tier"])
+        return 0.0
+
     def rage(self, u):
-        """Torvar's Rage (Roster): the percent of max health he has lost, plus Frenzy, up to 100; Warpath's floor 50."""
-        from .kits_o2 import PASSIVES_O2
-        if PASSIVES_O2.get(getattr(u, "name", None), {}).get("kind") != "rage" or not u.max_hp:
+        """Torvar's Rage (Roster): the percent of max health he has lost, plus Frenzy, up to 100; Warpath's floor 50.
+        Only while the ability Rage is part of (Whirling Axe) is learned."""
+        if not self.ability_stat(u, "rage_as") or not u.max_hp:
             return 0.0
         r = 100.0 * (1 - u.hp / u.max_hp) + sum(s[0] for s in self._st(u, "frenzy"))
         wp = self._st(u, "warpath")
@@ -279,7 +291,7 @@ class AbilityMixin:
 
     def eff_attack_speed(self, u):
         slow = max([s[0] for s in self._st(u, "as_slow")] or [0.0])          # strongest only, like move slows
-        stacks_rage = self.rage(u) * self.passive(u, "as_per") if getattr(u, "kind", None) == "hero" else 0.0
+        stacks_rage = self.rage(u) * self.ability_stat(u, "rage_as") if getattr(u, "kind", None) == "hero" else 0.0
         tb = getattr(u, "trail", None)                                     # Thalia's Trailblazer stacks
         stacks = tb["n"] * tb["per"] if tb and tb["until"] > self.t + 1e-9 else 0.0
         alone = self.talon_as(u) if getattr(u, "kind", None) == "hero" and getattr(u, "ab", None) else 0.0

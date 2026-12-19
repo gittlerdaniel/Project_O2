@@ -1343,6 +1343,9 @@ class O2AbilityMixin:
             return False
         v, a, tier = self.units.get(z["on"]), z["a"], z["tier"]
         self._end_chain(z, "recast")
+        if "launch_shield" in a:                     # 1.0.9 (Dan, Dec 18): a shield on recast, 30 + 80% AD for 4 s
+            self.grant_barrier(u, stat(a, "launch_shield", tier) + stat(a, "launch_shield_ad", tier) * u.damage,
+                               self.t + stat(a, "launch_shield_time", tier), u)
         d = self._dir(u, (v.pos[0] - u.pos[0], v.pos[1] - u.pos[1]))
         to = _add(u.pos, d, max(0.0, dist(u.pos, v.pos) - 1.5))      # lands beside the target (1.5 m short, PICK)
 
@@ -2966,10 +2969,10 @@ class O2AbilityMixin:
 
     # ---- Hildy (Year 1 Spring drop, Dan, Dec 14-16; Hero Roster) ----
     def resist_bonus_mult(self, a, v, dtype):
-        """Hildy's hits on Heroes: +0.8% damage for every 1% of the resist the hit checks (AD Resist for basic
+        """Hildy's hits on Heroes, while Shatter is learned: +0.8% damage for every 1% of the resist the hit checks (AD Resist for basic
         attacks, SD Resist for abilities). Read on the target's resist with its items and its other enemies'
         shreds, before Hildy's own shreds and penetration (Dan, Dec 16), never below 0."""
-        k = self.passive(a, "resist_bonus") if getattr(a, "kind", None) == "hero" else 0.0
+        k = self.ability_stat(a, "resist_bonus") if getattr(a, "kind", None) == "hero" else 0.0   # part of Shatter
         if not k or v.kind != "hero" or dtype not in ("ad", "sd"):
             return 1.0
         r = self.resist(v, dtype)                                      # no src: no penetration

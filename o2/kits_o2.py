@@ -46,11 +46,11 @@ KITS_O2 = {
         # Dec 15 (Dan): Skyfall's -20 s moved from T2 to T3 to match the Roster. Vaelos nerf - Cinder Burst 14 s (T2 -2 s), 85 (T2 +40), 70% SD; Cold Cone 35 (T3 +25); Skyfall 125 s; Cinder Burst radius 3 m (T1 +1);
         # Chain Lightning 11 s, 3 jumps (T1 +1), T3 scaling +15%; Chain Lightning 20 (T3 +10), 25% SD (T3 +20%;
         # the T3 scaling had been applied from T2 here, against the Roster); Cold Cone 75; Skyfall 85 dps
-        {"name": "Cinder Burst", "kind": "fireball", "range": T(12, 15, 15, 15), "radius": T(3, 4, 4, 4),
-         "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(65, 65, 90, 90), "sd": T(0.70),
+        {"name": "Cinder Burst", "kind": "fireball", "range": T(8, 11, 11, 11), "radius": T(3, 4, 4, 4),
+         "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(65, 65, 85, 85), "sd": T(0.70),
          "second": T(0, 0, 0, 0.5), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
-         "jumps": T(3, 4, 4, 4), "cd": T(14), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.40),
+         "jumps": T(3, 4, 4, 4), "cd": T(15), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.40),
          "stun": T(0, 0, 0.5, 0.5)},
         {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
          "cd": T(17, 17, 14, 14), "damage": T(35, 35, 35, 60), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
@@ -73,11 +73,11 @@ KITS_O2 = {
         {"name": "Heckle", "kind": "heckle", "range": T(12, 16, 16, 16), "cast": T(0.25), "cd": T(12, 12, 10, 10),
          "damage": T(55, 55, 55, 85), "sd": T(0.35), "weaken": T(0.15), "weaken_time": T(3, 3, 4, 4),
          "slow": T(0, 0, 0, 0.30), "slow_time": T(1)},
-        {"name": "Fanfare", "kind": "inspire", "range": T(12, 15, 15, 15), "cast": T(0.25), "cd": T(14, 12, 12, 12),
+        {"name": "Fanfare", "kind": "inspire", "range": T(12, 14, 14, 14), "cast": T(0.25), "cd": T(14, 12, 12, 12),
          "duration": T(6), "bonus": T(15, 15, 25, 25), "sd": T(0.2, 0.2, 0.3, 0.3), "move_pct": T(0, 0, 0, 0.15),
          "move_time": T(2)},
         {"name": "Lullaby", "kind": "ally_heal", "range": T(14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
-         "heal": T(80, 110, 110, 110), "sd": T(0.4, 0.4, 0.6, 0.6), "self_share": T(0, 0, 0, 0.5)},
+         "heal": T(80, 110, 110, 110), "sd": T(0.4, 0.4, 0.6, 0.6), "self_share": T(0, 0, 0, 0.4)},
         {"name": "Fan Favorite", "kind": "fan", "ult": True, "radius": T(6, 9, 9, 9), "cast": T(0.5), "cd": T(115),
          "heal": T(120, 120, 190, 190), "sd": T(0.65, 0.65, 1.10, 1.10), "ad_pct": T(0.20, 0.20, 0.20, 0.25),
          "move_pct": T(0.10, 0.10, 0.10, 0.15), "duration": T(6, 6, 6, 7)},
@@ -143,7 +143,7 @@ KITS_O2 = {
         {"name": "Wild Gallop", "kind": "gallop", "cd": T(20, 20, 16, 16), "duration": T(4),
          "move_pct": T(0.30, 0.40, 0.40, 0.40), "ad_flat": T(10, 10, 10, 20), "takedown_reset": T(0)},
         {"name": "Rootbreaker", "kind": "root_fan", "ult": True, "range": T(12, 15, 15, 15), "width": T(1), "fan": T(30),
-         "lines": T(3), "cast": T(0.5), "cd": T(115, 115, 90, 90), "damage": T(95, 95, 140, 140),
+         "lines": T(3), "cast": T(0.5), "cd": T(115, 115, 90, 90), "damage": T(80, 80, 125, 125),
          "ad": T(0.7, 0.7, 0.7, 0.9), "root": T(1.5, 1.5, 1.5, 2.0)},
     ],
     "Kairon": [
@@ -172,7 +172,7 @@ KITS_O2 = {
          "radius": T(8, 8, 8, 10), "damage": T(60, 80, 80, 80), "sd": T(0.6, 0.8, 0.8, 0.8),
          "move_pct": T(0, 0, 0.25, 0.25), "move_time": T(2)},     # he holds the full time (PICK)
         {"name": "Deep Wish", "kind": "wish", "ult": True, "range": T(12), "radius": T(8), "cast": T(0.5),
-         "cd": T(150, 150, 120, 120), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
+         "cd": T(140, 140, 110, 110), "duration": T(4, 4, 4, 6), "heal_pct": T(0, 0.05, 0.05, 0.05)},
     ],
     "Ivar": [
         {"name": "Gloaming", "kind": "gloaming", "cd": T(25, 25, 17, 17), "fade": T(1), "duration": T(8, 10, 10, 10),
@@ -205,13 +205,15 @@ KITS_O2 = {
          "frenzy_hero": T(20), "frenzy_minion": T(10), "frenzy_time": T(4)},
         {"name": "Whirling Axe", "kind": "whirl", "radius": T(4, 4, 5, 5), "cast": T(0.25), "cd": T(10, 10, 10, 8),
          "damage": T(65, 90, 90, 90), "ad": T(0.5), "trooper_bonus": T(0.5, 0.5, 0.7, 0.7),
-         "heal": T(15, 15, 15, 30), "heal_rage": T(0.3)},
+         "heal": T(30, 30, 30, 45), "heal_rage": T(0.5),
+         "rage_as": T(0.005), "rage_heal": T(0.0012)},   # Rage, part of Whirling Axe (Dan, Dec 18; was a passive)
         {"name": "Longhaul", "kind": "longhaul", "range": T(12, 16, 16, 16), "width": T(1), "cast": T(0.3),
          "speed": T(30), "damage": T(50), "ad": T(0.45, 0.45, 0.45, 0.75), "chain": T(4), "break": T(12, 12, 16, 16),
          "break_min": T(3), "launch_time": T(0.3), "launch_damage": T(55), "launch_ad": T(0.75, 0.75, 0.75, 1.15),
-         "frenzy": T(15), "frenzy_time": T(4), "cd": T(18, 14, 14, 14)},     # speed: PICK
+         "frenzy": T(15), "frenzy_time": T(4), "cd": T(18, 14, 14, 14),
+         "launch_shield": T(30), "launch_shield_ad": T(0.8), "launch_shield_time": T(4)},     # speed: PICK
         {"name": "Warpath", "kind": "warpath", "ult": True, "cd": T(120, 120, 80, 80), "duration": T(6, 8, 8, 8),
-         "rage_floor": T(50), "attack_speed": T(0.4), "heal_mult": T(1.5), "cleave_radius": T(3),
+         "rage_floor": T(50), "attack_speed": T(0.4), "heal_mult": T(1.75), "cleave_radius": T(3),
          "cleave_ad": T(0.4, 0.4, 0.4, 0.6), "range_flat": T(0, 0, 0, 2)},
     ],
     "Jiao": [
@@ -243,14 +245,14 @@ KITS_O2 = {
     "Rhomir": [
         # Dec 15 (Dan): Rhomir buff - Grand Salvo 45 dmg, 15% SD (T3 +10%); Shove Off 70 (100 at T1); Change of Scenery 30% SD (T2 +15%)
         {"name": "Grand Salvo", "kind": "salvo", "range": T(12, 12, 12, 15), "missiles": T(5, 7, 7, 7), "gap": T(0.15),
-         "cast": T(0.25), "speed": T(35), "damage": T(60), "sd": T(0.25, 0.25, 0.25, 0.35), "cd": T(12, 12, 8, 8)},
+         "cast": T(0.25), "speed": T(35), "damage": T(60), "sd": T(0.25, 0.25, 0.25, 0.40), "cd": T(12, 12, 8, 8)},
         {"name": "Forcecage", "kind": "cage", "range": T(12, 15, 15, 15), "cast": T(0.25), "delay": T(0.5), "radius": T(6),
          "duration": T(4, 5, 5, 5), "slow": T(0.60), "slow_time": T(2.5, 2.5, 2.5, 3.5), "cd": T(18, 18, 14, 14)},
         {"name": "Shove Off", "kind": "shove", "radius": T(4, 4, 4, 5), "cast": T(0.25), "damage": T(70, 95, 95, 95),
          "sd": T(0.30), "knockback": T(4, 4, 4, 6), "knock_time": T(0.5), "as_slow": T(0.3, 0.5, 0.5, 0.5),
          "as_time": T(3), "cd": T(14, 14, 10, 10)},
         {"name": "Change of Scenery", "kind": "swap", "ult": True, "range": T(15, 20, 20, 20), "cast": T(0.25),
-         "lock": T(1), "damage": T(110, 110, 150, 150), "sd": T(0.30, 0.30, 0.45, 0.45), "heal": T(150, 210, 210, 210),
+         "lock": T(1), "damage": T(110, 110, 150, 150), "sd": T(0.30, 0.30, 0.45, 0.45), "heal": T(175, 235, 235, 235),
          "heal_taken": T(0.30), "taken_window": T(4), "cd": T(130, 130, 130, 85)},
     ],
     "Nadaar": [
@@ -370,7 +372,7 @@ KITS_O2 = {
          "per_hit": T(45, 65, 65, 65), "sd": T(0.3), "max_hits": T(5), "slow": T(0.15), "slow_time": T(0.5),
          "barrier": T(0, 0, 0, 75), "barrier_sd": T(0, 0, 0, 0.30), "barrier_time": T(2.5), "cd": T(12, 12, 8, 8)},
         {"name": "Night Flight", "kind": "flight", "cast": T(0.5), "duration": T(6), "move": T(0.40, 0.50, 0.50, 0.50),
-         "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(22, 22, 22, 15)},
+         "land_as": T(0, 0, 0.15, 0.15), "land_as_time": T(3), "cd": T(23, 23, 23, 16)},
         {"name": "Waning Crescent", "kind": "crescent", "ult": True, "strikes": T(3, 3, 4, 4), "window": T(10),
          "gap": T(1), "range": T(10, 12, 12, 12), "width": T(3, 4, 4, 4), "damage": T(85), "true": T(25),
          "sd": T(0.35, 0.35, 0.5, 0.5), "cd": T(110, 110, 110, 80)},
@@ -380,13 +382,13 @@ KITS_O2 = {
         # T3 attack speed +15%
         {"name": "Mind's Eye", "kind": "minds_eye", "range": T(25, 25, 25, 35), "cast": T(0.5), "delay": T(1.0),
          "radius": T(8), "damage": T(40, 40, 65, 65), "sd": T(0.65, 0.65, 0.65, 0.90), "vision": T(4, 8, 8, 8),
-         "cd": T(18, 18, 14, 14)},
+         "cd": T(17, 17, 13, 13)},
         {"name": "Phase Shot", "kind": "phase_shot", "distance": T(8, 8, 8, 10), "cast": T(0.25), "strike": T(11.5),
-         "damage": T(40, 40, 40, 90), "sd": T(0.20), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
+         "damage": T(45, 45, 45, 95), "sd": T(0.20), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
          "barrier_time": T(2), "ad": T(0.35), "cd": T(20, 16, 16, 16)},
         {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08), "duration": T(5, 7, 7, 7),
          "attack_speed": T(0.15, 0.15, 0.15, 0.30), "bonus": T(15, 25, 25, 25), "bonus_sd": T(0.10),
-         "cd": T(23, 23, 16, 16)},
+         "cd": T(21, 21, 14, 14)},
         {"name": "Dimension Door", "kind": "door", "ult": True, "wait": T(3), "lockout": T(5), "dmg_ok": T(0, 0, 1, 1),
          "arrive_as": T(0, 0, 0, 0.20), "arrive_move": T(0, 0, 0, 0.20), "arrive_time": T(5),
          "cd": T(140, 110, 110, 110)},
@@ -438,7 +440,8 @@ KITS_O2 = {
     ],
     "Hildy": [                                                  # Year 1 Spring drop (Dan, Dec 14-16; Hero Roster)
         {"name": "Shatter", "kind": "shatter", "range": T(5, 8, 8, 8), "damage": T(70, 70, 105, 105),
-         "sd": T(0.50, 0.50, 0.50, 0.80), "shred": T(0.10), "shred_time": T(4, 4, 5, 5), "cd": T(9, 9, 9, 7)},
+         "sd": T(0.50, 0.50, 0.50, 0.80), "shred": T(0.10), "shred_time": T(4, 4, 5, 5), "cd": T(9, 9, 9, 7),
+         "resist_bonus": T(0.8)},   # Resist bonus, part of Shatter (Dan, Dec 18; was a passive)
         {"name": "Runic Ritual", "kind": "ritual", "range": T(8), "radius": T(4, 6, 6, 6), "pulses": T(2, 2, 3, 3),
          "damage": T(55, 55, 55, 75), "sd": T(0.35), "monster_bonus": T(0.40), "silence": T(0, 0, 0, 0.5),
          "cd": T(10)},
@@ -517,8 +520,6 @@ KITS_O2 = {
 
 # Hero passives outside the four moves (Roster "kit tables"). Torvar's Rage follows his lost health (Dec 13).
 PASSIVES_O2 = {
-    "Torvar": {"kind": "rage", "as_per": 0.003, "heal_per": 0.0012},
-    "Hildy": {"kind": "resist_bonus", "resist_bonus": 0.8},   # +0.8% damage per 1% of resist (Roster, Dec 14)
 }
 
 # Flynn's ON-FOOT moves (Dan, Dec 14-16): the same slots as his mounted moves; each tier upgrades both forms.
@@ -713,7 +714,7 @@ BUILDS_O2 = {
     "Syrelle": ["Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb", "Spellshredder"],          # Jungle
     "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
         "Trollhunter's Edge"],          # ADC
-    "Torvar": ["Beastbane Harness", "Bloodthirst", "Duelist's Sash", "Reaper's Scythe"],          # Jungle
+    "Torvar": ["Beastbane Harness", "Bloodthirst", "Resilience", "Reaper's Scythe"],   # Jungle; Dec 18: Resilience for Duelist's Sash
     "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
         "Warded Bulwark"],          # Tank
     "Vaelos": ["Crystal Essence", "Witchbane Needle", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",

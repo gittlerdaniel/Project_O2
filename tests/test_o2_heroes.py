@@ -205,15 +205,15 @@ def test_ascendant_form_longer_crowd_control_near_her(gm, nav):
 def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     w = arena(gm, nav)
     vl = hero(w, "A", "Vaelos", (100.0, 220.0), tiers=(3, None, None, None))
-    v = hero(w, "B", "Mara", (112.0, 220.0), dummy=True)
-    cast(w, vl, 0, point=(112.0, 220.0))
+    v = hero(w, "B", "Mara", (110.0, 220.0), dummy=True)                  # 1.0.9: 11 m range at full tier
+    cast(w, vl, 0, point=(110.0, 220.0))
     run(w, 0.9)
     assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
     run(w, 0.3)
     k = keep(w, v, "sd")
-    assert abs(lost(v) - 90 * k) < 0.5                                    # 1.0.E (Dan, Dec 17): 65 (+25)
+    assert abs(lost(v) - 85 * k) < 0.5                                    # 1.0.9 (Dan, Dec 18): 65 (+20)
     run(w, 1.1)
-    assert abs(lost(v) - 90 * 1.5 * k) < 0.5                              # explodes again at 50% (1.0.E)
+    assert abs(lost(v) - 85 * 1.5 * k) < 0.5                              # explodes again at 50% (1.0.E)
 
 
 def test_chain_lightning_bounces_without_repeats(gm, nav):
@@ -315,7 +315,7 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 110)) < 1.0 and abs(a.hp - (300 + 55)) < 1.5  # T3: he heals half
+    assert abs(m.hp - (300 + 110)) < 1.0 and abs(a.hp - (300 + 44)) < 1.5  # T3: he heals 40% (1.0.9)
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)

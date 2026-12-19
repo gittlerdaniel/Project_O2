@@ -63,9 +63,9 @@ def test_phase_shot_blinks_and_darts_the_nearest_enemy(gm, nav):
     assert u.pos[1] == pytest.approx(208.0)                         # 8 m blink
     assert lost(m) > 0 and lost(f) == 0                              # the nearest enemy, a minion here
     assert sum(b[0] for b in u.barriers) == pytest.approx(90 + 0.30 * w.spirit(u))   # T2 barrier
-    # 2nd round Dec 16 (Dan): 40 + 20% SD + 20% AD, split by source: half the base + the AD share as AD damage
-    ad = (20 + 0.35 * u.damage) * (1 - w.resist(m, "ad"))          # 1.0.E: 35% AD
-    sd = (20 + 0.2 * w.spirit(u)) * (1 - w.resist(m, "sd"))
+    # 2nd round Dec 16 (Dan): 40 (45 in 1.0.9) + 20% SD + 20% AD, split by source: half the base + the AD share as AD damage
+    ad = (22.5 + 0.35 * u.damage) * (1 - w.resist(m, "ad"))          # 1.0.E: 35% AD
+    sd = (22.5 + 0.2 * w.spirit(u)) * (1 - w.resist(m, "sd"))
     assert lost(m) == pytest.approx(ad + sd)
 
 
@@ -78,10 +78,10 @@ def test_phase_shot_split_scales_with_both(gm, nav):
     w.resist = lambda v, t, *a, **k: 0.5 if (v is f and t == "ad") else real(v, t, *a, **k)   # 50% AD Resist only
     cast(w, u, 1, point=(100.0, 210.0))
     run(w, 0.4)
-    want = (20 + 0.35 * u.damage) * 0.5 + (20 + 0.2 * 100.0)         # only the AD half is resisted (1.0.E: 35% AD)
+    want = (22.5 + 0.35 * u.damage) * 0.5 + (22.5 + 0.2 * 100.0)         # only the AD half is resisted (1.0.E: 35% AD)
     assert lost(f) == pytest.approx(want)
-    assert lost(f) != pytest.approx((40 + 0.35 * u.damage + 0.2 * 100.0) * 0.5)   # not all AD...
-    assert lost(f) != pytest.approx(40 + 0.35 * u.damage + 0.2 * 100.0)           # ...and not all SD
+    assert lost(f) != pytest.approx((45 + 0.35 * u.damage + 0.2 * 100.0) * 0.5)   # not all AD...
+    assert lost(f) != pytest.approx(45 + 0.35 * u.damage + 0.2 * 100.0)           # ...and not all SD
 
 
 def test_pacts_power_adds_spell_damage_to_darts_and_attack_speed(gm, nav):

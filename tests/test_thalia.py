@@ -92,7 +92,7 @@ def test_rootbreaker_three_lines_hit_each_enemy_once(gm, nav):
                dummy=True)                                                   # between two lines at range
     cast(w, t, 3, point=(112.0, 220.0))
     run(w, 0.6)
-    dmg = 95 + 0.7 * t.damage  # 1.0.E (Dan, Dec 17)
+    dmg = 80 + 0.7 * t.damage  # 1.0.9 (Dan, Dec 18): 80
     assert math.isclose(lost(close), dmg * (1 - w.resist(close, "ad")))
     assert math.isclose(lost(side), dmg * (1 - w.resist(side, "ad"))) and w._has(side, "root")
     assert lost(gap) == 0 and not w._has(gap, "root")
