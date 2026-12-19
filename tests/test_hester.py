@@ -30,7 +30,7 @@ def quiet(u):
 def test_hester_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     h = hero(w, "A", "Hester", (100.0, 220.0), tiers=(None,) * 4)
-    assert (h.max_hp, h.damage, h.attack_speed, h.range) == (605, 49, 0.644, 11.5)   # 1.0.E (Dan, Dec 17): 605, +72
+    assert (h.max_hp, h.damage, h.attack_speed, h.range) == (605, 49, 0.63, 11.5)   # 1.0.11 (Dan, Dec 19): 0.63; 1.0.E (Dan, Dec 17): 605, +72
     level(w, h, 16)
     assert math.isclose(h.max_hp, 605 + 15 * 72)
 

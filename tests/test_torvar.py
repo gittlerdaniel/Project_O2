@@ -57,7 +57,7 @@ def test_headlong_leaps_lands_and_frenzies(gm, nav):
     cast(w, t, 0, point=(106.0, 220.0))
     run(w, 0.8)
     assert math.isclose(t.pos[0], 106.0, abs_tol=0.05)
-    assert math.isclose(lost(v), (75 + 0.6 * t.damage) * keep(w, v))
+    assert math.isclose(lost(v), (85 + 0.6 * t.damage) * keep(w, v))   # 1.0.11: 85
     assert math.isclose(w.rage(t), 20.0)                             # +20 Rage for hitting a Hero
     run(w, 4.1)
     assert math.isclose(w.rage(t), 0.0)
