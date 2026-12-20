@@ -50,7 +50,7 @@ INSTALLERS = []                             # functions(year) that add hooks; ru
 
 
 class Year:
-    def __init__(self, league, truth, game_fn_factory=None, patches=None, workers=None):
+    def __init__(self, league, truth, game_fn_factory=None, patches=None, workers=None, live=None):
         """truth: {Hero: strength} at patch 1.0. patches: {"1.1": (truth, [changed Heroes]), ...} or a callable
         patch -> (truth, changed); a missing patch keeps the current truth with no changes. game_fn_factory(data,
         reads, live, record) -> game_fn; default: the real engine game (o2/drafter.py make_game_fn). workers: engine
@@ -63,9 +63,12 @@ class Year:
         self.data = league.data()
         self.season = Season(self.data, self.year)
         self.bvt = {r: BvT(r, self.year) for r in REGIONS}
-        live_file = os.path.join(ROOT, "data", "live_roster.json")
-        locked = json.load(open(live_file)).get("locked", []) if os.path.exists(live_file) else []
-        self.live = {"locked": sorted(locked), "released": {}}
+        if live is None:
+            live_file = os.path.join(ROOT, "data", "live_roster.json")
+            locked = json.load(open(live_file)).get("locked", []) if os.path.exists(live_file) else []
+            live = {"locked": sorted(locked), "released": {}}
+        self.live = {"locked": list(live["locked"]), "released": dict(live["released"])}
+        self.review = None
         self.reads = {}
         self.records = []
         self.week_no = 0
@@ -206,6 +209,32 @@ class Year:
     def run_month(self, month):
         assert month == self.month and self.step == 0, f"next is month {self.month}, week {self.step + 1}"
         return [self.run_step() for _ in range(BVT_WEEKS + 1)]
+
+    # ---------------- December and the next year ----------------
+    def run_december(self):
+        """After Worlds: the awards, the ARC, December's 8 steps and the Year in Review (o2/offseason.py)."""
+        from .draft import built_heroes
+        from .offseason import december
+        if self.month != MONTHS[-1] + 1:
+            raise RuntimeError(f"December comes after November; next is month {self.month}, week {self.step + 1}")
+        heroes = [h for h in built_heroes(include_locked=True) if h not in self.live["locked"]]
+        self.review = december(self, heroes)
+        self.month = 13
+        return self.review
+
+    def next_year(self, truth=None, game_fn_factory=None, workers=None):
+        """The next year's Year on the same league: released Heroes stay released, points reset, game-score
+        percentiles seeded from this year's distribution."""
+        from .scores import ScoreBook
+        if self.review is None:
+            raise RuntimeError("run December first")
+        lg = self.league
+        prev = lg.scores
+        lg.year = self.year + 1
+        lg.scores = ScoreBook(lg.year)
+        lg.scores.seed = {pos: {k: list(v) for k, v in stats.items()} for pos, stats in prev.pools.items()}
+        lg.history_by_year = getattr(lg, "history_by_year", {})
+        return Year(lg, truth or self.truth, game_fn_factory or self._factory, workers=workers, live=self.live)
 
     def _sorted_since(self, start):
         """This week's game records in a fixed order (games running in parallel finish in any order)."""

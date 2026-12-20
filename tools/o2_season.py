@@ -4,6 +4,8 @@
   python tools/o2_season.py week --tag year1 --workers 16   # play the next week, save, print a summary
   python tools/o2_season.py week --tag year1 --weeks 4      # play the next 4 weeks (a month), saving after each
   python tools/o2_season.py status --tag year1
+  python tools/o2_season.py december --tag year1 --workers 16   # after November: awards, the ARC, December, Year in Review
+  python tools/o2_season.py next-year --tag year1           # start the next year on the same league (keeps a copy)
 
 Weeks 1-3 of a month are BvT-TV, week 4 is the month's event. A week that starts a patch month (January, March, May,
 August, September, October) needs --changed "Hero,Hero" (or --changed "" for none): the patch's true strengths are read
@@ -40,7 +42,7 @@ def summary(out):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year"))
     ap.add_argument("--tag", default="year1")
     ap.add_argument("--weeks", type=int, default=1)
     ap.add_argument("--workers", type=int, default=16)
@@ -55,7 +57,33 @@ def main():
         y.close()
         print(f"new year saved: {st}")
         return
-    y = Year.load(st, workers=a.workers if a.cmd == "week" else None)
+    y = Year.load(st, workers=a.workers if a.cmd in ("week", "december") else None)
+    if a.cmd == "december":
+        try:
+            t0 = time.time()
+            rv = y.run_december()
+            out = path(a.tag, f"year{y.year}_review.json")
+            json.dump(rv, open(out, "w"), indent=1, ensure_ascii=False, default=str)
+            y.save(st)
+            aw = rv["awards"]
+            print(f"December done in {(time.time() - t0) / 60:.1f} min; Year in Review: {out}")
+            for k in ("MVP", "Rookie of the Year", "Most Improved", "Coach of the Year"):
+                print(f"  {k}: {(aw.get(k) or {}).get('winner')}")
+            if rv.get("arc"):
+                print(f"  ARC: {rv['arc']['champion']} (MVP {(rv['arc'].get('mvp') or {}).get('winner')})")
+            print("  pool size by region: start", rv["pool_start"], "after retirements", rv["pool_after_retirements"],
+                  "after rookies", rv["pool_after_rookies"])
+        finally:
+            y.close()
+        return
+    if a.cmd == "next-year":
+        import shutil
+        shutil.copy(st, path(a.tag, f"state_year{y.year}.pkl"))
+        ny = y.next_year()
+        ny.save(st)
+        print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
+              f"pass --changed on the first week")
+        return
     if a.cmd == "status":
         print(f"next: month {y.month}, week {y.step + 1}; weeks played {y.week_no}; games {len(y.records)}")
         for s in y.steps[-8:]:

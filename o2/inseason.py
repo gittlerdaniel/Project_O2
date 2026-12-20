@@ -25,6 +25,10 @@ def install(year):
     lg.__dict__.setdefault("released_rolled", set())
     lg.__dict__.setdefault("pending_orgs", [])
     lg.__dict__.setdefault("history", [])
+    if getattr(lg, "pool_start_year", None) != year.year:
+        from .offseason import pool_size
+        lg.pool_start = {r: pool_size(lg, r) for r in REGIONS}
+        lg.pool_start_year = year.year
     year.before_step.append(before_step)
     year.after_week.append(after_week)
     year.after_event.append(after_event)

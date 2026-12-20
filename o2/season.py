@@ -71,7 +71,7 @@ MASTERS_WINDOW = {4: (1, 3), 7: (5, 6)}          # Spring counts January-March, 
 # Elimination games for Clutch (Dan, Dec 20): losing the series knocks the team out of that event, plus every grand
 # final. Group openers, winners' matches, upper-bracket matches and round-robin series are not elimination games.
 ELIM_STAGES = {"Play-in", "Lower round 1", "Lower round 2", "Lower round 3", "Lower final", "Grand final",
-               "Group elimination match", "Group decider", "Quarterfinal", "Semifinal", "Final", "Round of 8"}
+               "Group elimination match", "Group decider", "Quarterfinal", "Semifinal", "Final", "Round of 8", "ARC final"}
 
 
 def is_elimination(ctx):
@@ -289,6 +289,21 @@ class Season:
             orgless = pick_orgless(self.data["orgless"][region], self.year, month, region)
             place = {}
             seeds = list(order[:6])
+            if len(order) > 8:                                   # Dan, Dec 20: 9+ real teams
+                won, lost, s = play_in_open(order[6:] + orgless, game_fn, dict(ctx, stage="Play-in"))
+                series += s
+                seeds += won
+                for t in lost:
+                    if t.get("kind") == "pro":
+                        place[t["name"]] = "play-in loss"
+                p, s = double_elim_8(seeds, 3, 5, game_fn, ctx)
+                place.update(p)
+                series += s
+                self._award(month, name, kind, place, kind)
+                ev = {"event": name, "host": host, "type": kind, "region": region, "month": month, "placements": place,
+                      "series": [{k: v for k, v in r.items() if not k.startswith("_")} for r in series]}
+                self.events.append(ev)
+                return ev
             pairs = ((order[6], orgless[0]), (order[7], orgless[1]))
             results = run_all([lambda a=a, b=b: play_series(a, b, 3, game_fn, dict(ctx, stage="Play-in")) for a, b in pairs])
             for (real, org), r in zip(pairs, results):
@@ -393,6 +408,36 @@ class Season:
         if month == 11:
             return [self.worlds(game_fn)]
         return []                                                 # December: offseason review
+
+
+def play_in_open(teams, game_fn, ctx):
+    """Regions with 9+ real teams (Dan, Dec 20): every real team below the top 6 plus the 2 orgless teams play a Bo3
+    single-elimination play-in for the last 2 spots. teams: real teams by standings, then the orgless two. Two halves
+    (seeds 1, 4, 5, 8 and 2, 3, 6, 7); in a half with an odd number of teams the best seed gets a bye that round.
+    Returns (the 2 winners, the losers, series)."""
+    halves = [[t for i, t in enumerate(teams) if i % 4 in (0, 3)], [t for i, t in enumerate(teams) if i % 4 in (1, 2)]]
+    series, losers = [], []
+
+    def run_half(half):
+        alive, out, lost = list(half), [], []
+        rnd = 0
+        while len(alive) > 1:
+            rnd += 1
+            bye = [alive[0]] if len(alive) % 2 else []
+            rest = alive[len(bye):]
+            pairs = [(rest[i], rest[-1 - i]) for i in range(len(rest) // 2)]
+            rs = [play_series(a, b, 3, game_fn, dict(ctx, play_in_round=rnd)) for a, b in pairs]
+            out += rs
+            lost += [r["_l"] for r in rs]
+            alive = bye + [r["_w"] for r in rs]
+            alive.sort(key=lambda t: teams.index(t))
+        return alive[0], out, lost
+
+    results = run_all([lambda h=h: run_half(h) for h in halves])
+    for w, s, l in results:
+        series += s
+        losers += l
+    return [r[0] for r in results], losers, series
 
 
 def pick_orgless(standing, year, month, region):
