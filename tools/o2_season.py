@@ -7,7 +7,8 @@
 
 Weeks 1-3 of a month are BvT-TV, week 4 is the month's event. A week that starts a patch month (January, March, May,
 August, September, October) needs --changed "Hero,Hero" (or --changed "" for none): the patch's true strengths are read
-from data/strength.json (Dan's balance batch for that patch). Each week writes out/season/<tag>/week_NN.json.
+from data/strength.json (Dan's balance batch for that patch). --changed none means no Heroes changed (PowerShell drops an
+empty "" argument). Each week writes out/season/<tag>/week_NN.json.
 """
 import argparse
 import json
@@ -43,7 +44,7 @@ def main():
     ap.add_argument("--tag", default="year1")
     ap.add_argument("--weeks", type=int, default=1)
     ap.add_argument("--workers", type=int, default=16)
-    ap.add_argument("--changed", default=None, help='Heroes changed by this patch, e.g. "Allegro,Seira" ("" = none)')
+    ap.add_argument("--changed", default=None, help='Heroes changed by this patch, e.g. "Allegro,Seira", or none')
     a = ap.parse_args()
     st = path(a.tag)
     if a.cmd == "new":
@@ -66,8 +67,8 @@ def main():
             if y.step == 0 and y.month in PATCH_MONTH:
                 if a.changed is None:
                     sys.exit(f"month {y.month} starts patch {PATCH_MONTH[y.month]}: pass --changed \"Hero,Hero\" "
-                             f"(or --changed \"\") after updating data/strength.json")
-                changed = [h.strip() for h in a.changed.split(",") if h.strip()]
+                             f"(or --changed none) after updating data/strength.json")
+                changed = [h.strip() for h in a.changed.split(",") if h.strip() and h.strip().lower() != "none"]
                 y.patches = {PATCH_MONTH[y.month]: (load_truth(), changed)}
                 a.changed = None                       # one patch per call
             t0 = time.time()
