@@ -128,7 +128,7 @@ def test_higher_seed_picks_game_one_then_the_loser_picks():
     assert seen[1:] == ["B", "B"]                       # red (A) keeps winning, so B keeps losing and keeps picking blue
     seen.clear()
     play_series(a, b, 5, lambda bl, rd, c: (seen.append(bl["name"]), bl)[1], {"seed": {"A": 2, "B": 7}})
-    assert seen == ["A", "B", "A"]                      # blue keeps winning: the picker flips every game
+    assert seen == ["A", "B", "A", "B", "A"]            # blue keeps winning, so the loser takes blue: sides flip, 3-2
     seen.clear()
     play_series(T("X", "orgless"), a, 1, lambda bl, rd, c: (seen.append(bl["name"]), bl)[1], {"seed": {"A": 8}})
     assert seen == ["A"]                                # an unranked (orgless) team is below every ranked team
