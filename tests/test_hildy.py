@@ -27,7 +27,7 @@ def cast(w, u, slot, **kw):
 def test_hildy_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Hildy", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (660, 58, 0.64, 3.2)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (630, 58, 0.64, 3.2)    # 1.0.15: 630 (+84 per level: still 1890 at 16)
     assert (u.data["ad_resist"], u.data["sd_resist"]) == (0.122, 0.126)
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1890)

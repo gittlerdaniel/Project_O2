@@ -29,7 +29,7 @@ def cast(w, u, slot, **kw):
 def test_szaro_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Szaro", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (580, 58, 0.68, 12.0, 7.0)   # 1.0.14: 580
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (580, 58, 0.67, 12.0, 7.0)   # 1.0.14: 580; 1.0.15: 0.67
     level(w, u, 16)
     assert math.isclose(u.max_hp, 1930)       # 1.0.14: +90 per level
 
@@ -99,7 +99,7 @@ def test_scouts_edge_walks_over_walls_and_resets(gm, nav):
     cast(w, u, 3)
     run(w, 0.1)
     assert u.ab[0]["cd_until"] <= w.t + 1e-9                               # reset
-    assert math.isclose(w.eff_range(u), 15.0)
+    assert math.isclose(w.eff_range(u), 14.0)                              # 1.0.15: +2 m
     w.order_move(u.uid, WALL_B)
     run(w, 2.0)                                                            # 10 m at 7 m/s, straight over the wall
     assert math.dist(u.pos, WALL_B) < 0.5

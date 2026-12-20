@@ -36,7 +36,7 @@ def test_flynn_health_splits_70_30(gm, nav):
     u = hero(w, "A", "Flynn", (100.0, 220.0), tiers=(None,) * 4)
     assert math.isclose(u.max_hp, 595) and math.isclose(u.hp, 595)
     assert math.isclose(u.mount["flynn_max"], 255) and math.isclose(u.mount["flynn_hp"], 255)
-    assert (u.damage, u.attack_speed, u.range, u.speed) == (50, 0.681, 11.5, 7.0)
+    assert (u.damage, u.attack_speed, u.range, u.speed) == (50, 0.681, 11.5, 7.3)   # 1.0.15: 7.3 mounted
     level(w, u, 16)
     assert math.isclose(u.max_hp, 0.7 * 1705) and math.isclose(u.mount["flynn_max"], 0.3 * 1705)
     assert math.isclose(u.mount["flynn_hp"], 0.3 * 1705)       # growth lands on the stored pool too
@@ -56,7 +56,7 @@ def test_marcy_breaking_dismounts_with_no_overflow(gm, nav):
     assert u.alive and not u.mount["on"]
     assert math.isclose(u.hp, 255) and math.isclose(u.max_hp, 255)
     assert [a["name"] for a in u.kit] == ["Short Rope", "Sharpslinger", "Scramble", "Here Marcy!"]
-    assert u.speed == 6.4 and ev(w, "dismount")
+    assert u.speed == 6.7 and ev(w, "dismount")             # 1.0.15: 6.7 on foot
     hit(w, f, u, 300.0)
     assert not u.alive                                         # on foot, his own pool is his life
 
@@ -144,7 +144,7 @@ def test_here_marcy_brings_her_back_at_half(gm, nav):
     run(w, 0.65)
     assert ev(w, "marcy_arrives") and not u.mount["on"]
     run(w, 0.55)
-    assert u.mount["on"] and math.isclose(u.hp, 0.5 * 595, abs_tol=1.0) and u.speed == 7.0   # + a tick of regen
+    assert u.mount["on"] and math.isclose(u.hp, 0.5 * 595, abs_tol=1.0) and u.speed == 7.3   # + a tick of regen
     assert [a["name"] for a in u.kit] == ["Lasso", "Trap Net", "Outrun", "Corral Herd"]
 
 

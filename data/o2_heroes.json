@@ -468,8 +468,8 @@
  "Hildy": {
   "role": "Assassin",
   "attack_type": "melee",
-  "health": 660,
-  "health_per_level": 82,
+  "health": 630,
+  "health_per_level": 84,
   "health_regen": 1.4,
   "move_speed": 6.9,
   "attack_damage": 58.0,
@@ -486,7 +486,7 @@
   "health": 850,
   "health_per_level": 57,
   "health_regen": 1.5,
-  "move_speed": 7.0,
+  "move_speed": 7.3,
   "attack_damage": 50.0,
   "attack_damage_per_level": 3.5,
   "attack_speed": 0.681,
@@ -498,8 +498,8 @@
  "Vyx": {
   "role": "Caster",
   "attack_type": "ranged",
-  "health": 695,
-  "health_per_level": 77,
+  "health": 730,
+  "health_per_level": 75,
   "health_regen": 1.5,
   "move_speed": 7.1,
   "attack_damage": 55.0,
@@ -507,8 +507,8 @@
   "attack_speed": 0.658,
   "attack_speed_per_level": 0.02,
   "attack_range": 11.0,
-  "ad_resist": 0.115,
-  "sd_resist": 0.1
+  "ad_resist": 0.12,
+  "sd_resist": 0.105
  },
  "Perra": {
   "role": "Bruiser",
@@ -534,7 +534,7 @@
   "move_speed": 7.0,
   "attack_damage": 58.0,
   "attack_damage_per_level": 4.1,
-  "attack_speed": 0.68,
+  "attack_speed": 0.67,
   "attack_speed_per_level": 0.034,
   "attack_range": 12.0,
   "ad_resist": 0.097,

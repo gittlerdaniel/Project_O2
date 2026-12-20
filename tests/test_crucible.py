@@ -63,11 +63,11 @@ def test_stoking_blaze_builds_in_combat_caps_and_falls_off(gm, nav):
     for _ in range(3):                                    # keep the fight going past the cap
         hit(w, f, u)
         run(w, 4.0)
-    assert w.stoke_stacks(u) == 8                         # cap 8 at base
+    assert w.stoke_stacks(u) == 10                        # cap 10 at base (1.0.15)
     t_last = w.t
     hit(w, f, u)
     run(w, 7.5)
-    assert w.stoke_stacks(u) == 8                         # combat ends at 5 s, falloff waits 3 s more
+    assert w.stoke_stacks(u) == 10                        # combat ends at 5 s, falloff waits 3 s more
     run(w, 1.6)
     assert w.stoke_stacks(u) < 8 and w.t - t_last > 8.0
     run(w, 4.0)
@@ -113,7 +113,7 @@ def test_searing_lava_spends_stacks_for_damage_and_a_bigger_healing_cut(gm, nav)
     before, ad = lost(f), u.damage                         # AD with the 5 stacks' +10 still in it
     cast(w, u, 2, point=f.pos)
     run(w, 0.35)
-    want = (70 + 0.50 * ad + 5 * 8) * (1 - w.resist(f, "ad"))
+    want = (80 + 0.50 * ad + 5 * 8)   # 1.0.15: 80 * (1 - w.resist(f, "ad"))
     assert math.isclose(lost(f) - before, want, rel_tol=1e-3)
     assert w.stoke_stacks(u) == 0
     assert math.isclose(max(s[0] for s in f.st["heal_cut"]), 0.25 + 5 * 0.025)

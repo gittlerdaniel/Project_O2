@@ -57,18 +57,18 @@ def test_talon_strike_passive_only_while_alone(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(0, None, None, None))
     run(w, 0.1)
-    assert math.isclose(u.damage, 59 + 5) and math.isclose(w.eff_attack_speed(u), 0.685 * 1.05)
+    assert math.isclose(u.damage, 59 + 10) and math.isclose(w.eff_attack_speed(u), 0.685 * 1.10)   # 1.0.15
     trooper(w, "A", (102.0, 200.0))                                          # troopers don't count
     run(w, 0.1)
-    assert math.isclose(u.damage, 64)
+    assert math.isclose(u.damage, 69)
     mate = hero(w, "A", "Captain", (110.0, 200.0), dummy=True)               # an allied Hero 10 m away
     run(w, 0.1)
     assert math.isclose(u.damage, 59) and math.isclose(w.eff_attack_speed(u), 0.685)
     mate.pos = (113.0, 200.0)                                                # 13 m: alone again
     level(w, u, 16)
     run(w, 0.1)
-    assert math.isclose(u.damage, 59 + 4.8 * 15 + 12.5)
-    assert math.isclose(w.eff_attack_speed(u), 0.685 * (1 + 0.04 * 15) * (1 + 0.125))
+    assert math.isclose(u.damage, 59 + 4.8 * 15 + 17.5)
+    assert math.isclose(w.eff_attack_speed(u), 0.685 * (1 + 0.04 * 15) * (1 + 0.175))
 
 
 def test_talon_strike_active_cleaves_and_lifesteals(gm, nav):

@@ -26,7 +26,7 @@ def test_1013_move_numbers():
     fd = move("Crucible", "Forge Drop")
     assert fd["damage"] == T(105) and fd["stun"] == T(1, 1, 1, 1.5)
     oc = move("Vyx", "Overcast")
-    assert oc["damage"] == T(65) and oc["cd"] == T(10, 8, 8, 8)
+    assert oc["cd"] == T(10, 8, 8, 8)                            # damage changed again in 1.0.15
     el = move("Vyx", "Electrocution")
     assert el["sd"] == T(0.65) and el["dmg_min"] == T(80, 95, 95, 95) and el["dmg_max"] == T(100, 130, 130, 130)
     assert move("Perra", "Chi Guardian")["cd"] == T(14, 14, 12, 12)
@@ -36,5 +36,5 @@ def test_1013_base_stats():
     h = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     assert (h["Szaro"]["health_regen"], h["Szaro"]["attack_damage_per_level"]) == (1.0, 4.1)
     assert h["Crucible"]["health_regen"] == 2.0                  # health changed again in 1.0.14
-    assert (h["Vyx"]["health"], h["Vyx"]["health_regen"]) == (695, 1.5)
+    assert h["Vyx"]["health_regen"] == 1.5                       # health changed again in 1.0.15
     assert h["Perra"]["ad_resist"] == 0.131                      # health per level changed again in 1.0.14

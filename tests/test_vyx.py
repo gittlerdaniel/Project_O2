@@ -29,9 +29,9 @@ def cast(w, u, slot, **kw):
 def test_vyx_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Vyx", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (695, 55, 0.658, 11.0, 7.1)   # 1.0.13: 695
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (730, 55, 0.658, 11.0, 7.1)   # 1.0.15: 730
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1850)
+    assert math.isclose(u.max_hp, 1855)   # 1.0.15: +75 per level
 
 
 def test_vyx_is_locked_until_released():
@@ -57,7 +57,7 @@ def test_overcast_bolts_hit_the_circles_not_the_gaps(gm, nav):
     mid = hero(w, "B", "Diplomat", (100.0, 210.0), dummy=True)   # the centre: no bolt at base
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 1.4)
-    assert math.isclose(lost(top), 65 + 0.30 * w.spirit(u), rel_tol=1e-6)   # 1.0.13: 65
+    assert math.isclose(lost(top), 75 + 0.30 * w.spirit(u), rel_tol=1e-6)   # 1.0.15: 75
     assert lost(mid) == 0.0
     assert len(ev(w, "overcast_bolt")) == 3
 
