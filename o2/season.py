@@ -92,20 +92,26 @@ def load_year0(pool_path=None, rosters_path=None):
 
 # ---------------- series ----------------
 def play_series(a, b, best_of, game_fn, ctx):
-    """a and b play until one wins best_of // 2 + 1 games. Sides alternate: a is blue in odd games (PICK).
+    """a and b play until one wins best_of // 2 + 1 games. Sides (Dan, Dec 19): the higher seed picks the side of
+    game 1, then the loser of each game picks for the next; a picking team takes blue. ctx["seed"] (team name -> rank,
+    1 = best) says who the higher seed is; without it, a is.
     Returns {"a", "b", "best_of", "games": [winner names], "winner", "loser", "score"}."""
     need = best_of // 2 + 1
     wins = {a["name"]: 0, b["name"]: 0}
     games = []
     n = 0
+    rank = ctx.get("seed") or {}
+    big = float("inf")
+    picker = b if rank.get(b["name"], big) < rank.get(a["name"], big) else a
     while max(wins.values()) < need:
         n += 1
-        blue, red = (a, b) if n % 2 else (b, a)
+        blue, red = (picker, b if picker is a else a)
         w = game_fn(blue, red, dict(ctx, game_no=n, best_of=best_of))
         if w is not blue and w is not red:
             raise ValueError("game_fn must return one of the two teams it was given")
         wins[w["name"]] += 1
         games.append(w["name"])
+        picker = red if w is blue else blue                  # the loser picks next game's side
     winner = a if wins[a["name"]] == need else b
     loser = b if winner is a else a
     return {"a": a["name"], "b": b["name"], "best_of": best_of, "games": games, "winner": winner["name"],
@@ -249,8 +255,9 @@ class Season:
     # events
     def regional_event(self, region, month, game_fn):
         name, host, kind = REGIONAL[month][region]
-        ctx = {"event": name, "region": region, "month": month, "year": self.year}
         order, _ = self.standings(region)
+        ctx = {"event": name, "region": region, "month": month, "year": self.year,
+               "seed": {t["name"]: i + 1 for i, t in enumerate(order)}}      # orgless teams rank below every real team
         series = []
         if kind == "Finals":                                     # top 8 by points, Bo5 throughout, no orgless
             place, s = double_elim_8(order[:8], 5, 5, game_fn, ctx)
@@ -276,10 +283,22 @@ class Season:
 
     def masters(self, month, game_fn):
         name, city = INTERNATIONALS[month]
-        ctx = {"event": name, "region": None, "month": month, "year": self.year}
-        q = {r: self.standings(r, MASTERS_WINDOW[month])[0][:2] for r in REGIONS}
-        k, c, e, a = (q[r] for r in REGIONS)
-        groups = [[k[0], c[1], e[0], a[1]], [k[1], c[0], e[1], a[0]]]        # PICK: one per region, top seeds split
+        q, pts = {}, {}
+        for r in REGIONS:
+            order, p = self.standings(r, MASTERS_WINDOW[month])
+            q[r] = order[:2]
+            pts.update(p)
+        ranked_field = sorted([t for r in REGIONS for t in q[r]],      # 1st seeds above 2nd seeds, then window points
+                              key=lambda t: (0 if t in [q[r][0] for r in REGIONS] else 1, -round(pts[t["name"]], 6)))
+        ctx = {"event": name, "region": None, "month": month, "year": self.year,
+               "seed": {t["name"]: i + 1 for i, t in enumerate(ranked_field)}}
+        # Dan, Dec 19: a random draw within the rules: each group has one team per region (so region-mates are split)
+        # and two regional 1st seeds; within a group, 1st seeds come first, then the stronger seed (GSL openers 1v4, 2v3)
+        regs = list(REGIONS)
+        _rng(self.year, month, "masters-draw").shuffle(regs)
+        top_a = set(regs[:2])
+        groups = [[q[r][0] if r in top_a else q[r][1] for r in REGIONS], [q[r][1] if r in top_a else q[r][0] for r in REGIONS]]
+        groups = [sorted(g, key=lambda t: ctx["seed"][t["name"]]) for g in groups]
         series, place, ranked = [], {}, []
         for g in groups:
             r, s = gsl_group(g, 3, game_fn, ctx)
@@ -312,8 +331,11 @@ class Season:
 
     def worlds(self, game_fn):
         name, city = INTERNATIONALS[11]
-        ctx = {"event": name, "region": None, "month": 11, "year": self.year}
         field = self.worlds_field()
+        tier = {t["name"]: i for r in REGIONS for i, t in enumerate(field[r])}    # Finals winner, then 2nd, 3rd qualifier
+        ranked_field = sorted([t for r in REGIONS for t in field[r]], key=lambda t: (tier[t["name"]], -round(self.points[t["name"]], 6)))
+        ctx = {"event": name, "region": None, "month": 11, "year": self.year,
+               "seed": {t["name"]: i + 1 for i, t in enumerate(ranked_field)}}
         regs = list(REGIONS)
         _rng(self.year, "worlds-draw").shuffle(regs)
         groups = [[field[regs[g]][0], field[regs[(g + 1) % 4]][1], field[regs[(g + 2) % 4]][2]] for g in range(4)]
@@ -404,7 +426,8 @@ class BvT:
         if len(teams) != 8:
             raise ValueError(f"BvT-TV {self.region} week {week_no}: {len(teams)} teams, needs 8")
         _rng(self.year, "bvt-bracket", self.region, week_no).shuffle(teams)
-        ctx = {"event": "BvT-TV", "region": self.region, "month": month, "year": self.year, "week": week_no}
+        rank = {t["name"]: i + 1 for i, t in enumerate(standings)}                # orgless teams rank below every pro team
+        ctx = {"event": "BvT-TV", "region": self.region, "month": month, "year": self.year, "week": week_no, "seed": rank}
         losers, champ, series = single_elim(teams, 1, game_fn, ctx)
         self.sits_out = None
         if self.champion is not None and champ["name"] == self.champion["name"]:

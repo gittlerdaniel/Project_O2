@@ -45,7 +45,7 @@ def test_series_lengths_and_sides():
     assert r["winner"] == "B" and r["score"] == "3-0" and len(r["games"]) == 3
     seen = []
     play_series(a, b, 3, lambda bl, rd, c: (seen.append(bl["name"]), bl)[1], {})
-    assert seen[:2] == ["A", "B"]                        # sides alternate
+    assert seen[:2] == ["A", "B"]                        # blue wins game 1, so B (the loser) takes blue in game 2
     with pytest.raises(ValueError):
         play_series(a, b, 1, lambda bl, rd, c: T("C"), {})
 
@@ -114,3 +114,40 @@ def test_bvt_orgless_champion_has_no_cap(data):
     for wk in range(1, 6):
         r = b.week(wk, data["teams"]["Korea"], data["orgless"]["Korea"], favour("Moby Dick"))
         assert r["champion"] == "Moby Dick" and r["sits_out_next"] is None
+
+
+def test_higher_seed_picks_game_one_then_the_loser_picks():
+    """Dan, Dec 19: the higher seed picks the side of game 1, then the loser of each game picks; a picker takes blue."""
+    a, b = T("A"), T("B")
+    seen = []
+    def red_wins(bl, rd, c):
+        seen.append(bl["name"])
+        return rd
+    play_series(a, b, 5, red_wins, {"seed": {"A": 4, "B": 1}})     # B is the higher seed though named second
+    assert seen[0] == "B"
+    assert seen[1:] == ["B", "B"]                       # red (A) keeps winning, so B keeps losing and keeps picking blue
+    seen.clear()
+    play_series(a, b, 5, lambda bl, rd, c: (seen.append(bl["name"]), bl)[1], {"seed": {"A": 2, "B": 7}})
+    assert seen == ["A", "B", "A"]                      # blue keeps winning: the picker flips every game
+    seen.clear()
+    play_series(T("X", "orgless"), a, 1, lambda bl, rd, c: (seen.append(bl["name"]), bl)[1], {"seed": {"A": 8}})
+    assert seen == ["A"]                                # an unranked (orgless) team is below every ranked team
+
+
+def test_masters_groups_are_a_random_draw_within_the_rules(data):
+    """Dan, Dec 19: each Masters group has one team from every region and two regional 1st seeds, drawn at random."""
+    layouts = set()
+    for year in range(1, 9):
+        s = Season(data, year=year)
+        for m in (1, 2, 3, 4):
+            s.play_month(m, coin())
+        ev = next(e for e in s.events if e["type"] == "Masters")
+        op = [r for r in ev["series"] if r["stage"] == "Group opener"]   # two openers per group, group by group
+        gs = [[op[0]["a"], op[0]["b"], op[1]["a"], op[1]["b"]], [op[2]["a"], op[2]["b"], op[3]["a"], op[3]["b"]]]
+        firsts = {s.standings(reg, (1, 3))[0][0]["name"] for reg in REGIONS}
+        assert len(gs) == 2
+        for g in gs:
+            assert len(g) == 4 and len({s.region_of[n] for n in g}) == 4
+            assert len(firsts & set(g)) == 2
+        layouts.add(frozenset(frozenset(g) & firsts for g in gs))
+    assert len(layouts) > 1                             # not the same pairing of 1st seeds every year
