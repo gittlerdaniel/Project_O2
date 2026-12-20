@@ -1,0 +1,41 @@
+"""Patch 1.0.13 (Dan, Dec 20): the Year 1 Heroes' release numbers as Dan set them, tier bonuses kept."""
+import json
+import os
+
+from o2.kits_o2 import KITS_O2, T
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def move(hero, name):
+    return next(a for a in KITS_O2[hero] if a["name"] == name)
+
+
+def test_1013_move_numbers():
+    assert move("Szaro", "Pinpoint")["cd"] == T(18, 18, 18, 15)
+    assert move("Szaro", "Fang Bullets")["cd"] == T(14, 14, 14, 10)
+    assert move("Szaro", "Scout's Edge")["cd"] == T(80, 80, 80, 50)
+    sh = move("Hildy", "Shatter")
+    assert sh["damage"] == T(60, 60, 95, 95) and sh["cd"] == T(10, 10, 10, 8)
+    rr = move("Hildy", "Runic Ritual")
+    assert rr["monster_bonus"] == T(0.30) and rr["cd"] == T(11)
+    assert move("Flynn", "Lasso")["cd"] == T(15, 11, 11, 11)
+    tn = move("Flynn", "Trap Net")
+    assert tn["radius"] == T(3.5, 3.5, 3.5, 5) and tn["slow"] == T(0.35, 0.35, 0.50, 0.50)
+    assert move("Flynn", "Corral Herd")["cd"] == T(120, 95, 95, 95)
+    fd = move("Crucible", "Forge Drop")
+    assert fd["damage"] == T(105) and fd["stun"] == T(1, 1, 1, 1.5)
+    oc = move("Vyx", "Overcast")
+    assert oc["damage"] == T(65) and oc["cd"] == T(10, 8, 8, 8)
+    el = move("Vyx", "Electrocution")
+    assert el["sd"] == T(0.65) and el["dmg_min"] == T(80, 95, 95, 95) and el["dmg_max"] == T(100, 130, 130, 130)
+    assert move("Perra", "Talon Strike")["lifesteal"] == T(0.20, 0.35, 0.35, 0.35)
+    assert move("Perra", "Chi Guardian")["cd"] == T(14, 14, 12, 12)
+
+
+def test_1013_base_stats():
+    h = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
+    assert (h["Szaro"]["health_regen"], h["Szaro"]["attack_damage_per_level"]) == (1.0, 4.1)
+    assert (h["Crucible"]["health"], h["Crucible"]["health_regen"]) == (705, 2.0)
+    assert (h["Vyx"]["health"], h["Vyx"]["health_regen"]) == (695, 1.5)
+    assert (h["Perra"]["health_per_level"], h["Perra"]["ad_resist"]) == (84, 0.131)

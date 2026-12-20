@@ -60,7 +60,7 @@ def test_shatter_damage_and_double_shred(gm, nav):
     v = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     cast(w, u, 0, target=v.uid)
     run(w, 0.15)
-    assert math.isclose(lost(v), 70 + 0.50 * w.spirit(u), rel_tol=1e-6)
+    assert math.isclose(lost(v), 60 + 0.50 * w.spirit(u), rel_tol=1e-6)   # 1.0.13: 60
     sh = [s for s in v.st["shred"] if s[3].get("from") == "Shatter"]
     assert sh and sh[0][0] == 0.10 and sh[0][3]["type"] == "both"
     run(w, 4.0)

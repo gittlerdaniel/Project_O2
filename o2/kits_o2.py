@@ -429,7 +429,7 @@ KITS_O2 = {
          "cap": T(8, 10, 10, 10), "per_resist": T(0.01, 0.01, 0.012, 0.012), "per_ad": T(2, 2, 2, 3),
          "grace": T(3), "decay": T(2), "cd": T(0)},
         {"name": "Forge Drop", "kind": "forge_drop", "cast": T(0.4), "range": T(9), "width": T(1.5),
-         "damage": T(90), "ad": T(0.70, 0.70, 0.70, 0.85), "stun": T(0.75, 0.75, 0.75, 1.25),
+         "damage": T(105), "ad": T(0.70, 0.70, 0.70, 0.85), "stun": T(1, 1, 1, 1.5),
          "second": T(0, 0, 1, 1), "second_delay": T(1), "second_hero": T(0.65), "cd": T(13, 11, 11, 11)},
         {"name": "Searing Lava", "kind": "searing_lava", "cast": T(0.3), "range": T(4, 6, 6, 6), "angle": T(60),
          "damage": T(70), "ad": T(0.50), "heal_cut": T(0.25), "cut_time": T(3),
@@ -440,12 +440,12 @@ KITS_O2 = {
          "cd": T(125, 125, 110, 110)},
     ],
     "Hildy": [                                                  # Year 1 Spring drop (Dan, Dec 14-16; Hero Roster)
-        {"name": "Shatter", "kind": "shatter", "range": T(5, 8, 8, 8), "damage": T(70, 70, 105, 105),
-         "sd": T(0.50, 0.50, 0.50, 0.80), "shred": T(0.10), "shred_time": T(4, 4, 5, 5), "cd": T(9, 9, 9, 7),
+        {"name": "Shatter", "kind": "shatter", "range": T(5, 8, 8, 8), "damage": T(60, 60, 95, 95),
+         "sd": T(0.50, 0.50, 0.50, 0.80), "shred": T(0.10), "shred_time": T(4, 4, 5, 5), "cd": T(10, 10, 10, 8),
          "resist_bonus": T(0.8)},   # Resist bonus, part of Shatter (Dan, Dec 18; was a passive)
         {"name": "Runic Ritual", "kind": "ritual", "range": T(8), "radius": T(4, 6, 6, 6), "pulses": T(2, 2, 3, 3),
-         "damage": T(55, 55, 55, 75), "sd": T(0.35), "monster_bonus": T(0.40), "silence": T(0, 0, 0, 0.5),
-         "cd": T(10)},
+         "damage": T(55, 55, 55, 75), "sd": T(0.35), "monster_bonus": T(0.30), "silence": T(0, 0, 0, 0.5),
+         "cd": T(11)},
         {"name": "Mason's Mark", "kind": "mason", "range": T(10, 10, 15, 15), "stay": T(4, 5, 5, 5),
          "tp_time": T(0.25), "radius": T(2.5), "damage": T(40, 40, 40, 55), "sd": T(0.30, 0.30, 0.30, 0.50),
          "cd": T(14, 12, 12, 12)},
@@ -457,23 +457,23 @@ KITS_O2 = {
     "Flynn": [                                                  # Year 1 Spring drop (Dan, Dec 14-16): MOUNTED moves
         {"name": "Lasso", "kind": "lasso", "cast": T(0.35), "range": T(10, 12, 12, 12), "width": T(1.1),
          "damage": T(80, 80, 100, 100), "ad": T(0.55), "low_bonus": T(0, 0, 0.5, 0.5), "stun": T(0.5, 0.5, 0.5, 1.0),
-         "jerk": T(3, 3, 3, 5), "jerk_time": T(0.2), "cd": T(16, 13, 13, 13)},
-        {"name": "Trap Net", "kind": "trap_net", "range": T(10), "land": T(0.4), "radius": T(3, 3, 3, 4.5),
-         "damage": T(50, 70, 70, 70), "ad": T(0.40), "slow": T(0.30, 0.30, 0.45, 0.45),
+         "jerk": T(3, 3, 3, 5), "jerk_time": T(0.2), "cd": T(15, 11, 11, 11)},
+        {"name": "Trap Net", "kind": "trap_net", "range": T(10), "land": T(0.4), "radius": T(3.5, 3.5, 3.5, 5),
+         "damage": T(50, 70, 70, 70), "ad": T(0.40), "slow": T(0.35, 0.35, 0.50, 0.50),
          "slow_time": T(1.5, 1.5, 1.5, 2.0), "root": T(1), "cd": T(14, 14, 12, 12)},
         {"name": "Outrun", "kind": "outrun", "move_pct": T(0.45, 0.45, 0.45, 0.60), "time": T(1.5, 1.5, 1.5, 2.0),
          "cd_cut": T(0, 1, 1, 1), "cd": T(16, 16, 10, 10)},
         {"name": "Corral Herd", "kind": "corral", "ult": True, "range": T(14, 14, 16, 16), "speed": T(18),
          "width": T(3), "damage": T(170, 170, 215, 215), "ad": T(0.65, 0.65, 0.65, 0.85), "fear": T(1.25),
-         "cd": T(130, 105, 105, 105)},
+         "cd": T(120, 95, 95, 95)},
     ],
     "Vyx": [                                                    # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
         {"name": "Overcast", "kind": "overcast", "range": T(14, 17, 17, 17), "cloud": T(4.5), "bolts": T(3, 3, 5, 5),
-         "bolt_radius": T(1.2), "offset": T(2.6), "first": T(0.6), "gap": T(0.25), "damage": T(60),
-         "sd": T(0.30, 0.30, 0.30, 0.45), "structure_bonus": T(0.50, 0.50, 0.50, 0.75), "cd": T(11, 9, 9, 9)},
+         "bolt_radius": T(1.2), "offset": T(2.6), "first": T(0.6), "gap": T(0.25), "damage": T(65),
+         "sd": T(0.30, 0.30, 0.30, 0.45), "structure_bonus": T(0.50, 0.50, 0.50, 0.75), "cd": T(10, 8, 8, 8)},
         {"name": "Electrocution", "kind": "electro", "range": T(15), "width": T(1.3), "charge": T(1.5),
-         "charge_slow": T(0.40, 0.40, 0.40, 0.10), "dmg_min": T(80, 90, 90, 90), "dmg_max": T(100, 125, 125, 125),
-         "sd": T(0.60), "stun_min": T(0.25), "stun_max": T(1.25), "cd": T(15, 15, 11, 11)},
+         "charge_slow": T(0.40, 0.40, 0.40, 0.10), "dmg_min": T(80, 95, 95, 95), "dmg_max": T(100, 130, 130, 130),
+         "sd": T(0.65), "stun_min": T(0.25), "stun_max": T(1.25), "cd": T(15, 15, 11, 11)},
         {"name": "Tailwind", "kind": "tailwind", "passive_move": T(0.03, 0.05, 0.05, 0.05), "momentum": T(0.08),
          "momentum_after": T(3), "momentum_build": T(4), "distance": T(2.5, 4, 4, 4), "dash_time": T(0.2),
          "length": T(5), "angle": T(60), "damage": T(50, 50, 80, 80), "sd": T(0.40),
@@ -486,11 +486,11 @@ KITS_O2 = {
         # Talon Strike: passive while alone (no allied Hero within 12 m) +5 AD and +5% attack speed, +0.5 of each per
         # level; active: AD lifesteal and a cleave on her basic attacks
         {"name": "Talon Strike", "kind": "talon", "alone_radius": T(12), "alone_ad": T(5), "alone_ad_lv": T(0.5),
-         "alone_as": T(0.05), "alone_as_lv": T(0.005), "duration": T(5, 5, 6, 6), "lifesteal": T(0.15, 0.25, 0.25, 0.25),
+         "alone_as": T(0.05), "alone_as_lv": T(0.005), "duration": T(5, 5, 6, 6), "lifesteal": T(0.20, 0.35, 0.35, 0.35),
          "cleave_radius": T(2.5), "cleave": T(0.40, 0.40, 0.40, 0.80), "cd": T(15, 12, 12, 12)},
         # Chi Guardian: 1.5 blasts a second, instant (Dan, Dec 16: no dodge), nearest enemy Hero else nearest enemy
         {"name": "Chi Guardian", "kind": "chi_guardian", "duration": T(6, 8, 8, 8), "rate": T(1.5),
-         "range": T(8, 8, 8, 10), "damage": T(20, 20, 25, 25), "sd": T(0.15, 0.15, 0.15, 0.20), "cd": T(16, 16, 14, 14)},
+         "range": T(8, 8, 8, 10), "damage": T(20, 20, 25, 25), "sd": T(0.15, 0.15, 0.15, 0.20), "cd": T(14, 14, 12, 12)},
         # Wingbeat: 7 m line, first enemy hit; width 1.1 m and 0.25 s cast (Dan, Dec 16); damage split AD/SD (Dan)
         {"name": "Wingbeat", "kind": "wingbeat", "cast": T(0.25), "range": T(7), "width": T(1.1),
          "damage": T(40, 65, 65, 65), "ad": T(0.25), "sd": T(0.25), "slow": T(0.30, 0.30, 0.40, 0.40),
@@ -505,17 +505,17 @@ KITS_O2 = {
         # Fang Bullets: basic attacks pierce a 1 m line (Dan, Dec 16) to his range; later enemies take 50% (90% at
         # T3); each hit leaves a barb, 12 (16 at T1) + 10% AD over 2 s, refreshed not stacked
         {"name": "Fang Bullets", "kind": "fang", "duration": T(4, 4, 6, 6), "pierce": T(0.5, 0.5, 0.5, 0.9),
-         "width": T(1.0), "barb": T(12, 16, 16, 16), "barb_ad": T(0.10), "barb_time": T(2), "cd": T(12, 12, 12, 8)},
+         "width": T(1.0), "barb": T(12, 16, 16, 16), "barb_ad": T(0.10), "barb_time": T(2), "cd": T(14, 14, 14, 10)},
         # Pinpoint: 0.25 s cast, dodgeable (Dan, Dec 16); first enemy Hero in the line, troopers don't block
         {"name": "Pinpoint", "kind": "pinpoint", "cast": T(0.25), "range": T(11, 15, 15, 15), "width": T(1.0),
          "damage": T(70, 70, 85, 85), "ad": T(0.65, 0.65, 0.80, 0.80), "root": T(1.25, 1.25, 1.25, 1.75),
-         "cd": T(16, 16, 16, 13)},
+         "cd": T(18, 18, 18, 15)},
         # Shed Skin: instant, usable while stunned; removes stun, root, tether, leash, taunt and fear from regular moves
         {"name": "Shed Skin", "kind": "shed", "move_pct": T(0.30, 0.30, 0.30, 0.45), "move_time": T(2.5, 2.5, 2.5, 3.5),
          "barrier": T(0, 0, 125, 125), "barrier_ad": T(0, 0, 0.25, 0.25), "barrier_time": T(3), "cd": T(19, 15, 15, 15)},
         # Scout's Edge: walls don't block him; +3 m range; resets his three moves; +5% move and attack speed from T2
         {"name": "Scout's Edge", "kind": "edge", "ult": True, "duration": T(8, 10, 10, 10), "range_flat": T(3),
-         "move_pct": T(0, 0, 0.05, 0.05), "as_pct": T(0, 0, 0.05, 0.05), "cd": T(70, 70, 70, 40)},
+         "move_pct": T(0, 0, 0.05, 0.05), "as_pct": T(0, 0, 0.05, 0.05), "cd": T(80, 80, 80, 50)},
     ],
 }
 

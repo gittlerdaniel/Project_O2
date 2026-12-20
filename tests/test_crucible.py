@@ -34,10 +34,10 @@ def hit(w, src, tgt, amt=10.0):
 def test_crucible_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Crucible", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (695, 61, 0.638, 3.5)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (705, 61, 0.638, 3.5)   # 1.0.13: 705
     assert (u.data["ad_resist"], u.data["sd_resist"]) == (0.12, 0.143)
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 2090)
+    assert math.isclose(u.max_hp, 2100)
 
 
 def test_crucible_is_locked_until_released():
@@ -81,10 +81,12 @@ def test_forge_drop_line_damage_and_stun(gm, nav):
     side = hero(w, "B", "Diplomat", (102.0, 204.0), dummy=True)    # 2 m off the line: outside its 1.5 m width
     cast(w, u, 1, point=(100.0, 210.0))
     run(w, 0.45)
-    assert math.isclose(lost(f), (90 + 0.70 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)
+    assert math.isclose(lost(f), (105 + 0.70 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # 1.0.13: 105
     assert w.stunned(f) and lost(side) == 0.0
-    run(w, 0.8)
-    assert not w.stunned(f)                                # 0.75 s at base
+    run(w, 0.75)
+    assert w.stunned(f)                                    # 1.0.13: 1 s at base (was 0.75 s)
+    run(w, 0.3)
+    assert not w.stunned(f)
 
 
 def test_forge_drop_t2_erupts_again_for_65_percent_no_stun(gm, nav):
@@ -94,7 +96,7 @@ def test_forge_drop_t2_erupts_again_for_65_percent_no_stun(gm, nav):
     cast(w, u, 1, point=(100.0, 210.0))
     run(w, 0.45)
     first = lost(f)
-    run(w, 0.85)                                           # stun (0.75 s) is over before the eruption
+    run(w, 0.85)                                           # 1.0.13: the 1 s stun ends just before the eruption
     run(w, 0.2)
     assert math.isclose(lost(f) - first, 0.65 * first, rel_tol=1e-6)
     assert not w.stunned(f)

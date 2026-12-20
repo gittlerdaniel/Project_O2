@@ -29,9 +29,9 @@ def cast(w, u, slot, **kw):
 def test_vyx_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Vyx", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (690, 55, 0.658, 11.0, 7.1)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (695, 55, 0.658, 11.0, 7.1)   # 1.0.13: 695
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1845)
+    assert math.isclose(u.max_hp, 1850)
 
 
 def test_vyx_is_locked_until_released():
@@ -57,7 +57,7 @@ def test_overcast_bolts_hit_the_circles_not_the_gaps(gm, nav):
     mid = hero(w, "B", "Diplomat", (100.0, 210.0), dummy=True)   # the centre: no bolt at base
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 1.4)
-    assert math.isclose(lost(top), 60 + 0.30 * w.spirit(u), rel_tol=1e-6)
+    assert math.isclose(lost(top), 65 + 0.30 * w.spirit(u), rel_tol=1e-6)   # 1.0.13: 65
     assert lost(mid) == 0.0
     assert len(ev(w, "overcast_bolt")) == 3
 
@@ -88,7 +88,7 @@ def test_electrocution_grows_with_the_channel(gm, nav):
     run(w, 0.1)
     charge = [e for e in w.log if e["e"] == "electro"][-1]["charge"]      # about half (the channel starts a tick in)
     assert 0.4 <= charge <= 0.55
-    assert math.isclose(lost(f), 80 + 20 * charge + 0.60 * w.spirit(u), abs_tol=0.2)
+    assert math.isclose(lost(f), 80 + 20 * charge + 0.65 * w.spirit(u), abs_tol=0.2)   # 1.0.13: 65% SD
     assert w.stunned(f) and not w._has(u, "slow")
 
 
@@ -98,7 +98,7 @@ def test_electrocution_fires_by_itself_at_full_channel(gm, nav):
     f = hero(w, "B", "Captain", (100.0, 210.0), dummy=True)
     cast(w, u, 1, point=f.pos)
     run(w, 1.8)
-    assert math.isclose(lost(f), 100 + 0.60 * w.spirit(u), rel_tol=1e-6)
+    assert math.isclose(lost(f), 100 + 0.65 * w.spirit(u), rel_tol=1e-6)   # 1.0.13: 65% SD
     run(w, 1.0)
     assert w.stunned(f)                                        # 1.25 s at full channel
 
