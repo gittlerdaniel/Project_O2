@@ -113,7 +113,7 @@ def test_searing_lava_spends_stacks_for_damage_and_a_bigger_healing_cut(gm, nav)
     before, ad = lost(f), u.damage                         # AD with the 5 stacks' +10 still in it
     cast(w, u, 2, point=f.pos)
     run(w, 0.35)
-    want = (80 + 0.50 * ad + 5 * 8)   # 1.0.15: 80 * (1 - w.resist(f, "ad"))
+    want = (90 + 0.50 * ad + 5 * 8)   # 1.0.15: 90 * (1 - w.resist(f, "ad"))
     assert math.isclose(lost(f) - before, want, rel_tol=1e-3)
     assert w.stoke_stacks(u) == 0
     assert math.isclose(max(s[0] for s in f.st["heal_cut"]), 0.25 + 5 * 0.025)

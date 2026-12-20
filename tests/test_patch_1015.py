@@ -14,7 +14,7 @@ def move(hero, name):
 
 def test_1015_move_numbers():
     assert move("Crucible", "Stoking Blaze")["cap"] == T(10, 12, 12, 12)
-    assert move("Crucible", "Searing Lava")["damage"] == T(80)
+    assert move("Crucible", "Searing Lava")["damage"] == T(90)
     ts = move("Perra", "Talon Strike")
     assert ts["alone_ad"] == T(10) and ts["alone_as"] == T(0.10)
     assert move("Vyx", "Overcast")["damage"] == T(75)
