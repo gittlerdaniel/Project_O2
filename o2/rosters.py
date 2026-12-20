@@ -1,0 +1,422 @@
+"""Roster moves (Dan, Dec 20 spec sections 4 and 5; Design Decisions "Free agency signings", "Orgless pickup teams",
+"Orgless churn during the season", "Contracts", "Coaches over time").
+
+Every signing, in season or in December, goes through sign(): a shortlist of up to the 5 best available players at the
+position within 7.4 points of the best, weighted 31.7 / 24.3 / 19.6 / 14.1 / 10.3, times the nudges (x1.137 if his pool
+covers Heroes the team lacks; x1.085 for a young high-potential player when the coach's Development is 70+), his
+showcase level (x1.38 orgless match won, x1.62 an orgless team's best performer at an event, x1.19 BvT-TV series won,
+never past x1.38 for BvT-TV; the highest level counts), x0.74 for a rookie in his first December window; free agents
+rated 65-84 hold out 2.6% per window; 85+ never. After every signing the lineup rule runs: a Sub better than the starter
+at his position takes the spot. A starter swapped out is released if the team already has 7, else he becomes the Sub.
+
+Claude's readings, flagged for Dan (the docs don't say):
+  * "Young high-potential": 21 or under with High or Elite potential.
+  * A team's Sub steps in for a missing starter only if he plays that position; otherwise the team signs a stand-in.
+  * A post-Masters 7th player is signed at the position of the team's lowest-rated starter.
+  * A returning hiatus player who keeps his spot: the stand-in becomes the Sub, or is released if that makes 8.
+  * An orgless player who takes a hiatus leaves his orgless team (it refills the spot).
+  * An orgless core that is kept takes a new name half the time.
+  * "Reaches a regional event's semifinal" (the 22.2% new-org roll) = finishes in the top 4.
+"""
+from .league import contract_years, coach_contract_years, rng, roll
+from .season import POSITIONS, REGIONS
+
+SHORTLIST, WITHIN, SHORT_W = 5, 7.4, (31.7, 24.3, 19.6, 14.1, 10.3)
+POOL_NUDGE, YOUNG_NUDGE, YOUNG_DEV = 1.137, 1.085, 70.0
+SHOWCASE = {"orgless_win": 1.38, "orgless_best": 1.62, "bvt_win": 1.19}
+ROOKIE_X = 0.74
+HOLDOUT, HOLDOUT_RANGE = 0.026, (65.0, 85.0)
+STRUGGLE_BOTTOM, STRUGGLE_OTHER, STANDOUT = 0.185, 0.042, 0.125
+SEVENTH = 0.372
+HIATUS_MONTHLY, HIATUS_MONTHS, HIATUS_KEEP = 0.0005, (1, 2, 3, 4), 3
+ORGLESS_FATE = (("stay", 0.394), ("core", 0.338), ("apart", 0.268))
+ORGLESS_NEW = ((1, 0.462), (2, 0.297), (3, 0.074), (0, 0.167))
+ORGLESS_WEEK_APART, ORGLESS_WALK = 0.018, 0.023
+CORE_RENAME = 0.5                                   # flagged reading
+NEW_ORG = 0.222
+COACH_FIRE_MID = 0.147
+MIN_ROSTER, MAX_ROSTER = 6, 7
+
+
+# ---------------- looking things up ----------------
+def team_of(lg, handle):
+    for r in REGIONS:
+        for t in lg.teams[r]:
+            if handle in lg.roster(t):
+                return t
+    return None
+
+
+def orgless_of(lg, handle):
+    for r in REGIONS:
+        for t in lg.orgless[r]:
+            if handle in lg.roster(t):
+                return t
+    return None
+
+
+def coach_dev(lg, team):
+    c = lg.coaches.get(team.get("coach")) if team else None
+    return c["development"] if c else None
+
+
+def roster_size(lg, team):
+    return len(lg.roster(team))
+
+
+# ---------------- signing ----------------
+def showcase_x(player):
+    lv = player.get("showcase") or {}
+    xs = [SHOWCASE[k] for k, on in lv.items() if on]
+    return max(xs) if xs else 1.0
+
+
+def candidates(lg, region, pos, holdouts=()):
+    return [p for p in lg.free(region) + [lg.players[h] for h in lg.on_orgless(region)]
+            if p["pos"] == pos and p["handle"] not in holdouts and not p.get("retired")
+            and not p.get("hiatus_months_left")]
+
+
+def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, december=False):
+    """Pick a player for team at pos through the shortlist; returns the handle or None. better_than: only players
+    rated above this (struggling-team swaps)."""
+    region = team["region"]
+    pool = [p for p in candidates(lg, region, pos, holdouts)
+            if better_than is None or p["overall"] > better_than]
+    if not pool:
+        return None
+    pool.sort(key=lambda p: (-p["overall"], p["handle"]))
+    best = pool[0]["overall"]
+    short = [p for p in pool[:SHORTLIST] if p["overall"] >= best - WITHIN]
+    have = set().union(*[set(lg.players[h].get("pool", {})) for h in lg.roster(team)]) if lg.roster(team) else set()
+    dev = coach_dev(lg, team)
+    weights = []
+    for i, p in enumerate(short):
+        w = SHORT_W[i]
+        if set(p.get("pool", {})) - have:
+            w *= POOL_NUDGE
+        if p["age"] <= 21 and p.get("potential") in ("High", "Elite") and dev is not None and dev >= YOUNG_DEV:
+            w *= YOUNG_NUDGE
+        w *= showcase_x(p)
+        if december and p.get("rookie_year") == lg.year:
+            w *= ROOKIE_X
+        weights.append(w)
+    pick = r.choices(short, weights=weights)[0]
+    place(lg, team, pick["handle"], pos, month, reason)
+    return pick["handle"]
+
+
+def place(lg, team, handle, pos, month, reason):
+    """Put a signed player on a pro team: an open starting spot at his position, else the Sub spot."""
+    p = lg.players[handle]
+    org = orgless_of(lg, handle)
+    if org:
+        leave_orgless(lg, org, handle, month, f"Signed by {team['name']}")
+    if team["starters"].get(pos) is None:
+        team["starters"][pos] = handle
+    elif team.get("sub") is None:
+        team["sub"] = handle
+    else:
+        raise ValueError(f"{team['name']} has no room for {handle}")
+    p["contract_years"] = contract_years(p["overall"])
+    p["pro_roster_this_year"] = True
+    p["showcase"] = {}
+    lg.note(month, team["region"], "sign", handle, team["name"], reason)
+    lineup_rule(lg, team, month)
+
+
+def lineup_rule(lg, team, month):
+    """A Sub better than the starter at his position takes the spot."""
+    sub = team.get("sub")
+    if not sub:
+        return
+    pos = lg.players[sub]["pos"]
+    st = team["starters"].get(pos)
+    if st is None or lg.players[sub]["overall"] > lg.players[st]["overall"]:
+        team["starters"][pos], team["sub"] = sub, st
+        lg.note(month, team["region"], "lineup", sub, team["name"],
+                f"Starts at {pos} over {st}" if st else f"Starts at {pos}")
+
+
+def release(lg, team, handle, month, reason):
+    if team.get("sub") == handle:
+        team["sub"] = None
+    for pos, h in team["starters"].items():
+        if h == handle:
+            team["starters"][pos] = None
+    lg.players[handle]["contract_years"] = 0
+    lg.note(month, team["region"], "release", handle, team["name"], reason)
+
+
+def swap_out(lg, team, handle, month, reason):
+    """A starter swapped out: released if the team already has 7, otherwise he becomes the Sub."""
+    pos = next(p for p, h in team["starters"].items() if h == handle)
+    if roster_size(lg, team) >= MAX_ROSTER:
+        release(lg, team, handle, month, reason + "; released (roster full)")
+    else:
+        team["starters"][pos] = None
+        team["sub"] = handle
+        lg.note(month, team["region"], "bench", handle, team["name"], reason + "; now the Sub")
+    return pos
+
+
+# ---------------- stand-ins ----------------
+def fill_missing(lg, month, r):
+    """Any time: a pro team missing a starter plays its Sub if he plays that position, else signs a stand-in."""
+    for region in REGIONS:
+        for t in lg.teams[region]:
+            for pos in POSITIONS:
+                if t["starters"].get(pos):
+                    continue
+                sub = t.get("sub")
+                if sub and lg.players[sub]["pos"] == pos and not lg.players[sub].get("hiatus_months_left"):
+                    t["starters"][pos], t["sub"] = sub, None
+                    lg.note(month, region, "lineup", sub, t["name"], f"Sub steps in at {pos}")
+                    continue
+                if roster_size(lg, t) >= MAX_ROSTER and sub:
+                    release(lg, t, sub, month, "Released to make room for a stand-in")
+                h = sign(lg, t, pos, r, month, f"Stand-in at {pos}")
+                if h:
+                    t.setdefault("standins", {})[pos] = h
+
+
+# ---------------- orgless teams ----------------
+def leave_orgless(lg, team, handle, month, reason, refill=True):
+    for pos, h in list(team["starters"].items()):
+        if h == handle:
+            team["starters"][pos] = None
+    lg.note(month, team["region"], "orgless-leave", handle, team["name"], reason)
+    if refill:
+        lg.fill_orgless(team, team["region"], rng(lg.year, month, "orgless-refill", team["name"], handle))
+
+
+def drop_orgless(lg, team, month, reason):
+    lg.orgless[team["region"]].remove(team)
+    lg.note(month, team["region"], "orgless-apart", team["name"], team["name"], reason)
+
+
+def orgless_monthly(lg, month):
+    """After each month's event: stay / keep a core / fall apart, then new teams, never past 6, floor 3."""
+    from .league import ORGLESS_MAX, ORGLESS_MIN
+    for region in REGIONS:
+        r = rng(lg.year, month, "orgless-month", region)
+        for t in list(lg.orgless[region]):
+            fate = roll(r, ORGLESS_FATE)
+            if fate == "apart":
+                drop_orgless(lg, t, month, "Fell apart after the event")
+            elif fate == "core":
+                keep = r.choice((2, 3, 4))
+                hs = [h for h in t["starters"].values() if h]
+                core = set(r.sample(hs, min(keep, len(hs))))
+                for pos, h in list(t["starters"].items()):
+                    if h and h not in core:
+                        t["starters"][pos] = None
+                if r.random() < CORE_RENAME:
+                    old = t["name"]
+                    t["name"] = lg.free_orgless_name(region, r)
+                    lg.note(month, region, "orgless-rename", old, t["name"], f"Core of {len(core)} renamed")
+                lg.fill_orgless(t, region, r)
+                lg.note(month, region, "orgless-core", t["name"], t["name"], f"Kept a core of {len(core)}, refilled")
+        for _ in range(roll(r, ORGLESS_NEW)):
+            if len(lg.orgless[region]) < ORGLESS_MAX:
+                lg.form_orgless(region, month, r)
+        while len(lg.orgless[region]) < ORGLESS_MIN:
+            lg.form_orgless(region, month, r)
+
+
+def orgless_weekly(lg, month, week_no):
+    """After each BvT-TV week: a team falls apart 1.8%; each player walks away 2.3% (the team refills); floor 3."""
+    from .league import ORGLESS_MIN
+    for region in REGIONS:
+        r = rng(lg.year, week_no, "orgless-week", region)
+        for t in list(lg.orgless[region]):
+            if r.random() < ORGLESS_WEEK_APART:
+                drop_orgless(lg, t, month, "Fell apart mid-month")
+                continue
+            for h in [h for h in t["starters"].values() if h]:
+                if r.random() < ORGLESS_WALK:
+                    leave_orgless(lg, t, h, month, "Walked away from the team")
+        while len(lg.orgless[region]) < ORGLESS_MIN:
+            lg.form_orgless(region, month, r)
+
+
+# ---------------- after each event ----------------
+def bottom_two(season, region):
+    order, _ = season.standings(region)
+    return {t["name"] for t in order[-2:]}
+
+
+def struggling_moves(lg, season, scores, month, event_name_by_region):
+    """After each regional event: bottom-two teams swap a starter 18.5% (others 4.2%), dropping the starter with
+    the lowest season game score for a free agent rated higher; and bottom-two teams sign an orgless standout 12.5%."""
+    for region in REGIONS:
+        r = rng(lg.year, month, "struggle", region)
+        bottom = bottom_two(season, region)
+        for t in lg.teams[region]:
+            if r.random() < (STRUGGLE_BOTTOM if t["name"] in bottom else STRUGGLE_OTHER):
+                starters = [h for h in t["starters"].values() if h]
+                avg = {h: scores.season_average(h) for h in starters}
+                worst = min(starters, key=lambda h: (avg[h] if avg[h] is not None else 50.0, lg.players[h]["overall"]))
+                pos = lg.players[worst]["pos"]
+                if candidates(lg, region, pos) and any(p["overall"] > lg.players[worst]["overall"]
+                                                        for p in candidates(lg, region, pos)):
+                    slot = next(p for p, h in t["starters"].items() if h == worst)
+                    swap_out(lg, t, worst, month, f"Struggling team swap (lowest season game score at {slot})")
+                    sign(lg, t, slot, r, month, f"Struggling team signing at {slot}",
+                         better_than=lg.players[worst]["overall"])
+            if t["name"] in bottom and r.random() < STANDOUT and region in event_name_by_region:
+                ev = event_name_by_region[region]
+                org_names = {o["name"] for o in lg.orgless[region]}
+                gs = [g for g in scores.event_games(ev, region) if g["team"] in org_names]
+                best = {}
+                for g in gs:
+                    best.setdefault(g["handle"], []).append(g["score"])
+                ranked = sorted(best, key=lambda h: -sum(best[h]) / len(best[h]))
+                for h in ranked:
+                    p = lg.players[h]
+                    st = t["starters"].get(p["pos"])
+                    if orgless_of(lg, h) and st and p["overall"] > lg.players[st]["overall"]:
+                        swap_out(lg, t, st, month, "Replaced by an orgless standout")
+                        place(lg, t, h, p["pos"], month, f"Orgless standout signed after {ev}")
+                        break
+
+
+def seventh_player(lg, month, holdouts):
+    """Post-Masters window: a team carrying 6 signs a 7th 37.2% of the time (at its lowest-rated starter's
+    position, flagged reading), then the lineup rule runs."""
+    for region in REGIONS:
+        r = rng(lg.year, month, "seventh", region)
+        order = list(lg.teams[region])
+        r.shuffle(order)                                # teams pick in a random order each window
+        for t in order:
+            if roster_size(lg, t) == MIN_ROSTER and r.random() < SEVENTH:
+                weakest = min((h for h in t["starters"].values() if h), key=lambda h: lg.players[h]["overall"])
+                sign(lg, t, lg.players[weakest]["pos"], r, month, "Post-Masters window: 7th player", holdouts)
+
+
+def roll_holdouts(lg, month):
+    hold = set()
+    for region in REGIONS:
+        r = rng(lg.year, month, "holdouts", region)
+        for p in sorted(lg.unsigned(region), key=lambda p: p["handle"]):
+            if HOLDOUT_RANGE[0] <= p["overall"] < HOLDOUT_RANGE[1] and r.random() < HOLDOUT:
+                hold.add(p["handle"])
+    return hold
+
+
+def end_window(lg):
+    for p in lg.players.values():
+        p["showcase"] = {}
+
+
+# ---------------- hiatuses ----------------
+def hiatus_monthly(lg, month):
+    """Each player on a pro or orgless roster: 0.05% a month to step away for 1-4 months (even odds). Returning
+    players come back; a break past 3 months loses the spot (the stand-in keeps it; he returns as the Sub, or is
+    released if the roster is full)."""
+    from .comfort import decay
+    r = rng(lg.year, month, "hiatus")
+    returning = []
+    for h, p in sorted(lg.players.items()):
+        if p.get("hiatus_months_left"):
+            p["hiatus_months_left"] -= 1
+            p["hiatus_away"] = p.get("hiatus_away", 0) + 1
+            if p["hiatus_months_left"] == 0:
+                returning.append(h)
+    for h in returning:
+        p = lg.players[h]
+        away = p.pop("hiatus_away", 1)
+        decay(p, set(), months=away)                       # comfort rust: 1 per month away, same floors
+        t = p.pop("hiatus_team", None)
+        team = next((x for x in lg.teams[p["region"]] if x["name"] == t), None) if t else None
+        if team is None:
+            lg.note(month, p["region"], "hiatus-return", h, None, f"Back after {away} months, now a free agent")
+            continue
+        pos = p["pos"]
+        stand = (team.get("standins") or {}).pop(pos, None)
+        if away <= HIATUS_KEEP:
+            cur = team["starters"].get(pos)
+            team["starters"][pos] = h
+            if cur and cur != h:
+                if team.get("sub") is None:
+                    team["sub"] = cur
+                else:
+                    release(lg, team, cur, month, "Stand-in released: starter back from hiatus")
+            lg.note(month, p["region"], "hiatus-return", h, team["name"], f"Back after {away} months, starting")
+        else:
+            if team.get("sub") is None:
+                team["sub"] = h
+                lg.note(month, p["region"], "hiatus-return", h, team["name"], f"Back after {away} months, now the Sub")
+            else:
+                lg.note(month, p["region"], "hiatus-return", h, team["name"],
+                        f"Back after {away} months; released (roster full)")
+                p["contract_years"] = 0
+    for region in REGIONS:
+        for t in lg.teams[region] + lg.orgless[region]:
+            for h in list(lg.roster(t)):
+                if r.random() < HIATUS_MONTHLY:
+                    p = lg.players[h]
+                    months = r.choice(HIATUS_MONTHS)
+                    p["hiatus_months_left"] = months
+                    if t["kind"] == "orgless":
+                        leave_orgless(lg, t, h, month, f"Stepped away for {months} months")
+                    else:
+                        p["hiatus_team"] = t["name"]
+                        if t.get("sub") == h:
+                            t["sub"] = None
+                        for pos, x in t["starters"].items():
+                            if x == h:
+                                t["starters"][pos] = None
+                        lg.note(month, region, "hiatus", h, t["name"], f"Stepped away for {months} months")
+
+
+# ---------------- coaches ----------------
+def hire_coach(lg, team, r, month, reason, interim=False):
+    """The coach shortlist: the 5 best available coaches in the region, weighted like players."""
+    used = {t["coach"] for reg in REGIONS for t in lg.teams[reg] if t.get("coach")}
+    pool = sorted((c for h, c in lg.coaches.items() if h not in used and not c.get("retired")
+                   and c.get("region", team["region"]) == team["region"]),
+                  key=lambda c: (-c["overall"], c["handle"]))
+    if not pool:
+        return None
+    short = pool[:SHORTLIST]
+    pick = r.choices(short, weights=SHORT_W[:len(short)])[0]
+    team["coach"] = pick["handle"]
+    pick["contract_years"] = coach_contract_years(pick["overall"])
+    pick["interim"] = interim
+    lg.note(month, team["region"], "coach-hire", pick["handle"], team["name"], reason)
+    return pick["handle"]
+
+
+def expected_ranks(lg, scores, region):
+    """Region rank of each team's average starter rating so far, weighted by games played (player-games)."""
+    tot = {}
+    for g in scores.games:
+        if g["region"] == region or any(g["team"] == t["name"] for t in lg.teams[region]):
+            if any(g["team"] == t["name"] for t in lg.teams[region]):
+                s, n = tot.get(g["team"], (0.0, 0))
+                tot[g["team"]] = (s + lg.players[g["handle"]]["overall"], n + 1)
+    avg = {t["name"]: (tot[t["name"]][0] / tot[t["name"]][1] if t["name"] in tot else
+                       sum(lg.players[h]["overall"] for h in t["starters"].values() if h) / 6.0)
+           for t in lg.teams[region]}
+    order = sorted(avg, key=lambda n: -avg[n])
+    return {n: i + 1 for i, n in enumerate(order)}
+
+
+def midseason_firing(lg, season, scores, month):
+    """After Summer Masters: a bottom-two team sitting 3+ places below its expected rank fires its coach 14.7%; an
+    interim coach from the pool finishes the year."""
+    for region in REGIONS:
+        r = rng(lg.year, month, "coach-fire-mid", region)
+        order, _ = season.standings(region)
+        place = {t["name"]: i + 1 for i, t in enumerate(order)}
+        exp = expected_ranks(lg, scores, region)
+        for t in order[-2:]:
+            if place[t["name"]] - exp[t["name"]] >= 3 and r.random() < COACH_FIRE_MID:
+                old = t["coach"]
+                if old:
+                    lg.coaches[old]["contract_years"] = 0
+                t["coach"] = None
+                lg.note(month, region, "coach-fire", old, t["name"],
+                        f"Fired mid-season: {place[t['name']]}th, roster expected {exp[t['name']]}th")
+                hire_coach(lg, t, r, month, "Interim coach for the rest of the year", interim=True)

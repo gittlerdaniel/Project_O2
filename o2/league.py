@@ -84,6 +84,8 @@ ORG_NAMES = {
     "Europe": ["Vanguardia", "Fjord Raiders", "Kessel", "Team Bastion", "Volt Ostrava", "Les Corsaires"],
     "Americas": ["Blue Ridge", "Coyote Kings", "Northstar", "Lakeshore", "Team Tumbleweed", "Ironclad Esports"],
 }
+COACH_REGION = {"Korean": "Korea", "Chinese": "China", "American": "Americas", "Canadian": "Americas",
+                "Brazilian": "Americas", "Argentine": "Americas"}          # every other nationality: Europe
 REGION_TAG = {"Korea": "KR", "China": "CN", "Europe": "EU", "Americas": "AM"}
 
 
@@ -231,6 +233,7 @@ def setup_year0(year=1, pool_path=None, rosters_path=None):
     for c in lg.coaches.values():
         c.setdefault("contract_years", 0)
         c["interim"] = False
+        c.setdefault("region", COACH_REGION.get(c.get("nationality"), "Europe"))
     for region in REGIONS:
         for t in lg.teams[region]:
             t["founded_year"] = 0

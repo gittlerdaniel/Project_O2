@@ -62,13 +62,16 @@ def player_id(player):
 
 
 def comfort(player, hero):
-    """Comfort on this Hero: the pool value, else 70 in the player's position, else 50."""
+    """Comfort on this Hero: the pool value, else his comfort_extra value, else 70 in his position, else 50."""
     if player.get("public"):                     # public players: no pools (o2/public.py, Dan, Dec 16)
         from .public import PUBLIC_COMFORT
         return PUBLIC_COMFORT
     pool = player.get("pool", {})
     if hero in pool:
         return float(pool[hero])
+    extra = player.get("comfort_extra", {})     # Heroes worked on outside the pool (o2/comfort.py, Dec 20)
+    if hero in extra:
+        return float(extra[hero])
     pos = player.get("pos")
     covers = FLEX_COVERS if pos == "Flex" else (pos,)
     if pos is None or any(p in covers for p in hero_positions(hero)):

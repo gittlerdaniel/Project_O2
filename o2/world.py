@@ -100,6 +100,8 @@ STRAY_OFFSETS = {3: [(-1.5, 0.0), (1.5, 0.0), (0.0, 1.5)], 2: [(-1.0, 0.0), (1.0
 NEUTRAL_REACH = 2.6                       # placeholder
 NEUTRAL_SPEED = 7.0                       # placeholder
 LEASH = 12.0                              # a monster pulled this far from home walks back and heals (Dan)
+OBJECTIVE_AREA = 24.0                     # award log (Dec 20): the leash plus the longest attack range (12 m), so
+                                          # every Hero who could be hitting the Manticore or Tarrasque counts
 SWITCH_MEMORY = 3.0                       # s: a monster whose target dies turns on another recent attacker
 RESET_HEAL = 0.10                         # of max health per second while walking home (placeholder)
 BASILISK = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
@@ -207,7 +209,7 @@ class Unit:
         self.assists = 0
         # Phase 4
         self.st = {}                  # statuses: kind -> [(value, until, source uid, extra)]
-        self.barriers = []            # [amount left, until, reflect chance]
+        self.barriers = []            # [amount left, until, reflect chance, caster uid or None]
         self.bleeds = []
         self.motion = None            # dash, leap, knockback or pull in progress
         self.cast = None              # an ability being cast (cast time / wind-up)
@@ -320,6 +322,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                    # control put on enemy Heroes by kind ([count, seconds]), souls at 20:00
                    "dmg_hero_ad": 0.0, "dmg_hero_sd": 0.0, "dmg_hero_pure": 0.0, "dmg_structure": 0.0,
                    "dmg_taken": 0.0, "dmg_mitigated": 0.0, "heal_recv": 0.0, "cc_by_kind": {}, "souls_20": None,
+                   # award logs (Dec 20 spec; logging only): barrier given that actually absorbed damage (credited to
+                   # the ally who cast it) and Manticore / Tarrasque takes this Hero was present for
+                   "barrier_absorbed": 0.0, "objectives_present": 0,
                    "heal_prevented": 0.0, "dmg_by_resist": {"low": 0.0, "mid": 0.0, "high": 0.0}}
         u.attack_speed = d.get("attack_speed", 1.0)
         u.range = d.get("attack_range", 0.0)
@@ -712,6 +717,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 take = min(b[0], left)
                 b[0] -= take
                 left -= take
+                if take > 0 and len(b) > 3 and b[3] in self.units:             # award log: absorbed, to its caster
+                    self.units[b[3]].stats["barrier_absorbed"] += take
             v.barriers = [b for b in v.barriers if b[0] > 1e-9 and b[1] > self.t + 1e-9]
             v.hp -= left
             v.damaged_at = self.t
@@ -1196,15 +1203,28 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                         if h.alive:
                             h.manticore_until = round(self.t + MANTICORE["buff"], 6)
                             buffed.append(h.name)
+            present = self._objective_present(team, "manticore")
             self.event("manticore_down", by=killer.name if killer else None, team=team, souls=value,
-                       buffed=buffed, back_at=round(b["next"], 1))
+                       buffed=buffed, back_at=round(b["next"], 1), present=present)
         elif v.role == "tarrasque":
             self.tarrasque["team"] = team
             if team is not None:
                 for h in self.units.values():
                     if h.kind == "hero" and h.team == team:
                         h.revive_ready = True
-            self.event("tarrasque_down", by=killer.name if killer else None, team=team)
+            present = self._objective_present(team, "centre")
+            self.event("tarrasque_down", by=killer.name if killer else None, team=team, present=present)
+
+    def _objective_present(self, team, where):
+        """Award log (Dec 20): the taking team's living Heroes within OBJECTIVE_AREA of the objective when it falls."""
+        from .geometry import dist
+        p = self.map.objectives[where]
+        out = []
+        for h in self.units.values():
+            if h.kind == "hero" and h.team == team and h.alive and dist(h.pos, p) <= OBJECTIVE_AREA:
+                h.stats["objectives_present"] += 1
+                out.append(h.name)
+        return out
 
     def _aggro_ok(self, m, h):
         """A monster keeps fighting a Hero it can reach without leaving its 12 m leash (Dan: a monster pulled

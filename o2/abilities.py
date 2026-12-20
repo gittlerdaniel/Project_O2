@@ -389,9 +389,10 @@ class AbilityMixin:
         """A barrier on v; its granter's healing and barrier power raises it (power=False for passive items)."""
         if power and src is not None:
             amount *= 1 + self.heal_power(src)
-        v.barriers.append([amount, until, reflect])
-        if src is not None and src is not v and getattr(src, "kind", None) == "hero" and v.kind == "hero" \
-                and src.team == v.team:
+        ally = src is not None and src is not v and getattr(src, "kind", None) == "hero" and v.kind == "hero" \
+            and src.team == v.team
+        v.barriers.append([amount, until, reflect, src.uid if ally else None])   # 4th: credited caster's uid
+        if ally:
             src.stats["shield_ally"] += amount                    # per-game stats (Dan, Dec 14): shields granted
 
     def cc(self, tgt, kind, value, dur, src=None, extra=None):

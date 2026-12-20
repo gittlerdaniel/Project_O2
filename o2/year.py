@@ -76,7 +76,7 @@ class Year:
 
     # ---------------- runtime parts (not saved) ----------------
     def attach(self, game_fn_factory=None, workers=None):
-        self.after_week, self.after_event = [], []
+        self.before_step, self.after_week, self.after_event = [], [], []
         self._pool = None
         engine = None
         if workers:
@@ -89,6 +89,7 @@ class Year:
         factory = game_fn_factory or (lambda data, reads, live, record:
                                       make_game_fn(data, reads, record=record, live=live, engine=engine))
         self.game_fn = factory(self.data, _Reads(self), lambda: self.live, self.records)
+        from . import inseason  # noqa: F401  (registers the in-season systems' installer)
         for f in INSTALLERS:
             f(self)
 
@@ -99,7 +100,7 @@ class Year:
 
     def __getstate__(self):
         st = dict(self.__dict__)
-        for k in ("game_fn", "_pool", "_factory", "after_week", "after_event"):
+        for k in ("game_fn", "_pool", "_factory", "before_step", "after_week", "after_event"):
             st.pop(k, None)
         return st
 
@@ -170,6 +171,8 @@ class Year:
         out = {"month": month, "week": self.step + 1, "patch": None}
         if self.step == 0 and month in PATCH_MONTH:
             out["patch"] = self.apply_patch(month)
+        for hook in self.before_step:
+            hook(self, month)
         for t in self.all_teams():                          # make every read before games run in parallel
             self.read_for(t)
         self.week_no += 1
