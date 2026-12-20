@@ -67,6 +67,8 @@ def test_rosters_after_december(done):
                 assert not p.get("retired") and p["contract_years"] >= 1 and p["pro_roster_this_year"]
                 assert h not in seen
                 seen.add(h)
+        orgless = [h for t in lg.orgless[r] for h in lg.roster(t)]
+        assert len(orgless) == len(set(orgless)) and not seen & set(orgless)   # nobody on two teams at once
 
 
 def test_rookies_and_review(done):

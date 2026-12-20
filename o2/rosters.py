@@ -72,8 +72,9 @@ def showcase_x(player):
 
 
 def candidates(lg, region, pos, holdouts=()):
+    pro = lg.on_pro_roster(region)
     return [p for p in lg.free(region) + [lg.players[h] for h in lg.on_orgless(region)]
-            if p["pos"] == pos and p["handle"] not in holdouts and not p.get("retired")
+            if p["pos"] == pos and p["handle"] not in pro and p["handle"] not in holdouts and not p.get("retired")
             and not p.get("hiatus_months_left")]
 
 
@@ -109,15 +110,15 @@ def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, decembe
 def place(lg, team, handle, pos, month, reason):
     """Put a signed player on a pro team: an open starting spot at his position, else the Sub spot."""
     p = lg.players[handle]
-    org = orgless_of(lg, handle)
-    if org:
-        leave_orgless(lg, org, handle, month, f"Signed by {team['name']}")
+    orgs = [t for r in REGIONS for t in lg.orgless[r] if handle in lg.roster(t)]
     if team["starters"].get(pos) is None:
         team["starters"][pos] = handle
     elif team.get("sub") is None:
         team["sub"] = handle
     else:
         raise ValueError(f"{team['name']} has no room for {handle}")
+    for org in orgs:       # after he is on the pro roster, so the orgless refill can't pick him straight back
+        leave_orgless(lg, org, handle, month, f"Signed by {team['name']}")
     p["contract_years"] = contract_years(p["overall"])
     p["pro_roster_this_year"] = True
     p["showcase"] = {}
@@ -187,7 +188,8 @@ def leave_orgless(lg, team, handle, month, reason, refill=True):
             team["starters"][pos] = None
     lg.note(month, team["region"], "orgless-leave", handle, team["name"], reason)
     if refill:
-        lg.fill_orgless(team, team["region"], rng(lg.year, month, "orgless-refill", team["name"], handle))
+        lg.fill_orgless(team, team["region"], rng(lg.year, month, "orgless-refill", team["name"], handle),
+                        exclude=(handle,))
 
 
 def drop_orgless(lg, team, month, reason):

@@ -155,12 +155,13 @@ class League:
         names = [n for n in ORGLESS_NAMES[region] if n not in active]
         return r.choice(names) if names else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
 
-    def fill_orgless(self, team, region, r):
+    def fill_orgless(self, team, region, r, exclude=()):
         """Fill every open position: a random pick among the 3 best free players left at that position."""
         for pos in POSITIONS:
             if team["starters"].get(pos):
                 continue
-            left = sorted((p for p in self.free(region) if p["pos"] == pos), key=lambda p: -p["overall"])
+            left = sorted((p for p in self.free(region) if p["pos"] == pos and p["handle"] not in exclude),
+                          key=lambda p: -p["overall"])
             if not left:
                 team["starters"][pos] = None
                 continue
