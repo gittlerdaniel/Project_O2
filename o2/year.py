@@ -84,6 +84,9 @@ class Year:
         engine = None
         if workers:
             from concurrent.futures import ProcessPoolExecutor
+            import os
+            for v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+                os.environ.setdefault(v, "1")        # one math thread per game process: no oversubscription
             from .gamestats import run_engine
             self._pool = ProcessPoolExecutor(max_workers=workers)
             engine = lambda job: self._pool.submit(run_engine, job).result()
