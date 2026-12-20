@@ -243,33 +243,66 @@ def legal_heroes(ctx, built, live=None):
 
 
 # ---------------- a real game ----------------
-def make_game_fn(data, reads, minutes=80.0, record=None):
+CAP_MINUTES = 120.0       # Dan, Dec 20: a season game's cap; one that reaches it goes to structures, then souls
+
+
+def cap_winner(w):
+    """A game still running at the cap (Dan, Dec 20): the team that has destroyed more enemy structures wins, then the
+    team with more total souls earned. Returns ("A" or "B", reason)."""
+    dead = {"A": 0, "B": 0}
+    souls = {"A": 0.0, "B": 0.0}
+    for u in w.units.values():
+        if u.kind == "structure" and not u.alive:
+            dead["B" if u.team == "A" else "A"] += 1        # credited to the team that destroyed it
+        elif u.kind == "hero":
+            souls[u.team] += getattr(u, "souls_earned", 0.0)
+    if dead["A"] != dead["B"]:
+        return ("A" if dead["A"] > dead["B"] else "B"), f"structures {dead['A']}-{dead['B']}"
+    return ("A" if souls["A"] >= souls["B"] else "B"), f"souls {souls['A']:.0f}-{souls['B']:.0f}"
+
+
+def game_players(team, handles, data, ctx):
+    """Per-game copies of a team's players with Clutch / Tilty set (o2/players.py series_mod)."""
+    from .players import series_mod
+    out = []
+    for h in handles:
+        p = dict(data["players"][h])
+        p["_series_mod"] = series_mod(p, ctx, team["name"])
+        out.append(p)
+    return out
+
+
+def make_game_fn(data, reads, minutes=CAP_MINUTES, record=None, live=None, engine=None):
     """game_fn for o2/season.py: draft, then a real engine game with the two rosters' players. Blue = side A.
-    record: a list that gets {"ctx", "draft", "winner", "end"} per game. minutes: a safety cap only (balance games
-    end around 34-36 min); a game still going at the cap raises instead of inventing a winner."""
+    record: a list that gets {"ctx", "blue", "red", "draft", "lineups", "winner", "end", "seed", "capped", "rows",
+    "objectives"} per game. live: the year's {"locked", "released"} (o2/year.py); None reads data/live_roster.json.
+    engine(job) -> result: o2/gamestats.run_engine by default (in-process); o2/year.py passes a process pool's.
+    A game still going at the cap is decided by cap_winner and flagged "capped" (Dan, Dec 20)."""
     import zlib
     from .draft import built_heroes
-    import sys
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import phase6a
+    from .gamestats import run_engine
+    run = engine or run_engine
 
     def game_fn(blue, red, ctx):
-        legal = legal_heroes(ctx, built_heroes())
+        lv = live() if callable(live) else live
+        legal = legal_heroes(ctx, built_heroes(include_locked=lv is not None), lv)
         d = draft(blue, red, ctx, data, reads, legal)
         la, fa, pa = lineup(d["B"], blue)
         lb, fb, pb = lineup(d["R"], red)
         seed = zlib.crc32(json.dumps({k: ctx.get(k) for k in ("year", "event", "region", "stage", "week", "game_no")},
                                      sort_keys=True).encode() + blue["name"].encode() + red["name"].encode())
-        players = {"A": {"team": blue["name"], "players": [data["players"][h] for h in pa]},
-                   "B": {"team": red["name"], "players": [data["players"][h] for h in pb]}}
-        w, b, x = phase6a.run_laning(seed, 75, 75, minutes=minutes, jungle=True,
-                                     roster={"A": (la, fa), "B": (lb, fb)}, players=players)
-        win = blue if w.winner == "A" else red if w.winner == "B" else None
+        players = {"A": {"team": blue["name"], "players": game_players(blue, pa, data, ctx)},
+                   "B": {"team": red["name"], "players": game_players(red, pb, data, ctx)}}
+        res = run({"seed": seed, "roster": {"A": (la, fa), "B": (lb, fb)}, "players": players, "minutes": minutes})
+        side, capped = res["winner"], None
+        if side not in ("A", "B"):
+            side, capped = res["cap"]
+        win = blue if side == "A" else red
         if record is not None:
-            record.append({"ctx": dict(ctx), "draft": d, "winner": win["name"] if win else None,
-                           "end": round(w.t / 60, 1), "seed": seed})
-        if win is None:
-            raise RuntimeError(f"game {ctx} ended without a winner after {minutes} min")
+            record.append({"ctx": {k: v for k, v in ctx.items() if k != "seed"}, "blue": blue["name"],
+                           "red": red["name"], "draft": d, "lineups": {"B": pa, "R": pb}, "winner": win["name"],
+                           "end": res["end"], "seed": seed, "capped": capped, "rows": res["rows"],
+                           "objectives": res["objectives"]})
         return win
 
     return game_fn

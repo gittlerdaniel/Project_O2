@@ -1,0 +1,239 @@
+"""The year loop (Dan, Dec 20 rulings): plays a pro year month by month on top of o2/season.py and o2/league.py.
+
+Each month from January to November:
+  1. If a patch lands this month, it goes in first (Design Decisions, "Patches"): 1.0 January, 1.1 March (after the
+     February event), 1.2 May (after Spring Masters; the Spring Hero drop releases), 1.3 August (after Summer Masters;
+     the Summer drop releases), 1.4 September, 1.5 October. Each patch gives the year a new true strength per Hero and
+     a list of changed Heroes; every team's meta read restarts the catch-up on the changed ones.
+  2. Three BvT-TV weeks (Dan, Dec 20: 4 weekends a month, the month's event takes one), every region.
+  3. The month's event: the four regional events, a Masters or Worlds.
+  4. Every team's meta read catches up once per week (4 a month), with the BvT-TV bonus for Heroes it played that week.
+December has no BvT-TV and no event; the awards, the ARC and the offseason run there (later sections).
+
+New Heroes: released in month m, legal in BvT-TV at once and in official play after the first regional event in month
+m or later (o2/drafter.py legal_heroes), so the Spring drop is official from June and the Summer drop from September.
+
+Stepping (Dan, Dec 20: week by week): run_step() plays the next week (weeks 1-3 BvT-TV, week 4 the event) and the
+caller saves the year (save / load) so a season can stop after any week. run_month(m) plays a month's 4 weeks.
+
+Speed: with workers=N, engine games run in a pool of N processes, and every series that doesn't wait on another (all
+regions, every match of a round) runs at the same time; outcomes are identical to running one at a time, since each
+game is seeded by its own context.
+
+Hooks: after_week(year, month, week_no, records) and after_event(year, month, events, records) lists, for the in-season
+systems that come next (comfort, orgless churn, roster moves, game scores).
+"""
+import json
+import os
+import pickle
+
+from . import season as season_mod
+from .drafter import MetaRead, make_game_fn, start_read
+from .season import REGIONS, BvT, Season, run_all
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PATCH_MONTH = {1: "1.0", 3: "1.1", 5: "1.2", 8: "1.3", 9: "1.4", 10: "1.5"}
+DROPS = {5: ("Flynn", "Crucible", "Hildy"), 8: ("Vyx", "Perra", "Szaro")}      # Spring drop with 1.2, Summer with 1.3
+BVT_WEEKS = 3
+MONTHS = tuple(range(1, 12))
+DEFAULT_DRAFTING = 64.0                     # orgless teams have no coach: average Drafting
+NEW_HERO_READ = 50.0                        # a just-released Hero's read before any catch-up (flagged for Dan)
+
+
+def load_truth():
+    """data/strength.json -> {Hero: strength} (Dan's balance batch for the current patch)."""
+    d = json.load(open(os.path.join(ROOT, "data", "strength.json")))
+    return {h: v["strength"] for h, v in d.items() if isinstance(v, dict) and "strength" in v}
+
+
+INSTALLERS = []                             # functions(year) that add hooks; run on creation and after load
+
+
+class Year:
+    def __init__(self, league, truth, game_fn_factory=None, patches=None, workers=None):
+        """truth: {Hero: strength} at patch 1.0. patches: {"1.1": (truth, [changed Heroes]), ...} or a callable
+        patch -> (truth, changed); a missing patch keeps the current truth with no changes. game_fn_factory(data,
+        reads, live, record) -> game_fn; default: the real engine game (o2/drafter.py make_game_fn). workers: engine
+        processes for real games (None: one game at a time, in this process)."""
+        self.league = league
+        self.year = league.year
+        self.truth = dict(truth)
+        self.patches = patches or {}
+        self.patch = None
+        self.data = league.data()
+        self.season = Season(self.data, self.year)
+        self.bvt = {r: BvT(r, self.year) for r in REGIONS}
+        live_file = os.path.join(ROOT, "data", "live_roster.json")
+        locked = json.load(open(live_file)).get("locked", []) if os.path.exists(live_file) else []
+        self.live = {"locked": sorted(locked), "released": {}}
+        self.reads = {}
+        self.records = []
+        self.week_no = 0
+        self.month, self.step = 1, 0                        # next week to play: month 1-11, step 0-3 (3 = the event)
+        self.month_done = 0
+        self.steps = []                                     # a short summary per week played
+        self.attach(game_fn_factory, workers)
+
+    # ---------------- runtime parts (not saved) ----------------
+    def attach(self, game_fn_factory=None, workers=None):
+        self.after_week, self.after_event = [], []
+        self._pool = None
+        engine = None
+        if workers:
+            from concurrent.futures import ProcessPoolExecutor
+            from .gamestats import run_engine
+            self._pool = ProcessPoolExecutor(max_workers=workers)
+            engine = lambda job: self._pool.submit(run_engine, job).result()
+        season_mod.PARALLEL = bool(workers)
+        self._factory = game_fn_factory
+        factory = game_fn_factory or (lambda data, reads, live, record:
+                                      make_game_fn(data, reads, record=record, live=live, engine=engine))
+        self.game_fn = factory(self.data, _Reads(self), lambda: self.live, self.records)
+        for f in INSTALLERS:
+            f(self)
+
+    def close(self):
+        if self._pool:
+            self._pool.shutdown()
+            self._pool = None
+
+    def __getstate__(self):
+        st = dict(self.__dict__)
+        for k in ("game_fn", "_pool", "_factory", "after_week", "after_event"):
+            st.pop(k, None)
+        return st
+
+    def save(self, path):
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "wb") as f:
+            pickle.dump(self, f)
+        os.replace(tmp, path)
+
+    @staticmethod
+    def load(path, game_fn_factory=None, workers=None):
+        with open(path, "rb") as f:
+            y = pickle.load(f)
+        y.attach(game_fn_factory, workers)
+        return y
+
+    # ---------------- meta reads ----------------
+    def read_for(self, team):
+        """A team's MetaRead, made on first use: Year 1 starting read by its coach's Drafting (orgless: average)."""
+        name = team["name"]
+        if name not in self.reads:
+            coach = self.data["coaches"].get(team.get("coach")) or {}
+            drafting = coach.get("drafting", DEFAULT_DRAFTING)
+            known = {h: t for h, t in self.truth.items() if h not in self.live["locked"]}
+            self.reads[name] = MetaRead(known, drafting, start=start_read(known, drafting, name, self.year))
+            for h in self.live["released"]:
+                self.reads[name].read.setdefault(h, NEW_HERO_READ)
+        return self.reads[name]
+
+    def all_teams(self):
+        return [t for r in REGIONS for t in self.data["teams"][r] + self.data["orgless"][r]]
+
+    def week_reads(self, played):
+        """One week of catch-up for every team that exists now; played: {team name: {Heroes it played in BvT-TV}}."""
+        truth = {h: t for h, t in self.truth.items() if h not in self.live["locked"]}
+        for t in self.all_teams():
+            self.read_for(t).week(truth, played.get(t["name"], ()))
+
+    # ---------------- patches ----------------
+    def apply_patch(self, month):
+        patch = PATCH_MONTH[month]
+        got = self.patches(patch) if callable(self.patches) else self.patches.get(patch)
+        truth, changed = got if got else (self.truth, [])
+        self.truth = dict(truth)
+        self.patch = patch
+        released = []
+        for h in DROPS.get(month, ()):
+            if h in self.live["locked"]:
+                self.live["locked"].remove(h)
+                self.live["released"][h] = {"year": self.year, "month": month}
+                released.append(h)
+                self.truth.setdefault(h, 50.0)
+        for read in self.reads.values():
+            read.patch(list(changed) + released)
+            for h in released:
+                read.read[h] = NEW_HERO_READ
+        self.league.note(month, None, "patch", patch, None,
+                         f"Patch {patch}: {len(changed)} Heroes changed" + (f"; released {', '.join(released)}" if released else ""))
+        return {"patch": patch, "changed": list(changed), "released": released}
+
+    # ---------------- weeks ----------------
+    def run_step(self):
+        """Play the next week. Returns {"month", "week", "kind": "bvt"/"event", "patch", "bvt" or "events"}."""
+        month = self.month
+        if month > MONTHS[-1]:
+            raise RuntimeError("the season's 11 months are done; December runs separately")
+        out = {"month": month, "week": self.step + 1, "patch": None}
+        if self.step == 0 and month in PATCH_MONTH:
+            out["patch"] = self.apply_patch(month)
+        for t in self.all_teams():                          # make every read before games run in parallel
+            self.read_for(t)
+        self.week_no += 1
+        start = len(self.records)
+        if self.step < BVT_WEEKS:
+            out["kind"] = "bvt"
+            out["bvt"] = run_all([lambda r=r: self.bvt[r].week(self.week_no, self.season.standings(r)[0],
+                                                                 self.data["orgless"][r], self.game_fn, month=month)
+                                  for r in REGIONS])
+            recs = self._sorted_since(start)
+            self.week_reads(heroes_by_team(recs))
+            for hook in self.after_week:
+                hook(self, month, self.week_no, recs)
+        else:
+            out["kind"] = "event"
+            out["events"] = self.season.play_month(month, self.game_fn)
+            recs = self._sorted_since(start)
+            self.week_reads({})
+            for hook in self.after_event:
+                hook(self, month, out["events"], recs)
+        out["games"] = len(recs)
+        out["capped"] = sum(1 for g in recs if g.get("capped"))
+        self.steps.append({k: out[k] for k in ("month", "week", "kind", "games", "capped")})
+        self.step += 1
+        if self.step > BVT_WEEKS:
+            self.step = 0
+            self.month_done = month
+            self.month += 1
+        return out
+
+    def run_month(self, month):
+        assert month == self.month and self.step == 0, f"next is month {self.month}, week {self.step + 1}"
+        return [self.run_step() for _ in range(BVT_WEEKS + 1)]
+
+    def _sorted_since(self, start):
+        """This week's game records in a fixed order (games running in parallel finish in any order)."""
+        recs = sorted(self.records[start:], key=lambda g: (str(g["ctx"].get("region")), str(g["ctx"].get("stage")),
+                                                          g["blue"], g["red"], g["ctx"].get("game_no", 0)))
+        self.records[start:] = recs
+        return recs
+
+
+class _Reads(dict):
+    """The drafter looks reads up by team name; this makes a read on first use for any team the year knows."""
+
+    def __init__(self, year):
+        super().__init__()
+        self._year = year
+
+    def _team(self, name):
+        return next((t for t in self._year.all_teams() if t["name"] == name), {"name": name})
+
+    def __contains__(self, name):
+        return True
+
+    def __getitem__(self, name):
+        return self._year.read_for(self._team(name))
+
+
+def heroes_by_team(records):
+    """{team name: {Heroes it picked}} from game records."""
+    out = {}
+    for g in records:
+        for side, team in (("B", g.get("blue")), ("R", g.get("red"))):
+            if team:
+                out.setdefault(team, set()).update(g["draft"][side].values())
+    return out

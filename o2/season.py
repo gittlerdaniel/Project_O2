@@ -17,6 +17,7 @@ are drawn at random within the rules. Pro Play is the source of truth for all of
 import json
 import os
 import random
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REGIONS = ("Korea", "China", "Europe", "Americas")
@@ -67,6 +68,16 @@ REGIONAL = {   # month -> region -> (event, host, type)
 MASTERS_WINDOW = {4: (1, 3), 7: (5, 6)}          # Spring counts January-March, Summer May-June (Pro Play)
 
 
+# Elimination games for Clutch (Dan, Dec 20): losing the series knocks the team out of that event, plus every grand
+# final. Group openers, winners' matches, upper-bracket matches and round-robin series are not elimination games.
+ELIM_STAGES = {"Play-in", "Lower round 1", "Lower round 2", "Lower round 3", "Lower final", "Grand final",
+               "Group elimination match", "Group decider", "Quarterfinal", "Semifinal", "Final", "Round of 8"}
+
+
+def is_elimination(ctx):
+    return ctx.get("stage") in ELIM_STAGES or (ctx.get("event") == "BvT-TV")   # BvT-TV is single elimination
+
+
 # ---------------- Year 0 data ----------------
 def load_year0(pool_path=None, rosters_path=None):
     """{"players": {handle: player}, "coaches": {handle: coach}, "teams": {region: [team]}, "orgless": {region: [team]},
@@ -105,7 +116,8 @@ def play_series(a, b, best_of, game_fn, ctx):
     while max(wins.values()) < need:
         n += 1
         blue, red = (picker, b if picker is a else a)
-        w = game_fn(blue, red, dict(ctx, game_no=n, best_of=best_of))
+        lost = {a["name"]: wins[b["name"]], b["name"]: wins[a["name"]]}          # games each side has lost so far
+        w = game_fn(blue, red, dict(ctx, game_no=n, best_of=best_of, series_lost=lost, elim=is_elimination(ctx)))
         if w is not blue and w is not red:
             raise ValueError("game_fn must return one of the two teams it was given")
         wins[w["name"]] += 1
@@ -118,6 +130,18 @@ def play_series(a, b, best_of, game_fn, ctx):
             "_w": winner, "_l": loser}
 
 
+PARALLEL = False          # o2/year.py turns this on for real seasons: independent series run at the same time
+
+
+def run_all(fns):
+    """Run independent calls (series, groups, regional events) together when PARALLEL is on; results in call order.
+    Each series is seeded by its own ctx, so the outcome is the same either way."""
+    if not PARALLEL or len(fns) < 2:
+        return [f() for f in fns]
+    with ThreadPoolExecutor(max_workers=len(fns)) as ex:
+        return list(ex.map(lambda f: f(), fns))
+
+
 def _rng(*key):
     return random.Random("season-" + "-".join(str(k) for k in key))
 
@@ -125,29 +149,27 @@ def _rng(*key):
 # ---------------- brackets ----------------
 def double_elim_8(seeds, best_of, final_best_of, game_fn, ctx):
     """8-team double elimination (Pro Play): seeds in order 1..8. No bracket reset in the grand final (PICK).
-    Returns (placements {team name: label}, series list)."""
+    Returns (placements {team name: label}, series list). Matches in the same round run together (run_all)."""
     s = seeds
     out = []
 
     def m(x, y, stage, bo=best_of):
-        r = play_series(x, y, bo, game_fn, dict(ctx, stage=stage))
-        out.append(r)
-        return r["_w"], r["_l"]
+        return lambda: play_series(x, y, bo, game_fn, dict(ctx, stage=stage))
 
-    w1, l1 = m(s[0], s[7], "Upper round 1")
-    w2, l2 = m(s[3], s[4], "Upper round 1")
-    w3, l3 = m(s[1], s[6], "Upper round 1")
-    w4, l4 = m(s[2], s[5], "Upper round 1")
-    ws1, ls1 = m(w1, w2, "Upper semifinal")
-    ws2, ls2 = m(w3, w4, "Upper semifinal")
-    wf, lf = m(ws1, ws2, "Upper final")
-    lb1a, out7a = m(l1, l2, "Lower round 1")
-    lb1b, out7b = m(l3, l4, "Lower round 1")
-    lb2a, out5a = m(lb1a, ls2, "Lower round 2")              # crossed, so upper-half teams don't meet again at once
-    lb2b, out5b = m(lb1b, ls1, "Lower round 2")
-    lb3, out4 = m(lb2a, lb2b, "Lower round 3")
-    lbf, out3 = m(lb3, lf, "Lower final")
-    champ, second = m(wf, lbf, "Grand final", final_best_of)
+    def rnd(*calls):
+        rs = run_all(list(calls))
+        out.extend(rs)
+        return [(r["_w"], r["_l"]) for r in rs]
+
+    (w1, l1), (w2, l2), (w3, l3), (w4, l4) = rnd(m(s[0], s[7], "Upper round 1"), m(s[3], s[4], "Upper round 1"),
+                                                  m(s[1], s[6], "Upper round 1"), m(s[2], s[5], "Upper round 1"))
+    (ws1, ls1), (ws2, ls2), (lb1a, out7a), (lb1b, out7b) = rnd(
+        m(w1, w2, "Upper semifinal"), m(w3, w4, "Upper semifinal"), m(l1, l2, "Lower round 1"), m(l3, l4, "Lower round 1"))
+    (wf, lf), (lb2a, out5a), (lb2b, out5b) = rnd(      # lower round 2 crossed, so upper-half teams don't meet again at once
+        m(ws1, ws2, "Upper final"), m(lb1a, ls2, "Lower round 2"), m(lb1b, ls1, "Lower round 2"))
+    (lb3, out4), = rnd(m(lb2a, lb2b, "Lower round 3"))
+    (lbf, out3), = rnd(m(lb3, lf, "Lower final"))
+    (champ, second), = rnd(m(wf, lbf, "Grand final", final_best_of))
     place = {champ["name"]: "1st", second["name"]: "2nd", out3["name"]: "3rd", out4["name"]: "4th",
              out5a["name"]: "5th-6th", out5b["name"]: "5th-6th", out7a["name"]: "7th-8th", out7b["name"]: "7th-8th"}
     return place, out
@@ -159,15 +181,16 @@ def gsl_group(teams, best_of, game_fn, ctx):
     out = []
 
     def m(x, y, stage):
-        r = play_series(x, y, best_of, game_fn, dict(ctx, stage=stage))
-        out.append(r)
-        return r["_w"], r["_l"]
+        return lambda: play_series(x, y, best_of, game_fn, dict(ctx, stage=stage))
 
-    a_w, a_l = m(teams[0], teams[3], "Group opener")
-    b_w, b_l = m(teams[1], teams[2], "Group opener")
-    first, wl = m(a_w, b_w, "Group winners' match")
-    el_w, fourth = m(a_l, b_l, "Group elimination match")
-    second, third = m(wl, el_w, "Group decider")
+    def rnd(*calls):
+        rs = run_all(list(calls))
+        out.extend(rs)
+        return [(r["_w"], r["_l"]) for r in rs]
+
+    (a_w, a_l), (b_w, b_l) = rnd(m(teams[0], teams[3], "Group opener"), m(teams[1], teams[2], "Group opener"))
+    (first, wl), (el_w, fourth) = rnd(m(a_w, b_w, "Group winners' match"), m(a_l, b_l, "Group elimination match"))
+    (second, third), = rnd(m(wl, el_w, "Group decider"))
     return [first, second, third, fourth], out
 
 
@@ -178,15 +201,15 @@ def round_robin_3(teams, best_of, game_fn, ctx, seed_key):
     won = {t["name"]: 0 for t in teams}
     diff = {t["name"]: 0 for t in teams}
     h2h = {}
-    for i in range(3):
-        for j in range(i + 1, 3):
-            r = play_series(teams[i], teams[j], best_of, game_fn, dict(ctx, stage="Group round robin"))
-            out.append(r)
-            won[r["winner"]] += 1
-            g_w, g_l = (int(x) for x in r["score"].split("-"))
-            diff[r["winner"]] += g_w - g_l
-            diff[r["loser"]] -= g_w - g_l
-            h2h[frozenset((r["winner"], r["loser"]))] = r["winner"]
+    pairs = [(i, j) for i in range(3) for j in range(i + 1, 3)]
+    for r in run_all([lambda i=i, j=j: play_series(teams[i], teams[j], best_of, game_fn,
+                                                   dict(ctx, stage="Group round robin")) for i, j in pairs]):
+        out.append(r)
+        won[r["winner"]] += 1
+        g_w, g_l = (int(x) for x in r["score"].split("-"))
+        diff[r["winner"]] += g_w - g_l
+        diff[r["loser"]] -= g_w - g_l
+        h2h[frozenset((r["winner"], r["loser"]))] = r["winner"]
     draw = _rng(*seed_key)
     tieb = {t["name"]: draw.random() for t in teams}
     ranked = sorted(teams, key=lambda t: (-won[t["name"]], -diff[t["name"]], -tieb[t["name"]]))
@@ -207,8 +230,8 @@ def single_elim(seeds, best_of, game_fn, ctx):
     names = {4: ["Semifinal", "Final"], 8: ["Quarterfinal", "Semifinal", "Final"]}[len(seeds)]
     for stage in names:
         nxt, lost = [], []
-        for i in range(0, len(alive), 2):
-            r = play_series(alive[i], alive[i + 1], best_of, game_fn, dict(ctx, stage=stage))
+        for r in run_all([lambda i=i, st=stage: play_series(alive[i], alive[i + 1], best_of, game_fn, dict(ctx, stage=st))
+                          for i in range(0, len(alive), 2)]):
             out.append(r)
             nxt.append(r["_w"])
             lost.append(r["_l"])
@@ -237,7 +260,8 @@ class Season:
         for e in self.log:
             if e["team"] in pts and (months is None or months[0] <= e["month"] <= months[1]):
                 pts[e["team"]] += e["points"]
-        draw = _rng(self.year, "standings", region, len(self.log))
+        n_region = sum(1 for e in self.log if e["team"] in pts)
+        draw = _rng(self.year, "standings", region, n_region)
         tie = {n: draw.random() for n in sorted(pts)}
         return sorted(self.data["teams"][region], key=lambda t: (-round(pts[t["name"]], 6), -tie[t["name"]])), pts
 
@@ -265,8 +289,9 @@ class Season:
             orgless = pick_orgless(self.data["orgless"][region], self.year, month, region)
             place = {}
             seeds = list(order[:6])
-            for real, org in ((order[6], orgless[0]), (order[7], orgless[1])):
-                r = play_series(real, org, 3, game_fn, dict(ctx, stage="Play-in"))
+            pairs = ((order[6], orgless[0]), (order[7], orgless[1]))
+            results = run_all([lambda a=a, b=b: play_series(a, b, 3, game_fn, dict(ctx, stage="Play-in")) for a, b in pairs])
+            for (real, org), r in zip(pairs, results):
                 series.append(r)
                 seeds.append(r["_w"])
                 if r["_l"] is real:
@@ -299,8 +324,7 @@ class Season:
         groups = [[q[r][0] if r in top_a else q[r][1] for r in REGIONS], [q[r][1] if r in top_a else q[r][0] for r in REGIONS]]
         groups = [sorted(g, key=lambda t: ctx["seed"][t["name"]]) for g in groups]
         series, place, ranked = [], {}, []
-        for g in groups:
-            r, s = gsl_group(g, 3, game_fn, ctx)
+        for g, (r, s) in zip(groups, run_all([lambda g=g: gsl_group(g, 3, game_fn, ctx) for g in groups])):
             series += s
             ranked.append(r)
             place[r[2]["name"]] = "5th-6th"
@@ -339,8 +363,9 @@ class Season:
         _rng(self.year, "worlds-draw").shuffle(regs)
         groups = [[field[regs[g]][0], field[regs[(g + 1) % 4]][1], field[regs[(g + 2) % 4]][2]] for g in range(4)]
         series, place, ranked = [], {}, []
-        for i, g in enumerate(groups):                            # PICK: no two teams of one region in a group
-            r, s = round_robin_3(g, 3, game_fn, dict(ctx, group="ABCD"[i]), (self.year, "worlds", i))
+        done = run_all([lambda i=i, g=g: round_robin_3(g, 3, game_fn, dict(ctx, group="ABCD"[i]), (self.year, "worlds", i))
+                        for i, g in enumerate(groups)])               # PICK: no two teams of one region in a group
+        for r, s in done:
             series += s
             ranked.append(r)
             place[r[2]["name"]] = "9th-12th"
@@ -362,7 +387,7 @@ class Season:
 
     def play_month(self, month, game_fn):
         if month in REGIONAL:
-            return [self.regional_event(r, month, game_fn) for r in REGIONS]
+            return run_all([lambda r=r: self.regional_event(r, month, game_fn) for r in REGIONS])
         if month in (4, 7):
             return [self.masters(month, game_fn)]
         if month == 11:

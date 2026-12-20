@@ -74,11 +74,11 @@ def locked_heroes():
     return locked - unlocked_for_test()
 
 
-def built_heroes():
+def built_heroes(include_locked=False):
     from .kits import KITS
     data = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     dummies = json.load(open(os.path.join(ROOT, "data", "test_dummies.json")))
-    locked = locked_heroes()                                    # Dec 16: Heroes in the engine but not released yet
+    locked = set() if include_locked else locked_heroes()       # Dec 16: Heroes in the engine but not released yet
     return [n for n in data if n != "_source" and n in KITS and n not in dummies   # dummies never picked (Dec 14)
             and n not in locked]
 
