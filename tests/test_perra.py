@@ -29,9 +29,9 @@ def cast(w, u, slot, **kw):
 def test_perra_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Perra", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (705, 59, 0.685, 2.6, 7.1)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (740, 59, 0.685, 2.6, 7.1)   # 1.0.14: 740
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1965)   # 1.0.13: +84 per level
+    assert math.isclose(u.max_hp, 1985)   # 1.0.14: +83 per level
 
 
 def test_perra_is_locked_until_released():
@@ -84,7 +84,7 @@ def test_talon_strike_active_cleaves_and_lifesteals(gm, nav):
     assert lost(v) > 0 and math.isclose(lost(x), 0.40 * lost(v), rel_tol=1e-6)
     assert lost(far) == 0
     healed = u.hp - 400.0 - 1.5 * 4.0
-    assert math.isclose(healed, 0.20 * (lost(v) + lost(x)), rel_tol=0.02)   # 1.0.13: 20%
+    assert math.isclose(healed, 0.60 * (lost(v) + lost(x)), rel_tol=0.02)   # 1.0.14: 60%
 
 
 def test_chi_guardian_blasts_nearest_hero(gm, nav):

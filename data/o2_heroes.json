@@ -453,16 +453,16 @@
  "Crucible": {
   "role": "Frontline",
   "attack_type": "melee",
-  "health": 705,
-  "health_per_level": 93,
+  "health": 745,
+  "health_per_level": 90,
   "health_regen": 2.0,
   "move_speed": 6.8,
   "attack_damage": 61.0,
   "attack_damage_per_level": 5.2,
-  "attack_speed": 0.638,
+  "attack_speed": 0.65,
   "attack_speed_per_level": 0.026,
   "attack_range": 3.5,
-  "ad_resist": 0.12,
+  "ad_resist": 0.13,
   "sd_resist": 0.143
  },
  "Hildy": {
@@ -513,8 +513,8 @@
  "Perra": {
   "role": "Bruiser",
   "attack_type": "melee",
-  "health": 705,
-  "health_per_level": 84,
+  "health": 740,
+  "health_per_level": 83,
   "health_regen": 1.5,
   "move_speed": 7.1,
   "attack_damage": 59.0,
@@ -528,8 +528,8 @@
  "Szaro": {
   "role": "Marksman",
   "attack_type": "ranged",
-  "health": 598,
-  "health_per_level": 89,
+  "health": 580,
+  "health_per_level": 90,
   "health_regen": 1.0,
   "move_speed": 7.0,
   "attack_damage": 58.0,

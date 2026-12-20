@@ -29,9 +29,9 @@ def cast(w, u, slot, **kw):
 def test_szaro_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Szaro", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (598, 58, 0.68, 12.0, 7.0)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range, u.speed) == (580, 58, 0.68, 12.0, 7.0)   # 1.0.14: 580
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 1933)
+    assert math.isclose(u.max_hp, 1930)       # 1.0.14: +90 per level
 
 
 def test_szaro_is_locked_until_released():
@@ -59,8 +59,8 @@ def test_fang_bullets_pierce_the_line_and_barb(gm, nav):
 def test_pinpoint_roots_the_first_hero_through_troopers(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, 0, None, None))
-    t = trooper(w, "B", (100.0, 204.0))                                    # doesn't block
-    v = hero(w, "B", "Captain", (100.0, 209.0), dummy=True)
+    t = trooper(w, "B", (100.0, 203.0))                                    # doesn't block
+    v = hero(w, "B", "Captain", (100.0, 207.0), dummy=True)               # 1.0.14: 8 m reach at base
     cast(w, u, 1, point=(100.0, 215.0))
     run(w, 0.4)
     assert math.isclose(lost(v), 70 + 0.65 * u.damage, rel_tol=1e-6)
@@ -78,7 +78,7 @@ def test_shed_skin_frees_him_while_stunned_but_not_from_ultimates(gm, nav):
     cast(w, u, 2)
     run(w, 0.1)
     assert not w.stunned(u) and w._has(u, "root") and w._has(u, "move_pct")
-    assert math.isclose(sum(b[0] for b in u.barriers), 125 + 0.25 * u.damage)    # T2 barrier
+    assert math.isclose(sum(b[0] for b in u.barriers), 95 + 0.20 * u.damage)     # T2 barrier (1.0.14)
 
 
 def test_shed_skin_cannot_beat_a_knockup(gm, nav):

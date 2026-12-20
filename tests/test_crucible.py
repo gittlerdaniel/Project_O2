@@ -34,10 +34,10 @@ def hit(w, src, tgt, amt=10.0):
 def test_crucible_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Crucible", (100.0, 220.0), tiers=(None,) * 4)
-    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (705, 61, 0.638, 3.5)   # 1.0.13: 705
-    assert (u.data["ad_resist"], u.data["sd_resist"]) == (0.12, 0.143)
+    assert (u.max_hp, u.damage, u.attack_speed, u.range) == (745, 61, 0.65, 3.5)    # 1.0.14: 745, 0.65
+    assert (u.data["ad_resist"], u.data["sd_resist"]) == (0.13, 0.143)
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 2100)
+    assert math.isclose(u.max_hp, 2095)   # 1.0.14: +90 per level
 
 
 def test_crucible_is_locked_until_released():
@@ -135,7 +135,7 @@ def test_molten_pour_impact_then_ground_that_grounds_slows_and_burns(gm, nav):
     f = hero(w, "B", "Captain", (100.0, 205.0), dummy=True)
     cast(w, u, 3, point=f.pos)
     run(w, 0.65)
-    impact = (150 + 0.75 * u.damage) * (1 - w.resist(f, "ad"))
+    impact = (170 + 0.75 * u.damage)   # 1.0.14: 170 * (1 - w.resist(f, "ad"))
     assert lost(f) >= impact * 0.999
     assert w.grounded(f) and w._has(f, "slow")
     before = lost(f)

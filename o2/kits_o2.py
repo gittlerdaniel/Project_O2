@@ -433,9 +433,9 @@ KITS_O2 = {
          "second": T(0, 0, 1, 1), "second_delay": T(1), "second_hero": T(0.65), "cd": T(13, 11, 11, 11)},
         {"name": "Searing Lava", "kind": "searing_lava", "cast": T(0.3), "range": T(4, 6, 6, 6), "angle": T(60),
          "damage": T(70), "ad": T(0.50), "heal_cut": T(0.25), "cut_time": T(3),
-         "per_dmg": T(8, 8, 10, 10), "per_cut": T(0.025, 0.025, 0.03, 0.03), "cd": T(10, 10, 10, 7)},
+         "per_dmg": T(8, 8, 10, 10), "per_cut": T(0.025, 0.025, 0.03, 0.03), "cd": T(10, 10, 10, 6)},
         {"name": "Molten Pour", "kind": "molten_pour", "ult": True, "cast": T(0.6), "range": T(8), "angle": T(60),
-         "damage": T(150, 190, 190, 190), "ad": T(0.75, 0.75, 0.75, 0.90), "duration": T(5, 5, 7, 7),
+         "damage": T(170, 225, 225, 225), "ad": T(0.75, 0.75, 0.75, 0.90), "duration": T(5, 5, 7, 7),
          "slow": T(0.35, 0.50, 0.50, 0.50), "burn": T(35), "burn_ad": T(0.20, 0.20, 0.20, 0.30),
          "cd": T(125, 125, 110, 110)},
     ],
@@ -486,15 +486,15 @@ KITS_O2 = {
         # Talon Strike: passive while alone (no allied Hero within 12 m) +5 AD and +5% attack speed, +0.5 of each per
         # level; active: AD lifesteal and a cleave on her basic attacks
         {"name": "Talon Strike", "kind": "talon", "alone_radius": T(12), "alone_ad": T(5), "alone_ad_lv": T(0.5),
-         "alone_as": T(0.05), "alone_as_lv": T(0.005), "duration": T(5, 5, 6, 6), "lifesteal": T(0.20, 0.35, 0.35, 0.35),
-         "cleave_radius": T(2.5), "cleave": T(0.40, 0.40, 0.40, 0.80), "cd": T(15, 12, 12, 12)},
+         "alone_as": T(0.05), "alone_as_lv": T(0.005), "duration": T(5, 5, 6, 6), "lifesteal": T(0.60),
+         "cleave_radius": T(2.5), "cleave": T(0.40, 0.40, 0.40, 0.80), "cd": T(16, 12, 12, 12)},
         # Chi Guardian: 1.5 blasts a second, instant (Dan, Dec 16: no dodge), nearest enemy Hero else nearest enemy
         {"name": "Chi Guardian", "kind": "chi_guardian", "duration": T(6, 8, 8, 8), "rate": T(1.5),
          "range": T(8, 8, 8, 10), "damage": T(20, 20, 25, 25), "sd": T(0.15, 0.15, 0.15, 0.20), "cd": T(14, 14, 12, 12)},
         # Wingbeat: 7 m line, first enemy hit; width 1.1 m and 0.25 s cast (Dan, Dec 16); damage split AD/SD (Dan)
         {"name": "Wingbeat", "kind": "wingbeat", "cast": T(0.25), "range": T(7), "width": T(1.1),
-         "damage": T(40, 65, 65, 65), "ad": T(0.25), "sd": T(0.25), "slow": T(0.30, 0.30, 0.40, 0.40),
-         "slow_time": T(1.5, 1.5, 2.0, 2.0), "distance": T(4), "dash_time": T(0.25), "cd": T(13, 13, 13, 9)},
+         "damage": T(40, 65, 65, 65), "ad": T(0.25), "sd": T(0.25), "slow": T(0.35, 0.35, 0.45, 0.45),
+         "slow_time": T(1.5, 1.5, 2.5, 2.5), "distance": T(4), "dash_time": T(0.25), "cd": T(11, 11, 11, 7)},
         # Sky Dive: 0.25 s takeoff (Dan, Dec 16), unstoppable from T1; 1.25 s untargetable flight up to 25 m; slam on
         # the closest enemy Hero within 4 m of the landing (Dan, Dec 16) + dragonfire on every enemy within 4 m
         {"name": "Sky Dive", "kind": "sky_dive", "ult": True, "cast": T(0.25), "unstop_cast": T(0, 1, 1, 1),
@@ -507,12 +507,12 @@ KITS_O2 = {
         {"name": "Fang Bullets", "kind": "fang", "duration": T(4, 4, 6, 6), "pierce": T(0.5, 0.5, 0.5, 0.9),
          "width": T(1.0), "barb": T(12, 16, 16, 16), "barb_ad": T(0.10), "barb_time": T(2), "cd": T(14, 14, 14, 10)},
         # Pinpoint: 0.25 s cast, dodgeable (Dan, Dec 16); first enemy Hero in the line, troopers don't block
-        {"name": "Pinpoint", "kind": "pinpoint", "cast": T(0.25), "range": T(11, 15, 15, 15), "width": T(1.0),
-         "damage": T(70, 70, 85, 85), "ad": T(0.65, 0.65, 0.80, 0.80), "root": T(1.25, 1.25, 1.25, 1.75),
+        {"name": "Pinpoint", "kind": "pinpoint", "cast": T(0.25), "range": T(8, 10, 10, 10), "width": T(1.0),
+         "damage": T(70, 70, 85, 85), "ad": T(0.65, 0.65, 0.80, 0.80), "root": T(1.0, 1.0, 1.0, 1.5),
          "cd": T(18, 18, 18, 15)},
         # Shed Skin: instant, usable while stunned; removes stun, root, tether, leash, taunt and fear from regular moves
         {"name": "Shed Skin", "kind": "shed", "move_pct": T(0.30, 0.30, 0.30, 0.45), "move_time": T(2.5, 2.5, 2.5, 3.5),
-         "barrier": T(0, 0, 125, 125), "barrier_ad": T(0, 0, 0.25, 0.25), "barrier_time": T(3), "cd": T(19, 15, 15, 15)},
+         "barrier": T(0, 0, 95, 95), "barrier_ad": T(0, 0, 0.20, 0.20), "barrier_time": T(3), "cd": T(20, 16, 16, 16)},
         # Scout's Edge: walls don't block him; +3 m range; resets his three moves; +5% move and attack speed from T2
         {"name": "Scout's Edge", "kind": "edge", "ult": True, "duration": T(8, 10, 10, 10), "range_flat": T(3),
          "move_pct": T(0, 0, 0.05, 0.05), "as_pct": T(0, 0, 0.05, 0.05), "cd": T(80, 80, 80, 50)},
