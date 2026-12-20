@@ -10,10 +10,9 @@ blue and red are team records; ctx says which event, stage, series and game it i
 engine game with the two rosters once the drafter exists; this module has no win formula of its own, so nothing
 here pretends to play a game.
 
-PICKS (Claude's, not in the docs yet; flagged for Dan): bracket seeding by circuit standings (1v8, 4v5, 2v7, 3v6),
-no grand-final bracket reset, play-in pairs (7th real vs first orgless, 8th vs second), which two standing orgless
-teams play a regional event (a seeded random two), Masters and Worlds group draws, the Worlds bracket pairing,
-tiebreaks, and orgless teams keeping their prize money. Each is a named constant or one small function below.
+Bracket and draw rules: approved by Dan Dec 16 and in Pro Play ("Bracket and draw rules"); Dec 19 he changed two:
+the higher seed picks game 1's side and the loser of each game picks after (the picker takes blue), and Masters groups
+are drawn at random within the rules. Pro Play is the source of truth for all of them.
 """
 import json
 import os
