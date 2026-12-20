@@ -5,7 +5,7 @@ import random
 
 import pytest
 
-from o2.season import (BvT, POINTS, REGIONS, Season, double_elim_8, load_year0, play_series, round_robin_3,
+from o2.season import (BvT, POINTS, POSITIONS, REGIONS, Season, double_elim_8, load_year0, play_series, round_robin_3,
                        single_elim)
 
 
@@ -30,13 +30,24 @@ def data():
 
 
 def test_year0_loads(data):
-    assert len(data["players"]) == 420 and len(data["coaches"]) == 44
+    assert len(data["players"]) == 468 and len(data["coaches"]) == 44       # 420 + the Dec 19 pool addition (48)
     assert all(len(data["teams"][r]) == 8 for r in REGIONS)
     assert sum(len(data["orgless"][r]) for r in REGIONS) == 11
     for r in REGIONS:
         for t in data["teams"][r] + data["orgless"][r]:
             assert set(t["starters"]) == {"ADC", "SDC", "Tank", "Jungle", "Support", "Flex"}
             assert all(h in data["players"] for h in t["starters"].values())
+
+
+def test_dec19_pool_addition_is_48_free_agents(data):
+    """Dec 19: 12 per region, 2 per position, marked "added", on no roster (free agents)."""
+    from collections import Counter
+    new = [p for p in data["players"].values() if p.get("added") == "Dec 19 pool addition"]
+    assert len(new) == 48
+    assert Counter((p["region"], p["pos"]) for p in new) == Counter({(r, pos): 2 for r in REGIONS for pos in POSITIONS})
+    rostered = {h for r in REGIONS for t in data["teams"][r] + data["orgless"][r]
+                for h in list(t["starters"].values()) + [t["sub"]] if h}
+    assert not rostered & {p["handle"] for p in new}
 
 
 def test_series_lengths_and_sides():
