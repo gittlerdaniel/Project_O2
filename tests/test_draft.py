@@ -57,3 +57,16 @@ def test_yago_jungle_build():
     from o2.kits_o2 import BUILDS_O2
     assert BUILDS_O2["Yago"] == ["Squire's Sword", "Hearty Charm", "Beastbane Harness", "Pit Fighter's Belt",
                                  "Duelist's Sash", "Titan Carapace", "Resilience"]
+
+
+def test_featured_two_position_hero_takes_either_position(monkeypatch):
+    """Dec 19 (Dan, Year 1 release check): a featured Hero with two positions is forced into either one at random,
+    so both are tested (Perra was always forced in as a Tank)."""
+    monkeypatch.setenv("O2_UNLOCK", "Perra")
+    monkeypatch.setenv("O2_FEATURE_SHARE", "1")
+    seen = []
+    for seed in range(1703, 1763):
+        g = roll_game(seed, featured=["Perra"])
+        seen += [pos for t in "AB" for n, _, pos in g[t][0] if n == "Perra"]
+    assert len(seen) == 60                                           # in every game, once
+    assert seen.count("Tank") >= 15 and seen.count("Jungle") >= 15   # both positions, not always the first

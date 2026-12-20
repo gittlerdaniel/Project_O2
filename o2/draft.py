@@ -87,6 +87,7 @@ SECOND_POSITION_WEIGHT = 0.6     # Dan, Dec 15: draft weight of a Hero in their 
 
 
 _FIRST = {}
+_ALL_POS = {}
 
 
 def _first_position(name):
@@ -94,6 +95,14 @@ def _first_position(name):
         roster = json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"]
         _FIRST.update({n: (r.get("positions") or [None])[0] for n, r in roster.items()})
     return _FIRST.get(name)
+
+
+def _positions(name):
+    """Every Roster position of a Hero, in Roster order (Dec 19)."""
+    if not _ALL_POS:
+        roster = json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"]
+        _ALL_POS.update({n: list(r.get("positions") or [None]) for n, r in roster.items()})
+    return _ALL_POS.get(name) or [None]
 
 
 def pools():
@@ -109,11 +118,17 @@ def pools():
 def roll_team(seed, team, exclude=(), force=()):
     """One team's lineup: [(name, lane, position)], fixed by the game's seed and the team. exclude: Heroes the other
     team already has (Dan, Dec 14: no mirror picks). force (Dec 16, featured Heroes): Heroes this team must play,
-    each in its first Roster position when that slot comes up (one that can't be placed is left out)."""
+    each in one of its Roster positions when that slot comes up (one that can't be placed is left out). Dec 19 (Dan,
+    Year 1 release check): a featured Hero with two positions takes either one at random, so both get tested (Perra
+    was always forced in as a Tank)."""
     rng = random.Random(f"draft-{seed}-{team}")
     pl = pools()
     taken = set()
     force = [h for h in force if h not in exclude]
+    fpos = {}
+    for h in force:
+        ps = _positions(h)
+        fpos[h] = random.Random(f"featpos-{seed}-{team}-{h}").choice(ps) if len(ps) > 1 else _first_position(h)
 
     def weighted(cands, pos):
         """Dan, Dec 15: a Hero in their second Roster position counts SECOND_POSITION_WEIGHT of a full pick."""
@@ -121,7 +136,7 @@ def roll_team(seed, team, exclude=(), force=()):
         return rng.choices(cands, weights=ws)[0]
 
     def pick(pos):
-        f = next((h for h in force if h not in taken and _first_position(h) == pos), None)
+        f = next((h for h in force if h not in taken and fpos[h] == pos), None)
         if f is not None:
             taken.add(f)
             return f
@@ -135,7 +150,7 @@ def roll_team(seed, team, exclude=(), force=()):
     jungle, sdc, adc = pick("Jungle"), pick("SDC"), pick("ADC")
     flex = rng.choice(("Tank", "Support"))
     if force:                                 # a featured second Tank or Support decides the flex slot
-        want = [_first_position(h) for h in force if h not in taken and _first_position(h) in ("Tank", "Support")]
+        want = [fpos[h] for h in force if h not in taken and fpos[h] in ("Tank", "Support")]
         if want.count("Tank") > 1:            # two featured Tanks need the 2-Tank lineup (and two Supports the other)
             flex = "Tank"
         elif want.count("Support") > 1:
