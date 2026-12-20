@@ -1,0 +1,395 @@
+{
+ "_note": "Year 1 rookie and new-coach handle bank (Dan, Dec 20). Used in December step 6. Each region draws in list order; unused handles carry to the next year. Engine rolls position, age, rating and potential (rookies) or ratings (coaches). Placeholders if the bank runs out.",
+ "Korea": {
+  "players": [
+   {
+    "handle": "AmKa",
+    "country": "Korea"
+   },
+   {
+    "handle": "Boca",
+    "country": "Korea"
+   },
+   {
+    "handle": "Zoner",
+    "country": "Korea"
+   },
+   {
+    "handle": "Snack",
+    "country": "Korea"
+   },
+   {
+    "handle": "Vera",
+    "country": "Korea"
+   },
+   {
+    "handle": "Evolve",
+    "country": "Korea"
+   },
+   {
+    "handle": "Jaema",
+    "country": "Korea"
+   },
+   {
+    "handle": "Crazy",
+    "country": "Korea"
+   },
+   {
+    "handle": "Almoo",
+    "country": "Korea"
+   },
+   {
+    "handle": "Pyangi",
+    "country": "Korea"
+   },
+   {
+    "handle": "Labrador",
+    "country": "Korea"
+   },
+   {
+    "handle": "Rico",
+    "country": "Korea"
+   },
+   {
+    "handle": "Myoon",
+    "country": "Korea"
+   },
+   {
+    "handle": "downPour",
+    "country": "Korea"
+   },
+   {
+    "handle": "Pace",
+    "country": "Korea"
+   },
+   {
+    "handle": "KyaKa",
+    "country": "Korea"
+   },
+   {
+    "handle": "Moze",
+    "country": "Korea"
+   },
+   {
+    "handle": "Dropp",
+    "country": "Korea"
+   },
+   {
+    "handle": "SentU",
+    "country": "Korea"
+   },
+   {
+    "handle": "Sasuke",
+    "country": "Korea"
+   }
+  ],
+  "coaches": [
+   {
+    "handle": "Hammerhead",
+    "country": "Korea"
+   },
+   {
+    "handle": "BKim",
+    "country": "Korea"
+   },
+   {
+    "handle": "RaPs",
+    "country": "Korea"
+   }
+  ]
+ },
+ "China": {
+  "players": [
+   {
+    "handle": "WeiWu",
+    "country": "China"
+   },
+   {
+    "handle": "Chacha",
+    "country": "China"
+   },
+   {
+    "handle": "Dogg",
+    "country": "China"
+   },
+   {
+    "handle": "Sh1ra",
+    "country": "China"
+   },
+   {
+    "handle": "Adam",
+    "country": "China"
+   },
+   {
+    "handle": "ZAO",
+    "country": "China"
+   },
+   {
+    "handle": "FreeCake",
+    "country": "China"
+   },
+   {
+    "handle": "Disco",
+    "country": "China"
+   },
+   {
+    "handle": "QiXing",
+    "country": "China"
+   },
+   {
+    "handle": "Lime",
+    "country": "China"
+   },
+   {
+    "handle": "Swan",
+    "country": "China"
+   },
+   {
+    "handle": "DaoDan",
+    "country": "China"
+   },
+   {
+    "handle": "Renj1",
+    "country": "China"
+   },
+   {
+    "handle": "Ming",
+    "country": "China"
+   },
+   {
+    "handle": "WongXi",
+    "country": "China"
+   },
+   {
+    "handle": "Lado",
+    "country": "China"
+   },
+   {
+    "handle": "Skinny",
+    "country": "China"
+   },
+   {
+    "handle": "MagicCarpet",
+    "country": "China"
+   },
+   {
+    "handle": "AnXu",
+    "country": "China"
+   },
+   {
+    "handle": "XYY",
+    "country": "China"
+   }
+  ],
+  "coaches": [
+   {
+    "handle": "Chase",
+    "country": "China"
+   },
+   {
+    "handle": "FuWu",
+    "country": "China"
+   },
+   {
+    "handle": "JiangY",
+    "country": "China"
+   }
+  ]
+ },
+ "Europe": {
+  "players": [
+   {
+    "handle": "GoodMorning",
+    "country": "Lithuania"
+   },
+   {
+    "handle": "dimix",
+    "country": "Russia"
+   },
+   {
+    "handle": "afterthought",
+    "country": "Russia"
+   },
+   {
+    "handle": "Laggy",
+    "country": "Finland"
+   },
+   {
+    "handle": "MOGGI",
+    "country": "Spain"
+   },
+   {
+    "handle": "uSeeMe",
+    "country": "UK"
+   },
+   {
+    "handle": "fizaa",
+    "country": "Poland"
+   },
+   {
+    "handle": "Caff3y",
+    "country": "Scotland"
+   },
+   {
+    "handle": "Wills",
+    "country": "Sweden"
+   },
+   {
+    "handle": "Tever",
+    "country": "Israel"
+   },
+   {
+    "handle": "phantom",
+    "country": "Netherlands"
+   },
+   {
+    "handle": "ManaDemon",
+    "country": "UK"
+   },
+   {
+    "handle": "PaW",
+    "country": "Russia"
+   },
+   {
+    "handle": "Kulla",
+    "country": "Ukraine"
+   },
+   {
+    "handle": "Causter",
+    "country": "Sweden"
+   },
+   {
+    "handle": "Milzz",
+    "country": "Norway"
+   },
+   {
+    "handle": "Lowkey",
+    "country": "Germany"
+   },
+   {
+    "handle": "Abernathy",
+    "country": "Scotland"
+   },
+   {
+    "handle": "Pizzo",
+    "country": "France"
+   },
+   {
+    "handle": "kKAZBA",
+    "country": "France"
+   }
+  ],
+  "coaches": [
+   {
+    "handle": "Pieter",
+    "country": "Netherlands"
+   },
+   {
+    "handle": "VorteX",
+    "country": "Germany"
+   },
+   {
+    "handle": "KoLaKo",
+    "country": "Russia"
+   }
+  ]
+ },
+ "Americas": {
+  "players": [
+   {
+    "handle": "J1mb0",
+    "country": "USA"
+   },
+   {
+    "handle": "JPZ",
+    "country": "USA"
+   },
+   {
+    "handle": "MaldMan",
+    "country": "USA"
+   },
+   {
+    "handle": "Masky",
+    "country": "USA"
+   },
+   {
+    "handle": "Chalk",
+    "country": "USA"
+   },
+   {
+    "handle": "GROSSO",
+    "country": "USA"
+   },
+   {
+    "handle": "Zink",
+    "country": "USA"
+   },
+   {
+    "handle": "Dragonic",
+    "country": "USA"
+   },
+   {
+    "handle": "l1nk0n",
+    "country": "USA"
+   },
+   {
+    "handle": "Dipla",
+    "country": "Brazil"
+   },
+   {
+    "handle": "Michael",
+    "country": "Brazil"
+   },
+   {
+    "handle": "FMR",
+    "country": "Brazil"
+   },
+   {
+    "handle": "Sonic",
+    "country": "Brazil"
+   },
+   {
+    "handle": "ZarU",
+    "country": "Argentina"
+   },
+   {
+    "handle": "DaviDav",
+    "country": "Argentina"
+   },
+   {
+    "handle": "Charred",
+    "country": "Canada"
+   },
+   {
+    "handle": "HungryBear",
+    "country": "Canada"
+   },
+   {
+    "handle": "MORPH",
+    "country": "Canada"
+   },
+   {
+    "handle": "Yona",
+    "country": "Canada"
+   },
+   {
+    "handle": "LittleGuy",
+    "country": "Canada"
+   }
+  ],
+  "coaches": [
+   {
+    "handle": "RunOne",
+    "country": "USA"
+   },
+   {
+    "handle": "H3nd0",
+    "country": "Canada"
+   },
+   {
+    "handle": "Pazii",
+    "country": "Argentina"
+   }
+  ]
+ }
+}
