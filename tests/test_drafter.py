@@ -122,3 +122,16 @@ def test_year_start_read_is_close_but_not_exact():
     assert all(abs(bad[h] - t) <= 4.7 + 1e-9 for h, t in truth.items())
     assert all(abs(good[h] - t) <= 1.6 + 1e-9 for h, t in truth.items())
     assert bad != truth and start_read(truth, 40, "T1") == bad                  # seeded
+
+
+def test_game_players_are_deep_copies():
+    """Dec 21: the saved replay job must hold the players as they were at the game; a shallow copy shared the pool,
+    comfort and skills with the league, so the week's comfort gains changed the job and replays didn't match."""
+    from o2.drafter import game_players
+    team = {"name": "T"}
+    data = {"players": {"x": {"handle": "x", "pos": "ADC", "pool": {"Mara": 90}, "skills": {"aim": 70},
+                              "personality": "Steady"}}}
+    p = game_players(team, ["x"], data, {"stage": "Quarterfinal"})[0]
+    data["players"]["x"]["pool"]["Mara"] = 99
+    data["players"]["x"]["skills"]["aim"] = 50
+    assert p["pool"]["Mara"] == 90 and p["skills"]["aim"] == 70

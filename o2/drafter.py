@@ -19,6 +19,7 @@ for the read's catch-up between the three points Dan gave (16.4% / 23.7% / 31.9%
 import json
 import math
 import os
+import copy
 import random
 
 from .players import comfort, hero_positions
@@ -266,7 +267,9 @@ def game_players(team, handles, data, ctx):
     from .players import series_mod
     out = []
     for h in handles:
-        p = dict(data["players"][h])
+        p = copy.deepcopy(data["players"][h])      # Dec 21: a deep copy. A shallow one shared the pool, comfort
+                                                    # and skills with the league, so the week's comfort gains changed
+                                                    # the saved replay job after the game (replays didn't match)
         p["_series_mod"] = series_mod(p, ctx, team["name"])
         out.append(p)
     return out
