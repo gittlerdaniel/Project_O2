@@ -11,7 +11,15 @@ Defence: a structure with enemy Heroes near it is answered like an objective. Fr
 there when they plus the structure are at least the structure's stakes (lower the deeper it is: Pillar 1.0, Bastion
 0.9, Battery 0.8, Mainframe 0.6) against the attackers; otherwise they leave it.
 """
+import os as _os
+
 from .world import STRUCT_RANGE, STRUCT_DAMAGE
+
+# Dec 20 test switch (Dan: "a little bit heavier of a push lean"; Claude's picks, off until a batch says otherwise):
+# after a won fight a team presses a structure more readily, and a Manticore-buffed team commits to a closer push
+# at a lower bar. Year 1 week 1: 18 of 28 games went to the Tarrasque (target 15-20%), with fights won and no
+# structures taken for 12 minutes in Zenith vs Be Kind!.
+PUSH_LEAN = _os.environ.get("O2_PUSH_LEAN", "") not in ("", "0")
 
 SIEGE_AT = 1.2
 SIEGE_LEAVE = 0.9
@@ -33,14 +41,16 @@ GROUP_WAIT = 25.0         # s it waits at the staging point for the group to gat
 STAGE_BACK = 8.0          # m outside the structure's range where the group gathers
 # 6d-1 decision fixes (Dan, Dec 10: "Fixes are good"; numbers provisional)
 LEAD_AT = 1.10            # souls earned this much over the enemy = ahead (the scoreboard is public)
-PRESS_UP = 2              # press the win: 2+ more Heroes alive than the enemy ...
+PRESS_UP = 1 if PUSH_LEAN else 2         # press the win: 2+ more Heroes alive than the enemy ...
 PRESS_MIN = 3             # ... with at least this many healthy Heroes free
-PRESS_HP = 0.40           # a Hero under this share of health doesn't join the press
+PRESS_HP = 0.32 if PUSH_LEAN else 0.40   # a Hero under this share of health doesn't join the press
+PRESS_AT = 1.0 if PUSH_LEAN else SIEGE_AT   # strength bar for a press (the dead don't count against it)
+PRESS_MARGIN = 2.4 if PUSH_LEAN else 5.0  # s before the first respawn the press must be able to start hitting
 DEFEND_REACH_BEHIND = 30.0
 CLOSE_BUFFED = 3          # closer push (Dec 10, Dan: "sure"): 3+ Heroes with a Manticore buff or Tarrasque revive ...
 CLOSE_MIN = 4             # ... send every free Hero above CLOSE_HP (at least this many) straight at a structure
 CLOSE_HP = 0.50
-CLOSE_AT = 1.0            # commit bar (the buff and revives aren't in the strength formula)
+CLOSE_AT = 0.86 if PUSH_LEAN else 1.0   # commit bar (the buff and revives aren't in the strength formula)
 CLOSE_LIMIT = 120.0       # s per structure
 HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_TARRASQUE_V2, Claude's picks): Tarrasque holders push down to 30% health ...
 HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
@@ -123,15 +133,15 @@ class SiegeMixin:
                 continue
             walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
             arrive = walk[PRESS_MIN - 1]                       # when the PRESS_MIN-th Hero is there
-            if arrive > window - 5.0:                          # no time left to hit it before they're back
+            if arrive > window - PRESS_MARGIN:                 # no time left to hit it before they're back
                 continue
             group = [h for h, t in zip(sorted(group, key=lambda h: (max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) /
                                                                        max(1.0, w.eff_speed(h)), h.sym)), walk)
-                     if t <= window - 5.0]
+                     if t <= window - PRESS_MARGIN]
             near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR + 10.0]
             ratio = self._side_strength(group) / max(1e-9, self._side_strength(near) + self._struct_strength(s))
             key = (arrive, s.sym)
-            if ratio >= SIEGE_AT and (best is None or key < best[0]):
+            if ratio >= PRESS_AT and (best is None or key < best[0]):
                 best = (key, s, group, ratio)
         if not best:
             return False
