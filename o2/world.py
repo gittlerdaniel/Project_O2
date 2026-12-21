@@ -126,8 +126,15 @@ TARRASQUE_BUFF = {"dmg": 0.25, "vs_structure": 0.65, "dr": 0.20, "execute": 0.20
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "") not in ("", "0")   # Dec 21 test switch (Claude's picks)
+
+
 def respawn_time(t):
-    """Map Spec: 8 s plus 1.5 s per minute of game time, capped at 60 s."""
+    """Map Spec: 8 s plus 1.5 s per minute of game time, capped at 60 s.
+    O2_RESPAWN_LATE: 8 s plus 1.9 s per minute, capped at 73.6 s (55.5 s at 25 min; the cap from about 34 min), so a
+    won fight buys enough time to take a Roost."""
+    if RESPAWN_LATE:
+        return min(73.6, 8.0 + 1.9 * t / 60.0)
     return min(60.0, 8.0 + 1.5 * t / 60.0)
 
 

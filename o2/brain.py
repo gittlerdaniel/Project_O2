@@ -149,10 +149,15 @@ def tower_lh(rating):
     return 0.80 + 0.17 * (r - 45.0) / 53.0
 
 
+SKILL_GAP = __import__("os").environ.get("O2_SKILL_GAP", "") not in ("", "0")   # Dec 21 test switch (Claude's picks)
+JUDGE_45, JUDGE_98 = (0.37, 0.03) if SKILL_GAP else (0.30, 0.05)
+
+
 def judge_spread(fighting):
-    """Fighting skill: how far off a Hero's read of a fight can be (PLACEHOLDER): 45 -> +/-30%, 98 -> +/-5%."""
+    """Fighting skill: how far off a Hero's read of a fight can be (PLACEHOLDER): 45 -> +/-30%, 98 -> +/-5%
+    (O2_SKILL_GAP: 45 -> +/-37%, 98 -> +/-3%)."""
     f = max(SKILL_FLOOR, min(98.0, float(fighting)))
-    return 0.30 - (f - 45.0) / 53.0 * 0.25
+    return JUDGE_45 - (f - 45.0) / 53.0 * (JUDGE_45 - JUDGE_98)
 
 
 def danger_factor(positioning):

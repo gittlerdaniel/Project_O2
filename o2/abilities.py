@@ -34,6 +34,9 @@ SKILLS = ("last_hit", "aim", "dodge", "fighting", "positioning")
 BODY = 0.5                    # m: a Hero's half-width, added to how far it must move to leave a hit area
 DODGE_EVEN = 0.6              # PLACEHOLDER: skill factor when Dodging equals the caster's Aim
 DODGE_SLOPE = 0.6             # PLACEHOLDER: skill factor change across the whole 45-98 range
+SKILL_GAP = __import__("os").environ.get("O2_SKILL_GAP", "") not in ("", "0")   # Dec 21 test switch (Claude's picks):
+if SKILL_GAP:                                                                     # Dodging vs Aim counts for more
+    DODGE_SLOPE = 0.93
 KICK_DODGE_NEED = 2.0         # PLACEHOLDER: m to step out of Harsh Discipline during its wind-up
 ABILITY_NAME = {"net": "Detain", "bolt": "Anchor Bolt", "orb": "Broadside Blast"}
 
