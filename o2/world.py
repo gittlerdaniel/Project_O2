@@ -129,11 +129,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: standard (O2_RESPAWN_LATE=0: old curve)
 
 
-SKILL_EXEC = float(os.environ.get("O2_SKILL_EXEC", "0") or 0)   # Dec 21 test switch (Claude's picks, off = 0)
+SKILL_EXEC = float(os.environ.get("O2_SKILL_EXEC", "0.31") or 0)   # Dan, Dec 21: standard 0.31 (O2_SKILL_EXEC=0: off)
 
 
 def exec_mult(u):
-    """O2_SKILL_EXEC: execution. A Hero's damage to enemy Heroes scales with its Fighting and Aim (average): x1 at 75,
+    """Execution (Dan, Dec 21, 0.31): in 100 games a 75-rated team beat a 65-rated team 77% (63% without it). A Hero's damage to enemy Heroes scales with its Fighting and Aim (average): x1 at 75,
     plus or minus SKILL_EXEC per 53 points (the 45-98 span). At 0.31 a 65 deals 5.8% less than a 75; at 0.53, 10% less.
     The Dec 21 tests found player rating worth too little (a 10-point better team won 63-64%, Dan's target 70-80%)
     even with equal Heroes (63%), so this puts skill straight into fights."""
