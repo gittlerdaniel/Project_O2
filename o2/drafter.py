@@ -303,7 +303,8 @@ def make_game_fn(data, reads, minutes=CAP_MINUTES, record=None, live=None, engin
             record.append({"ctx": {k: v for k, v in ctx.items() if k != "seed"}, "blue": blue["name"],
                            "red": red["name"], "draft": d, "lineups": {"B": pa, "R": pb}, "winner": win["name"],
                            "end": res["end"], "seed": seed, "capped": capped, "rows": res["rows"],
-                           "objectives": res["objectives"], "job": job})   # job: replays (o2_season.py replay)
+                           "objectives": res["objectives"], "job": job,
+                           "events": res.get("events")})   # job: replays (o2_season.py replay)
         return win
 
     return game_fn

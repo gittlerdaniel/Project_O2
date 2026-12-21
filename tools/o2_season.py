@@ -58,6 +58,47 @@ def stash_jobs(y, tag):
         y.records[i]["job_file"] = name
 
 
+def week_report(y, start):
+    """Everything the week's narration needs (Pro Play "Narration"): per game the picks and bans by team, players and
+    their K/D/A, kills, objectives, length, the Standout (best game score on the winning team) and the engine's own
+    event log (kills, ultimates, objectives, structures). Pops the event logs out of the records so state.pkl stays
+    small."""
+    from o2.inseason import slots, teams_by_name
+    from o2.scores import game_stats
+    lg = y.league
+    tb = teams_by_name(lg)
+    games = []
+    for i in range(start, len(y.records)):
+        g = y.records[i]
+        ev = g.pop("events", None) or []
+        side_name = {"A": g["blue"], "B": g["red"]}
+        draft_side = {"B": g["blue"], "R": g["red"]}
+        handle = {(r["team"], r["name"]): r["handle"] for r in g["rows"]}
+        sc = []
+        for row in game_stats(g, slots(tb, side_name)):
+            sc.append(dict(row, score=lg.scores.score(row["position"], row["hero"], row["stats"])))
+        best = max((r for r in sc if r["win"]), key=lambda r: r["score"], default=None)
+        c = g["ctx"]
+        games.append({
+            "game": i, "event": c.get("event"), "region": c.get("region"), "stage": c.get("stage"),
+            "game_no": c.get("game_no"), "blue": g["blue"], "red": g["red"],
+            "bans": [[draft_side[sd], h] for sd, h in g["draft"]["bans"]],
+            "picks": [[draft_side[sd], h, pos, handle.get(("A" if sd == "B" else "B", h))]
+                      for sd, h, pos in g["draft"]["picks"]],
+            "winner": g["winner"], "minutes": g["end"], "capped": g.get("capped"),
+            "kills": {side_name[t]: sum(r["k"] for r in g["rows"] if r["team"] == t) for t in "AB"},
+            "objectives": [dict(o, team=side_name.get(o["team"], o["team"])) for o in g.get("objectives", [])],
+            "players": [{"team": side_name[r["side"]], "handle": r["handle"], "hero": r["hero"],
+                         "position": r["position"], "kda": f"{r['k']}/{r['d']}/{r['a']}", "score": r["score"]}
+                        for r in sc],
+            "standout": {"handle": best["handle"], "hero": best["hero"], "score": best["score"],
+                         "kda": f"{best['k']}/{best['d']}/{best['a']}"} if best else None,
+            "events": [dict(e, team=side_name.get(e.get("team"), e.get("team")),
+                            **({"winner": side_name.get(e["winner"], e["winner"])} if e.get("winner") else {}))
+                       for e in ev]})
+    return games
+
+
 def game_label(i, g):
     c = g["ctx"]
     where = " ".join(str(c[k]) for k in ("event", "region", "stage") if c.get(k))
@@ -115,7 +156,9 @@ def main():
     if a.cmd == "december":
         try:
             t0 = time.time()
+            start = len(y.records)
             rv = y.run_december()
+            rv["games"] = week_report(y, start)
             stash_jobs(y, a.tag)
             out = path(a.tag, f"year{y.year}_review.json")
             json.dump(rv, open(out, "w"), indent=1, ensure_ascii=False, default=str)
@@ -176,8 +219,10 @@ def main():
                 a.changed = None                       # one patch per call
             t0 = time.time()
             print(f"month {y.month}, week {y.step + 1} ...", flush=True)
+            start = len(y.records)
             out = y.run_step()
             s = summary(out)
+            s["games"] = week_report(y, start)
             json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
             stash_jobs(y, a.tag)
             y.save(st)

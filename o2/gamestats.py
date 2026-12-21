@@ -53,6 +53,30 @@ def rows(w, b):
     return out
 
 
+NARRATE = ("hero_death", "basilisk_down", "tithe_taken", "manticore_down", "tarrasque_spawn", "tarrasque_down",
+           "structure_down", "game_over")
+
+
+def narration_events(w):
+    """What happened, for the week's narration (Pro Play: narration is written from the engine's logs): kills with
+    killer and assists, objectives, structures, and every ultimate cast."""
+    ults = {u.name: u.kit[3]["name"] for u in w.units.values()
+            if u.kind == "hero" and getattr(u, "kit", None) and len(u.kit) > 3}
+    out = []
+    for e in w.log:
+        k = e.get("e")
+        if k == "hero_death":
+            out.append({"t": round(e["t"], 1), "e": k, "name": e["name"], "team": e["team"],
+                        "killer": e.get("killer") or e.get("by"), "assists": list(e.get("assists") or [])})
+        elif k == "cast" and ults.get(e.get("name")) == e.get("ability"):
+            out.append({"t": round(e["t"], 1), "e": "ultimate", "name": e["name"], "team": e["team"],
+                        "ability": e["ability"]})
+        elif k in NARRATE:
+            out.append({x: (round(v, 1) if isinstance(v, float) else v) for x, v in e.items()
+                        if x in ("t", "e", "by", "team", "name", "winner")})
+    return out
+
+
 def run_engine(job):
     """job: {"seed", "roster": {"A": (lineup, farmers), "B": ...}, "players": {...}, "minutes"}. Returns
     {"winner": "A"/"B"/None, "end": minutes, "rows": [...], "cap": (side, reason) or None,
@@ -65,4 +89,5 @@ def run_engine(job):
     cap = None if w.winner in ("A", "B") else cap_winner(w)
     objs = [{"kind": e["e"].split("_")[0], "team": e.get("team"), "t": e["t"]} for e in w.log
             if e.get("e") in ("manticore_down", "tarrasque_down")]
-    return {"winner": w.winner, "end": round(w.t / 60, 1), "rows": rows(w, b), "cap": cap, "objectives": objs}
+    return {"winner": w.winner, "end": round(w.t / 60, 1), "rows": rows(w, b), "cap": cap, "objectives": objs,
+            "events": narration_events(w)}
