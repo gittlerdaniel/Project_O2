@@ -106,7 +106,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                 continue
             if any(s.kind == "structure" and s.alive and s.team != u.team and dist(s.pos, u.pos) <= STRUCT_RANGE
                    for s in w.units.values()):
-                if b.state[uid].get("fight") or w.t - last_fight.get(uid, -1e9) <= 3.0:
+                if b.state[uid].get("fight") or w.t - last_fight.get(uid, -1e9) <= 3.0 or b.state[uid].get("dive_out"):
                     dive_ticks[uid] += 1                 # an allowed dive (6c-1 rules) and the walk out after it
                 else:
                     tower_ticks[uid] += 1

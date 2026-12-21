@@ -317,8 +317,15 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             return self._retreat_point(u)
         r = STRUCT_RANGE + SAFE_MARGIN + 0.5
         p = (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3))
+        home = self._retreat_point(u)
+        if dist(p, home) > dist(u.pos, home) + 1.0:
+            # Dec 21: behind the tower after a dive, "straight away" leads deeper into enemy ground and the way home
+            # goes back past the tower, so the two calls took turns and the Hero stood on the range line (seed 10:
+            # Rev died there). Commit to the walk home, the way out of a dive.
+            self.state[u.uid]["dive_out"] = True
+            return home
         if not w.nav.walkable_line(u.pos, p):
-            return self._retreat_point(u)
+            return home
         return p
 
     def _hit(self, u, v):
@@ -976,6 +983,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             st["why"] = "task"
             return self.do_task(u, st["task"])
         # 1a3. outside a fight, never stay inside enemy structure range (e.g. after being pushed in)
+        if st.get("dive_out") and not self._under_enemy_tower(u.team, u.pos):
+            st["dive_out"] = False                                  # out of range: the walk out of the dive is over
         if self._under_enemy_tower(u.team, u.pos) and not st.get("fight") and \
                 self._protected(u.team, u.pos):
             self._goto(u, self._tower_exit(u))
@@ -985,7 +994,12 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         # 1b. enemy troopers have turned on it: step back out of their reach
         aggro = [t for t in self._visible_enemies(u, "trooper", 20.0) if t.target == u.uid]
         if aggro and hp < 0.9:
-            self._goto(u, _point_at(path, max(0.0, self._lane_s(u, path) - 8.0)))
+            back = _point_at(path, max(0.0, self._lane_s(u, path) - 8.0))
+            near = [x for x in self.w.units.values() if x.kind == "structure" and x.alive and x.team != u.team
+                    and dist(x.pos, u.pos) <= STRUCT_RANGE + SAFE_MARGIN]
+            if near or self._under_enemy_tower(u.team, back):  # Dec 21: next to an enemy tower, step away from the
+                back = self._tower_exit(u)                     # tower, never along a line back into its range
+            self._goto(u, back)                                # (seed 10: Rev bounced on the range line and died)
             st["busy"] = True
             st["why"] = "trooper aggro"
             return
