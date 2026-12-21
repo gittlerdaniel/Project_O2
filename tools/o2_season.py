@@ -8,6 +8,13 @@
   python tools/o2_season.py next-year --tag year1           # start the next year on the same league (keeps a copy)
   python tools/o2_season.py games --tag year1 --team "Zenith Gaming" --month 2   # list played games and their numbers
   python tools/o2_season.py replay --tag year1 --game 123   # re-play game 123 exactly and save a replay for the viewer
+  python tools/o2_season.py bvt-priority --tag year1        # (re)write out/bvt/week_<year>_<week>.json for every BvT-TV week
+
+After each BvT-TV week, out/bvt/week_<year>_<week>.json is written for the BvT-TV hero priority graphic:
+  {"format": "bvt-priority", "version": 1, "year": Y, "week": W,
+   "games": [{"region", "bans": [[side, Hero], ...], "picks": [[side, Hero, position], ...]}]}
+side is the drafter's "B" (blue) or "R" (red); bans and picks are in draft order; W is the same week number as
+out/season/<tag>/week_NN.json.
 
 Weeks 1-3 of a month are BvT-TV, week 4 is the month's event. A week that starts a patch month (January, March, May,
 August, September, October) needs --changed "Hero,Hero" (or --changed "" for none): the patch's true strengths are read
@@ -99,6 +106,26 @@ def week_report(y, start):
     return games
 
 
+def bvt_priority(summary, year):
+    """The BvT-TV hero priority file for one week, from that week's report (bans and picks kept in draft order)."""
+    games = []
+    for g in summary["games"]:
+        if g.get("event") != "BvT-TV":
+            continue
+        side = {g["blue"]: "B", g["red"]: "R"}
+        games.append({"region": g["region"],
+                      "bans": [[side[t], h] for t, h in g["bans"]],
+                      "picks": [[side[t], h, pos] for t, h, pos, _ in g["picks"]]})
+    return {"format": "bvt-priority", "version": 1, "year": year, "week": summary["week_no"], "games": games}
+
+
+def write_bvt_priority(summary, year):
+    out = os.path.join(ROOT, "out", "bvt", f"week_{year}_{summary['week_no']}.json")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    json.dump(bvt_priority(summary, year), open(out, "w"), indent=1, ensure_ascii=False)
+    return out
+
+
 def game_label(i, g):
     c = g["ctx"]
     where = " ".join(str(c[k]) for k in ("event", "region", "stage") if c.get(k))
@@ -133,7 +160,7 @@ def replay_game(y, tag, i):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -182,6 +209,16 @@ def main():
         print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
               f"pass --changed on the first week")
         return
+    if a.cmd == "bvt-priority":
+        import glob
+        for f in sorted(glob.glob(path(a.tag, "week_*.json"))):
+            s = json.load(open(f))
+            if s.get("kind") != "bvt" or not isinstance(s.get("games"), list):
+                continue
+            s.setdefault("week_no", int(os.path.basename(f)[5:7]))
+            print(write_bvt_priority(s, s.get("year", y.year)))
+        y.close()
+        return
     if a.cmd == "games":
         for i, g in enumerate(y.records):
             c = g["ctx"]
@@ -223,7 +260,10 @@ def main():
             out = y.run_step()
             s = summary(out)
             s["games"] = week_report(y, start)
+            s["week_no"], s["year"] = y.week_no, y.year
             json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
+            if out["kind"] == "bvt":
+                print("  hero priority:", write_bvt_priority(s, y.year))
             stash_jobs(y, a.tag)
             y.save(st)
             print(f"  done in {(time.time() - t0) / 60:.1f} min: {out['games']} games, {out['capped']} capped")
