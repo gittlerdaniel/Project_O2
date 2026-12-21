@@ -321,7 +321,15 @@ for o in objs:              # contested = 1+ defender within 40 m when it fell, 
     o["died_there"] = sum(1 for t, q, tm in deaths if tm == foe and o["t"] * 60 - 60 <= t <= o["t"] * 60 + 0.1
                           and dist(q, p) <= 50.0)
     o["contested"] = o["near"][foe] >= 1 or o["died_there"] >= 1
-print(json.dumps({"winner": w.winner, "end": round(w.t / 60, 1),
+# Dec 21 push diagnosis: every structure that fell, every siege started (wave / press / closer) and why sieges ended
+from collections import Counter as _C
+STRUCTS = [{"t": round(e["t"] / 60, 2), "name": e["name"], "team": e["team"]} for e in w.log if e.get("e") == "structure_down"]
+SIEGES = [{"t": round(e["t"] / 60, 2), "team": e["team"], "target": e["target"],
+           "kind": "press" if e.get("press") else "closer" if e.get("closer") else "wave", "n": len(e.get("heroes", []))}
+          for e in w.log if e.get("e") == "siege_start"]
+SIEGE_ENDS = dict(_C(e.get("why") for e in w.log if e.get("e") == "siege_end"))
+print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_ENDS,
+                  "winner": w.winner, "end": round(w.t / 60, 1),
                   "teams": getattr(w, "team_names", {}) or {},
                   "fights": [{"t": f["t"], "A": f["A"], "B": f["B"]} for f in fights],
                   "objectives": objs, "manticore_calls": calls, "item_use": item_use, "item_buy": item_buy,
