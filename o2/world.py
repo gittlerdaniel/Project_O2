@@ -126,7 +126,20 @@ TARRASQUE_BUFF = {"dmg": 0.25, "vs_structure": 0.65, "dr": 0.20, "execute": 0.20
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
-RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "") not in ("", "0")   # Dec 21 test switch (Claude's picks)
+RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: standard (O2_RESPAWN_LATE=0: old curve)
+
+
+SKILL_EXEC = float(os.environ.get("O2_SKILL_EXEC", "0") or 0)   # Dec 21 test switch (Claude's picks, off = 0)
+
+
+def exec_mult(u):
+    """O2_SKILL_EXEC: execution. A Hero's damage to enemy Heroes scales with its Fighting and Aim (average): x1 at 75,
+    plus or minus SKILL_EXEC per 53 points (the 45-98 span). At 0.31 a 65 deals 5.8% less than a 75; at 0.53, 10% less.
+    The Dec 21 tests found player rating worth too little (a 10-point better team won 63-64%, Dan's target 70-80%)
+    even with equal Heroes (63%), so this puts skill straight into fights."""
+    sk = getattr(u, "skills", None) or {}
+    s = (sk.get("fighting", 75) + sk.get("aim", 75)) / 2.0
+    return max(0.5, 1.0 + SKILL_EXEC * (s - 75.0) / 53.0)
 
 
 def respawn_time(t):
@@ -682,6 +695,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
                 if a.kind == "hero" and v.kind == "hero":
                     x *= self.resist_bonus_mult(a, v, e["type"])             # Hildy's resist bonus (Dec 16)
+                    if SKILL_EXEC:
+                        x *= exec_mult(a)
             if v.kind == "hero" and not e.get("shared") and getattr(self, "wardings", None):
                 w_ = self.warder_for(v)                                 # Warding Bond: he takes a share of the hit
                 if w_ is not None:

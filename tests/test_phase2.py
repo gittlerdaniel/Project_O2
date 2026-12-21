@@ -274,9 +274,9 @@ def test_level_table_and_stats():
 def test_respawn_timer(gm, nav):
     """Map Spec: 8 s + 1.5 s per minute of game time, capped at 60 s."""
     assert respawn_time(0) == 8.0
-    assert math.isclose(respawn_time(8 * 60), 20.0)
-    assert math.isclose(respawn_time(30 * 60), 53.0)
-    assert respawn_time(60 * 60) == 60.0
+    assert math.isclose(respawn_time(8 * 60), 23.2)       # Dan, Dec 21: 8 s + 1.9 s a minute, capped at 73.6 s
+    assert math.isclose(respawn_time(25 * 60), 55.5)
+    assert respawn_time(60 * 60) == 73.6
     w = bare(gm, nav)
     h = w.add_hero("A", "Warden", pos=(176.0, 262.0))
     w.order_hold(h.uid)

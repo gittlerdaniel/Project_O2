@@ -16,7 +16,8 @@ STRUCTURE_HP = {"pillar": 3600, "bastion": 5400, "battery": 7200, "mainframe": 1
 # Dan, Dec 11: rescaled to the O2 Heroes like the camps (health x0.6; was 6,000 / 9,000 / 12,000 / 18,000)
 if os.environ.get("O2_STRUCT_OLD"):           # test switch: the old numbers
     STRUCTURE_HP = {"pillar": 6000, "bastion": 9000, "battery": 12000, "mainframe": 18000}
-_SHP = float(os.environ.get("O2_STRUCT_HP_X", "1.5"))   # standard x1.5 (Dan, Dec 12: tougher with the reworked items)
+_SHP = float(os.environ.get("O2_STRUCT_HP_X", "1.2"))   # standard x1.2 (Dan, Dec 21; was x1.5 from Dec 12): the x1.5
+                                                       # walls sent 62-64% of games to the Tarrasque
 if _SHP != 1.0:
     STRUCTURE_HP = {k: round(v * _SHP) for k, v in STRUCTURE_HP.items()}
 LANES = ("left", "mid", "right")   # named as Team A sees them
