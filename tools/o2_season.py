@@ -6,6 +6,8 @@
   python tools/o2_season.py status --tag year1
   python tools/o2_season.py december --tag year1 --workers 16   # after November: awards, the ARC, December, Year in Review
   python tools/o2_season.py next-year --tag year1           # start the next year on the same league (keeps a copy)
+  python tools/o2_season.py games --tag year1 --team "Zenith Gaming" --month 2   # list played games and their numbers
+  python tools/o2_season.py replay --tag year1 --game 123   # re-play game 123 exactly and save a replay for the viewer
 
 Weeks 1-3 of a month are BvT-TV, week 4 is the month's event. A week that starts a patch month (January, March, May,
 August, September, October) needs --changed "Hero,Hero" (or --changed "" for none): the patch's true strengths are read
@@ -40,9 +42,61 @@ def summary(out):
     return s
 
 
+def stash_jobs(y, tag):
+    """Move each new game's engine job (seed, Hero lineups, the players as they were that day) out of the saved state
+    into out/season/<tag>/jobs/, so any game can be re-played exactly for a replay without bloating state.pkl."""
+    import gzip
+    import pickle
+    new = {i: r.pop("job") for i, r in enumerate(y.records) if "job" in r}
+    if not new:
+        return
+    name = f"jobs_{min(new):05d}_{max(new):05d}.pkl.gz"
+    os.makedirs(path(tag, "jobs"), exist_ok=True)
+    with gzip.open(path(tag, os.path.join("jobs", name)), "wb") as fh:
+        pickle.dump(new, fh)
+    for i in new:
+        y.records[i]["job_file"] = name
+
+
+def game_label(i, g):
+    c = g["ctx"]
+    where = " ".join(str(c[k]) for k in ("event", "region", "stage") if c.get(k))
+    return f"#{i}  month {c.get('month')}  {where}  {g['blue']} vs {g['red']}  -> {g['winner']}  {g['end']} min"
+
+
+def replay_game(y, tag, i):
+    import gzip
+    import pickle
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import phase6a
+    from o2_replay import Recorder
+    from o2.drafter import cap_winner
+    g = y.records[i]
+    if "job_file" not in g:
+        sys.exit(f"game #{i} has no saved job (played before replays were kept)")
+    with gzip.open(path(tag, os.path.join("jobs", g["job_file"])), "rb") as fh:
+        job = pickle.load(fh)[i]
+    rec = Recorder()
+    w, b, _ = phase6a.run_laning(job["seed"], 75, 75, minutes=job["minutes"], jungle=True, roster=job["roster"],
+                                 players=job["players"], on_tick=rec.on_tick)
+    side = w.winner if w.winner in ("A", "B") else cap_winner(w)[0]
+    winner = job["players"][side]["team"]
+    if winner != g["winner"] or round(w.t / 60, 1) != g["end"]:
+        sys.exit(f"replay of #{i} did not match the season game ({winner}, {w.t / 60:.1f} min vs {g['winner']}, "
+                 f"{g['end']} min); nothing saved")
+    safe = lambda s: "".join(ch if ch.isalnum() else "_" for ch in s)
+    out = path(tag, os.path.join("replays", f"game_{i:05d}_{safe(g['blue'])}_vs_{safe(g['red'])}.json"))
+    nf, ne, mb = rec.write(w, job["seed"], out)
+    print(f"wrote {out}: {w.t / 60:.1f} min, {winner} wins, {mb:.1f} MB")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay"))
+    ap.add_argument("--game", type=int)
+    ap.add_argument("--team")
+    ap.add_argument("--event")
+    ap.add_argument("--month", type=int)
     ap.add_argument("--tag", default="year1")
     ap.add_argument("--weeks", type=int, default=1)
     ap.add_argument("--workers", type=int, default=16)
@@ -62,6 +116,7 @@ def main():
         try:
             t0 = time.time()
             rv = y.run_december()
+            stash_jobs(y, a.tag)
             out = path(a.tag, f"year{y.year}_review.json")
             json.dump(rv, open(out, "w"), indent=1, ensure_ascii=False, default=str)
             y.save(st)
@@ -84,6 +139,26 @@ def main():
         print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
               f"pass --changed on the first week")
         return
+    if a.cmd == "games":
+        for i, g in enumerate(y.records):
+            c = g["ctx"]
+            if a.team and a.team.lower() not in (g["blue"].lower(), g["red"].lower()):
+                continue
+            if a.event and a.event.lower() not in str(c.get("event", "")).lower():
+                continue
+            if a.month and c.get("month") != a.month:
+                continue
+            print(game_label(i, g))
+        y.close()
+        return
+    if a.cmd == "replay":
+        try:
+            if a.game is None or not 0 <= a.game < len(y.records):
+                sys.exit(f"--game must be a game number from the games list (0-{len(y.records) - 1})")
+            replay_game(y, a.tag, a.game)
+        finally:
+            y.close()
+        return
     if a.cmd == "status":
         print(f"next: month {y.month}, week {y.step + 1}; weeks played {y.week_no}; games {len(y.records)}")
         for s in y.steps[-8:]:
@@ -104,6 +179,7 @@ def main():
             out = y.run_step()
             s = summary(out)
             json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
+            stash_jobs(y, a.tag)
             y.save(st)
             print(f"  done in {(time.time() - t0) / 60:.1f} min: {out['games']} games, {out['capped']} capped")
             if out["kind"] == "bvt":

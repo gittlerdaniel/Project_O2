@@ -293,7 +293,8 @@ def make_game_fn(data, reads, minutes=CAP_MINUTES, record=None, live=None, engin
                                      sort_keys=True).encode() + blue["name"].encode() + red["name"].encode())
         players = {"A": {"team": blue["name"], "players": game_players(blue, pa, data, ctx)},
                    "B": {"team": red["name"], "players": game_players(red, pb, data, ctx)}}
-        res = run({"seed": seed, "roster": {"A": (la, fa), "B": (lb, fb)}, "players": players, "minutes": minutes})
+        job = {"seed": seed, "roster": {"A": (la, fa), "B": (lb, fb)}, "players": players, "minutes": minutes}
+        res = run(job)
         side, capped = res["winner"], None
         if side not in ("A", "B"):
             side, capped = res["cap"]
@@ -302,7 +303,7 @@ def make_game_fn(data, reads, minutes=CAP_MINUTES, record=None, live=None, engin
             record.append({"ctx": {k: v for k, v in ctx.items() if k != "seed"}, "blue": blue["name"],
                            "red": red["name"], "draft": d, "lineups": {"B": pa, "R": pb}, "winner": win["name"],
                            "end": res["end"], "seed": seed, "capped": capped, "rows": res["rows"],
-                           "objectives": res["objectives"]})
+                           "objectives": res["objectives"], "job": job})   # job: replays (o2_season.py replay)
         return win
 
     return game_fn
