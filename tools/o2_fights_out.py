@@ -300,7 +300,9 @@ def _trace_tick(w, b):
               file=sys.stderr)
 
 
-w, b, x = phase6a.run_laning(int(sys.argv[1]), 75, 75, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
+RATING_A = float(os.environ.get("O2_RATING_A", 75))   # Dec 20 test switch: team ratings (every skill = the rating
+RATING_B = float(os.environ.get("O2_RATING_B", 75))   # when no players file is given), to measure what a gap is worth
+w, b, x = phase6a.run_laning(int(sys.argv[1]), RATING_A, RATING_B, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
                              on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS, public=PUBLIC)
