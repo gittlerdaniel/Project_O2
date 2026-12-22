@@ -111,12 +111,18 @@ def week_report(y, start):
 
 # Weekly check (Dan, Dec 22: catch bugs in week 1, not 70% into a season): flags for a look, not errors
 CHECK_KDA = 1            # kills + deaths + assists at or under this: barely in the game
-CHECK_SOULS = 0.45       # souls under this share of the game's median player
-CHECK_STILL = 90.0       # s standing in one spot (alive, away from base)
+CHECK_SOULS = 0.45       # souls per minute under this share of the week's median for the same position
+CHECK_STILL = 120.0      # s standing in one spot (alive, away from base); 90 flagged 8 normal players in week 1
 CHECK_MIN, CHECK_MAX = 20.0, 50.0
 
 
 def week_checks(games):
+    by_pos = {}
+    for g in games:
+        for p in g["players"]:
+            if p.get("souls") is not None and g["minutes"]:
+                by_pos.setdefault(p["position"], []).append(p["souls"] / g["minutes"])
+    med = {k: sorted(v)[len(v) // 2] for k, v in by_pos.items()}
     out = []
     for g in games:
         tag = f"#{g['game']} {g['blue']} vs {g['red']} ({g['minutes']} min)"
@@ -124,14 +130,14 @@ def week_checks(games):
             out.append(f"{tag}: hit the time cap")
         if not CHECK_MIN <= g["minutes"] <= CHECK_MAX:
             out.append(f"{tag}: unusual length")
-        souls = sorted(p["souls"] for p in g["players"] if p.get("souls") is not None)
-        med = souls[len(souls) // 2] if souls else None
         for p in g["players"]:
             who = f"{tag}: {p['handle']} ({p['hero']}, {p['position']})"
             if sum(map(int, p["kda"].split("/"))) <= CHECK_KDA:
                 out.append(f"{who} went {p['kda']}")
-            if med and p.get("souls") is not None and p["souls"] < CHECK_SOULS * med:
-                out.append(f"{who} earned {round(p['souls']):,} souls (game median {round(med):,})")
+            m = med.get(p["position"])
+            if m and p.get("souls") is not None and g["minutes"] and p["souls"] / g["minutes"] < CHECK_SOULS * m:
+                out.append(f"{who} earned {round(p['souls'] / g['minutes'])} souls a minute "
+                           f"(week's {p['position']} median {round(m)})")
             if (p.get("still_s") or 0) >= CHECK_STILL:
                 out.append(f"{who} stood in one spot for {p['still_s']} s")
     return out

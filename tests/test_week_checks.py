@@ -20,11 +20,11 @@ def test_a_normal_game_is_not_flagged():
 
 def test_each_check_flags():
     ps = [player() for _ in range(7)] + [player(kda="0/0/0", handle="Moonwalk", hero="Syrelle", pos="Jungle"),
-                                         player(souls=5000.0, handle="Poor"), player(still=120, handle="Stuck")]
+                                         player(souls=5000.0, handle="Poor"), player(still=125, handle="Stuck")]
     out = week_checks([game(ps)])
     assert any("Moonwalk (Syrelle, Jungle) went 0/0/0" in c for c in out)
     assert any("Poor" in c and "souls" in c for c in out)
-    assert any("Stuck" in c and "120 s" in c for c in out)
+    assert any("Stuck" in c and "125 s" in c for c in out)
     assert len(out) == 3
     assert week_checks([game([player()] * 10, minutes=55.0, capped=True)])[0].endswith("hit the time cap")
 
