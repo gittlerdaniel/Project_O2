@@ -35,7 +35,7 @@ def test_commitment_holds_until_the_target_escapes(gm, nav):
     b = brain(w)
     b.state[j.uid]["gank"] = {"to": t.uid, "start": w.t, "until": w.t + 8.0, "seen": w.t}
     assert b.gank_committed(j) is t                       # no laner near now: still committed
-    t.pos = (175.0, 220.0)                                # beyond the 60 m leash
+    t.pos = (180.0, 220.0)                                # beyond the 75 m leash
     assert b.gank_committed(j) is None and b.state[j.uid]["gank"] is None
 
 

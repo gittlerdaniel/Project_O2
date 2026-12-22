@@ -40,7 +40,7 @@ GANK_RANGE_LOW = 70.0        # m: ...or this far for a target under GANK_LOW_HP 
 GANK_LOW_HP = 0.30
 GANK_FIGHTING = 3.0          # s: our laner hit the target this recently = a fight already on (Dan, Dec 14: A)
 GANK_COMMIT = 8.0            # s: once started, the jungler keeps at a gank this long at most (Dan, Dec 14; PICK)
-GANK_LEASH = 60.0            # m: ...unless the target gets this far away (PICK)
+GANK_LEASH = 75.0            # m: ...unless the target gets this far away (PICK; Dan, Dec 21: was 60, under the 70 m low-HP reach, so those ganks ended as they started)
 GANK_LOST = 2.0              # s: ...or is out of sight this long (PICK)
 GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank target joins in (Dan, Dec 14; PICK)
 # Jungle cycle (Dan, Dec 21; his Dec 12 "the jungler ganks as part of jungling" and Dec 15 "never sit waiting for
