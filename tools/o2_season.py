@@ -81,6 +81,7 @@ def week_report(y, start):
         side_name = {"A": g["blue"], "B": g["red"]}
         draft_side = {"B": g["blue"], "R": g["red"]}
         handle = {(r["team"], r["name"]): r["handle"] for r in g["rows"]}
+        raw = {(r["team"], r["name"]): r for r in g["rows"]}
         sc = []
         for row in game_stats(g, slots(tb, side_name)):
             sc.append(dict(row, score=lg.scores.score(row["position"], row["hero"], row["stats"])))
@@ -96,7 +97,9 @@ def week_report(y, start):
             "kills": {side_name[t]: sum(r["k"] for r in g["rows"] if r["team"] == t) for t in "AB"},
             "objectives": [dict(o, team=side_name.get(o["team"], o["team"])) for o in g.get("objectives", [])],
             "players": [{"team": side_name[r["side"]], "handle": r["handle"], "hero": r["hero"],
-                         "position": r["position"], "kda": f"{r['k']}/{r['d']}/{r['a']}", "score": r["score"]}
+                         "position": r["position"], "kda": f"{r['k']}/{r['d']}/{r['a']}", "score": r["score"],
+                         "souls": raw.get((r["side"], r["hero"]), {}).get("souls"),
+                         "still_s": raw.get((r["side"], r["hero"]), {}).get("still_s")}
                         for r in sc],
             "standout": {"handle": best["handle"], "hero": best["hero"], "score": best["score"],
                          "kda": f"{best['k']}/{best['d']}/{best['a']}"} if best else None,
@@ -104,6 +107,34 @@ def week_report(y, start):
                             **({"winner": side_name.get(e["winner"], e["winner"])} if e.get("winner") else {}))
                        for e in ev]})
     return games
+
+
+# Weekly check (Dan, Dec 22: catch bugs in week 1, not 70% into a season): flags for a look, not errors
+CHECK_KDA = 1            # kills + deaths + assists at or under this: barely in the game
+CHECK_SOULS = 0.45       # souls under this share of the game's median player
+CHECK_STILL = 90.0       # s standing in one spot (alive, away from base)
+CHECK_MIN, CHECK_MAX = 20.0, 50.0
+
+
+def week_checks(games):
+    out = []
+    for g in games:
+        tag = f"#{g['game']} {g['blue']} vs {g['red']} ({g['minutes']} min)"
+        if g.get("capped"):
+            out.append(f"{tag}: hit the time cap")
+        if not CHECK_MIN <= g["minutes"] <= CHECK_MAX:
+            out.append(f"{tag}: unusual length")
+        souls = sorted(p["souls"] for p in g["players"] if p.get("souls") is not None)
+        med = souls[len(souls) // 2] if souls else None
+        for p in g["players"]:
+            who = f"{tag}: {p['handle']} ({p['hero']}, {p['position']})"
+            if sum(map(int, p["kda"].split("/"))) <= CHECK_KDA:
+                out.append(f"{who} went {p['kda']}")
+            if med and p.get("souls") is not None and p["souls"] < CHECK_SOULS * med:
+                out.append(f"{who} earned {round(p['souls']):,} souls (game median {round(med):,})")
+            if (p.get("still_s") or 0) >= CHECK_STILL:
+                out.append(f"{who} stood in one spot for {p['still_s']} s")
+    return out
 
 
 def bvt_priority(summary, year):
@@ -260,6 +291,7 @@ def main():
             out = y.run_step()
             s = summary(out)
             s["games"] = week_report(y, start)
+            s["checks"] = week_checks(s["games"])
             s["week_no"], s["year"] = y.week_no, y.year
             json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
             if out["kind"] == "bvt":
@@ -267,6 +299,7 @@ def main():
             stash_jobs(y, a.tag)
             y.save(st)
             print(f"  done in {(time.time() - t0) / 60:.1f} min: {out['games']} games, {out['capped']} capped")
+            print(f"  weekly check: {len(s['checks'])} flag(s)" + "".join(f"\n    {c}" for c in s["checks"]))
             if out["kind"] == "bvt":
                 print("  BvT-TV champions:", {r: v["champion"] for r, v in s["bvt"].items()})
             else:

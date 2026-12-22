@@ -84,10 +84,39 @@ def run_engine(job):
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import phase6a
     from .drafter import cap_winner
+    still = StillWatch()
     w, b, x = phase6a.run_laning(job["seed"], 75, 75, minutes=job["minutes"], jungle=True,
-                                 roster=job["roster"], players=job["players"])
+                                 roster=job["roster"], players=job["players"], on_tick=still)
     cap = None if w.winner in ("A", "B") else cap_winner(w)
     objs = [{"kind": e["e"].split("_")[0], "team": e.get("team"), "t": e["t"]} for e in w.log
             if e.get("e") in ("manticore_down", "tarrasque_down")]
-    return {"winner": w.winner, "end": round(w.t / 60, 1), "rows": rows(w, b), "cap": cap, "objectives": objs,
+    rs = rows(w, b)
+    for r, h in zip(rs, [u for u in w.units.values() if u.kind == "hero"]):
+        r["still_s"] = round(still.longest.get(h.uid, 0.0))
+    return {"winner": w.winner, "end": round(w.t / 60, 1), "rows": rs, "cap": cap, "objectives": objs,
             "events": narration_events(w)}
+
+
+class StillWatch:
+    """Weekly check (Dan, Dec 22): each Hero's longest stretch standing in one spot (within STILL_M) while alive and
+    away from base, sampled every STILL_EVERY s from STILL_FROM s. Reads the game only; changes nothing in it."""
+    STILL_M, STILL_EVERY, STILL_FROM = 4.0, 5.0, 150.0
+
+    def __init__(self):
+        self.anchor, self.longest, self.next = {}, {}, self.STILL_FROM
+
+    def __call__(self, w, b):
+        if w.t < self.next:
+            return
+        self.next = w.t + self.STILL_EVERY
+        for h in w.units.values():
+            if h.kind != "hero":
+                continue
+            a = self.anchor.get(h.uid)
+            if not h.alive or w.at_shop(h) == "base":
+                self.anchor.pop(h.uid, None)
+                continue
+            if a is None or ((h.pos[0] - a[0][0]) ** 2 + (h.pos[1] - a[0][1]) ** 2) ** 0.5 > self.STILL_M:
+                self.anchor[h.uid] = (tuple(h.pos), w.t)
+                continue
+            self.longest[h.uid] = max(self.longest.get(h.uid, 0.0), w.t - a[1])
