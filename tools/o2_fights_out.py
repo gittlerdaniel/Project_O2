@@ -51,9 +51,18 @@ SPLIT_FROM = 840.0       # s: split-pushing counts after the laning phase (14:00
 SQ = {"split_secs": {}, "struct_alone": {}}
 
 
+TOWER_SNAPS = (600.0, 840.0)   # Dec 22 (Dan: "is there 0 tower damage before 14:00?"): structure health at 10 and 14 min
+
+
 def _split_tick(w, b):
     """Once a second from 14:00: Heroes alone (no ally within 40 m) on the enemy half, within 25 m of a lane path."""
-    if int(round(w.t * 10)) % 10 or w.t < SPLIT_FROM:
+    if int(round(w.t * 10)) % 10:
+        return
+    for ts in TOWER_SNAPS:
+        if ts <= w.t < ts + 1.0 and ts not in SQ.setdefault("tower_hp", {}):
+            SQ["tower_hp"][ts] = {s.name: round(s.hp / s.max_hp, 3) if s.alive else 0.0
+                                  for s in w.units.values() if s.kind == "structure"}
+    if w.t < SPLIT_FROM:
         return
     from o2.geometry import point_seg_dist
     for h in w.units.values():
@@ -349,6 +358,7 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                             "bans": None},
                   "first_objective": ({"kind": min(objs, key=lambda o: o["t"])["kind"],
                                        "team": min(objs, key=lambda o: o["t"])["team"]} if objs else None),
+                  "tower_hp_10": SQ.get("tower_hp", {}).get(600.0), "tower_hp_14": SQ.get("tower_hp", {}).get(840.0),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",
                                             "name": e["name"]} for e in w.log if e.get("e") == "structure_down"), None),
                   "soul_lead": [[t, a - b_] for t, a, b_ in getattr(w, "lead_log", [])],
