@@ -24,7 +24,7 @@ Laners take the small camp beside their lane when no enemy trooper is near and n
 """
 import os
 from .kits import stat
-from .world import BASILISK, TITHE, MANTICORE, TARRASQUE, DT
+from .world import BASILISK, TITHE, MANTICORE, TARRASQUE, DT, STRUCT_RANGE
 
 PLAN_EVERY = 2.0
 LANE_PHASE_T = 14 * 60       # = siege.LANE_PHASE (no import cycle)
@@ -43,6 +43,18 @@ GANK_COMMIT = 8.0            # s: once started, the jungler keeps at a gank this
 GANK_LEASH = 60.0            # m: ...unless the target gets this far away (PICK)
 GANK_LOST = 2.0              # s: ...or is out of sight this long (PICK)
 GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank target joins in (Dan, Dec 14; PICK)
+# Jungle cycle (Dan, Dec 21; his Dec 12 "the jungler ganks as part of jungling" and Dec 15 "never sit waiting for
+# camps"): clear 2-3 camps, then make a play - a gank trip every 2-3 minutes in the laning phase; a camp that isn't up
+# yet is play time, never waiting time; a missed gank costs only the farm skipped (no extra penalty)
+JG_CYCLE = os.environ.get("O2_JG_CYCLE", "1") not in ("", "0")
+TRIP_CAMPS = (2, 3)          # camps cleared before the next play (rolled per cycle)
+TRIP_GAP = (120.0, 180.0)    # s between gank trips (rolled per cycle)
+TRIP_FREE_GAP = 45.0         # s: with no camp up, a trip may start this soon after the last one
+TRIP_TIME = 30.0             # s a trip may take to reach its target before it is called off
+TRIP_ENGAGE = 25.0           # m: the jungler commits to the gank this close to the target
+TRIP_SEEN = 10.0             # s: a target seen this recently can be picked
+TRIP_TOWER_GAP = 15.0        # m: a target this far inside the edge of its structure's range is not picked
+TRIP_FIRST = 150.0           # s: no trip before this (the first full clear)
 GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "strike", "dot", "hook", "appraise",
               "heckle", "mark", "chain", "fireball", "sweep", "empower", "salvo", "cask", "pierce_line", "band",
               "ink_blot", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle", "roar", "thunderclap",
@@ -440,6 +452,11 @@ class TeamPlanMixin:
         w, st = self.w, self.state[u.uid]
         if w.at_shop(u) == "base":
             self.shop(u)
+        if st.get("clearing") is not None and not w._group(st["clearing"]):
+            st["camps_done"] = st.get("camps_done", 0) + 1     # jungle cycle: a camp it was clearing is down
+            st["clearing"], st["cleared_any"] = None, True
+        if u.mode == "idle" and w.at_shop(u) != "base" and st.get("cleared_any"):   # not the wait for first spawn       # idle seconds away from base (decided every 0.5 s)
+            self.stats[u.uid]["jg_idle"] = self.stats[u.uid].get("jg_idle", 0.0) + 0.5
         foes = self._visible_enemies(u, "hero", 40.0)
         threats, deadly = self._danger(u, foes)
         if st.get("task"):
@@ -477,9 +494,13 @@ class TeamPlanMixin:
                 w.order_attack(u.uid, tgt.uid)
             self._cast_at(u, tgt, GANK_CASTS)
             return
+        if st.get("trip") and self._trip_act(u, hp, threats):
+            return
         # keep clearing a camp already started
         if u.mode == "camp" and w._group(u.goal):
             self._camp_casts(u)
+            return
+        if self._trip_start(u, hp, threats, free=False) and self._trip_act(u, hp, threats):
             return
         cost = self._next_cost(u)                        # Dec 10 shop recall, for junglers too (Dec 11):
         if cost is not None and u.souls >= cost and not threats and self._can_recall(u) and \
@@ -488,6 +509,12 @@ class TeamPlanMixin:
             w.event("recall_why", name=u.name, team=u.team, why="shop", wave_pushed=False)
             return
         camp = self._pick_camp(u)
+        if JG_CYCLE and (camp is None or not w._group(camp["id"])):
+            # nothing up: play time, never waiting time (Dan, Dec 15 / Dec 21)
+            if self._trip_start(u, hp, threats, free=True) and self._trip_act(u, hp, threats):
+                return
+            if w.t >= LANE_PHASE_T and self._join_ally(u):
+                return
         if camp is None:
             return
         if _d(u.pos, camp["pos"]) > 6.0:
@@ -498,7 +525,116 @@ class TeamPlanMixin:
             self._goto(u, camp["pos"])
         else:
             w.order_clear_camp(u.uid, camp["id"])
+            if w._group(camp["id"]):
+                st["clearing"] = camp["id"]              # counts once its monsters are down (not a camp not up yet)
             self._camp_casts(u)
+
+    # ---------------- jungle cycle: gank trips (Dan, Dec 21) ----------------
+    def _trip_roll(self, st):
+        r = self.w.rng
+        st["trip_camps"] = r.choice(range(TRIP_CAMPS[0], TRIP_CAMPS[1] + 1))
+        st["trip_gap"] = TRIP_GAP[0] + r.random() * (TRIP_GAP[1] - TRIP_GAP[0])
+
+    def _trip_target(self, u):
+        """The enemy laner most worth a gank: low health, pushed up onto our half, our laner close by, near to walk
+        to; skipped under its own structure. The read is off by the jungler's fighting-skill spread (a better
+        jungler picks better lanes)."""
+        w = self.w
+        allies = [w.units[x] for x in self.lanes if w.units[x].team == u.team and w.units[x].alive
+                  and self.lanes[x] != "jungle"]
+        from .brain import judge_spread
+        spread = judge_spread(u.skills["fighting"])
+        best = None
+        for uid, ln in self.lanes.items():
+            f = w.units[uid]
+            if f.team == u.team or not f.alive or ln == "jungle":
+                continue
+            if w.sees(u.team, f):
+                pos = f.pos
+            else:
+                seen = w.last_seen[u.team].get(uid)
+                if not seen or w.t - seen[1] > TRIP_SEEN:
+                    continue
+                pos = seen[0]
+            if self._near_enemy_tower(u.team, pos, TRIP_TOWER_GAP):
+                continue                                 # hugging its tower: the trip would be called off on arrival
+            score = (1.0 - f.hp / f.max_hp) + 0.5 * self._own_half(u.team, pos) \
+                + 0.3 * any(_d(a.pos, pos) <= GANK_HELP * 2 for a in allies) - _d(u.pos, pos) / 300.0
+            score *= 1.0 + w.rng.uniform(-spread, spread)
+            if best is None or score > best[0] or (score == best[0] and f.sym < best[1].sym):
+                best = (score, f, pos)
+        return best
+
+    def _trip_start(self, u, hp, threats, free):
+        w, st = self.w, self.state[u.uid]
+        if not JG_CYCLE or st.get("trip") or w.t < TRIP_FIRST or w.t >= LANE_PHASE_T or threats or hp < GANK_HP:
+            return False
+        if "trip_camps" not in st:
+            self._trip_roll(st)
+        since = w.t - st.get("last_trip", -1e9)
+        due = st.get("camps_done", 0) >= st["trip_camps"] and since >= st["trip_gap"]
+        if not due and not (free and since >= TRIP_FREE_GAP):
+            return False
+        pick = self._trip_target(u)
+        if pick is None:
+            return False
+        _, f, pos = pick
+        st["trip"] = {"to": f.uid, "start": w.t, "until": w.t + TRIP_TIME, "engaged": False}
+        st["last_trip"], st["camps_done"] = w.t, 0
+        self._trip_roll(st)
+        self.stats[u.uid]["trips"] = self.stats[u.uid].get("trips", 0) + 1
+        w.event("gank_trip", name=u.name, team=u.team, at=f.name, uid=u.uid, at_uid=f.uid, free=free)
+        return True
+
+    def _trip_act(self, u, hp, threats):
+        """Walk to the trip's target; commit to the gank (the Dec 14 gank rules from there) once close."""
+        w, st = self.w, self.state[u.uid]
+        tr = st["trip"]
+        f = w.units.get(tr["to"])
+        pos = None
+        if f is not None and f.alive:
+            if w.sees(u.team, f):
+                pos = f.pos
+            else:
+                seen = w.last_seen[u.team].get(f.uid)
+                pos = seen[0] if seen and w.t - seen[1] <= TRIP_SEEN else None
+        why = "dead" if f is None or not f.alive else "engaged" if tr["engaged"] else "time" if w.t > tr["until"] \
+            else "lost" if pos is None else "tower" if self._under_enemy_tower(u.team, pos) else \
+            "low" if hp < JUNGLE_LOW or threats and not tr["engaged"] and hp < GANK_HP else None
+        if why:
+            w.event("gank_trip_end", name=u.name, team=u.team, at=f.name if f else None, why=why,
+                    after=round(w.t - tr["start"], 1))
+            st["trip"] = None
+            return False
+        if _d(u.pos, pos) <= TRIP_ENGAGE and w.sees(u.team, f):
+            tr["engaged"] = True
+            st["gank"] = {"to": f.uid, "start": w.t, "until": w.t + GANK_COMMIT, "seen": w.t}
+            self.stats[u.uid]["ganks"] += 1
+            w.event("gank", name=u.name, team=u.team, at=f.name, uid=u.uid, at_uid=f.uid, trip=True)
+            w.order_attack(u.uid, f.uid)
+            self._cast_at(u, f, GANK_CASTS)
+            return True
+        if _d(u.pos, pos) > 20.0 and hp >= 0.50 and self.jungle_fly(u, pos, f.uid):
+            return True
+        self._goto(u, pos)
+        return True
+
+    def _near_enemy_tower(self, team, p, extra):
+        from .brain import SAFE_MARGIN
+        return any(s.kind == "structure" and s.alive and s.team != team
+                   and _d(s.pos, p) <= STRUCT_RANGE + SAFE_MARGIN + extra for s in self.w.units.values())
+
+    def _join_ally(self, u):
+        """After the laning phase, a jungler with no camp up goes to the nearest allied Hero instead of waiting."""
+        w = self.w
+        mates = [h for h in w.units.values() if h.kind == "hero" and h.team == u.team and h.alive and h is not u
+                 and w.at_shop(h) != "base"]
+        if not mates:
+            return False
+        m = min(mates, key=lambda h: (round(_d(u.pos, h.pos), 4), h.sym))
+        if _d(u.pos, m.pos) > 12.0:
+            self._goto(u, m.pos)
+        return True
 
     def _camp_casts(self, u):
         ms = self.w._group(u.goal)

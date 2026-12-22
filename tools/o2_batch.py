@@ -91,6 +91,24 @@ def summarise(tag):
         out["ganks_per_game"] = round(len(gk) / len(games), 1)
         out["gank_results"] = {k: "%d%%" % round(100 * v / len(gk)) for k, v in res.most_common()}
         out["gank_jungler_died"] = "%d%%" % round(100 * sum(1 for x in gk if x.get("jungler_died")) / len(gk))
+    # Dec 21 jungle cycle: jungler kill share, gank trips, ganks, idle seconds; carry souls at 14:00
+    pos = collections.defaultdict(list)
+    for g in games.values():
+        for h in g.get("heroes", []):
+            pos[h.get("position")].append(h)
+    jg = pos.get("Jungle", [])
+    if jg and "trips" in jg[0]:
+        out["jungle"] = {"kp": round(statistics.mean(h["kp"] for h in jg), 3),
+                         "trips_per_game": round(statistics.mean(h["trips"] for h in jg), 1),
+                         "ganks_per_game": round(statistics.mean(h["ganks"] for h in jg), 1),
+                         "idle_s": round(statistics.mean(h["jg_idle_s"] for h in jg)),
+                         "kp_by_position": {p: round(statistics.mean(h["kp"] for h in v), 3)
+                                            for p, v in sorted(pos.items(), key=lambda x: str(x[0])) if p}}
+        c14 = [h["souls_14"] for p in ("ADC", "SDC") for h in pos.get(p, []) if h.get("souls_14") is not None]
+        if c14:
+            q = statistics.quantiles(c14, n=10)
+            out["jungle"]["carry_souls_14"] = {"median": round(statistics.median(c14)), "p10": round(q[0]),
+                                               "p90": round(q[-1]), "max": round(max(c14))}
     if any(k.endswith("s") for k in games):
         out["wins_by_rolled_lineup"] = dict(roll)
     return out

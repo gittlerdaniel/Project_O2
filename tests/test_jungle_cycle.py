@@ -1,0 +1,37 @@
+"""Dan, Dec 21: the jungle cycle - clear 2-3 camps, then make a play (a gank trip every 2-3 minutes in the laning
+phase), and never stand waiting for camps (his Dec 12 and Dec 15 rules)."""
+import pytest
+
+from tools.phase6a import run_laning
+
+
+@pytest.fixture(scope="module")
+def game():
+    return run_laning(seed=0, minutes=9.0, jungle=True)
+
+
+def junglers(w, b):
+    return [h for h in w.units.values() if h.kind == "hero" and b.lanes.get(h.uid) == "jungle"]
+
+
+def test_every_jungler_makes_gank_trips(game):
+    w, b, _ = game
+    js = junglers(w, b)
+    assert len(js) == 2
+    for j in js:
+        assert b.stats[j.uid].get("trips", 0) >= 2, j.name          # 2:30 to 9:00 at one every 2-3 min (or sooner)
+    trips = [e for e in w.log if e.get("e") == "gank_trip"]
+    assert min(e["t"] for e in trips) >= 150.0                        # not before the first full clear
+
+
+def test_junglers_do_not_stand_waiting(game):
+    w, b, _ = game
+    for j in junglers(w, b):
+        assert b.stats[j.uid].get("jg_idle", 0.0) <= 45.0, j.name     # idle away from base after the first clear
+
+
+def test_switch_off_is_the_old_jungle(monkeypatch):
+    import o2.teamplan as tp
+    monkeypatch.setattr(tp, "JG_CYCLE", False)
+    w, b, _ = run_laning(seed=0, minutes=4.0, jungle=True)
+    assert not [e for e in w.log if e.get("e") == "gank_trip"]

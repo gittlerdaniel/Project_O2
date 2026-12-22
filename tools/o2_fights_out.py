@@ -256,6 +256,9 @@ def _hero_rows(w, b):
                      "form": round(h.form, 2),
                      "dmg_share": round(dmg[h.uid] / team_dmg, 3) if team_dmg else 0.0,
                      "kp": round((h.kills + h.assists) / team_kills, 3) if team_kills else 0.0,
+                     # Dec 21 jungle cycle: gank trips started, ganks committed, idle seconds away from base
+                     "trips": b.stats.get(h.uid, {}).get("trips", 0), "ganks": b.stats.get(h.uid, {}).get("ganks", 0),
+                     "jg_idle_s": round(b.stats.get(h.uid, {}).get("jg_idle", 0.0)),
                      "heal_ally": round(st["heal_ally"]), "heal_self": round(st["heal_self"]),
                      "shield_ally": round(st["shield_ally"]), "cc_secs": round(st["cc_secs"], 1),
                      "slow_secs": round(st["slow_secs"], 1),
