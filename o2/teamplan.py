@@ -55,6 +55,8 @@ TRIP_ENGAGE = 25.0           # m: the jungler commits to the gank this close to 
 TRIP_SEEN = 10.0             # s: a target seen this recently can be picked
 TRIP_TOWER_GAP = 15.0        # m: a target this far inside the edge of its structure's range is not picked
 TRIP_FIRST = 150.0           # s: no trip before this (the first full clear)
+TRIP_UNTIL = float(os.environ.get("O2_TRIP_UNTIL", 25 * 60.0))   # s: trips run until the team groups up (brain.GROUP_FROM); Dan, Dec 22: 0-25 min, not
+                             # just the laning phase - the jungler only farmed from 14:00 to 25:00 (#41, year1d #23)
 GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "strike", "dot", "hook", "appraise",
               "heckle", "mark", "chain", "fireball", "sweep", "empower", "salvo", "cask", "pierce_line", "band",
               "ink_blot", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle", "roar", "thunderclap",
@@ -567,7 +569,7 @@ class TeamPlanMixin:
 
     def _trip_start(self, u, hp, threats, free):
         w, st = self.w, self.state[u.uid]
-        if not JG_CYCLE or st.get("trip") or w.t < TRIP_FIRST or w.t >= LANE_PHASE_T or threats or hp < GANK_HP:
+        if not JG_CYCLE or st.get("trip") or w.t < TRIP_FIRST or w.t >= TRIP_UNTIL or threats or hp < GANK_HP:
             return False
         if "trip_camps" not in st:
             self._trip_roll(st)
@@ -583,6 +585,8 @@ class TeamPlanMixin:
         st["last_trip"], st["camps_done"] = w.t, 0
         self._trip_roll(st)
         self.stats[u.uid]["trips"] = self.stats[u.uid].get("trips", 0) + 1
+        if w.t >= LANE_PHASE_T:
+            self.stats[u.uid]["trips_mid"] = self.stats[u.uid].get("trips_mid", 0) + 1
         w.event("gank_trip", name=u.name, team=u.team, at=f.name, uid=u.uid, at_uid=f.uid, free=free)
         return True
 

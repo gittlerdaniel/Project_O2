@@ -35,3 +35,11 @@ def test_switch_off_is_the_old_jungle(monkeypatch):
     monkeypatch.setattr(tp, "JG_CYCLE", False)
     w, b, _ = run_laning(seed=0, minutes=4.0, jungle=True)
     assert not [e for e in w.log if e.get("e") == "gank_trip"]
+
+
+def test_trips_and_fight_roams_run_through_the_mid_game():
+    """Dan, Dec 22: the cycle runs 0-25 min, and from 14:00 the jungler roams to fights."""
+    import o2.fights as fi
+    import o2.teamplan as tp
+    assert tp.TRIP_UNTIL == 25 * 60.0
+    assert fi.JG_MID_ROAM

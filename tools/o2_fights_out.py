@@ -259,6 +259,8 @@ def _hero_rows(w, b):
                      # Dec 21 jungle cycle: gank trips started, ganks committed, idle seconds away from base
                      "trips": b.stats.get(h.uid, {}).get("trips", 0), "ganks": b.stats.get(h.uid, {}).get("ganks", 0),
                      "jg_idle_s": round(b.stats.get(h.uid, {}).get("jg_idle", 0.0)),
+                     "trips_mid": b.stats.get(h.uid, {}).get("trips_mid", 0),
+                     "jg_roams": b.stats.get(h.uid, {}).get("jg_roams", 0),
                      "heal_ally": round(st["heal_ally"]), "heal_self": round(st["heal_self"]),
                      "shield_ally": round(st["shield_ally"]), "cc_secs": round(st["cc_secs"], 1),
                      "slow_secs": round(st["slow_secs"], 1),

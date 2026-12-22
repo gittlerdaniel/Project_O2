@@ -95,6 +95,8 @@ ROAM_TIME = {"Support": 20.0}   # s of walking a laner will spend to join a figh
 ROAM_DEFAULT = 15.0
 JUNGLER_ROAM_TIME = 20.0    # s: the jungler walks this long to join a fight (Dan, Dec 14: C; the number is Claude's PICK)
 JUNGLER_ROAMS = __import__("os").environ.get("O2_JUNGLER_ROAMS", "0") not in ("", "0")   # off (Dan, Dec 14: batch)
+# Dan, Dec 22: after the laning phase the jungler roams to fights too (Dec 14's all-game roaming stays off)
+JG_MID_ROAM = __import__("os").environ.get("O2_JG_MID_ROAM", "1") not in ("", "0")
 import os as _os
 ROAM_COOLDOWN = float(_os.environ.get("O2_ROAM_CD", "60") or 0)   # standard 60 s (Dan, Dec 12)   # s after a roam ends before the next (Dec 12 test)
 ROAM_PUSHED_ONLY = _os.environ.get("O2_ROAM_PUSHED", "1") not in ("", "0")   # standard (Dan, Dec 12)   # mid worth only when pushed up (test)
@@ -539,7 +541,7 @@ class FightMixin:
             from .siege import LANE_PHASE
             laning = _roam_laning() and w.t < LANE_PHASE
             jg = lane == "jungle"                        # Dan, Dec 14 (C): the jungler roams to fights too
-            if jg and not JUNGLER_ROAMS:
+            if jg and not (JUNGLER_ROAMS or (JG_MID_ROAM and w.t >= LANE_PHASE)):
                 continue
             if laning and not jg:
                 # Dan, Dec 12: in the laning phase only the side-lane partners (support / flex) roam; the carries
@@ -581,6 +583,8 @@ class FightMixin:
                         (best is None or d < best[0]):
                     best = (d, f, ratio)
             if best:
+                if jg:
+                    self.stats[uid]["jg_roams"] = self.stats[uid].get("jg_roams", 0) + 1     # Dec 22 batch read
                 st["roam"] = {"to": best[1].uid, "pos": best[1].pos, "until": w.t + ROAM_LIMIT, "from": h.pos,
                               "start": w.t, "kills0": h.kills, "assists0": h.assists, "seen": w.t}
                 self.stats[uid]["roams"] = self.stats[uid].get("roams", 0) + 1

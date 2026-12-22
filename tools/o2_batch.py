@@ -102,6 +102,8 @@ def summarise(tag):
                          "trips_per_game": round(statistics.mean(h["trips"] for h in jg), 1),
                          "ganks_per_game": round(statistics.mean(h["ganks"] for h in jg), 1),
                          "idle_s": round(statistics.mean(h["jg_idle_s"] for h in jg)),
+                         "trips_14_25": round(statistics.mean(h.get("trips_mid", 0) for h in jg), 1),
+                         "roams_to_fights": round(statistics.mean(h.get("jg_roams", 0) for h in jg), 1),
                          "kp_by_position": {p: round(statistics.mean(h["kp"] for h in v), 3)
                                             for p, v in sorted(pos.items(), key=lambda x: str(x[0])) if p}}
         c14 = [h["souls_14"] for p in ("ADC", "SDC") for h in pos.get(p, []) if h.get("souls_14") is not None]
