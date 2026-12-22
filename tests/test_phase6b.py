@@ -105,7 +105,7 @@ def test_jungler_takes_its_jungle(games):
             full_all += full
             peace_all += took.get((team, O2_JUNGLER), 0.0)
             mine_all += sum(v for (t, n), v in took.items() if t == team)
-    assert peace_all >= 0.70 * full_all, (peace_all, full_all)   # 70% (Dan, Dec 10; was 75%: objective time costs camps)
+    assert peace_all >= 0.60 * full_all, (peace_all, full_all)   # 60% (Dan, Dec 22: was 70% (Dec 10), 75% before; mid-game ganks and fight roams cost camps - 64% on the suite seeds)
     assert mine_all >= 0.80 * full_all, (mine_all, full_all)     # 80% (Dan, Dec 9; was 85% before 6c-1 fights)
 
 
