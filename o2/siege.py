@@ -54,6 +54,9 @@ CLOSE_AT = 0.86 if PUSH_LEAN else 1.0   # commit bar (the buff and revives aren'
 CLOSE_LIMIT = 120.0       # s per structure
 HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_TARRASQUE_V2, Claude's picks): Tarrasque holders push down to 30% health ...
 HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
+# test switch (Dec 22, closing games): when a team is ahead (LEAD_AT), the structure it sieges counts this much in its
+# "outnumbered" check (1.0 = as before)
+AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "1.0"))
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -201,8 +204,9 @@ class SiegeMixin:
             s = w.units.get(sg["sid"])
             near = [f for f in seen if _d(f.pos, s.pos) <= DEFEND_NEAR] if s else []
             mates = [m for m in sieging if (self.state[m.uid].get("siege") or {}).get("sid") == sg["sid"]]
+            sw = AHEAD_STRUCT_W if AHEAD_STRUCT_W != 1.0 and self._lead(team) >= LEAD_AT else 1.0
             ratio = self._side_strength(mates) / max(1e-9, self._side_strength(near) +
-                                                     (self._struct_strength(s) if s else 0.0))
+                                                     sw * (self._struct_strength(s) if s else 0.0))
             why = None
             if s is None or not s.alive:
                 why = "structure down"
