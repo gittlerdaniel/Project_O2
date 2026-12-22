@@ -56,6 +56,9 @@ HOLDER_CLOSE_HP = 0.30    # Dec 11 (O2_TARRASQUE_V2, Claude's picks): Tarrasque 
 HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 # test switch (Dec 22, closing games): when a team is ahead (LEAD_AT), the structure it sieges counts this much in its
 # "outnumbered" check (1.0 = as before)
+# test switch (Dec 22): in laning, a farm-first laner may push its OWN lane's tower (as it already defends only its own
+# lane); without it every laner is farm-first in laning and no laning siege ever starts (0 of 2,481 in 100 games)
+LANE_PUSH = __import__("os").environ.get("O2_LANE_PUSH", "0") not in ("", "0")
 AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "1.0"))
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
@@ -240,7 +243,8 @@ class SiegeMixin:
             if len(wave) < WAVE_MIN and not self._buffed(team) and dead < DEAD_PUSH and not ahead:
                 continue
             if w.t < LANE_PHASE:                            # in laning only the lane's own laners push its tower
-                group = [h for h in self._free_for(team, s.pos, SIEGE_REACH)
+                group = [h for h in self._free_for(team, s.pos, SIEGE_REACH,
+                                                   lane=getattr(s, "lane", None) if LANE_PUSH else None)
                          if self.lanes[h.uid] == getattr(s, "lane", None)]
             else:                                           # after laning the team groups up for it
                 group = self._free_for(team, s.pos, None)
