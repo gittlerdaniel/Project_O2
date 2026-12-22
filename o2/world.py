@@ -129,6 +129,17 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: standard (O2_RESPAWN_LATE=0: old curve)
 
 
+# Kill-streak structure damage (Dan, Dec 22, test switch, off by default): a Hero's damage to structures by its current
+# kill streak (kills since its last death): 3 -> +15%, 4 -> +30%, 5+ -> +50% (placeholders; Dan sets the numbers)
+STREAK_STRUCT = os.environ.get("O2_STREAK_STRUCT", "0") not in ("", "0")
+STREAK_BONUS = ((5, 0.50), (4, 0.30), (3, 0.15))
+
+
+def streak_struct_mult(u):
+    k = getattr(u, "streak", 0)
+    return 1.0 + next((b for n, b in STREAK_BONUS if k >= n), 0.0)
+
+
 SKILL_EXEC = float(os.environ.get("O2_SKILL_EXEC", "0.31") or 0)   # Dan, Dec 21: standard 0.31 (O2_SKILL_EXEC=0: off)
 
 
@@ -693,6 +704,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                 x *= self._dealt_mult(a, v)
                 if e["ability"]:
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
+                if STREAK_STRUCT and a.kind == "hero" and v.kind == "structure":
+                    x *= streak_struct_mult(a)                                  # kill-streak tower damage (Dec 22)
                 if a.kind == "hero" and v.kind == "hero":
                     x *= self.resist_bonus_mult(a, v, e["type"])             # Hildy's resist bonus (Dec 16)
                     if SKILL_EXEC:
@@ -1027,6 +1040,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                        last_hit=bool(value), souls=round(value, 1))
         elif v.kind == "hero":
             v.deaths += 1
+            v.streak = 0                                    # kill streak ends on death (Dec 22)
             v.respawn_at = round(self.t + respawn_time(self.t), 6)
             v.target, v.path, v.mode = None, [], "dead"
             lost = []
@@ -1079,6 +1093,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         total = base + bounty
         ks, as_ = ASSIST[min(6, 1 + len(helpers))]
         k.kills += 1
+        k.streak = getattr(k, "streak", 0) + 1              # kill streak: kills since the last death (Dec 22)
+        k.max_streak = max(getattr(k, "max_streak", 0), k.streak)
         for h in [k] + helpers:                     # Hailfire's refund on kills and assists; takedown resets
             self.on_takedown(h, v)
             self.item_takedown(h)                   # Reaper's Scythe

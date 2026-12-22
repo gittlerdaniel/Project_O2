@@ -51,6 +51,9 @@ FARM_NEAR = 25.0               # m: a lane partner leaves last hits to its farme
                                # the farmer's attack range + 2 m)
 import os as _os
 FARM_FIRST = _os.environ.get("O2_FARM_FIRST", "1") not in ("", "0")  # Dec 11: on (Claude's pick after the 8-game check)
+# Dan, Dec 22 (test switch, off by default): a Hero on this kill streak (kills since its last death) stops being
+# farm-first and joins sieges and team plays; 0 = off
+STREAK_PLAYS = int(_os.environ.get("O2_STREAK_PLAYS", "0") or 0)
 MEET = _os.environ.get("O2_MEET", "1") not in ("", "0")   # Dec 11: on (Claude's pick): wait where the waves will meet
 DEN_ROTATE = _os.environ.get("O2_DEN_ROTATE", "1") not in ("", "0")   # test switch: farm-first laners rotate on a good wave
 EARLY_LOW = float(_os.environ.get("O2_EARLY_LOW", "0.20") or 0)   # Dan, Dec 11 (standard; 20%, was 18%): during the laning phase a
@@ -842,6 +845,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         from .siege import LANE_PHASE
         if not FARM_FIRST or self.lanes.get(h.uid) in (None, "jungle") or self.holds_tarrasque(h.team):
             return False
+        if STREAK_PLAYS and getattr(h, "streak", 0) >= STREAK_PLAYS:
+            return False             # Dan, Dec 22 (test switch): a Hero on a kill streak plays for the map, not farm
         if h.name in SOAKERS:
             return True              # Dec 12 test: the carries keep farming after laning (big objectives excepted)
         return self.w.t < LANE_PHASE or not self.spiked(h)

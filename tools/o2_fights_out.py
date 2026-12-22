@@ -269,6 +269,7 @@ def _hero_rows(w, b):
                      "trips": b.stats.get(h.uid, {}).get("trips", 0), "ganks": b.stats.get(h.uid, {}).get("ganks", 0),
                      "jg_idle_s": round(b.stats.get(h.uid, {}).get("jg_idle", 0.0)),
                      "trips_mid": b.stats.get(h.uid, {}).get("trips_mid", 0),
+                     "max_streak": getattr(h, "max_streak", 0),
                      "jg_roams": b.stats.get(h.uid, {}).get("jg_roams", 0),
                      "heal_ally": round(st["heal_ally"]), "heal_self": round(st["heal_self"]),
                      "shield_ally": round(st["shield_ally"]), "cc_secs": round(st["cc_secs"], 1),
