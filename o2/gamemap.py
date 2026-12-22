@@ -20,10 +20,10 @@ _SHP = float(os.environ.get("O2_STRUCT_HP_X", "1.2"))   # standard x1.2 (Dan, De
                                                        # walls sent 62-64% of games to the Tarrasque
 if _SHP != 1.0:
     STRUCTURE_HP = {k: round(v * _SHP) for k, v in STRUCTURE_HP.items()}
-_TWX = float(os.environ.get("O2_TOWER_X", "1.0"))      # test switch (Dec 22, closing games): Watchtowers only
+_TWX = float(os.environ.get("O2_TOWER_X", "0.6"))      # Watchtowers x0.6 (Dan, Dec 22: tower gradient; 4,320 -> 2,592)
 if _TWX != 1.0:
     STRUCTURE_HP["pillar"] = round(STRUCTURE_HP["pillar"] * _TWX)
-_RPX = float(os.environ.get("O2_RAMPART_X", "1.0"))    # test switch (Dec 22, tower gradient): Ramparts only
+_RPX = float(os.environ.get("O2_RAMPART_X", "0.85"))   # Ramparts x0.85 (Dan, Dec 22: tower gradient; 6,480 -> 5,508)
 if _RPX != 1.0:
     STRUCTURE_HP["bastion"] = round(STRUCTURE_HP["bastion"] * _RPX)
 LANES = ("left", "mid", "right")   # named as Team A sees them

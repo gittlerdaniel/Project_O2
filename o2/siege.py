@@ -58,8 +58,8 @@ HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 # "outnumbered" check (1.0 = as before)
 # test switch (Dec 22): in laning, a farm-first laner may push its OWN lane's tower (as it already defends only its own
 # lane); without it every laner is farm-first in laning and no laning siege ever starts (0 of 2,481 in 100 games)
-LANE_PUSH = __import__("os").environ.get("O2_LANE_PUSH", "0") not in ("", "0")
-AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "1.0"))
+LANE_PUSH = __import__("os").environ.get("O2_LANE_PUSH", "1") not in ("", "0")   # on (Dan, Dec 22)
+AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "0.5"))   # Dan, Dec 22: 0.5
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
