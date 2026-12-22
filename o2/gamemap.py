@@ -23,6 +23,9 @@ if _SHP != 1.0:
 _TWX = float(os.environ.get("O2_TOWER_X", "1.0"))      # test switch (Dec 22, closing games): Watchtowers only
 if _TWX != 1.0:
     STRUCTURE_HP["pillar"] = round(STRUCTURE_HP["pillar"] * _TWX)
+_RPX = float(os.environ.get("O2_RAMPART_X", "1.0"))    # test switch (Dec 22, tower gradient): Ramparts only
+if _RPX != 1.0:
+    STRUCTURE_HP["bastion"] = round(STRUCTURE_HP["bastion"] * _RPX)
 LANES = ("left", "mid", "right")   # named as Team A sees them
 
 
