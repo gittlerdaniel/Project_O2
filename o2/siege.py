@@ -73,6 +73,9 @@ PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
 # O2_JG_WAVE_WALK=N (Dan, Dec 23, test switch, off by default): before the team groups up, a routine push behind a wave
 # only counts the jungler when he is within N s of it; after a won fight or a Manticore he goes from anywhere. (With
 # him in 3 of 4 pushes he fell from level 13.5 to 12.0)
+# O2_JG_PUSH=2 (Dan, Dec 23, test): before the team groups up, pushes neither count nor take the jungler (he farms, ganks
+# and roams to fights, and still defends); 1 (default) = he goes on them; 0 = counted but never went (the bug)
+JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "1") == "2"
 JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
@@ -108,6 +111,9 @@ class SiegeMixin:
             return False
         return not any(m.kind == "hero" and m.team == u.team and m.alive and _d(m.pos, u.pos) <= PUSH_MATE and
                        w.t - max(m.hero_hits.values(), default=-1e9) <= 2.0 for m in w.units.values())
+
+    def _pushers(self, group):
+        return [h for h in group if self.lanes[h.uid] != "jungle"] if JG_OFF_PUSH else group
 
     def _walk_time(self, h, s):
         return max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, self.w.eff_speed(h))
@@ -187,7 +193,8 @@ class SiegeMixin:
         seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
-            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= PRESS_HP * h.max_hp]
+            group = [h for h in self._pushers(self._free_for(team, s.pos, None, fights_ok=True))
+                     if h.hp >= PRESS_HP * h.max_hp]
             if len(group) < PRESS_MIN:
                 continue
             walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
@@ -230,7 +237,8 @@ class SiegeMixin:
         seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
-            group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= close_hp * h.max_hp]
+            group = [h for h in self._pushers(self._free_for(team, s.pos, None, fights_ok=True))
+                     if h.hp >= close_hp * h.max_hp]
             if PUSH_TOGETHER:
                 group = [h for h in group if self._walk_time(h, s) <= PUSH_WALK]
             if len(group) < CLOSE_MIN:
@@ -306,7 +314,7 @@ class SiegeMixin:
                                                    lane=getattr(s, "lane", None) if LANE_PUSH else None)
                          if self.lanes[h.uid] == getattr(s, "lane", None)]
             else:                                           # after laning the team groups up for it
-                group = self._free_for(team, s.pos, None)
+                group = self._pushers(self._free_for(team, s.pos, None))
                 if JG_WAVE_WALK:
                     group = [h for h in group if self.lanes[h.uid] != "jungle" or self._walk_time(h, s) <= JG_WAVE_WALK]
                 if PUSH_TOGETHER:

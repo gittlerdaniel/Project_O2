@@ -85,6 +85,12 @@ REPATH = 1.0                  # s between path recomputes while chasing round wa
 # ---- Hero kills (Dan, Dec 8) ----
 KILL_BASE, KILL_PER_LEVEL = 300, 125      # 300 + 125 per victim level above 1
 BOUNTY_SHARE, BOUNTY_CAP = 0.25, 1500     # only a victim above the 12-Hero average carries a bounty
+# O2_KILL_SHARE (Dan, Dec 23, test switch, off by default): kills feed one player less. The killer and assisters split
+# a kill more evenly for about the same team total, and a victim is worth FEED_CUT less for each death in a row
+# without a kill or assist (never under FEED_FLOOR). Placeholder numbers; Dan sets them
+KILL_SHARE = os.environ.get("O2_KILL_SHARE", "0") not in ("", "0")
+FEED_CUT, FEED_FLOOR = 0.20, 0.40
+SHARE_EVEN = {1: (1.0, 0), 2: (.65, .50), 3: (.35, .2495), 4: (.235, .155), 5: (.14, .1025), 6: (.11, .0776)}
 ASSIST_WINDOW = 12.0                      # s (OVERDRIVE's assist window)
 ASSIST = {1: (1.25, 0), 2: (.7906, .3594), 3: (.4447, .2021), 4: (.2962, .1346),
           5: (.1952, .0887), 6: (.1522, .0692)}     # (killer share, each assister's share), OVERDRIVE's table
@@ -1052,6 +1058,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.st, v.barriers, v.bleeds, v.motion, v.cast, v.channel = {}, [], [], None, None, None
             v.dots, v.invis, v.banner_run = [], None, None
             credit = self._kill_credit(v, killer)
+            v.death_run = getattr(v, "death_run", 0) + 1
             self.event("hero_death", uid=v.uid, name=v.name, team=v.team, by=killer.name if killer else None,
                        respawn_at=round(v.respawn_at, 1), lost=lost, **credit)
             v.hero_hits = {}
@@ -1090,9 +1097,13 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         level = snap.get(v.uid, (v.souls_earned, v.level))[1]
         base = KILL_BASE + KILL_PER_LEVEL * (level - 1)
         bounty = min(BOUNTY_CAP, BOUNTY_SHARE * (earned[v.uid] - avg)) if earned[v.uid] > avg else 0.0
+        if KILL_SHARE:
+            base *= max(FEED_FLOOR, 1.0 - FEED_CUT * getattr(v, "death_run", 0))
         total = base + bounty
-        ks, as_ = ASSIST[min(6, 1 + len(helpers))]
+        ks, as_ = (SHARE_EVEN if KILL_SHARE else ASSIST)[min(6, 1 + len(helpers))]
         k.kills += 1
+        for h in [k] + helpers:
+            h.death_run = 0                                 # deaths in a row without a kill or assist (Dec 23)
         k.streak = getattr(k, "streak", 0) + 1              # kill streak: kills since the last death (Dec 22)
         k.max_streak = max(getattr(k, "max_streak", 0), k.streak)
         for h in [k] + helpers:                     # Hailfire's refund on kills and assists; takedown resets
