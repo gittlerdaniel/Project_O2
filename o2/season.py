@@ -230,7 +230,8 @@ def single_elim(seeds, best_of, game_fn, ctx):
     names = {4: ["Semifinal", "Final"], 8: ["Quarterfinal", "Semifinal", "Final"]}[len(seeds)]
     for stage in names:
         nxt, lost = [], []
-        for r in run_all([lambda i=i, st=stage: play_series(alive[i], alive[i + 1], best_of, game_fn, dict(ctx, stage=st))
+        for r in run_all([lambda i=i, st=stage: play_series(alive[i], alive[i + 1], best_of, game_fn,
+                                                            dict(ctx, stage=st, match=i // 2 + 1))
                           for i in range(0, len(alive), 2)]):
             out.append(r)
             nxt.append(r["_w"])

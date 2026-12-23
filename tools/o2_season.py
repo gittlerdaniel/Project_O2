@@ -87,7 +87,7 @@ def week_report(y, start):
             sc.append(dict(row, score=lg.scores.score(row["position"], row["hero"], row["stats"])))
         best = max((r for r in sc if r["win"]), key=lambda r: r["score"], default=None)
         c = g["ctx"]
-        games.append({
+        games.append({"match": c.get("match"),
             "game": i, "event": c.get("event"), "region": c.get("region"), "stage": c.get("stage"),
             "game_no": c.get("game_no"), "blue": g["blue"], "red": g["red"],
             "bans": [[draft_side[sd], h] for sd, h in g["draft"]["bans"]],

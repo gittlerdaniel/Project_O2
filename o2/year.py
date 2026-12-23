@@ -241,10 +241,17 @@ class Year:
 
     def _sorted_since(self, start):
         """This week's game records in a fixed order (games running in parallel finish in any order)."""
-        recs = sorted(self.records[start:], key=lambda g: (str(g["ctx"].get("region")), str(g["ctx"].get("stage")),
+        # Dec 22: brackets in bracket order (stage by round, then bracket slot), not alphabetical, so Quarterfinal 1's
+        # winner meets Quarterfinal 2's (the alphabetical order read as the wrong pairings)
+        recs = sorted(self.records[start:], key=lambda g: (str(g["ctx"].get("region")),
+                                                          STAGE_ORDER.get(g["ctx"].get("stage"), 9),
+                                                          str(g["ctx"].get("stage")), g["ctx"].get("match") or 0,
                                                           g["blue"], g["red"], g["ctx"].get("game_no", 0)))
         self.records[start:] = recs
         return recs
+
+
+STAGE_ORDER = {"Quarterfinal": 1, "Semifinal": 2, "Final": 3}
 
 
 class _Reads(dict):
