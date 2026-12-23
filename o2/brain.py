@@ -71,6 +71,9 @@ SPIKE_PRIORITY = _os.environ.get("O2_SPIKE_PRIO", "") not in ("", "0")   # Dec 1
 JUNGLER_GROUPS = _os.environ.get("O2_JUNGLER_GROUPS", "1") not in ("", "0")   # Dan, Dec 14 (C)
 GROUP_LATE = _os.environ.get("O2_GROUP", "1") not in ("", "0")   # standard (Dan, Dec 12): late game the team groups up
 GROUP_FROM = 25 * 60                             # from 25:00 the five laners share one lane (the jungler keeps jungling)
+# Dan, Dec 23 (test switch, off by default): "14 kills pre 20 minutes without just ending the game is stupid". A team this
+# many kills ahead stops farming first and groups up right away instead of at GROUP_FROM; one-way (it stays grouped). 0 = off
+END_KILLS = int(_os.environ.get("O2_END_KILLS", "0") or 0)
 GROUP_SWITCH = 0.10                              # moves to another lane only if that wave is 10% of the lane further up
 SAME_SNAPSHOT = _os.environ.get("O2_SAME_SNAPSHOT", "1") not in ("", "0")   # Dan, Dec 13: fix 2 (standard)
 ALT_ORDER = _os.environ.get("O2_ALT_ORDER", "1") not in ("", "0")   # standard (Dan, Dec 12): fixes the team-B side bias
@@ -698,6 +701,23 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 self.lanes[a.uid], self.lanes[b.uid] = "right", "left"
                 w.event("lane_swap", team=team, names=[a.name, b.name])
 
+    def ending(self, team):
+        """O2_END_KILLS: True once this team has led by END_KILLS kills (it then plays to end the game)."""
+        if not END_KILLS:
+            return False
+        on = self.__dict__.setdefault("end_teams", {})
+        if team not in on:
+            w = self.w
+            k = {"A": 0, "B": 0}
+            for h in w.units.values():
+                if h.kind == "hero":
+                    k[h.team] += h.kills
+            if k[team] - k["B" if team == "A" else "A"] < END_KILLS:
+                return False
+            on[team] = w.t
+            w.event("end_mode", team=team, kills=dict(k))
+        return True
+
     def group_pass(self, team):
         """Dan, Dec 12 (test switch O2_GROUP): from GROUP_FROM the team's five laners all take the lane where
         their own wave is furthest up (share of the lane walked), and move to another lane only when its wave is
@@ -764,7 +784,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                         self.state[uid] = _snap(pre[uid][1])
             mine = sorted((uid for uid in self.lanes if w.units[uid].team == team), key=lambda q: w.units[q].sym)
             if plan_now:
-                if GROUP_LATE and w.t >= GROUP_FROM:
+                if GROUP_LATE and (self.ending(team) or w.t >= GROUP_FROM):
                     self.group_pass(team)
                 if w.jungle_on:
                     self.plan_team(team)
@@ -847,6 +867,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             return False
         if STREAK_PLAYS and getattr(h, "streak", 0) >= STREAK_PLAYS:
             return False             # Dan, Dec 22 (test switch): a Hero on a kill streak plays for the map, not farm
+        if self.ending(h.team):
+            return False             # Dan, Dec 23 (test switch): far enough ahead to play for the end, not farm
         if h.name in SOAKERS:
             return True              # Dec 12 test: the carries keep farming after laning (big objectives excepted)
         return self.w.t < LANE_PHASE or not self.spiked(h)

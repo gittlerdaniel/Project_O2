@@ -359,6 +359,7 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                             "bans": None},
                   "first_objective": ({"kind": min(objs, key=lambda o: o["t"])["kind"],
                                        "team": min(objs, key=lambda o: o["t"])["team"]} if objs else None),
+                  "end_mode": {e["team"]: round(e["t"] / 60, 1) for e in w.log if e.get("e") == "end_mode"},
                   "tower_hp_10": SQ.get("tower_hp", {}).get(600.0), "tower_hp_14": SQ.get("tower_hp", {}).get(840.0),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",
                                             "name": e["name"]} for e in w.log if e.get("e") == "structure_down"), None),
