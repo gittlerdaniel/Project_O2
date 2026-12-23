@@ -24,6 +24,7 @@ Laners take the small camp beside their lane when no enemy trooper is near and n
 """
 import os
 from .kits import stat
+from .fights import CONTEST_NEAR
 from .world import BASILISK, TITHE, MANTICORE, TARRASQUE, DT, STRUCT_RANGE
 
 PLAN_EVERY = 2.0
@@ -341,6 +342,8 @@ class TeamPlanMixin:
                                     self.contested(u.team, pos)):
             self.__dict__.setdefault("pull_state", {}).setdefault(u.team, {}).pop(task.get("key"), None)   # Dec 15
         if task["call"] == "wait":
+            if task.get("must") and self._forced_contest(u, task, pos):
+                return
             self._goto(u, foe_side)
             self._standoff_poke(u, pos)
             return
@@ -420,6 +423,33 @@ class TeamPlanMixin:
                                  "ground_zone", "empower", "ward"))
         else:
             self._goto(u, foe_side)
+
+    def _forced_contest(self, u, task, pos):
+        """Dan, Dec 22 (year1e #2 and #21): a must-contest team (Dec 12) on 'wait' (it can't kill the monster itself)
+        stood at the pit's edge and watched the enemy take it. Now, with enemy Heroes at the pit, it fights them when
+        the enemy is taking the monster or the fight there favours it (strength >= GO_AT); if the enemy has the monster
+        with no one in reach, it goes for the steal."""
+        w = self.w
+        ob = next((o for o in self.objectives() if o["key"] == task["key"]), None)
+        m = ob["unit"] if ob else None
+        if m is None or not m.alive:
+            return False
+        agg = w.units.get(m.aggro) if m.aggro is not None else None
+        theirs = agg is not None and agg.team != u.team
+        if not (theirs or (self.contested(u.team, pos) and task.get("ratio", 0.0) >= GO_AT)):
+            return False
+        so = self.standoff.setdefault(u.team, {})
+        if not so.get(("forced", task["key"])):
+            so[("forced", task["key"])] = True
+            w.event("contest_forced", team=u.team, objective=task["key"], ratio=task.get("ratio"), taking=theirs)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.team != u.team and f.alive and w.sees(u.team, f)
+                and _d(f.pos, pos) <= CONTEST_NEAR]
+        tgt = min(foes, key=lambda f: (round(f.hp / f.max_hp, 3), f.sym)) if foes else m
+        if u.mode != "attack" or u.target != tgt.uid:
+            w.order_attack(u.uid, tgt.uid)
+        self._cast_at(u, tgt, ("bolt", "orb", "fireball", "chain", "dot", "spray", "cone_strike", "net", "slam",
+                               "chill_cone", "drain_cone", "pulse"))
+        return True
 
     def _concede(self, team, task, why):
         """The team leaves this objective for 30 s (the plan won't call it meanwhile)."""
