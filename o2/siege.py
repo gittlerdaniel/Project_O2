@@ -70,6 +70,10 @@ PUSH_NEED, PUSH_WALK, PUSH_SLACK = 3, 45.0, 3.0
 # it, or hitting it or a teammate beside it in the last 2 s); retreats still count
 PUSH_FOCUS = __import__("os").environ.get("O2_PUSH_FOCUS", "0") not in ("", "0")
 PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
+# O2_JG_WAVE_WALK=N (Dan, Dec 23, test switch, off by default): before the team groups up, a routine push behind a wave
+# only counts the jungler when he is within N s of it; after a won fight or a Manticore he goes from anywhere. (With
+# him in 3 of 4 pushes he fell from level 13.5 to 12.0)
+JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -303,6 +307,8 @@ class SiegeMixin:
                          if self.lanes[h.uid] == getattr(s, "lane", None)]
             else:                                           # after laning the team groups up for it
                 group = self._free_for(team, s.pos, None)
+                if JG_WAVE_WALK:
+                    group = [h for h in group if self.lanes[h.uid] != "jungle" or self._walk_time(h, s) <= JG_WAVE_WALK]
                 if PUSH_TOGETHER:
                     group = [h for h in group if self._walk_time(h, s) <= PUSH_WALK]
                 if len(group) < GROUP_MIN:

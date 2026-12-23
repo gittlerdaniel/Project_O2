@@ -61,7 +61,21 @@ def test_the_jungler_goes_on_the_pushes_he_is_counted_in(gm, nav, monkeypatch):
 
 def test_defaults():
     assert tp.JG_PUSH
-    assert not sg.PUSH_TOGETHER and not sg.PUSH_FOCUS
+    assert not sg.PUSH_TOGETHER and not sg.PUSH_FOCUS and not sg.JG_WAVE_WALK
+
+
+def test_routine_pushes_leave_a_far_jungler_to_his_camps(gm, nav, monkeypatch):
+    w, br, s, hs, _ = setup(gm, nav, (160, 40, 42, 44, 46), names=("Lilith", "Thalia", "Vaelos", "Grimstag", "Dorla"))
+    monkeypatch.setattr(br, "_wave_at", lambda team, st: [1, 2, 3] if st is s else [])
+    monkeypatch.setattr(br, "_side_strength", lambda hs: 1e9 * len(hs))
+    monkeypatch.setattr(br, "joins_team_plays", lambda h: True)   # past their spikes: not farm-first
+    for limit, counted in ((0.0, True), (15.0, False)):
+        monkeypatch.setattr(sg, "JG_WAVE_WALK", limit)
+        for h in hs:
+            br.state[h.uid]["siege"] = None
+        br.siege_pass("A")
+        assert all(br.state[h.uid]["siege"] for h in hs[1:])
+        assert bool(br.state[hs[0].uid]["siege"]) is counted
 
 
 def test_together_waits_for_three_then_goes_in(gm, nav, monkeypatch):
