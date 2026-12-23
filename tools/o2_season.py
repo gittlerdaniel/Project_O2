@@ -109,6 +109,33 @@ def week_report(y, start):
     return games
 
 
+def refresh_seed(y):
+    """A Year 1 already under way takes the current data/score_seed.json until its own official games replace it."""
+    from o2.scores import ScoreBook
+    sb = getattr(y.league, "scores", None)
+    if sb is not None and y.year == 1 and sb.use_seed:
+        sb.seed = ScoreBook(1).seed
+
+
+def rescore(y, games):
+    """Game scores and Standouts of a week report again, from the saved game rows (nothing is replayed)."""
+    from o2.inseason import slots, teams_by_name
+    from o2.scores import game_stats
+    tb = teams_by_name(y.league)
+    for w in games:
+        g = y.records[w["game"]]
+        if g["blue"] != w["blue"] or g["red"] != w["red"] or g["end"] != w["minutes"]:
+            raise ValueError(f"game {w['game']} in the week file isn't this year's game")
+        rows = [dict(r, score=y.league.scores.score(r["position"], r["hero"], r["stats"]))
+                for r in game_stats(g, slots(tb, {"A": g["blue"], "B": g["red"]}))]
+        new = {r["handle"]: r for r in rows}
+        for p in w["players"]:
+            p["score"] = new[p["handle"]]["score"]
+        best = max((r for r in rows if r["win"]), key=lambda r: r["score"], default=None)
+        w["standout"] = {"handle": best["handle"], "hero": best["hero"], "score": best["score"],
+                         "kda": f"{best['k']}/{best['d']}/{best['a']}"} if best else None
+
+
 # Weekly check (Dan, Dec 22: catch bugs in week 1, not 70% into a season): flags for a look, not errors
 CHECK_KDA = 1            # kills + deaths + assists at or under this: barely in the game
 CHECK_SOULS = 0.45       # souls per minute under this share of the week's median for the same position
@@ -197,7 +224,7 @@ def replay_game(y, tag, i):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -248,6 +275,18 @@ def main():
         ny.save(st)
         print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
               f"pass --changed on the first week")
+        return
+    refresh_seed(y)
+    if a.cmd == "rescore":
+        import glob
+        for f in sorted(glob.glob(path(a.tag, "week_*.json"))):
+            s = json.load(open(f))
+            if s.get("kind") != "bvt" or not isinstance(s.get("games"), list):
+                continue                                   # official games keep the score they were given that day
+            rescore(y, s["games"])
+            json.dump(s, open(f, "w"), indent=1, ensure_ascii=False)
+            print(f"{f}: Standouts redone")
+        y.close()
         return
     if a.cmd == "bvt-priority":
         import glob
