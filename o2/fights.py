@@ -538,7 +538,7 @@ class FightMixin:
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
             h, st = w.units[uid], self.state[uid]
             lane = self.lanes[uid]
-            from .siege import LANE_PHASE
+            from .siege import LANE_PHASE, PUSH_FOCUS
             laning = _roam_laning() and w.t < LANE_PHASE
             jg = lane == "jungle"                        # Dan, Dec 14 (C): the jungler roams to fights too
             if jg and not (JUNGLER_ROAMS or (JG_MID_ROAM and w.t >= LANE_PHASE)):
@@ -549,6 +549,8 @@ class FightMixin:
                 from .kits_o2 import FARMERS
                 if lane == "mid" or self.is_farmer(h):
                     continue
+            if PUSH_FOCUS and st.get("siege"):
+                continue                                 # on a push: it doesn't leave for a fight elsewhere (Dec 23)
             if h.team != team or not h.alive or st.get("fight") or st.get("task") or \
                     st.get("roam") or h.mode == "recall" or w.at_shop(h) == "base" or h.hp < 0.6 * h.max_hp or \
                     (self.farm_first(h) and not laning):

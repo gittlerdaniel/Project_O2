@@ -64,6 +64,22 @@ def _split_tick(w, b):
                                   for s in w.units.values() if s.kind == "structure"}
     if w.t < SPLIT_FROM:
         return
+    # Dec 23: each push, the most of its Heroes at the building (30 m) at once, and whether the building fell
+    live = {}
+    for uid, st in b.state.items():
+        sg = st.get("siege")
+        if sg:
+            live.setdefault((w.units[uid].team, sg["sid"], tuple(sg.get("group", ()))), []).append(w.units[uid])
+    for (team, sid, grp), hs in live.items():
+        tgt = w.units.get(sid)
+        if tgt is None:
+            continue
+        rec = SQ.setdefault("pushes", {}).setdefault((team, sid, grp, round(b.state[hs[0].uid]["siege"]["until"])), {
+            "t": round(w.t / 60, 2), "team": team, "name": tgt.name, "n": len(grp), "most": 0, "sid": sid,
+            "jungler": any(b.lanes.get(x) == "jungle" for x in grp)})
+        rec["most"] = max(rec["most"], sum(1 for x in grp if x in w.units and w.units[x].alive
+                                           and dist(w.units[x].pos, tgt.pos) <= 30.0))
+        rec["last"] = round(w.t / 60, 2)
     from o2.geometry import point_seg_dist
     for h in w.units.values():
         if h.kind != "hero" or not h.alive:
@@ -359,6 +375,9 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                             "bans": None},
                   "first_objective": ({"kind": min(objs, key=lambda o: o["t"])["kind"],
                                        "team": min(objs, key=lambda o: o["t"])["team"]} if objs else None),
+                  "pushes": [{**{k: v for k, v in r.items() if k != "sid"},
+                              "fell": any(q["name"] == r["name"] and r["t"] <= q["t"] <= r["last"] + 0.2 for q in STRUCTS)}
+                             for r in SQ.get("pushes", {}).values()],
                   "end_mode": {e["team"]: round(e["t"] / 60, 1) for e in w.log if e.get("e") == "end_mode"},
                   "tower_hp_10": SQ.get("tower_hp", {}).get(600.0), "tower_hp_14": SQ.get("tower_hp", {}).get(840.0),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",

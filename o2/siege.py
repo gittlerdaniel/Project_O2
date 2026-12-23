@@ -60,6 +60,16 @@ HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 # lane); without it every laner is farm-first in laning and no laning siege ever starts (0 of 2,481 in 100 games)
 LANE_PUSH = __import__("os").environ.get("O2_LANE_PUSH", "1") not in ("", "0")   # on (Dan, Dec 22)
 AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "0.5"))   # Dan, Dec 22: 0.5
+# Dan, Dec 23, test switches (off by default), from five replays: pushes with 3+ Heroes at the building at once took it
+# 62% of the time, with 0-2 13%.
+# O2_PUSH_TOGETHER: a push only counts Heroes who can be there within PUSH_WALK s, waits just outside the structure's
+# range until PUSH_NEED of them are there, and is called off if they never gather (they used to walk in one by one)
+PUSH_TOGETHER = __import__("os").environ.get("O2_PUSH_TOGETHER", "0") not in ("", "0")
+PUSH_NEED, PUSH_WALK, PUSH_SLACK = 3, 45.0, 3.0
+# O2_PUSH_FOCUS: a Hero on a push leaves it for a fight only when an enemy Hero is in the way (within PUSH_BLOCK m of
+# it, or hitting it or a teammate beside it in the last 2 s); retreats still count
+PUSH_FOCUS = __import__("os").environ.get("O2_PUSH_FOCUS", "0") not in ("", "0")
+PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -81,6 +91,45 @@ class SiegeMixin:
         """An enemy Hero is still within 15 m of h (its fight isn't over)."""
         return any(f.kind == "hero" and f.team != h.team and f.alive and _d(f.pos, h.pos) <= 15.0
                    for f in self.w.units.values())
+
+    def stays_on_push(self, u):
+        """O2_PUSH_FOCUS: True when u is on a push and its fight call isn't about an enemy in its way."""
+        st = self.state[u.uid]
+        f = st.get("fight")
+        if not PUSH_FOCUS or not st.get("siege") or not f or f.get("call") == "retreat":
+            return False
+        w = self.w
+        if any(x.kind == "hero" and x.team != u.team and x.alive and w.sees(u.team, x) and
+               _d(x.pos, u.pos) <= PUSH_BLOCK for x in w.units.values()):
+            return False
+        return not any(m.kind == "hero" and m.team == u.team and m.alive and _d(m.pos, u.pos) <= PUSH_MATE and
+                       w.t - max(m.hero_hits.values(), default=-1e9) <= 2.0 for m in w.units.values())
+
+    def _walk_time(self, h, s):
+        return max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, self.w.eff_speed(h))
+
+    def _gather(self, group, s, least):
+        """O2_PUSH_TOGETHER: (seconds to wait for the group at most, Heroes needed before it goes in)."""
+        need = min(PUSH_NEED, len(group))
+        walk = sorted(self._walk_time(h, s) for h in group)
+        return max(least, walk[need - 1] + PUSH_SLACK), need
+
+    def _gathered(self, u, s):
+        """O2_PUSH_TOGETHER, at the end of the wait: go in with enough of the group there, else call the push off."""
+        w, sg = self.w, self.state[u.uid]["siege"]
+        group = [x for x in sg["group"] if x in w.units and w.units[x].alive and
+                 (self.state.get(x, {}).get("siege") or {}).get("sid") == sg["sid"]]
+        here = sum(1 for x in group if _d(w.units[x].pos, s.pos) <= STRUCT_RANGE + STAGE_BACK + 10.0)
+        go = here >= sg["need"]
+        for x in group:
+            if go:
+                self.state[x]["siege"]["in"] = True
+            else:
+                h = w.units[x]
+                w.event("siege_end", name=h.name, team=h.team, target=sg["name"], why="never gathered",
+                        struct_hp=round(s.hp / s.max_hp, 2))
+                self.state[x]["siege"] = None
+        return go
 
     def _wave_at(self, team, s):
         return [t for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team == team
@@ -152,10 +201,12 @@ class SiegeMixin:
         if not best:
             return False
         _, s, group, ratio = best
+        wait, need = self._gather(group, s, 0.0) if PUSH_TOGETHER else (0.0, 0)
         for h in group:
             self.state[h.uid]["fight"] = None
             self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + window + 5.0,
-                                          "go_at": w.t, "group": [x.uid for x in group], "press": True}
+                                          "go_at": w.t + wait, "need": need, "group": [x.uid for x in group],
+                                          "press": True}
         w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2),
                 press=True, window=round(window, 1))
         return True
@@ -176,6 +227,8 @@ class SiegeMixin:
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
             group = [h for h in self._free_for(team, s.pos, None, fights_ok=True) if h.hp >= close_hp * h.max_hp]
+            if PUSH_TOGETHER:
+                group = [h for h in group if self._walk_time(h, s) <= PUSH_WALK]
             if len(group) < CLOSE_MIN:
                 continue
             walk = sorted(max(0.0, _d(h.pos, s.pos) - STRUCT_RANGE) / max(1.0, w.eff_speed(h)) for h in group)
@@ -187,11 +240,13 @@ class SiegeMixin:
         if not best:
             return False
         _, s, group, ratio = best
+        wait, need = self._gather(group, s, 0.0) if PUSH_TOGETHER else (0.0, 0)
         for h in group:
             self.state[h.uid]["fight"] = None
             self.state[h.uid]["task"] = None
-            self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + CLOSE_LIMIT, "go_at": w.t,
-                                          "group": [x.uid for x in group], "closer": True}
+            self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + CLOSE_LIMIT,
+                                          "go_at": w.t + wait, "need": need, "group": [x.uid for x in group],
+                                          "closer": True}
         w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2),
                 closer=True, buffed=len(buffed))
         return True
@@ -248,6 +303,8 @@ class SiegeMixin:
                          if self.lanes[h.uid] == getattr(s, "lane", None)]
             else:                                           # after laning the team groups up for it
                 group = self._free_for(team, s.pos, None)
+                if PUSH_TOGETHER:
+                    group = [h for h in group if self._walk_time(h, s) <= PUSH_WALK]
                 if len(group) < GROUP_MIN:
                     continue
             if not group:
@@ -261,9 +318,10 @@ class SiegeMixin:
         if best:
             s, group, ratio = best[3], best[4], best[5]
             staged = w.t < LANE_PHASE
+            wait, need = self._gather(group, s, GROUP_WAIT) if PUSH_TOGETHER and not staged else (GROUP_WAIT, 0)
             for h in group:
-                self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + SIEGE_LIMIT + GROUP_WAIT,
-                                              "go_at": w.t if staged else w.t + GROUP_WAIT,
+                self.state[h.uid]["siege"] = {"sid": s.uid, "name": s.name, "until": w.t + SIEGE_LIMIT + wait,
+                                              "go_at": w.t if staged else w.t + wait, "need": need,
                                               "group": [x.uid for x in group]}
             w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2))
 
@@ -279,13 +337,15 @@ class SiegeMixin:
             stage = self._stage_point(u.team, s)
             here = sum(1 for x in sg.get("group", []) if x in w.units and w.units[x].alive and
                        _d(w.units[x].pos, stage) <= 10.0)
-            if here >= min(GROUP_MIN, len(sg.get("group", []))):
+            if here >= (sg.get("need") or min(GROUP_MIN, len(sg.get("group", [])))):
                 for x in sg.get("group", []):
                     if self.state.get(x, {}).get("siege"):
                         self.state[x]["siege"]["go_at"] = w.t
             else:
                 self._goto(u, stage)
                 return True
+        if sg.get("need") and not sg.get("in") and not self._gathered(u, s):
+            return False                                   # Dec 23: the group never gathered: the push is off
         tgt = w.units.get(s.target) if s.target is not None else None
         if u.hp < REST_HP * u.max_hp or (tgt is u and u.hp < TANK_ABOVE * u.max_hp):
             self._goto(u, self._stage_point(u.team, s))      # (c) step out, let another take the shots

@@ -796,7 +796,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 for uid in mine:
                     h = w.units[uid]
                     if h.alive and self.state[uid].get("fight") and \
-                            (self.state[uid]["fight"]["call"] == "retreat" or
+                            not self.stays_on_push(h) and (self.state[uid]["fight"]["call"] == "retreat" or
                              h.hp >= __import__("o2.fights", fromlist=["x"]).commit_curve(w.t)[1] * h.max_hp):
                         self.fight_act(h)
             if decide_now:
@@ -981,7 +981,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         #     health in a fight looks after itself (rule 2)
         f = st.get("fight")
         from .fights import commit_curve
-        if f and (f["call"] == "retreat" or hp >= commit_curve(w.t)[1]) and self.fight_act(u):
+        if f and (f["call"] == "retreat" or hp >= commit_curve(w.t)[1]) and not self.stays_on_push(u) and \
+                self.fight_act(u):
             st["busy"] = True
             st["why"] = "fight"
             return

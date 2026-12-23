@@ -48,6 +48,9 @@ GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank targe
 # camps"): clear 2-3 camps, then make a play - a gank trip every 2-3 minutes in the laning phase; a camp that isn't up
 # yet is play time, never waiting time; a missed gank costs only the farm skipped (no extra penalty)
 JG_CYCLE = os.environ.get("O2_JG_CYCLE", "1") not in ("", "0")
+# Bug fix (Dan, Dec 23): the jungler was counted in his team's pushes and defences from 14:00 to 25:00 but had no step
+# for either (0 of 1,498 s acted on in five replays), so every such push went in a man short. O2_JG_PUSH=0 = before
+JG_PUSH = os.environ.get("O2_JG_PUSH", "1") not in ("", "0")
 TRIP_CAMPS = (2, 3)          # camps cleared before the next play (rolled per cycle)
 TRIP_GAP = (120.0, 180.0)    # s between gank trips (rolled per cycle)
 TRIP_FREE_GAP = 45.0         # s: with no camp up, a trip may start this soon after the last one
@@ -503,12 +506,17 @@ class TeamPlanMixin:
                 self._goto(u, u.base)
                 return
         f = st.get("fight")                              # its group's fight call first (6c-1, 6c-2)
-        if f and (f["call"] == "retreat" or hp >= JUNGLE_LOW) and self.fight_act(u):
+        if f and (f["call"] == "retreat" or hp >= JUNGLE_LOW) and not self.stays_on_push(u) and self.fight_act(u):
             return
         if st.get("task"):
             return self.do_task(u, st["task"])
         if st.get("roam") and hp >= JUNGLE_LOW and self.roam_act(u):   # Dan, Dec 14 (C): to a fight elsewhere
             return
+        if JG_PUSH and w.structs and hp >= JUNGLE_LOW:                 # Dec 23: the pushes and defences he's counted in
+            if st.get("defend") and self.defend_act(u):
+                return
+            if st.get("siege") and self.siege_act(u):
+                return
         # gank: Dan, Dec 14 - once started, the jungler commits (up to GANK_COMMIT s) instead of re-checking the
         # entry conditions every half second
         tgt = self.gank_committed(u)
