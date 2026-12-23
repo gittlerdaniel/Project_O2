@@ -270,7 +270,7 @@ def test_tarrasque(gm, nav):
 
 def test_kill_souls(gm, nav):
     """Dan: 300 + 125 per victim level above 1; a victim above the 12-Hero average carries 25% of that lead
-    (max 1,500); killer and assisters split by OVERDRIVE's table; a structure's kill goes to the last enemy
+    (max 1,500); killer and assisters split 65 / 50 with one assist (Dan, Dec 23); a structure's kill goes to the last enemy
     Hero who hit the victim."""
     w = World(gm, nav, waves=False, structures=False)
     k = w.add_hero("A", "Diplomat", pos=(176.0, 200.0))
@@ -285,8 +285,8 @@ def test_kill_souls(gm, nav):
     base = 300 + 125 * 4
     bounty = min(1500, 0.25 * (3000 - avg))
     assert d["souls"] == round(base + bounty, 1) and d["killer"] == "Diplomat" and d["assists"] == ["Captain"]
-    assert math.isclose(k.souls_earned, (base + bounty) * 0.7906)
-    assert math.isclose(s.souls_earned, (base + bounty) * 0.3594)
+    assert math.isclose(k.souls_earned, (base + bounty) * 0.65)
+    assert math.isclose(s.souls_earned, (base + bounty) * 0.50)
 
     w2 = World(gm, nav, waves=False)
     z = w2.add_hero("A", "Diplomat", pos=(176.0, 200.0))

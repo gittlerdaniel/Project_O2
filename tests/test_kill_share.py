@@ -1,4 +1,4 @@
-"""Dan, Dec 23 (test switches, off by default): O2_KILL_SHARE (a more even kill split, feeders worth less) and
+"""Dan, Dec 23 (defaults since the Dec 23 batches): O2_KILL_SHARE (a more even kill split, feeders worth less) and
 O2_JG_PUSH=2 (pushes neither count nor take the jungler before the team groups up)."""
 import pytest
 
@@ -27,8 +27,9 @@ def credit(w, v, k, *hit):
     return w._kill_credit(v, k)
 
 
-def test_off_by_default(world):
-    assert not W.KILL_SHARE and not sg.JG_OFF_PUSH
+def test_on_by_default_and_the_old_payout_with_it_off(world, monkeypatch):
+    assert W.KILL_SHARE and sg.JG_OFF_PUSH
+    monkeypatch.setattr(W, "KILL_SHARE", False)
     w, k, h, v = fight(world)
     v.death_run = 5
     c = credit(w, v, k, h)

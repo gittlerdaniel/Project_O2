@@ -50,7 +50,7 @@ GANK_FOLLOW = 25.0           # m: a laner this close to its jungler's gank targe
 JG_CYCLE = os.environ.get("O2_JG_CYCLE", "1") not in ("", "0")
 # Bug fix (Dan, Dec 23): the jungler was counted in his team's pushes and defences from 14:00 to 25:00 but had no step
 # for either (0 of 1,498 s acted on in five replays), so every such push went in a man short. O2_JG_PUSH=0 = before
-JG_PUSH = os.environ.get("O2_JG_PUSH", "1") not in ("", "0")
+JG_PUSH = os.environ.get("O2_JG_PUSH", "2") not in ("", "0")
 TRIP_CAMPS = (2, 3)          # camps cleared before the next play (rolled per cycle)
 TRIP_GAP = (120.0, 180.0)    # s between gank trips (rolled per cycle)
 TRIP_FREE_GAP = 45.0         # s: with no camp up, a trip may start this soon after the last one

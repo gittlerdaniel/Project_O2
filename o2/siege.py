@@ -60,22 +60,22 @@ HOLDER_CLOSE_AT = 0.60    # ... at 0.6 of the defenders' strength
 # lane); without it every laner is farm-first in laning and no laning siege ever starts (0 of 2,481 in 100 games)
 LANE_PUSH = __import__("os").environ.get("O2_LANE_PUSH", "1") not in ("", "0")   # on (Dan, Dec 22)
 AHEAD_STRUCT_W = float(__import__("os").environ.get("O2_SIEGE_AHEAD_STRUCT", "0.5"))   # Dan, Dec 22: 0.5
-# Dan, Dec 23, test switches (off by default), from five replays: pushes with 3+ Heroes at the building at once took it
+# Dan, Dec 23, defaults since batch final_b (0 = before), from five replays: pushes with 3+ Heroes at the building at once took it
 # 62% of the time, with 0-2 13%.
 # O2_PUSH_TOGETHER: a push only counts Heroes who can be there within PUSH_WALK s, waits just outside the structure's
 # range until PUSH_NEED of them are there, and is called off if they never gather (they used to walk in one by one)
-PUSH_TOGETHER = __import__("os").environ.get("O2_PUSH_TOGETHER", "0") not in ("", "0")
+PUSH_TOGETHER = __import__("os").environ.get("O2_PUSH_TOGETHER", "1") not in ("", "0")
 PUSH_NEED, PUSH_WALK, PUSH_SLACK = 3, 45.0, 3.0
 # O2_PUSH_FOCUS: a Hero on a push leaves it for a fight only when an enemy Hero is in the way (within PUSH_BLOCK m of
 # it, or hitting it or a teammate beside it in the last 2 s); retreats still count
-PUSH_FOCUS = __import__("os").environ.get("O2_PUSH_FOCUS", "0") not in ("", "0")
+PUSH_FOCUS = __import__("os").environ.get("O2_PUSH_FOCUS", "1") not in ("", "0")
 PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
 # O2_JG_WAVE_WALK=N (Dan, Dec 23, test switch, off by default): before the team groups up, a routine push behind a wave
 # only counts the jungler when he is within N s of it; after a won fight or a Manticore he goes from anywhere. (With
 # him in 3 of 4 pushes he fell from level 13.5 to 12.0)
-# O2_JG_PUSH=2 (Dan, Dec 23, test): before the team groups up, pushes neither count nor take the jungler (he farms, ganks
-# and roams to fights, and still defends); 1 (default) = he goes on them; 0 = counted but never went (the bug)
-JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "1") == "2"
+# O2_JG_PUSH=2 (Dan, Dec 23, default): before the team groups up, pushes neither count nor take the jungler (he farms, ganks
+# and roams to fights, and still defends); 1 = he goes on them; 0 = counted but never went (the bug)
+JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "2") == "2"
 JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 

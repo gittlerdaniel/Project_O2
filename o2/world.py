@@ -85,10 +85,10 @@ REPATH = 1.0                  # s between path recomputes while chasing round wa
 # ---- Hero kills (Dan, Dec 8) ----
 KILL_BASE, KILL_PER_LEVEL = 300, 125      # 300 + 125 per victim level above 1
 BOUNTY_SHARE, BOUNTY_CAP = 0.25, 1500     # only a victim above the 12-Hero average carries a bounty
-# O2_KILL_SHARE (Dan, Dec 23, test switch, off by default): kills feed one player less. The killer and assisters split
-# a kill more evenly for about the same team total, and a victim is worth FEED_CUT less for each death in a row
+# O2_KILL_SHARE (Dan, Dec 23, default since batch final_b; 0 = before): kills feed one player less. The killer and
+# assisters split a kill more evenly for about the same team total, and a victim is worth FEED_CUT less for each death in a row
 # without a kill or assist (never under FEED_FLOOR). Placeholder numbers; Dan sets them
-KILL_SHARE = os.environ.get("O2_KILL_SHARE", "0") not in ("", "0")
+KILL_SHARE = os.environ.get("O2_KILL_SHARE", "1") not in ("", "0")
 FEED_CUT, FEED_FLOOR = 0.20, 0.40
 SHARE_EVEN = {1: (1.0, 0), 2: (.65, .50), 3: (.35, .2495), 4: (.235, .155), 5: (.14, .1025), 6: (.11, .0776)}
 ASSIST_WINDOW = 12.0                      # s (OVERDRIVE's assist window)
@@ -135,7 +135,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: standard (O2_RESPAWN_LATE=0: old curve)
 
 
-# Kill-streak structure damage (Dan, Dec 22, test switch, off by default): a Hero's damage to structures by its current
+# Kill-streak structure damage (Dan, Dec 22, default since the Dec 23 batches; 0 = before): a Hero's damage to structures by its current
 # kill streak (kills since its last death): 3 -> +15%, 4 -> +30%, 5+ -> +50% (placeholders; Dan sets the numbers)
 STREAK_STRUCT = os.environ.get("O2_STREAK_STRUCT", "0") not in ("", "0")
 STREAK_BONUS = ((5, 0.50), (4, 0.30), (3, 0.15))

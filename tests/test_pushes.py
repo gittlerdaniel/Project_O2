@@ -61,7 +61,7 @@ def test_the_jungler_goes_on_the_pushes_he_is_counted_in(gm, nav, monkeypatch):
 
 def test_defaults():
     assert tp.JG_PUSH
-    assert not sg.PUSH_TOGETHER and not sg.PUSH_FOCUS and not sg.JG_WAVE_WALK
+    assert sg.PUSH_TOGETHER and sg.PUSH_FOCUS and sg.JG_OFF_PUSH and not sg.JG_WAVE_WALK
 
 
 def test_routine_pushes_leave_a_far_jungler_to_his_camps(gm, nav, monkeypatch):
@@ -69,6 +69,7 @@ def test_routine_pushes_leave_a_far_jungler_to_his_camps(gm, nav, monkeypatch):
     monkeypatch.setattr(br, "_wave_at", lambda team, st: [1, 2, 3] if st is s else [])
     monkeypatch.setattr(br, "_side_strength", lambda hs: 1e9 * len(hs))
     monkeypatch.setattr(br, "joins_team_plays", lambda h: True)   # past their spikes: not farm-first
+    monkeypatch.setattr(sg, "JG_OFF_PUSH", False)
     for limit, counted in ((0.0, True), (15.0, False)):
         monkeypatch.setattr(sg, "JG_WAVE_WALK", limit)
         for h in hs:
@@ -107,6 +108,7 @@ def test_focus_ignores_a_far_fight_but_not_one_in_the_way(gm, nav, monkeypatch):
     push(br, s, hs, 900.0)
     u = hs[1]
     br.state[u.uid]["fight"] = {"call": "fight", "target": foe.uid, "start": u.pos}
+    monkeypatch.setattr(sg, "PUSH_FOCUS", False)
     assert not br.stays_on_push(u)                             # switch off
     monkeypatch.setattr(sg, "PUSH_FOCUS", True)
     assert br.stays_on_push(u)
