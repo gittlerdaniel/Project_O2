@@ -205,6 +205,7 @@ def main():
     ap.add_argument("--tag", default="year1")
     ap.add_argument("--weeks", type=int, default=1)
     ap.add_argument("--workers", type=int, default=16)
+    ap.add_argument("--reroll", default="", help="new: re-roll the BvT-TV fields and brackets with this word")
     ap.add_argument("--changed", default=None, help='Heroes changed by this patch, e.g. "Allegro,Seira", or none')
     a = ap.parse_args()
     st = path(a.tag)
@@ -212,6 +213,8 @@ def main():
         if os.path.exists(st):
             sys.exit(f"{st} already exists; use another --tag")
         y = Year(setup_year0(), load_truth())
+        for b in y.bvt.values():
+            b.salt = a.reroll                             # Dan, Dec 22: re-rolled BvT-TV draws for a restarted year
         y.save(st)
         y.close()
         print(f"new year saved: {st}")

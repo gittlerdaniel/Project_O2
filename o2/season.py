@@ -481,7 +481,8 @@ class BvT:
             teams.append(champ)
         taken = {t["name"] for t in teams} | ({self.sits_out} if self.sits_out else set())
         pool = [(t, bvt_weight(i + 1)) for i, t in enumerate(standings) if t["name"] not in taken]
-        draw = _rng(self.year, "bvt", self.region, week_no)
+        salt = getattr(self, "salt", "")                    # Dan, Dec 22: a restarted year can re-roll its BvT-TV draws
+        draw = _rng(self.year, "bvt", self.region, week_no, *([salt] if salt else []))
         while len(teams) < 8 and pool:                     # weighted draw without replacement
             x = draw.random() * sum(w for _, w in pool)
             for k, (t, w) in enumerate(pool):
@@ -495,7 +496,8 @@ class BvT:
         teams = self.field(standings, orgless, week_no)
         if len(teams) != 8:
             raise ValueError(f"BvT-TV {self.region} week {week_no}: {len(teams)} teams, needs 8")
-        _rng(self.year, "bvt-bracket", self.region, week_no).shuffle(teams)
+        salt = getattr(self, "salt", "")
+        _rng(self.year, "bvt-bracket", self.region, week_no, *([salt] if salt else [])).shuffle(teams)
         rank = {t["name"]: i + 1 for i, t in enumerate(standings)}                # orgless teams rank below every pro team
         ctx = {"event": "BvT-TV", "region": self.region, "month": month, "year": self.year, "week": week_no, "seed": rank}
         losers, champ, series = single_elim(teams, 1, game_fn, ctx)
