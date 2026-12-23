@@ -34,6 +34,13 @@ COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "1") not in ("", "0")   # standard 
 COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
 
 
+# O2_LET_GO (Dan, Dec 23, test switch, off): after laning 54% of deaths were Heroes already retreating. A group facing
+# more Heroes than it has leaves under LET_LEAVE (not the late 0.65-0.35 lines), and a chaser gives up on a target that
+# is out of its reach and LET_CHASE m from where the chase began, unless the group's burst would kill it
+LET_GO = _os0.environ.get("O2_LET_GO", "0") not in ("", "0")
+LET_LEAVE, LET_CHASE = 0.95, 8.4
+
+
 LEASH = _os0.environ.get("O2_LEASH", "") not in ("", "0")   # Dec 12 test (Dan): late fights stay one fight
 LEASH_FROM = 25 * 60                 # from 25:00
 LEASH_M = 20.0                       # no chasing with no teammate within 20 m ...
@@ -448,6 +455,8 @@ class FightMixin:
             leave = min(leave, commit_curve(w.t)[0])           # later fights commit harder (Dan, Dec 12)
             if getattr(w, "public", False):                    # public games: 0.16 lower all game (Dan, Dec 16)
                 leave -= LEAVE_UNDER - PUBLIC_LEAVE_UNDER
+            if LET_GO and w.t >= LANE_PHASE and len(near_foes) > len(g):
+                leave = max(leave, LET_LEAVE)                  # outnumbered: go while there is health to go with
             if self.holds_tarrasque(team):
                 leave = min(leave, HOLDER_LEAVE_UNDER)
             group_ratio = None
@@ -695,6 +704,9 @@ class FightMixin:
         if not f:
             return False
         if f["call"] == "retreat":
+            if w.t - getattr(u, "ret_at", -1e9) > 5.0:
+                u.retreats = getattr(u, "retreats", 0) + 1       # batch output (Dec 23)
+            u.ret_at = w.t
             back = self._retreat_point(u)
             hit = w.t - max(u.hero_hits.values(), default=-1e9) <= 1.0
             if hit and u.hp < 0.5 * u.max_hp:
@@ -722,6 +734,11 @@ class FightMixin:
             st["fight"] = None
             self._goto(u, self._retreat_point(u))
             return True
+        if self.lets_go(u, tgt, f):
+            w.event("chase_stop", name=u.name, team=u.team, target=tgt.name, why="let go")
+            self.chase_block.setdefault(u.team, {})[tgt.uid] = w.t + CHASE_BLOCK
+            st["fight"] = None
+            return False                                   # back to the map: a push, a task, its lane
         # an attacker caught out (its engage missed, or it is alone among enemies and hurt) gets out on its own
         foes = [x for x in w.units.values() if x.kind == "hero" and x.team != u.team and x.alive and w.sees(u.team, x)]
         mates = [x for x in w.units.values() if x.kind == "hero" and x.team == u.team and x.alive]
@@ -815,6 +832,16 @@ class FightMixin:
         L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
         want = max(L + BACK_GAP, self.w.eff_range(u) - 1.0)
         return (round(tgt.pos[0] + dx / L * want, 3), round(tgt.pos[1] + dy / L * want, 3))
+
+    def lets_go(self, u, tgt, f):
+        """O2_LET_GO: the target got away (out of reach, LET_CHASE m gone) and the group can't burst it down."""
+        w = self.w
+        if not LET_GO or w.t < LANE_PHASE or _d(tgt.pos, f["start"]) <= LET_CHASE or \
+                _d(tgt.pos, u.pos) <= w.eff_range(u) + 1.0:
+            return False
+        near = [x for x in w.units.values() if x.kind == "hero" and x.team == u.team and x.alive and
+                _d(x.pos, tgt.pos) <= FIGHT_RADIUS]
+        return sum(self._burst(x, tgt, reach_only=True) for x in near) < self._ehp(tgt)
 
     def _retreat_point(self, u):
         """Back toward the nearest live structure of its own team (5 m on its base side), or its base."""

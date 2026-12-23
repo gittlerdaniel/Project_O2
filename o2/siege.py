@@ -76,6 +76,11 @@ PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
 # O2_JG_PUSH=2 (Dan, Dec 23, default): before the team groups up, pushes neither count nor take the jungler (he farms, ganks
 # and roams to fights, and still defends); 1 = he goes on them; 0 = counted but never went (the bug)
 JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "2") == "2"
+# Dan, Dec 23, test switches (off): in five recorded games a team had 2+ more Heroes alive for 9 min a game and its Heroes
+# spent 38% of that pushing. O2_CASH_IN: with CASH_AT+ more alive, camps and Tithes don't keep anyone (the jungler
+# included) from a push. O2_MEN_DOWN: with MEN_DOWN_AT+ fewer alive, wait by a safe building (hold_back)
+CASH_IN, CASH_AT = __import__("os").environ.get("O2_CASH_IN", "0") not in ("", "0"), 2
+MEN_DOWN, MEN_DOWN_AT = __import__("os").environ.get("O2_MEN_DOWN", "0") not in ("", "0"), 2
 JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
@@ -112,7 +117,48 @@ class SiegeMixin:
         return not any(m.kind == "hero" and m.team == u.team and m.alive and _d(m.pos, u.pos) <= PUSH_MATE and
                        w.t - max(m.hero_hits.values(), default=-1e9) <= 2.0 for m in w.units.values())
 
+    def hold_back(self, u):
+        """O2_MEN_DOWN (Dan, Dec 23, test): with two or more fewer Heroes alive, after laning, a Hero waits by a
+        building of its own the enemy isn't at (else its base) and fights only what comes within that building's
+        range, until the team is back. The Tarrasque is still contested. True if it acted."""
+        w, st = self.w, self.state[u.uid]
+        if not MEN_DOWN or w.t < LANE_PHASE or w.men_up(u.team) > -MEN_DOWN_AT or self.holds_tarrasque(u.team) or \
+                (st.get("task") or {}).get("kind") == "tarrasque":
+            return False
+        own = [s for s in w.structs if s.alive and s.team == u.team]
+        seen = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        safe = [s for s in own if not any(_d(f.pos, s.pos) <= DEFEND_NEAR for f in seen)]
+        f = st.get("fight")
+        tgt = w.units.get(f["target"]) if f and f.get("target") is not None else None
+        if tgt is not None and tgt.alive and f["call"] == "fight" and \
+                any(_d(tgt.pos, s.pos) <= STRUCT_RANGE for s in own) and self.fight_act(u):
+            return True
+        st["siege"] = st["roam"] = None
+        if f and f["call"] == "retreat":
+            return self.fight_act(u)
+        if u.hp < 0.5 * u.max_hp and not any(_d(x.pos, u.pos) <= 30.0 for x in seen) and self._can_recall(u) and \
+                w.order_recall(u.uid):
+            return True                                    # hurt and nobody near: go heal while it waits
+        if not own or not safe:
+            back = u.base
+        else:
+            s = min(safe, key=lambda s: (round(_d(s.pos, u.pos), 4), s.sym))
+            dx, dy = u.base[0] - s.pos[0], u.base[1] - s.pos[1]
+            L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
+            back = (round(s.pos[0] + dx / L * 5.0, 3), round(s.pos[1] + dy / L * 5.0, 3))
+        if _d(u.pos, back) <= 12.0:                        # there: clear what walks in
+            ts = [t for t in self._visible_enemies(u, "trooper", w.eff_range(u) + 2.0)]
+            if ts:
+                t = min(ts, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
+                if u.mode != "attack" or u.target != t.uid:
+                    w.order_attack(u.uid, t.uid)
+                return True
+        self._goto(u, back)
+        return True
+
     def _pushers(self, group):
+        if CASH_IN and group and self.w.men_up(group[0].team) >= CASH_AT:
+            return group                                   # two or more up: the jungler comes too (Dec 23)
         return [h for h in group if self.lanes[h.uid] != "jungle"] if JG_OFF_PUSH else group
 
     def _walk_time(self, h, s):
@@ -153,7 +199,11 @@ class SiegeMixin:
         for uid in sorted(self.lanes, key=lambda k: w.units[k].sym):
             h, st = w.units[uid], self.state[uid]
             fighting = st.get("fight") and not (fights_ok and not self._fight_live(h))
-            if h.team != team or not h.alive or fighting or st.get("task") or st.get("roam") or \
+            task = st.get("task")
+            if CASH_IN and task and w.t >= LANE_PHASE and task.get("kind") not in ("manticore", "tarrasque") and \
+                    w.men_up(team) >= CASH_AT:
+                task = None                                # two or more up: a building before a camp (Dec 23)
+            if h.team != team or not h.alive or fighting or task or st.get("roam") or \
                     st.get("low") or h.mode == "recall":
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":

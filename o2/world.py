@@ -137,6 +137,11 @@ RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: st
 
 # Kill-streak structure damage (Dan, Dec 22, default since the Dec 23 batches; 0 = before): a Hero's damage to structures by its current
 # kill streak (kills since its last death): 3 -> +15%, 4 -> +30%, 5+ -> +50% (placeholders; Dan sets the numbers)
+# Dan, Dec 23 (test switches, off by default; fewer kills): O2_SOFT_HITS=x: Hero hits on Heroes, and Heroes' heals and
+# barriers, are x weaker (0.156 = 15.6%). O2_MAN_UP=x: a Hero's hits on buildings do x more for each extra Hero its team
+# has alive. Placeholder sizes; Dan sets them
+SOFT_HITS = float(os.environ.get("O2_SOFT_HITS", "0") or 0)
+MAN_UP = float(os.environ.get("O2_MAN_UP", "0") or 0)
 STREAK_STRUCT = os.environ.get("O2_STREAK_STRUCT", "0") not in ("", "0")
 STREAK_BONUS = ((5, 0.50), (4, 0.30), (3, 0.15))
 
@@ -690,6 +695,11 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
         h = hashlib.md5(repr((self.seed,) + key).encode()).hexdigest()
         return int(h[:12], 16) / float(16 ** 12)
 
+    def men_up(self, team):
+        """How many more Heroes `team` has alive than the enemy (negative: fewer)."""
+        hs = [h for h in self.units.values() if h.kind == "hero" and h.alive]
+        return sum(1 if h.team == team else -1 for h in hs)
+
     # ---------------- damage ----------------
     def _resolve(self, hit_ok):
         """Every hit queued this tick lands together: multipliers, resists, barriers, then health."""
@@ -712,7 +722,10 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                     x *= 1 + sum(s_[0] for s_ in self._st(v, "amp") if s_[2] == a.uid)   # Frost Foam
                 if STREAK_STRUCT and a.kind == "hero" and v.kind == "structure":
                     x *= streak_struct_mult(a)                                  # kill-streak tower damage (Dec 22)
+                if MAN_UP and a.kind == "hero" and v.kind == "structure":
+                    x *= 1.0 + MAN_UP * max(0, self.men_up(a.team))             # more of us alive (Dec 23)
                 if a.kind == "hero" and v.kind == "hero":
+                    x *= 1.0 - SOFT_HITS
                     x *= self.resist_bonus_mult(a, v, e["type"])             # Hildy's resist bonus (Dec 16)
                     if SKILL_EXEC:
                         x *= exec_mult(a)
@@ -1059,6 +1072,8 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.dots, v.invis, v.banner_run = [], None, None
             credit = self._kill_credit(v, killer)
             v.death_run = getattr(v, "death_run", 0) + 1
+            if self.t - getattr(v, "ret_at", -1e9) <= 4.0:
+                v.ret_deaths = getattr(v, "ret_deaths", 0) + 1   # died while retreating (Dec 23, batch output)
             self.event("hero_death", uid=v.uid, name=v.name, team=v.team, by=killer.name if killer else None,
                        respawn_at=round(v.respawn_at, 1), lost=lost, **credit)
             v.hero_hits = {}

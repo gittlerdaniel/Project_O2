@@ -370,6 +370,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 if gap > r + 1.0:
                     continue
             d += self._ab_damage(u, i) * (1 - self.w.resist(v, "sd"))
+        if v.kind == "hero":
+            from . import world
+            d *= 1 - world.SOFT_HITS
         return d
 
     def _threat_range(self, f):
@@ -965,6 +968,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 if u.mode not in ("idle", "hold"):
                     w.order_hold(u.uid)
                 return
+        if self.hold_back(u):                            # Dan, Dec 23 (test): two or more down, wait at a tower
+            st["busy"] = True
+            st["why"] = "men down"
+            return
         if lane == "jungle":
             st["busy"] = True
             return self.decide_jungle(u)

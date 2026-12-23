@@ -508,7 +508,9 @@ class TeamPlanMixin:
         f = st.get("fight")                              # its group's fight call first (6c-1, 6c-2)
         if f and (f["call"] == "retreat" or hp >= JUNGLE_LOW) and not self.stays_on_push(u) and self.fight_act(u):
             return
-        if st.get("task"):
+        from .siege import CASH_IN, CASH_AT
+        pushing = CASH_IN and st.get("siege") and w.men_up(u.team) >= CASH_AT      # a building before a camp (Dec 23)
+        if st.get("task") and not pushing:
             return self.do_task(u, st["task"])
         if st.get("roam") and hp >= JUNGLE_LOW and self.roam_act(u):   # Dan, Dec 14 (C): to a fight elsewhere
             return

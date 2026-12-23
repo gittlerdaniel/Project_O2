@@ -378,6 +378,8 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                   "pushes": [{**{k: v for k, v in r.items() if k != "sid"},
                               "fell": any(q["name"] == r["name"] and r["t"] <= q["t"] <= r["last"] + 0.2 for q in STRUCTS)}
                              for r in SQ.get("pushes", {}).values()],
+                  "retreats": sum(getattr(h, "retreats", 0) for h in w.units.values() if h.kind == "hero"),
+                  "retreat_deaths": sum(getattr(h, "ret_deaths", 0) for h in w.units.values() if h.kind == "hero"),
                   "end_mode": {e["team"]: round(e["t"] / 60, 1) for e in w.log if e.get("e") == "end_mode"},
                   "tower_hp_10": SQ.get("tower_hp", {}).get(600.0), "tower_hp_14": SQ.get("tower_hp", {}).get(840.0),
                   "first_structure": next(({"t": round(e["t"] / 60, 2), "by_team": "B" if e["team"] == "A" else "A",

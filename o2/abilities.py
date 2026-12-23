@@ -69,6 +69,12 @@ def in_cone(o, d, p, length, half_angle=None, far_width=None):
     return lat <= (far_width / 2.0) * (along / length) + 1e-9 or math.hypot(*v) < 0.5
 
 
+def _soft():
+    """O2_SOFT_HITS: heals and barriers shrink with Hero damage, so sustain gains nothing (Dan, Dec 23)."""
+    from . import world
+    return world.SOFT_HITS
+
+
 class AbilityMixin:
     # =============== set-up ===============
     def _init_kit(self, u):
@@ -386,12 +392,15 @@ class AbilityMixin:
         if tgt is not None and tgt.alive and amount > 0:
             if power and src is not None:
                 amount *= 1 + self.heal_power(src)
+            if power:                                             # lifesteal already shrank with the hit
+                amount *= 1 - _soft()
             self.heal_q.append((tgt, float(amount), src))
 
     def grant_barrier(self, v, amount, until, src=None, reflect=0.0, power=True):
         """A barrier on v; its granter's healing and barrier power raises it (power=False for passive items)."""
         if power and src is not None:
             amount *= 1 + self.heal_power(src)
+        amount *= 1 - _soft()
         ally = src is not None and src is not v and getattr(src, "kind", None) == "hero" and v.kind == "hero" \
             and src.team == v.team
         v.barriers.append([amount, until, reflect, src.uid if ally else None])   # 4th: credited caster's uid
