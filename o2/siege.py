@@ -76,11 +76,11 @@ PUSH_BLOCK, PUSH_MATE = 15.0, 20.0
 # O2_JG_PUSH=2 (Dan, Dec 23, default): before the team groups up, pushes neither count nor take the jungler (he farms, ganks
 # and roams to fights, and still defends); 1 = he goes on them; 0 = counted but never went (the bug)
 JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "2") == "2"
-# Dan, Dec 23, test switches (off): in five recorded games a team had 2+ more Heroes alive for 9 min a game and its Heroes
+# Dan, Dec 23, defaults since batch nosoft (0 = before): in five recorded games a team had 2+ more Heroes alive for 9 min a game and its Heroes
 # spent 38% of that pushing. O2_CASH_IN: with CASH_AT+ more alive, camps and Tithes don't keep anyone (the jungler
 # included) from a push. O2_MEN_DOWN: with MEN_DOWN_AT+ fewer alive, wait by a safe building (hold_back)
-CASH_IN, CASH_AT = __import__("os").environ.get("O2_CASH_IN", "0") not in ("", "0"), 2
-MEN_DOWN, MEN_DOWN_AT = __import__("os").environ.get("O2_MEN_DOWN", "0") not in ("", "0"), 2
+CASH_IN, CASH_AT = __import__("os").environ.get("O2_CASH_IN", "1") not in ("", "0"), 2
+MEN_DOWN, MEN_DOWN_AT = __import__("os").environ.get("O2_MEN_DOWN", "1") not in ("", "0"), 2
 JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 

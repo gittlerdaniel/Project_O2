@@ -1,4 +1,4 @@
-"""Dan, Dec 23 (test switches, all off by default): fewer kills. O2_SOFT_HITS, O2_MAN_UP, O2_LET_GO, O2_CASH_IN,
+"""Dan, Dec 23 (defaults since batch nosoft, except O2_SOFT_HITS): fewer kills. O2_SOFT_HITS, O2_MAN_UP, O2_LET_GO, O2_CASH_IN,
 O2_MEN_DOWN."""
 import math
 
@@ -41,8 +41,8 @@ def kill(w, *hs):
         w._die(h, None)
 
 
-def test_all_off_by_default():
-    assert not W.SOFT_HITS and not W.MAN_UP and not ft.LET_GO and not sg.CASH_IN and not sg.MEN_DOWN
+def test_defaults():
+    assert W.MAN_UP == 0.156 and ft.LET_GO and sg.CASH_IN and sg.MEN_DOWN and not W.SOFT_HITS
 
 
 def test_soft_hits_shrink_hero_damage_heals_and_barriers_together(world, monkeypatch):
@@ -84,6 +84,7 @@ def test_a_chaser_lets_go_of_a_target_that_got_away(world, monkeypatch):
     u, tgt = a[1], b[1]
     u.pos, tgt.pos = (100.0, 200.0), (100.0, 200.0 + w.eff_range(u) + 5.0)
     f = {"start": (100.0, tgt.pos[1] - 9.0)}
+    monkeypatch.setattr(ft, "LET_GO", False)
     assert not br.lets_go(u, tgt, f)                       # switch off
     monkeypatch.setattr(ft, "LET_GO", True)
     assert br.lets_go(u, tgt, f)
@@ -117,6 +118,7 @@ def test_two_up_brings_everyone_to_the_push(world, monkeypatch):
     br.state[a[1].uid]["task"] = {"kind": "den"}
     br.state[a[2].uid]["task"] = {"kind": "manticore"}
     kill(w, b[0], b[1])
+    monkeypatch.setattr(sg, "CASH_IN", False)
     def ids(): return {h.uid for h in br._pushers(br._free_for("A", (200.0, 200.0), None))}
     before = ids()
     assert a[0].uid not in before and a[1].uid not in before

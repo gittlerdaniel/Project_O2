@@ -34,10 +34,10 @@ COMMIT_CURVE = _os0.environ.get("O2_COMMIT", "1") not in ("", "0")   # standard 
 COMMIT_STEPS = ((14 * 60, 0.80, 0.30), (25 * 60, 0.65, 0.27), (35 * 60, 0.50, 0.24), (1e9, 0.35, 0.20))  # group line: Claude's picks; single Hero 30-27-24-20 (Dan, Dec 12)
 
 
-# O2_LET_GO (Dan, Dec 23, test switch, off): after laning 54% of deaths were Heroes already retreating. A group facing
+# O2_LET_GO (Dan, Dec 23, default since batch nosoft; 0 = before): after laning 54% of deaths were Heroes already retreating. A group facing
 # more Heroes than it has leaves under LET_LEAVE (not the late 0.65-0.35 lines), and a chaser gives up on a target that
 # is out of its reach and LET_CHASE m from where the chase began, unless the group's burst would kill it
-LET_GO = _os0.environ.get("O2_LET_GO", "0") not in ("", "0")
+LET_GO = _os0.environ.get("O2_LET_GO", "1") not in ("", "0")
 LET_LEAVE, LET_CHASE = 0.95, 8.4
 
 

@@ -137,11 +137,11 @@ RESPAWN_LATE = os.environ.get("O2_RESPAWN_LATE", "1") != "0"   # Dan, Dec 21: st
 
 # Kill-streak structure damage (Dan, Dec 22, default since the Dec 23 batches; 0 = before): a Hero's damage to structures by its current
 # kill streak (kills since its last death): 3 -> +15%, 4 -> +30%, 5+ -> +50% (placeholders; Dan sets the numbers)
-# Dan, Dec 23 (test switches, off by default; fewer kills): O2_SOFT_HITS=x: Hero hits on Heroes, and Heroes' heals and
+# Dan, Dec 23 (fewer kills; defaults since batch nosoft). O2_SOFT_HITS=x (off: it cut no kills): Hero hits on Heroes, and Heroes' heals and
 # barriers, are x weaker (0.156 = 15.6%). O2_MAN_UP=x: a Hero's hits on buildings do x more for each extra Hero its team
-# has alive. Placeholder sizes; Dan sets them
+# has alive (default 0.156; Dan sets it)
 SOFT_HITS = float(os.environ.get("O2_SOFT_HITS", "0") or 0)
-MAN_UP = float(os.environ.get("O2_MAN_UP", "0") or 0)
+MAN_UP = float(os.environ.get("O2_MAN_UP", "0.156") or 0)
 STREAK_STRUCT = os.environ.get("O2_STREAK_STRUCT", "0") not in ("", "0")
 STREAK_BONUS = ((5, 0.50), (4, 0.30), (3, 0.15))
 
