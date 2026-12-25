@@ -123,6 +123,16 @@ def show(s):
             print("   %-22s %s" % (k, v))
 
 
+def running_code(env):
+    """Dan, Dec 25: a batch once ran without the fix it was testing. Says which commit and O2_ switches it really uses."""
+    try:
+        commit = subprocess.run(["git", "log", "-1", "--format=%h %s"], cwd=ROOT, capture_output=True, text=True,
+                                encoding="utf-8").stdout.strip()[:90]
+    except OSError:
+        commit = "unknown"
+    return {"commit": commit, "switches": {k: v for k, v in sorted(env.items()) if k.startswith("O2_")}}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--seeds")
@@ -148,6 +158,9 @@ def main():
     for kv in a.env:
         k, _, v = kv.partition("=")
         env[k] = v
+    code = running_code(env)
+    print("code: %s\nswitches: %s" % (code["commit"], " ".join("%s=%s" % x for x in code["switches"].items()) or
+                                      "none, all defaults"), flush=True)
     jobs = []
     for s in parse_seeds(a.seeds):
         jobs.append((str(s), s, {}))
@@ -195,7 +208,7 @@ def main():
                 n, len(jobs), (time.time() - t0) / 60,
                 (", about %.0f min left" % (left / 60)) if left else ""), flush=True)
     s = summarise(a.tag)
-    s.update({"seeds": a.seeds, "swap": a.swap, "env": a.env, "tool": a.tool, "failed": failed,
+    s.update({"seeds": a.seeds, "swap": a.swap, "env": a.env, "tool": a.tool, "failed": failed, "code": code,
               "minutes_taken": round((time.time() - t0) / 60, 1)})
     json.dump(s, open(os.path.join(folder, "summary.json"), "w"), indent=1)
     show(s)
