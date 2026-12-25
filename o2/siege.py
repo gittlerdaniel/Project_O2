@@ -82,6 +82,13 @@ JG_OFF_PUSH = __import__("os").environ.get("O2_JG_PUSH", "2") == "2"
 CASH_IN, CASH_AT = __import__("os").environ.get("O2_CASH_IN", "1") not in ("", "0"), 2
 MEN_DOWN, MEN_DOWN_AT = __import__("os").environ.get("O2_MEN_DOWN", "1") not in ("", "0"), 2
 JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
+# O2_BASE_CLEAR (Dan, Dec 25, bug fix; 0 = before): defences only answered enemy HEROES, so Troopers or summons alone could
+# take a Roost or the Effigy (year1h game 76: a nymph spirit won a title against six living Heroes). Now the nearest
+# Heroes go home and clear them: BASE_HANDS for the Effigy, one for a Roost
+BASE_CLEAR = __import__("os").environ.get("O2_BASE_CLEAR", "1") not in ("", "0")
+BASE_HANDS = {"mainframe": 2, "battery": 1}
+CLEAR_HP = 0.30
+RAID_NEAR, RAID_HURT, RAID_FAR = 6.0, 0.50, 40.0   # raiders count within range + 6 m; under half health, within 40 m
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -203,7 +210,7 @@ class SiegeMixin:
             if CASH_IN and task and w.t >= LANE_PHASE and task.get("kind") not in ("manticore", "tarrasque") and \
                     w.men_up(team) >= CASH_AT:
                 task = None                                # two or more up: a building before a camp (Dec 23)
-            if h.team != team or not h.alive or fighting or task or st.get("roam") or \
+            if h.team != team or not h.alive or fighting or task or st.get("roam") or st.get("clear") or \
                     st.get("low") or h.mode == "recall":
                 continue
             if w.t < LANE_PHASE and self.lanes[uid] == "jungle":
@@ -470,6 +477,57 @@ class SiegeMixin:
                         self.state[h.uid]["defend"] = {"sid": s.uid, "name": s.name}
                 w.event("defend", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2))
                 return
+
+    def _raiders(self, team, s):
+        """Enemy Troopers and summons at building s, nearest first."""
+        reach = max(RAID_FAR, STRUCT_RANGE + RAID_NEAR) if s.hp < RAID_HURT * s.max_hp else STRUCT_RANGE + RAID_NEAR
+        return sorted((t for t in self.w.units.values() if t.kind == "trooper" and t.alive and t.team != team and
+                       t.progress >= 0 and _d(t.pos, s.pos) <= reach),
+                      key=lambda t: (round(_d(t.pos, s.pos), 4), t.sym))
+
+    def clear_pass(self, team):
+        """O2_BASE_CLEAR: send the nearest free Heroes to clear Troopers at an attackable Roost or the Effigy."""
+        if not BASE_CLEAR:
+            return
+        w = self.w
+        mine = [w.units[uid] for uid in sorted(self.lanes, key=lambda k: w.units[k].sym) if w.units[uid].team == team]
+        raided = {s.uid: s for s in w.structs if s.team == team and s.alive and s.skind in BASE_HANDS and
+                  w.hittable(s) and self._raiders(team, s)}
+        for h in mine:
+            c = self.state[h.uid].get("clear")
+            if c and (not h.alive or c["sid"] not in raided):
+                self.state[h.uid]["clear"] = None
+        for s in sorted(raided.values(), key=lambda x: (-ORDER[x.skind], x.sym)):
+            short = BASE_HANDS[s.skind] - sum((self.state[h.uid].get("clear") or {}).get("sid") == s.uid for h in mine)
+            free = []
+            for h in mine:
+                st = self.state[h.uid]
+                sg = w.units.get(st["siege"]["sid"]) if st.get("siege") else None
+                if not h.alive or h.mode == "recall" or st.get("clear") or h.hp < CLEAR_HP * h.max_hp or \
+                        self._fight_live(h) or (st.get("task") or {}).get("kind") in ("manticore", "tarrasque") or \
+                        (sg is not None and sg.skind == "mainframe"):      # about to win the game: keep hitting
+                    continue
+                free.append(h)
+            free.sort(key=lambda h: (round(_d(h.pos, s.pos) / max(1.0, w.eff_speed(h)), 4), h.sym))
+            for h in free[:max(0, short)]:
+                self.state[h.uid]["clear"] = {"sid": s.uid, "name": s.name}
+                w.event("base_clear", name=h.name, team=team, target=s.name)
+
+    def clear_act(self, u):
+        """Walk home and kill what is hitting the building. A live fight, low health or an enemy Hero nearby ends it."""
+        w, st = self.w, self.state[u.uid]
+        s = w.units.get(st["clear"]["sid"]) if st.get("clear") else None
+        ts = self._raiders(u.team, s) if s is not None and s.alive else []
+        if not ts or u.hp < CLEAR_HP * u.max_hp or self._fight_live(u):
+            st["clear"] = None
+            return False
+        t = min(ts, key=lambda x: (round(_d(x.pos, u.pos), 4), x.sym))
+        if _d(t.pos, u.pos) <= w.eff_range(u) + 2.0:
+            if u.mode != "attack" or u.target != t.uid:
+                w.order_attack(u.uid, t.uid)
+        else:
+            self._goto(u, t.pos)
+        return True
 
     def defend_act(self, u):
         """Stand inside its own structure's range, between it and the attackers; the fight calls do the rest."""

@@ -792,6 +792,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 if w.jungle_on:
                     self.plan_team(team)
                 if w.structs:                        # 6d-1: defend first, then push
+                    self.clear_pass(team)
                     self.defend_pass(team)
                     self.siege_pass(team)
             if not decide_now and team in hot:
@@ -959,6 +960,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                                                    or self._visible_enemies(u, "trooper", 25.0)
                                                    or self._visible_enemies(u, "hero", 25.0)):
                 u.side_hg = False
+        if st.get("clear"):                              # Troopers at its Roost or Effigy (Dec 25)
+            if w.at_shop(u) == "base":
+                self.shop(u)
+            if self.clear_act(u):
+                st["busy"] = True
+                st["why"] = "base clear"
+                return
         # 1. in base: shop, and heal before leaving
         if w.at_shop(u) == "base":
             self.shop(u)
