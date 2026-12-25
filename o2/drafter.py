@@ -22,6 +22,7 @@ import os
 import copy
 import random
 
+from .meta import SIGNATURE_PICK, comp_fit
 from .players import comfort, hero_positions
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,6 +90,12 @@ class MetaRead:
         self.read = dict(start if start is not None else truth)
         self.drafting = drafting
         self.bvt_weeks = {}           # Hero -> weeks played in BvT-TV since its last change
+        self.own, self.pro, self.trust = {}, {}, 0.0        # o2/meta.py, set before each week (o2/year.py)
+
+    def rating(self, hero):
+        """What the team thinks this Hero is worth (win %): the general meta + its own view + recent pro results."""
+        return self.read.get(hero, 50.0) + getattr(self, "own", {}).get(hero, 0.0) + \
+            getattr(self, "pro", {}).get(hero, 0.0)
 
     def patch(self, changed):
         """A patch: the changed Heroes' reads stay where they are (the old value) and their BvT count restarts."""
@@ -140,8 +147,15 @@ def draft(blue, red, ctx, data, reads, legal):
     out = {"bans": [], "picks": []}
 
     def value(side, hero, pos, judge):
-        r = reads[teams[judge]["name"]].read.get(hero, 50.0) if teams[judge]["name"] in reads else 50.0
+        r = reads[teams[judge]["name"]].rating(hero) if teams[judge]["name"] in reads else 50.0
         return (r - 50.0) + COMFORT_W * (comfort(players[side][pos], hero) - 100.0)
+
+    faith = {s: getattr(reads[t["name"]], "trust", 0.0) if t["name"] in reads else 0.0 for s, t in teams.items()}
+
+    def pick_value(side, hero, pos):
+        """Dan, Dec 25: the rating and the player's comfort, + team comp, + a bonus on his signature."""
+        sig = SIGNATURE_PICK * faith[side] if players[side][pos].get("signature") == hero else 0.0
+        return value(side, hero, pos, side) + comp_fit(hero, pos, filled[side]) + sig
 
     def feasible(after_pool, after_filled):
         return _matching_ok([(s, p) for s in "BR" for p in POSITIONS if p not in after_filled[s]], after_pool)
@@ -179,7 +193,7 @@ def draft(blue, red, ctx, data, reads, legal):
                     nf = {s: dict(filled[s]) for s in "BR"}
                     nf[side][p] = h
                     if feasible(pool - {h}, nf):
-                        opts.append(((h, p), value(side, h, p, side)))
+                        opts.append(((h, p), pick_value(side, h, p)))
             h, p = choose(opts, temp)
             pool.discard(h)
             filled[side][p] = h

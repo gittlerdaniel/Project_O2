@@ -130,6 +130,17 @@ def refresh_draft_data(y):
     return True
 
 
+def refresh_signatures(y):
+    """A season under way gets the signature fix once (Dan, Dec 25; o2/meta.py)."""
+    from o2.meta import fix_signatures
+    moved = fix_signatures(y.league)
+    if moved:
+        print(f"signatures updated for {len(moved)} pros:")
+        for who, pos, old, new in moved:
+            print(f"    {who} ({pos}): {old} -> {new}")
+    return moved
+
+
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
 NEWS_ORDER = ("new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
@@ -333,6 +344,7 @@ def main():
     refresh_seed(y)
     if a.cmd == "week":
         refresh_draft_data(y)
+        refresh_signatures(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):

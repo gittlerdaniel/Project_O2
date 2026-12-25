@@ -27,8 +27,8 @@ def test_no_tournament_feeds_the_table_and_no_viable_hero_becomes_unpickable():
     for g in y.records:
         for h in [h for _, h, _ in g["draft"]["picks"]] + [h for _, h in g["draft"]["bans"]]:
             seen[h] += 1
-    low = {h: round(100 * n / len(y.records)) for h, n in seen.items() if n < 0.05 * len(y.records)}
-    assert set(low) <= {"Miyabi", "Yago"}, low             # no Jungler starts with them as a signature (flagged)
+    low = {h: round(100 * n / len(y.records)) for h, n in seen.items() if n < 0.03 * len(y.records)}
+    assert not low, low
 
 
 def test_a_running_season_takes_the_correction_once_and_teams_keep_their_errors():

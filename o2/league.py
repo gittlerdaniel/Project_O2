@@ -247,4 +247,6 @@ def setup_year0(year=1, pool_path=None, rosters_path=None):
             if c:
                 c["contract_years"] = coach_contract_years(c["overall"])
     lg.roll_orgless(0, "year0-orgless")
+    from .meta import fix_signatures
+    fix_signatures(lg)
     return lg

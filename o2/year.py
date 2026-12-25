@@ -27,7 +27,7 @@ import json
 import os
 import pickle
 
-from . import season as season_mod
+from . import meta, season as season_mod
 from .drafter import MetaRead, make_game_fn, start_read
 from .season import REGIONS, BvT, Season, run_all
 
@@ -146,6 +146,31 @@ class Year:
     def all_teams(self):
         return [t for r in REGIONS for t in self.data["teams"][r] + self.data["orgless"][r]]
 
+    def pro_record(self):
+        """{Hero: [games, wins]} over the last PRO_WEEKS weeks played; a patched Hero counts from that patch on."""
+        out, end, n = {}, len(self.records), len(self.steps)
+        since = getattr(self, "changed_step", {})
+        for i in range(n - 1, max(-1, n - 1 - meta.PRO_WEEKS), -1):
+            start = end - self.steps[i]["games"]
+            for g in self.records[start:end]:
+                for side, team in (("B", g["blue"]), ("R", g["red"])):
+                    for h in g["draft"][side].values():
+                        if i >= since.get(h, 0):
+                            r = out.setdefault(h, [0, 0])
+                            r[0] += 1
+                            r[1] += int(team == g["winner"])
+            end = start
+        return out
+
+    def team_views(self):
+        """Before each week (Dan, Dec 25): every team's own view of the meta, recent pro results, its coach's trust."""
+        pro = meta.pro_shift(self.pro_record())
+        since = getattr(self, "changed_step", {})
+        for t in self.all_teams():
+            r = self.read_for(t)
+            r.own = meta.own_view(t, sorted(r.read), lambda h: f"{self.year}-{since.get(h, 0)}")
+            r.pro, r.trust = pro, meta.trust(t)
+
     def week_reads(self, played):
         """One week of catch-up for every team that exists now; played: {team name: {Heroes it played in BvT-TV}}."""
         truth = {h: t for h, t in self.truth.items() if h not in self.live["locked"]}
@@ -169,6 +194,7 @@ class Year:
         self.truth = dict(truth)
         self.patch = patch
         released = []
+        self.changed_step = dict(getattr(self, "changed_step", {}), **{h: len(self.steps) for h in changed})
         for h in DROPS.get(month, ()):
             if h in self.live["locked"]:
                 self.live["locked"].remove(h)
@@ -194,8 +220,7 @@ class Year:
             out["patch"] = self.apply_patch(month)
         for hook in self.before_step:
             hook(self, month)
-        for t in self.all_teams():                          # make every read before games run in parallel
-            self.read_for(t)
+        self.team_views()                                   # makes every read before games run in parallel
         self.week_no += 1
         start = len(self.records)
         if self.step < BVT_WEEKS:

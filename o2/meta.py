@@ -1,0 +1,146 @@
+"""How each team sees the meta, and what else goes into a draft pick (Dan, Dec 25).
+
+"Teams should basically have their own sense of the meta ... let the win rates of the tournaments and BvT pave the way a
+little bit, but it should not be just like now these results mean this is what the pick is."
+
+A team's rating of a Hero, in win-rate points, is four parts:
+  1. the general meta   its MetaRead (o2/drafter.py): Dan's test batches, with the coach's reading error
+  2. play style         its coach is an early-game, balanced or late-game coach: up to +/- STYLE by the Hero's power spike.
+                        A new coach brings his own style
+  3. team opinion       a lasting like or dislike of each Hero (spread OPINION). It never fades; a patch that changes the
+                        Hero, or a new year, makes the team think again
+  4. pro results        PRO_WEIGHT of how far the Hero's win rate over the last PRO_WEEKS weeks of BvT-TV and events is
+                        from 50%, at most PRO_CAP. PRO_PRIOR extra even games keep a short run from mattering
+Parts 2-4 are worked out fresh before each week, so a coach change or a patch shows at once.
+
+A pick also counts team comp (comp_fit: damage mix, a second front-liner, Heroes that peak together; at most about 2) and
+the coach's trust in his player's signature (SIGNATURE_PICK x TRUST: a plus or a minus). Comfort already counts.
+"""
+import json
+import os
+import random
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+STYLE = 2.0                  # Dan, Dec 25 ("numbers look good")
+OPINION, OPINION_CAP = 1.5, 3.3      # spread; no opinion goes past the cap (PICK: the cap)
+PRO_WEIGHT, PRO_CAP = 0.20, 1.5
+PRO_WEEKS, PRO_PRIOR = 4, 100.0      # PICK
+STYLES = (("early", 3), ("balanced", 4), ("late", 3))                     # PICK: how common each style is
+SPIKE = {"Early": -1.0, "Early/Mid": -0.5, "Mid": 0.0, "Mid/Late": 0.5, "Late": 1.0}
+LEANS = {"early": -1.0, "balanced": 0.0, "late": 1.0}
+DAMAGE_FIT, FRONT_FIT, PEAK_FIT = 0.8, 0.6, 0.6      # PICK: the three parts of team comp ("up to about +2")
+SIGNATURE_PICK = 1.0         # PICK, with TRUST: an open signature is played about 40% of the time (Dan's target)
+TRUST = (-1.0, 1.4)          # coaches run from "the meta comes first" (holds signatures back) to "play your best Hero"
+
+_HEROES = {}
+
+
+def heroes():
+    if not _HEROES:
+        _HEROES.update(json.load(open(os.path.join(ROOT, "data", "dragnarok_heroes.json")))["heroes"])
+    return _HEROES
+
+
+def spike(hero):
+    return SPIKE.get(heroes().get(hero, {}).get("power_spike"), 0.0)
+
+
+def _who(team):
+    """A style belongs to the coach; a team without one (orgless) has its own."""
+    return team.get("coach") or team["name"]
+
+
+def style(team):
+    return random.Random("style-" + _who(team)).choices([s for s, _ in STYLES], [n for _, n in STYLES])[0]
+
+
+def trust(team):
+    return round(random.Random("trust-" + _who(team)).uniform(*TRUST), 3)
+
+
+def opinion(team_name, hero, stamp):
+    """stamp: the year and the last patch that changed this Hero."""
+    x = random.Random(f"opinion-{team_name}-{hero}-{stamp}").gauss(0.0, OPINION)
+    return max(-OPINION_CAP, min(OPINION_CAP, x))
+
+
+def own_view(team, names, stamps):
+    """{Hero: play style + opinion} for one team."""
+    lean = STYLE * LEANS[style(team)]
+    return {h: lean * spike(h) + opinion(team["name"], h, stamps(h)) for h in names}
+
+
+def pro_shift(record):
+    """{Hero: [games, wins]} -> {Hero: points added to every team's rating}."""
+    out = {}
+    for h, (g, w) in record.items():
+        rate = 100.0 * (w + 0.5 * PRO_PRIOR) / (g + PRO_PRIOR)
+        out[h] = max(-PRO_CAP, min(PRO_CAP, PRO_WEIGHT * (rate - 50.0)))
+    return out
+
+
+def comp_fit(hero, pos, mates):
+    """What this Hero adds to the Heroes its team already has ({position: Hero})."""
+    if not mates:
+        return 0.0
+    H = heroes()
+    me, rest = H.get(hero, {}), [H.get(h, {}) for h in mates.values()]
+    side = {"AD": 1.0, "SD": -1.0}
+    tilt = sum(side.get(x.get("damage_type"), 0.0) for x in rest) / len(rest)
+    fit = -DAMAGE_FIT * tilt * side.get(me.get("damage_type"), 0.0)          # against an all-AD team, SD is worth more
+    front = ("Frontliner", "Bruiser")
+    if pos == "Flex" and me.get("role") in front and sum(x.get("role") in front for x in rest) < 2:
+        fit += FRONT_FIT
+    fit += PEAK_FIT * spike(hero) * sum(spike(h) for h in mates.values()) / len(mates)
+    return fit
+
+
+# ---------------- signatures a player can play ----------------
+MIN_POOL, FILL_COMFORT = 3, 85.0
+NEW_SIGNATURES = {"Miyabi": 6, "Yago": 6}     # Dan, Dec 25: both became Jungle only, and no Jungler had them (one did)
+
+
+def fix_signatures(league):
+    """Dan, Dec 25: 32 pros had a signature their position can't play (Heroes changed position after the pool was made).
+    Each takes the best Hero he already knows and can play; then the Junglers who suit Miyabi and Yago best take them as
+    signatures. Runs once per league. Returns [(player, position, old signature, new signature)]."""
+    from .drafter import fits
+    if getattr(league, "signatures_fixed", False):
+        return []
+    league.signatures_fixed = True
+    moved = []
+    live = {h: p for h, p in sorted(league.players.items()) if not p.get("retired")}
+    names = sorted({h for p in live.values() for h in p.get("affinity", {})})
+    rostered = {h for r in league.teams for t in league.teams[r] + league.orgless[r] for h in league.roster(t)}
+    aff = lambda p, h: p.get("affinity", {}).get(h, 0.0)
+    for handle, p in live.items():
+        pool, old = p.get("pool", {}), p.get("signature")
+        if not pool:
+            continue
+        for h in [h for h in pool if not fits(h, p["pos"])]:
+            pool.pop(h)
+        while len(pool) < MIN_POOL:
+            left = [h for h in names if h not in pool and fits(h, p["pos"])]
+            if not left:
+                break
+            pick = max(left, key=lambda h: (aff(p, h), h))
+            pool[pick] = max(FILL_COMFORT, p.get("comfort_extra", {}).pop(pick, 0.0))
+        if old and not fits(old, p["pos"]):
+            p["signature"] = max(pool, key=lambda h: (pool[h], aff(p, h), h))
+            moved.append((handle, p["pos"], old, p["signature"]))
+    done = {m[0] for m in moved}
+    for hero, n in sorted(NEW_SIGNATURES.items()):
+        have = sum(p.get("signature") == hero for p in live.values())
+        free = [h for h, p in live.items() if p["pos"] == "Jungle" and h not in done and
+                p.get("signature") not in NEW_SIGNATURES and p.get("pool")]
+        free.sort(key=lambda h: (-(aff(live[h], hero) + (3.0 if h in rostered else 0.0)), h))   # suits him, plays now
+        for handle in free[:max(0, n - have)]:
+            p = live[handle]
+            old = p["signature"]
+            p["pool"][hero] = max(p["pool"].get(hero, 0.0), p.get("comfort_extra", {}).pop(hero, 0.0),
+                                  p["pool"].get(old, 95.0))      # as sure on it as on his old signature
+            p["signature"] = hero
+            done.add(handle)
+            moved.append((handle, "Jungle", old, hero))
+    return moved
