@@ -9,8 +9,9 @@ A team's rating of a Hero, in win-rate points, is four parts:
                         A new coach brings his own style
   3. team opinion       a lasting like or dislike of each Hero (spread OPINION). It never fades; a patch that changes the
                         Hero, or a new year, makes the team think again
-  4. pro results        PRO_WEIGHT of how far the Hero's win rate over the last PRO_WEEKS weeks of BvT-TV and events is
-                        from 50%, at most PRO_CAP. PRO_PRIOR extra even games keep a short run from mattering
+  4. pro results        two months of BvT-TV and events (PRO_WEEKS). The Hero's win rate across all teams, times how much
+                        this coach listens to results (LISTEN), plus the team's own record on the Hero; at most PRO_CAP.
+                        It builds up by PRO_STEP a week, so one bad event does little and two bad months do a lot
 Parts 2-4 are worked out fresh before each week, so a coach change or a patch shows at once.
 
 A pick also counts team comp (comp_fit: damage mix, a second front-liner, Heroes that peak together; at most about 2) and
@@ -23,9 +24,15 @@ import random
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 STYLE = 2.0                  # Dan, Dec 25 ("numbers look good")
-OPINION, OPINION_CAP = 1.5, 3.3      # spread; no opinion goes past the cap (PICK: the cap)
-PRO_WEIGHT, PRO_CAP = 0.20, 1.5
-PRO_WEEKS, PRO_PRIOR = 4, 100.0      # PICK
+OPINION, OPINION_CAP = 2.4, 4.8      # PICK: was 1.5, 3.3 until the ratings table stopped being squashed toward 50 (Dec 25)
+# Dan, Dec 25: "if Nia goes through 2 months of being considered strong, but her results are clearly pretty poor ... we're
+# not having success on her, so we're willing to pass on her"; "different teams should have different interpretations".
+PRO_WEEKS = 8                        # two months
+PRO_WEIGHT, PRO_PRIOR = 0.50, 100.0  # PICK: every team's results; PRO_PRIOR extra even games steady a short run
+OWN_WEIGHT, OWN_PRIOR = 0.15, 20.0   # PICK: the team's own results on the Hero
+LISTEN = (0.4, 1.6)                  # PICK: from coaches who trust their own view to coaches who follow results
+PRO_CAP, PRO_STEP = 4.0, 0.5         # PICK: the most results can move a rating in all, and in one week
+PRO_ENOUGH = 0.5                     # PICK: a Hero with under half the average Hero's games is left out
 STYLES = (("early", 3), ("balanced", 4), ("late", 3))                     # PICK: how common each style is
 SPIKE = {"Early": -1.0, "Early/Mid": -0.5, "Mid": 0.0, "Mid/Late": 0.5, "Late": 1.0}
 LEANS = {"early": -1.0, "balanced": 0.0, "late": 1.0}
@@ -71,12 +78,35 @@ def own_view(team, names, stamps):
     return {h: lean * spike(h) + opinion(team["name"], h, stamps(h)) for h in names}
 
 
-def pro_shift(record):
-    """{Hero: [games, wins]} -> {Hero: points added to every team's rating}."""
-    out = {}
+def listen(team):
+    return round(random.Random("listen-" + _who(team)).uniform(*LISTEN), 3)
+
+
+def _pull(games, wins, prior):
+    """Win rate minus 50, with `prior` extra even games."""
+    return 100.0 * (wins + 0.5 * prior) / (games + prior) - 50.0
+
+
+def pro_shift(record, own=None, listens=1.0):
+    """{Hero: points added to one team's rating}. record: {Hero: [games, wins]} for all teams; own: the same for this
+    team. A Hero with under PRO_ENOUGH of the average Hero's games gets nothing from the first part: 0-6 says nothing when
+    the others have 20 or 30 (Dan, Dec 25)."""
+    out, own = {}, own or {}
+    enough = PRO_ENOUGH * sum(g for g, _ in record.values()) / max(1, len(record))
     for h, (g, w) in record.items():
-        rate = 100.0 * (w + 0.5 * PRO_PRIOR) / (g + PRO_PRIOR)
-        out[h] = max(-PRO_CAP, min(PRO_CAP, PRO_WEIGHT * (rate - 50.0)))
+        x = listens * PRO_WEIGHT * _pull(g, w, PRO_PRIOR) if g >= enough else 0.0
+        if h in own:
+            x += OWN_WEIGHT * _pull(*own[h], OWN_PRIOR)
+        out[h] = max(-PRO_CAP, min(PRO_CAP, x))
+    return out
+
+
+def pro_step(was, aim, fresh=()):
+    """This week's shift: PRO_STEP at most from last week's. A Hero just patched (fresh) starts over at once."""
+    out = {}
+    for h in set(was) | set(aim):
+        a, b = was.get(h, 0.0), aim.get(h, 0.0)
+        out[h] = b if h in fresh else a + max(-PRO_STEP, min(PRO_STEP, b - a))
     return out
 
 

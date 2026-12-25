@@ -37,6 +37,8 @@ SIGNATURE_BAN = 1.7       # PICK: extra ban value on an opponent player's signat
 TEMP_AT = ((40, 1.2), (95, 0.45))         # PICK: choice temperature (win-% points) at Drafting 40 and 95
 TOP_OPTIONS = 6           # PICK: a team chooses among its 6 best options (keeps long tails of poor options out)
 READ_AT = ((40, 0.164), (64, 0.237), (95, 0.319))   # Dan, Dec 15: weekly catch-up at worst / average / best Drafting
+MOVE_A_WEEK = 0.6          # Dan, Dec 25 ("a huge red flag"): with no patch to a Hero, a team's rating of him moves at most
+                           # this many win-% points a week, so the meta drifts and never flips overnight (PICK: the number)
 BVT_READ_BONUS = 0.068    # Dan, Dec 15: + to a week's catch-up per week the team has played the Hero in BvT-TV
 PRIOR_GAMES = 300.0       # Dan, Dec 25: a poor run must not make a viable Hero unpickable, so batch win rates are pulled
                           # toward 50% as if they had this many 50% games (was 23.6; PICK: the number)
@@ -66,8 +68,10 @@ def fits(hero, pos):
 
 # ---------------- true strength and the meta read ----------------
 def strength_from(record):
-    """{Hero: {"games", "wins"}} from balance batches -> {Hero: win %}, small samples pulled toward 50%."""
-    return {h: 100.0 * (r["wins"] + 0.5 * PRIOR_GAMES) / (r["games"] + PRIOR_GAMES) for h, r in record.items()}
+    """{Hero: {"games", "wins"}} from balance batches -> {Hero: win %}. New games move a Hero from his "prior" (his rating
+    before them; 50 when he has none) as if that rating were worth PRIOR_GAMES games."""
+    return {h: (100.0 * r["wins"] + r.get("prior", 50.0) * PRIOR_GAMES) / (r["games"] + PRIOR_GAMES)
+            for h, r in record.items()}
 
 
 START_ERROR_AT = ((40, 4.7), (64, 3.1), (95, 1.6))   # PICK (Dan, Dec 16: "a sense of what's strong, not 100%"):
@@ -102,7 +106,7 @@ class MetaRead:
         for h in changed:
             self.bvt_weeks.pop(h, None)
 
-    def week(self, truth, played_in_bvt=()):
+    def week(self, truth, played_in_bvt=(), patched=()):
         """One week: each read closes catch_up(Drafting) of its gap, + BVT_READ_BONUS per BvT week on that Hero."""
         for h in played_in_bvt:
             self.bvt_weeks[h] = self.bvt_weeks.get(h, 0) + 1
@@ -110,7 +114,10 @@ class MetaRead:
         for h, t in truth.items():
             r = self.read.get(h, t)
             k = min(1.0, base + BVT_READ_BONUS * self.bvt_weeks.get(h, 0))
-            self.read[h] = r + k * (t - r)
+            move = k * (t - r)
+            if h not in patched:
+                move = max(-MOVE_A_WEEK, min(MOVE_A_WEEK, move))
+            self.read[h] = r + move
 
 
 # ---------------- the draft ----------------

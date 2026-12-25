@@ -95,10 +95,10 @@ def test_locked_and_new_heroes(built):
 def test_meta_read_catch_up():
     assert math.isclose(catch_up(64), 0.237) and math.isclose(catch_up(40), 0.164) and math.isclose(catch_up(95), 0.319)
     r = MetaRead({"Thalia": 50.0}, 64.0)
-    r.week({"Thalia": 60.0})
+    r.week({"Thalia": 60.0}, patched={"Thalia"})
     assert math.isclose(r.read["Thalia"], 52.37)
     r2 = MetaRead({"Thalia": 50.0}, 64.0)
-    r2.week({"Thalia": 60.0}, ["Thalia"])                               # one BvT week: +6.8% to the catch-up
+    r2.week({"Thalia": 60.0}, ["Thalia"], {"Thalia"})                   # one BvT week: +6.8% to the catch-up
     assert math.isclose(r2.read["Thalia"], 50.0 + 10.0 * (0.237 + 0.068))
 
 

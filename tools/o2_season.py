@@ -118,13 +118,20 @@ def refresh_seed(y):
         sb.seed = ScoreBook(1).seed
 
 
+JUMPED = "2026-12-25 kill fix"
+
+
 def refresh_draft_data(y):
-    """A season under way takes a corrected data/strength.json once, for every team at once (Dan, Dec 25). Patch updates
-    don't come through here: they reach teams through --changed and the weekly catch-up."""
+    """A season under way takes a corrected data/strength.json once; teams then drift to it week by week (Dan, Dec 25).
+    Patch updates don't come through here: they reach teams through --changed and the weekly catch-up."""
     now = draft_reset()
     if now is None or getattr(y, "draft_reset", None) == now:
         return False
-    y.correct_truth({h: t for h, t in load_truth().items() if h in y.truth})
+    before = None
+    if getattr(y, "draft_reset", None) == JUMPED:            # year1h's week 5: every read jumped at once; take it back
+        table = json.load(open(os.path.join(ROOT, "data", "strength.json")))
+        before = {h: v["prior"] for h, v in table.items() if isinstance(v, dict) and "prior" in v and h in y.truth}
+    y.correct_truth({h: t for h, t in load_truth().items() if h in y.truth}, before)
     y.draft_reset = now
     print(f"draft data corrected for every team ({now})")
     return True

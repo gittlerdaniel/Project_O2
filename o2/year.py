@@ -51,6 +51,7 @@ def draft_reset():
     return json.load(open(os.path.join(ROOT, "data", "strength.json"))).get("_reset")
 
 
+PATCH_FRESH = 4                             # weeks
 INSTALLERS = []                             # functions(year) that add hooks; run on creation and after load
 
 
@@ -146,8 +147,9 @@ class Year:
     def all_teams(self):
         return [t for r in REGIONS for t in self.data["teams"][r] + self.data["orgless"][r]]
 
-    def pro_record(self):
-        """{Hero: [games, wins]} over the last PRO_WEEKS weeks played; a patched Hero counts from that patch on."""
+    def pro_record(self, by_team=False):
+        """{Hero: [games, wins]} over the last PRO_WEEKS weeks played; a patched Hero counts from that patch on.
+        by_team: {team name: {Hero: [games, wins]}}."""
         out, end, n = {}, len(self.records), len(self.steps)
         since = getattr(self, "changed_step", {})
         for i in range(n - 1, max(-1, n - 1 - meta.PRO_WEEKS), -1):
@@ -156,7 +158,7 @@ class Year:
                 for side, team in (("B", g["blue"]), ("R", g["red"])):
                     for h in g["draft"][side].values():
                         if i >= since.get(h, 0):
-                            r = out.setdefault(h, [0, 0])
+                            r = (out.setdefault(team, {}) if by_team else out).setdefault(h, [0, 0])
                             r[0] += 1
                             r[1] += int(team == g["winner"])
             end = start
@@ -164,26 +166,35 @@ class Year:
 
     def team_views(self):
         """Before each week (Dan, Dec 25): every team's own view of the meta, recent pro results, its coach's trust."""
-        pro = meta.pro_shift(self.pro_record())
+        record, own = self.pro_record(), self.pro_record(by_team=True)
+        fresh = self.fresh_patch()
         since = getattr(self, "changed_step", {})
         for t in self.all_teams():
             r = self.read_for(t)
             r.own = meta.own_view(t, sorted(r.read), lambda h: f"{self.year}-{since.get(h, 0)}")
-            r.pro, r.trust = pro, meta.trust(t)
+            aim = meta.pro_shift(record, own.get(t["name"]), meta.listen(t))
+            r.pro, r.trust = meta.pro_step(getattr(r, "pro", {}), aim, fresh), meta.trust(t)
 
     def week_reads(self, played):
         """One week of catch-up for every team that exists now; played: {team name: {Heroes it played in BvT-TV}}."""
         truth = {h: t for h, t in self.truth.items() if h not in self.live["locked"]}
         for t in self.all_teams():
-            self.read_for(t).week(truth, played.get(t["name"], ()))
+            self.read_for(t).week(truth, played.get(t["name"], ()), self.fresh_patch())
 
-    def correct_truth(self, truth):
-        """A correction of the strength table itself (Dan, Dec 25: the old one came from the 58-kill engine). Every
-        team's read moves by the same amount as the truth, at once: teams keep their own small errors."""
-        for read in self.reads.values():
-            for h, t in truth.items():
-                if h in read.read:
-                    read.read[h] += t - self.truth.get(h, t)
+    def fresh_patch(self):
+        """Heroes a patch changed in the last PATCH_FRESH weeks: teams may change their minds about them quickly."""
+        return {h for h, i in getattr(self, "changed_step", {}).items() if len(self.steps) - i < PATCH_FRESH}
+
+    def correct_truth(self, truth, before=None):
+        """A correction of the strength table with no patch behind it: only the target changes, and teams drift there at
+        the weekly pace (Dan, Dec 25). before: undo an earlier correction that moved every read at once (year1h week 5):
+        each read goes back to `before` + the team's own error, then takes the one week of drift it should have had."""
+        if before:
+            for read in self.reads.values():
+                for h, t in before.items():
+                    if h in read.read:
+                        read.read[h] += t - self.truth.get(h, t)
+                read.week({h: t for h, t in truth.items() if h in read.read}, (), self.fresh_patch())
         self.truth.update(truth)
 
     # ---------------- patches ----------------

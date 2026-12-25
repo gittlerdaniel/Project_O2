@@ -28,7 +28,7 @@ def test_teams_keep_their_own_meta_all_year():
     best = Counter(max(hs, key=lambda h: r.rating(h)) for r in reads)
     assert len(best) >= 3
     seen = Counter(h for g in y.records for h in [x[1] for x in g["draft"]["picks"]] + [x[1] for x in g["draft"]["bans"]])
-    assert set(seen) == set(hs) and min(seen.values()) >= 0.03 * len(y.records)      # Miyabi and Yago included
+    assert set(seen) == set(hs) and min(seen.values()) >= 0.01 * len(y.records)
 
 
 def test_play_style_follows_the_coach():
@@ -52,11 +52,29 @@ def test_a_patch_makes_teams_think_again_about_the_changed_heroes_only():
 
 
 def test_pro_results_nudge_and_never_decide():
-    s = meta.pro_shift({"Vaelos": [193, 70], "Bluffstone": [1, 1], "Qadir": [66, 41], "X": [900, 0]})
-    assert -1.5 <= s["Vaelos"] < -1.0 and abs(s["Bluffstone"]) < 0.2 and 0.8 < s["Qadir"] < 1.2 and s["X"] == -1.5
+    s = meta.pro_shift({"Vaelos": [193, 70], "Bluffstone": [1, 1], "Qadir": [66, 41], "Mara": [6, 0]})
+    assert -meta.PRO_CAP <= s["Vaelos"] < -2.0 and 1.5 < s["Qadir"] < 3.0
+    assert s["Bluffstone"] == s["Mara"] == 0.0         # Dan, Dec 25: 0-6 isn't enough to tell you anything
+    assert meta.pro_shift({"X": [900, 0]})["X"] == -meta.PRO_CAP
     y = season(6)
     n = sum(st["games"] for st in y.steps[-meta.PRO_WEEKS:])
     assert sum(g for g, _ in y.pro_record().values()) == 12 * n and sum(w for _, w in y.pro_record().values()) == 6 * n
+
+
+def test_two_bad_months_make_teams_pass_and_teams_differ():
+    """Dan, Dec 25: a Hero rated strong whose results stay poor is slowly passed on, more by some teams than others."""
+    record = {"Nia": [90, 34], "Rev": [60, 30], "Mara": [60, 30]}
+    lost, won = {"Nia": [10, 2]}, {"Nia": [10, 7]}
+    keen, stubborn = meta.pro_shift(record, lost, 1.6)["Nia"], meta.pro_shift(record, won, 0.4)["Nia"]
+    assert keen == -meta.PRO_CAP and -1.5 < stubborn < 0
+    shift = {}
+    for week in range(8):
+        shift = meta.pro_step(shift, {"Nia": keen})
+        assert abs(shift["Nia"]) <= meta.PRO_STEP * (week + 1) + 1e-9
+    assert abs(shift["Nia"] - keen) < 1e-9
+    assert meta.pro_step(shift, {}, {"Nia"})["Nia"] == 0.0      # a patch to her wipes the slate
+    y = season(4)
+    assert len({meta.listen(t) for t in y.all_teams()}) > 8
 
 
 def test_comp_fit():

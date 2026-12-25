@@ -1,213 +1,243 @@
 {
  "Allegro": {
   "games": 185,
-  "wins": 104,
-  "since": "Dec 23 (kill fix)",
-  "strength": 52.37,
-  "raw": 56.2
+  "wins": 106,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 58.12,
+  "strength": 57.81,
+  "raw": 57.3
  },
  "Bluffstone": {
   "games": 129,
-  "wins": 63,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.65,
-  "raw": 48.8
+  "wins": 64,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 42.61,
+  "strength": 44.72,
+  "raw": 49.6
  },
  "Dorla": {
   "games": 189,
-  "wins": 96,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.31,
-  "raw": 50.8
+  "wins": 100,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 53.03,
+  "strength": 52.98,
+  "raw": 52.9
  },
  "Elowen": {
   "games": 188,
-  "wins": 123,
-  "since": "Dec 23 (kill fix)",
-  "strength": 55.94,
-  "raw": 65.4
+  "wins": 117,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 54.02,
+  "strength": 57.18,
+  "raw": 62.2
  },
  "Ghasha": {
   "games": 95,
-  "wins": 52,
-  "since": "Dec 23 (kill fix)",
-  "strength": 51.14,
-  "raw": 54.7
+  "wins": 53,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 46.45,
+  "strength": 48.7,
+  "raw": 55.8
  },
  "Grimstag": {
   "games": 214,
-  "wins": 117,
-  "since": "Dec 23 (kill fix)",
-  "strength": 51.95,
-  "raw": 54.7
+  "wins": 121,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 49.46,
+  "strength": 52.41,
+  "raw": 56.5
  },
  "Hester": {
   "games": 198,
-  "wins": 99,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.0,
-  "raw": 50.0
+  "wins": 101,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 48.77,
+  "strength": 49.66,
+  "raw": 51.0
  },
  "Ivar": {
   "games": 189,
   "wins": 89,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.88,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 47.43,
+  "strength": 47.3,
   "raw": 47.1
  },
  "Jiao": {
   "games": 85,
-  "wins": 41,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.61,
-  "raw": 48.2
+  "wins": 43,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 45.12,
+  "strength": 46.33,
+  "raw": 50.6
  },
  "Kairon": {
   "games": 173,
-  "wins": 60,
-  "since": "Dec 23 (kill fix)",
-  "strength": 44.4,
-  "raw": 34.7
+  "wins": 64,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 46.27,
+  "strength": 42.88,
+  "raw": 37.0
  },
  "Lilith": {
   "games": 79,
-  "wins": 45,
-  "since": "Dec 23 (kill fix)",
-  "strength": 51.45,
-  "raw": 57.0
+  "wins": 43,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 47.54,
+  "strength": 48.98,
+  "raw": 54.4
  },
  "Maelyn": {
   "games": 276,
-  "wins": 137,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.83,
-  "raw": 49.6
+  "wins": 138,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 50.76,
+  "strength": 50.4,
+  "raw": 50.0
  },
  "Mara": {
   "games": 155,
-  "wins": 63,
-  "since": "Dec 23 (kill fix)",
-  "strength": 46.81,
-  "raw": 40.6
+  "wins": 61,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 52.49,
+  "strength": 48.02,
+  "raw": 39.4
  },
  "Miyabi": {
   "games": 114,
-  "wins": 52,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.79,
-  "raw": 45.6
+  "wins": 54,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 52.61,
+  "strength": 51.17,
+  "raw": 47.4
  },
  "Nadaar": {
   "games": 165,
-  "wins": 74,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.17,
-  "raw": 44.8
+  "wins": 70,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 47.73,
+  "strength": 45.85,
+  "raw": 42.4
  },
  "Nia": {
   "games": 62,
-  "wins": 35,
-  "since": "Dec 23 (kill fix)",
-  "strength": 51.1,
-  "raw": 56.5
+  "wins": 34,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 57.77,
+  "strength": 57.27,
+  "raw": 54.8
  },
  "Ormund": {
   "games": 182,
-  "wins": 101,
-  "since": "Dec 23 (kill fix)",
-  "strength": 52.07,
-  "raw": 55.5
+  "wins": 96,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 51.33,
+  "strength": 51.87,
+  "raw": 52.7
  },
  "Puck": {
   "games": 202,
   "wins": 104,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.6,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 50.21,
+  "strength": 50.72,
   "raw": 51.5
  },
  "Qadir": {
   "games": 162,
-  "wins": 78,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.35,
-  "raw": 48.1
+  "wins": 76,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 48.02,
+  "strength": 47.63,
+  "raw": 46.9
  },
  "Rev": {
   "games": 168,
-  "wins": 68,
-  "since": "Dec 23 (kill fix)",
-  "strength": 46.58,
-  "raw": 40.5
+  "wins": 66,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 46.88,
+  "strength": 44.15,
+  "raw": 39.3
  },
  "Rhomir": {
   "games": 151,
-  "wins": 68,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.34,
-  "raw": 45.0
+  "wins": 63,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 47.85,
+  "strength": 45.8,
+  "raw": 41.7
  },
  "Seira": {
   "games": 163,
-  "wins": 88,
-  "since": "Dec 23 (kill fix)",
-  "strength": 51.4,
-  "raw": 54.0
+  "wins": 85,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 51.34,
+  "strength": 51.62,
+  "raw": 52.1
  },
  "Syrelle": {
   "games": 113,
-  "wins": 56,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.88,
-  "raw": 49.6
+  "wins": 55,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 50.7,
+  "strength": 50.15,
+  "raw": 48.7
  },
  "Thalia": {
   "games": 151,
-  "wins": 77,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.33,
-  "raw": 51.0
+  "wins": 74,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 52.96,
+  "strength": 51.64,
+  "raw": 49.0
  },
  "Torvar": {
   "games": 86,
-  "wins": 41,
-  "since": "Dec 23 (kill fix)",
-  "strength": 49.48,
-  "raw": 47.7
+  "wins": 40,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 45.2,
+  "strength": 45.49,
+  "raw": 46.5
  },
  "Uma": {
   "games": 148,
-  "wins": 74,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.0,
-  "raw": 50.0
+  "wins": 73,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 45.81,
+  "strength": 46.97,
+  "raw": 49.3
  },
  "Vaelos": {
   "games": 143,
-  "wins": 64,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.31,
-  "raw": 44.8
+  "wins": 70,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 51.84,
+  "strength": 50.91,
+  "raw": 49.0
  },
  "Wickward": {
   "games": 165,
-  "wins": 100,
-  "since": "Dec 23 (kill fix)",
-  "strength": 53.76,
-  "raw": 60.6
+  "wins": 102,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 53.65,
+  "strength": 56.55,
+  "raw": 61.8
  },
  "Yago": {
   "games": 101,
-  "wins": 45,
-  "since": "Dec 23 (kill fix)",
-  "strength": 48.63,
-  "raw": 44.6
+  "wins": 44,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 52.18,
+  "strength": 50.01,
+  "raw": 43.6
  },
  "Zhari": {
   "games": 129,
-  "wins": 66,
-  "since": "Dec 23 (kill fix)",
-  "strength": 50.35,
-  "raw": 51.2
+  "wins": 74,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 47.6,
+  "strength": 50.54,
+  "raw": 57.4
  },
- "_reset": "2026-12-25 kill fix"
+ "_reset": "2026-12-25 calmer"
 }

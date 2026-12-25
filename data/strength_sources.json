@@ -1,5 +1,5 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so every record restarts at nosoft (100 games) and sides (180 games, 90 matchups on both sides). Season results never feed this table (Dan, Dec 25): one poor tournament can't change how teams rate a Hero, only Dan's test batches and patches do.",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so records restart at sides (180 games) and closeout2 (100 games, the current engine). prior = each Hero's rating before that; the new games move him from there, not from 50 (Dan, Dec 25: Nia fell from 57.8 to 51.1 on 62 games). Season results never feed this table.",
  "patches": [
   {
    "patch": "Dec 16",
@@ -71,8 +71,8 @@
    ]
   },
   {
-   "patch": "Dec 23 (kill fix)",
-   "tag": "nosoft",
+   "patch": "Dec 23-25 (kill and push fixes)",
+   "tag": "sides",
    "changed": [
     "Allegro",
     "Bluffstone",
@@ -104,13 +104,45 @@
     "Wickward",
     "Yago",
     "Zhari"
-   ]
+   ],
+   "prior": {
+    "Allegro": 58.12,
+    "Bluffstone": 42.61,
+    "Dorla": 53.03,
+    "Elowen": 54.02,
+    "Ghasha": 46.45,
+    "Grimstag": 49.46,
+    "Hester": 48.77,
+    "Ivar": 47.43,
+    "Jiao": 45.12,
+    "Kairon": 46.27,
+    "Lilith": 47.54,
+    "Maelyn": 50.76,
+    "Mara": 52.49,
+    "Miyabi": 52.61,
+    "Nadaar": 47.73,
+    "Nia": 57.77,
+    "Ormund": 51.33,
+    "Puck": 50.21,
+    "Qadir": 48.02,
+    "Rev": 46.88,
+    "Rhomir": 47.85,
+    "Seira": 51.34,
+    "Syrelle": 50.7,
+    "Thalia": 52.96,
+    "Torvar": 45.2,
+    "Uma": 45.81,
+    "Vaelos": 51.84,
+    "Wickward": 53.65,
+    "Yago": 52.18,
+    "Zhari": 47.6
+   }
   },
   {
-   "patch": "Dec 23 (kill fix)",
-   "tag": "sides",
+   "patch": "Dec 23-25 (kill and push fixes)",
+   "tag": "closeout2",
    "changed": []
   }
  ],
- "reset": "2026-12-25 kill fix"
+ "reset": "2026-12-25 calmer"
 }

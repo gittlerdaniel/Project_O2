@@ -61,6 +61,8 @@ def build(sources):
         g = sum(per[i].get(h, {}).get("games", 0) for i in range(start, len(patches)))
         w = sum(per[i].get(h, {}).get("wins", 0) for i in range(start, len(patches)))
         out[h] = {"games": g, "wins": w, "since": patches[start]["patch"]}
+        if h in patches[start].get("prior", {}):
+            out[h]["prior"] = patches[start]["prior"][h]
     from o2.drafter import strength_from
     st = strength_from(out)
     for h in out:

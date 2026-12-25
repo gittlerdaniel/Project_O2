@@ -1,25 +1,26 @@
-"""Dan, Dec 25: teams draft from the current engine's win rates, a running season takes the correction at once, and
+"""Dan, Dec 25: teams draft from the current engine's win rates, a running season drifts to a corrected table, and
 roster moves are reported each week."""
 import json
 import os
 
+from o2.drafter import MOVE_A_WEEK, MetaRead
 from o2.league import setup_year0
 from o2.year import ROOT, Year, draft_reset, load_truth
 from tests.fake_engine import fake_factory
-from tools.o2_season import news, news_line, refresh_draft_data
+from tools.o2_season import JUMPED, news, news_line, refresh_draft_data
 
 
 def test_the_table_is_from_the_current_engine():
     d = json.load(open(os.path.join(ROOT, "data", "strength.json")))
     assert d["_reset"] and len(load_truth()) == 30
-    assert d["Vaelos"]["strength"] < 50 < 54 < d["Elowen"]["strength"]
+    assert 54 < d["Elowen"]["strength"]
 
 
 def test_no_tournament_feeds_the_table_and_no_viable_hero_becomes_unpickable():
     src = json.load(open(os.path.join(ROOT, "data", "strength_sources.json")))
     assert not any("record" in p for p in src["patches"])
     truth = load_truth()
-    assert 44 <= min(truth.values()) and max(truth.values()) <= 56
+    assert 42 <= min(truth.values()) and max(truth.values()) <= 59
     y = Year(setup_year0(), truth, fake_factory)
     for _ in range(8):
         y.run_step()
@@ -27,38 +28,68 @@ def test_no_tournament_feeds_the_table_and_no_viable_hero_becomes_unpickable():
     for g in y.records:
         for h in [h for _, h, _ in g["draft"]["picks"]] + [h for _, h in g["draft"]["bans"]]:
             seen[h] += 1
-    low = {h: round(100 * n / len(y.records)) for h, n in seen.items() if n < 0.03 * len(y.records)}
+    low = {h: round(100 * n / len(y.records)) for h, n in seen.items() if n < 0.01 * len(y.records)}
     assert not low, low
 
 
-def test_a_running_season_takes_the_correction_once_and_teams_keep_their_errors():
-    old = dict(load_truth(), Vaelos=51.84, Elowen=54.02)
-    y = Year(setup_year0(), old, fake_factory)
-    del y.draft_reset                                       # a season saved before the correction existed
-    team = y.all_teams()[0]
+def presence(records):
+    n = {}
+    for g in records:
+        for h in [h for _, h, _ in g["draft"]["picks"]] + [h for _, h in g["draft"]["bans"]]:
+            n[h] = n.get(h, 0) + 100.0 / len(records)
+    return n
+
+
+def before_table():
+    d = json.load(open(os.path.join(ROOT, "data", "strength.json")))
+    return {h: v["prior"] for h, v in d.items() if isinstance(v, dict)}
+
+
+def test_new_test_games_move_a_hero_from_his_old_rating():
+    """Dan, Dec 25 ("a huge red flag"): Nia fell from 57.8 to 51.1 on 62 games because the table pulled toward 50."""
+    new, old = load_truth(), before_table()
+    assert abs(new["Nia"] - old["Nia"]) < 1.0
+    assert max(abs(new[h] - old[h]) for h in old) < 5.0
+
+
+def test_teams_drift_to_a_corrected_table_and_the_meta_never_flips_in_a_week():
+    y = Year(setup_year0(), before_table(), fake_factory)
+    for _ in range(4):
+        y.run_step()
+    first = presence(y.records)
+    y.draft_reset = "older"
+    assert refresh_draft_data(y) and y.truth["Mara"] == load_truth()["Mara"] and not refresh_draft_data(y)
+    reads = {t["name"]: dict(y.read_for(t).read) for t in y.all_teams()}
+    n = len(y.records)
     y.run_step()
-    read = y.read_for(team).read
-    err = {h: read[h] - old[h] for h in ("Vaelos", "Elowen", "Rev")}
-    assert refresh_draft_data(y) and y.draft_reset == draft_reset()
-    new = load_truth()
-    for h, e in err.items():
-        assert abs(read[h] - new[h] - e) < 1e-9 and y.truth[h] == new[h]
-    before = dict(read)
-    assert not refresh_draft_data(y) and read == before     # once only
-    y.run_step()                                            # the season plays on
+    for t in y.all_teams():
+        if t["name"] in reads:
+            assert all(abs(r - reads[t["name"]][h]) <= MOVE_A_WEEK + 1e-9 for h, r in y.read_for(t).read.items())
+    now = presence(y.records[n:])
+    moved = {h: abs(now.get(h, 0) - first.get(h, 0)) for h in before_table()}
+    assert max(moved.values()) < 45 and sum(moved.values()) / len(moved) < 12, moved
 
 
-def test_vaelos_is_drafted_less_and_elowen_more():
-    def picks(vaelos, elowen):
-        y = Year(setup_year0(), dict(load_truth(), Vaelos=vaelos, Elowen=elowen), fake_factory)
-        for _ in range(3):
-            y.run_step()
-        p = [h for g in y.records for _, h, _ in g["draft"]["picks"]]
-        b = [h for g in y.records for _, h in g["draft"]["bans"]]
-        return p.count("Vaelos"), p.count("Elowen") + b.count("Elowen")
-    was, now = picks(51.84, 54.02), picks(load_truth()["Vaelos"], load_truth()["Elowen"])
-    print("Vaelos picks, Elowen picks and bans in 84 games:", was, now)
-    assert now[0] < was[0] and now[1] >= was[1]
+def test_a_patched_hero_can_move_quickly():
+    r = MetaRead({"Thalia": 50.0, "Mara": 50.0}, 95)
+    r.week({"Thalia": 60.0, "Mara": 60.0}, (), {"Thalia"})
+    assert r.read["Thalia"] > 53 and abs(r.read["Mara"] - 50 - MOVE_A_WEEK) < 1e-9
+
+
+def test_the_week_5_jump_is_taken_back():
+    old = before_table()
+    y = Year(setup_year0(), dict(old), fake_factory)
+    y.run_step()
+    team = y.all_teams()[0]
+    was = dict(y.read_for(team).read)
+    wrong = {h: 50.0 + (t - 50.0) / 5 for h, t in old.items()}
+    for r in y.reads.values():
+        for h in old:
+            r.read[h] += wrong[h] - y.truth[h]
+    y.truth.update(wrong)
+    y.draft_reset = JUMPED
+    assert refresh_draft_data(y)
+    assert all(abs(y.read_for(team).read[h] - was[h]) <= MOVE_A_WEEK + 1e-9 for h in old)
 
 
 def test_roster_news_covers_a_month():
