@@ -46,6 +46,11 @@ def load_truth():
     return {h: v["strength"] for h, v in d.items() if isinstance(v, dict) and "strength" in v}
 
 
+def draft_reset():
+    """The last whole-table correction in data/strength.json (tools/o2_strength.py "reset"), or None."""
+    return json.load(open(os.path.join(ROOT, "data", "strength.json"))).get("_reset")
+
+
 INSTALLERS = []                             # functions(year) that add hooks; run on creation and after load
 
 
@@ -70,6 +75,7 @@ class Year:
         self.live = {"locked": list(live["locked"]), "released": dict(live["released"])}
         self.review = None
         self.reads = {}
+        self.draft_reset = draft_reset()     # a new year starts from the table as it is now
         self.records = []
         self.week_no = 0
         self.month, self.step = 1, 0                        # next week to play: month 1-11, step 0-3 (3 = the event)
@@ -145,6 +151,15 @@ class Year:
         truth = {h: t for h, t in self.truth.items() if h not in self.live["locked"]}
         for t in self.all_teams():
             self.read_for(t).week(truth, played.get(t["name"], ()))
+
+    def correct_truth(self, truth):
+        """A correction of the strength table itself (Dan, Dec 25: the old one came from the 58-kill engine). Every
+        team's read moves by the same amount as the truth, at once: teams keep their own small errors."""
+        for read in self.reads.values():
+            for h, t in truth.items():
+                if h in read.read:
+                    read.read[h] += t - self.truth.get(h, t)
+        self.truth.update(truth)
 
     # ---------------- patches ----------------
     def apply_patch(self, month):

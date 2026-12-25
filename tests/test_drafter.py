@@ -104,7 +104,7 @@ def test_meta_read_catch_up():
 
 def test_strength_pulls_small_samples_to_50():
     st = strength_from({"A": {"games": 10, "wins": 8}, "B": {"games": 1000, "wins": 600}})
-    assert 55.0 < st["A"] < 62.0 and 59.0 < st["B"] < 60.0
+    assert 50.5 < st["A"] < 52 and 57 < st["B"] < 60      # Dan, Dec 25: a hot 10 games barely move the read
 
 
 def test_featured_heroes_show_up_and_the_plain_roll_is_unchanged():

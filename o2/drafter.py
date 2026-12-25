@@ -37,7 +37,8 @@ TEMP_AT = ((40, 1.2), (95, 0.45))         # PICK: choice temperature (win-% poin
 TOP_OPTIONS = 6           # PICK: a team chooses among its 6 best options (keeps long tails of poor options out)
 READ_AT = ((40, 0.164), (64, 0.237), (95, 0.319))   # Dan, Dec 15: weekly catch-up at worst / average / best Drafting
 BVT_READ_BONUS = 0.068    # Dan, Dec 15: + to a week's catch-up per week the team has played the Hero in BvT-TV
-PRIOR_GAMES = 23.6        # batch samples are pulled toward 50% as if they had this many 50% games (as public rates)
+PRIOR_GAMES = 300.0       # Dan, Dec 25: a poor run must not make a viable Hero unpickable, so batch win rates are pulled
+                          # toward 50% as if they had this many 50% games (was 23.6; PICK: the number)
 
 
 def _interp(points, x):

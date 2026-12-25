@@ -8,6 +8,7 @@
   python tools/o2_season.py next-year --tag year1           # start the next year on the same league (keeps a copy)
   python tools/o2_season.py games --tag year1 --team "Zenith Gaming" --month 2   # list played games and their numbers
   python tools/o2_season.py replay --tag year1 --game 123   # re-play game 123 exactly and save a replay for the viewer
+  python tools/o2_season.py news --tag year1                # every roster move so far this year, and roster_news.json
   python tools/o2_season.py bvt-priority --tag year1        # (re)write out/bvt/week_<year>_<week>.json for every BvT-TV week
 
 After each BvT-TV week, out/bvt/week_<year>_<week>.json is written for the BvT-TV hero priority graphic:
@@ -31,7 +32,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from o2.league import setup_year0                     # noqa: E402
-from o2.year import PATCH_MONTH, Year, load_truth     # noqa: E402
+from o2.year import PATCH_MONTH, Year, draft_reset, load_truth     # noqa: E402
 
 
 def path(tag, name="state.pkl"):
@@ -115,6 +116,50 @@ def refresh_seed(y):
     sb = getattr(y.league, "scores", None)
     if sb is not None and y.year == 1 and sb.use_seed:
         sb.seed = ScoreBook(1).seed
+
+
+def refresh_draft_data(y):
+    """A season under way takes a corrected data/strength.json once, for every team at once (Dan, Dec 25). Patch updates
+    don't come through here: they reach teams through --changed and the weekly catch-up."""
+    now = draft_reset()
+    if now is None or getattr(y, "draft_reset", None) == now:
+        return False
+    y.correct_truth({h: t for h, t in load_truth().items() if h in y.truth})
+    y.draft_reset = now
+    print(f"draft data corrected for every team ({now})")
+    return True
+
+
+# Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
+NEWS_ORDER = ("new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
+
+
+def news(log):
+    """Log entries that are news: every pro-team move, and what happened to each orgless team."""
+    keep = [e for e in log if e["kind"] in NEWS_ORDER or e["kind"].startswith("orgless")]
+    return sorted(keep, key=lambda e: (e["year"], e["month"], e["region"] or "", e["kind"].startswith("orgless"),
+                                       NEWS_ORDER.index(e["kind"]) if e["kind"] in NEWS_ORDER else 99))
+
+
+def news_line(e):
+    who, team, why = e["who"], e["team"], e["reason"]
+    k = e["kind"]
+    said = {"sign": f"{team} signed {who}", "release": f"{team} dropped {who}", "bench": f"{team} benched {who}",
+            "lineup": f"{team} now start {who}", "new-org": f"{team} will become a new org",
+            "coach-fire": f"{team} fired coach {who}", "coach-hire": f"{team} hired coach {who}",
+            "hiatus": f"{who} left {team}'s lineup for a break", "orgless": f"New orgless team: {team}",
+            "orgless-apart": f"{team} (orgless) split up", "orgless-leave": f"{who} left {team} (orgless)",
+            "orgless-rename": f"{who} (orgless) renamed {team}", "orgless-core": f"{team} (orgless) rebuilt"}
+    return f"{e['region']}: {said.get(k, f'{who} ({team})')}. {why}"
+
+
+def print_news(entries):
+    if not entries:
+        print("  roster news: none")
+        return
+    print("  roster news:")
+    for e in entries:
+        print("    " + news_line(e))
 
 
 def rescore(y, games):
@@ -224,7 +269,7 @@ def replay_game(y, tag, i):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -276,7 +321,18 @@ def main():
         print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
               f"pass --changed on the first week")
         return
+    if a.cmd == "news":
+        got = news([e for e in y.league.log if e["year"] == y.year])
+        for m in sorted({e["month"] for e in got}):
+            print(f"month {m}")
+            print_news([e for e in got if e["month"] == m])
+        json.dump(got, open(path(a.tag, "roster_news.json"), "w"), indent=1, ensure_ascii=False)
+        print(f"wrote {path(a.tag, 'roster_news.json')}")
+        y.close()
+        return
     refresh_seed(y)
+    if a.cmd == "week":
+        refresh_draft_data(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):
@@ -335,12 +391,13 @@ def main():
                 a.changed = None                       # one patch per call
             t0 = time.time()
             print(f"month {y.month}, week {y.step + 1} ...", flush=True)
-            start = len(y.records)
+            start, logged = len(y.records), len(y.league.log)
             out = y.run_step()
             s = summary(out)
             s["games"] = week_report(y, start)
             s["checks"] = week_checks(s["games"])
             s["week_no"], s["year"] = y.week_no, y.year
+            s["news"] = news(y.league.log[logged:])
             json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
             if out["kind"] == "bvt":
                 print("  hero priority:", write_bvt_priority(s, y.year))
@@ -354,6 +411,7 @@ def main():
                 for e in s["events"]:
                     win = next((n for n, p in e["placements"].items() if p == "1st"), None)
                     print(f"  {e['event']}: {win}")
+            print_news(s["news"])
     finally:
         y.close()
 

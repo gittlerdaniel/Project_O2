@@ -3,7 +3,10 @@ Dan's balance batches, carried across patches until the Hero changes.
 
 data/strength_sources.json lists the patch batches in order, with the Heroes each patch changed (or released):
   {"patches": [{"patch": "Dec 16", "tag": "p16", "changed": ["Grimstag", ...]}, ...]}
-A Hero's record = every batch from the last patch that changed it onward (all batches if it never changed).
+A Hero's record = every batch from the last patch that changed it onward (all batches if it never changed). An entry can
+hold its counts itself ("record": {Hero: {"games", "wins"}}) in place of a batch tag. Batches before every Hero's last
+change are not read. "reset" names a correction of the whole table (an engine change, not a patch): a running season
+takes it at once (tools/o2_season.py refresh_draft_data).
 
   python tools/o2_strength.py            # writes data/strength.json and prints the table
 
@@ -27,10 +30,12 @@ def batch_records(tag):
     for f in sorted(os.listdir(folder)):
         if not f.endswith(".json") or f in ("summary.json", "public_report.json"):
             continue
+        if not os.path.getsize(os.path.join(folder, f)):
+            continue                                         # an interrupted game
         g = json.load(open(os.path.join(folder, f)))
         if g.get("winner") not in ("A", "B") or g.get("public"):
             continue
-        for r in g["heroes"]:
+        for r in g.get("heroes") or []:
             s = rec.setdefault(r["name"], {"games": 0, "wins": 0})
             s["games"] += 1
             s["wins"] += int(r["team"] == g["winner"])
@@ -39,7 +44,16 @@ def batch_records(tag):
 
 def build(sources):
     patches = sources["patches"]
-    per = [batch_records(p["tag"]) for p in patches]
+    last = {h: i for i, p in enumerate(patches) for h in p.get("changed", [])}
+    first = min(last.values(), default=0)
+    if first:                                                # any Hero never changed needs every batch
+        seen = {h for p in patches[:first] for h in p.get("record", {})}
+        old = os.path.join(ROOT, "data", "strength.json")
+        if os.path.exists(old):
+            seen |= {h for h, v in json.load(open(old)).items() if isinstance(v, dict)}
+        if seen - set(last):
+            first = 0
+    per = [{} if i < first else p["record"] if "record" in p else batch_records(p["tag"]) for i, p in enumerate(patches)]
     heroes = sorted({h for r in per for h in r})
     out = {}
     for h in heroes:
@@ -58,7 +72,9 @@ def build(sources):
 if __name__ == "__main__":
     src = json.load(open(os.path.join(ROOT, "data", "strength_sources.json")))
     out = build(src)
+    if src.get("reset"):
+        out["_reset"] = src["reset"]
     json.dump(out, open(os.path.join(ROOT, "data", "strength.json"), "w"), indent=1)
     print(f"{'Hero':<12}{'games':>6}{'raw %':>7}{'strength':>9}  since")
-    for h, r in sorted(out.items(), key=lambda x: -x[1]["strength"]):
+    for h, r in sorted(((h, r) for h, r in out.items() if isinstance(r, dict)), key=lambda x: -x[1]["strength"]):
         print(f"{h:<12}{r['games']:>6}{(r['raw'] if r['raw'] is not None else 0):>7.1f}{r['strength']:>9.2f}  {r['since']}")

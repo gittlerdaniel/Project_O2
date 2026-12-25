@@ -1,5 +1,5 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there).",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so every record restarts at nosoft (100 games) and sides (180 games, 90 matchups on both sides). Season results never feed this table (Dan, Dec 25): one poor tournament can't change how teams rate a Hero, only Dan's test batches and patches do.",
  "patches": [
   {
    "patch": "Dec 16",
@@ -69,6 +69,48 @@
     "Yago",
     "Zhari"
    ]
+  },
+  {
+   "patch": "Dec 23 (kill fix)",
+   "tag": "nosoft",
+   "changed": [
+    "Allegro",
+    "Bluffstone",
+    "Dorla",
+    "Elowen",
+    "Ghasha",
+    "Grimstag",
+    "Hester",
+    "Ivar",
+    "Jiao",
+    "Kairon",
+    "Lilith",
+    "Maelyn",
+    "Mara",
+    "Miyabi",
+    "Nadaar",
+    "Nia",
+    "Ormund",
+    "Puck",
+    "Qadir",
+    "Rev",
+    "Rhomir",
+    "Seira",
+    "Syrelle",
+    "Thalia",
+    "Torvar",
+    "Uma",
+    "Vaelos",
+    "Wickward",
+    "Yago",
+    "Zhari"
+   ]
+  },
+  {
+   "patch": "Dec 23 (kill fix)",
+   "tag": "sides",
+   "changed": []
   }
- ]
+ ],
+ "reset": "2026-12-25 kill fix"
 }
