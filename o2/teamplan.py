@@ -243,6 +243,9 @@ class TeamPlanMixin:
         w = self.w
         foe = "B" if team == "A" else "A"
         mine = [h for h in self._team(team) if h.alive]
+        closing = self.close_out(team)                    # after a wipe a building comes first (Dan, Dec 25)
+        if closing:
+            mine = [h for h in mine if not self.state[h.uid].get("siege")]
         calls, taken = {}, set()
         prev = self.calls_seen.get(team, {})
 
@@ -279,7 +282,7 @@ class TeamPlanMixin:
                 taken.update(h.uid for h in group)
 
         obs = {o["key"]: o for o in self.objectives()}
-        for key in ("tarrasque", "manticore"):
+        for key in () if closing else ("tarrasque", "manticore"):
             ob = obs[key]
             group = [h for h in mine if h.uid not in taken]
             if key == "manticore" and not (self.must_contest(team, "manticore") and w.t >= LANE_PHASE_T):

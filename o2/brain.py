@@ -933,6 +933,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         lane = self.lanes[u.uid]
         st["busy"] = False
         st["why"] = None                                 # which branch decided (for measurement only)
+        from .siege import CLOSE_OUT
+        if CLOSE_OUT and st.get("low") and u.hp >= LOW_CLEAR * u.max_hp:
+            st["low"] = False                            # healed (Dec 25: a task used to skip the check further down)
         if not u.alive or u.mode == "recall" or getattr(u, "cast", None) or getattr(u, "door", None) or \
                 getattr(u, "flight", None):
             st["busy"] = u.alive

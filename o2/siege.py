@@ -88,6 +88,13 @@ JG_WAVE_WALK = float(__import__("os").environ.get("O2_JG_WAVE_WALK", "0") or 0)
 BASE_CLEAR = __import__("os").environ.get("O2_BASE_CLEAR", "1") not in ("", "0")
 BASE_HANDS = {"mainframe": 2, "battery": 1}
 CLEAR_HP = 0.30
+# O2_CLOSE_OUT (Dan, Dec 25, bug fix; 0 = before; "map pressure should always be the priority"). Replays of batch games
+# 8305 and 8333s: five enemies dead, the Effigy open and 20 s away, and the team did the Tarrasque; a push on the Effigy
+# was called off with the third Hero seconds away; healed Heroes stayed marked "low" on a task, which bars every push.
+# With WIPE_AT+ enemies dead a building the team can reach in time comes before the Manticore and Tarrasque (one we have
+# nearly killed is finished first); a push waits up to GATHER_MORE s for Heroes under NEARLY s away; "low" ends at half health
+CLOSE_OUT = __import__("os").environ.get("O2_CLOSE_OUT", "1") not in ("", "0")
+WIPE_AT, NEARLY, GATHER_MORE = 4, 8.0, 12.0
 RAID_NEAR, RAID_HURT, RAID_FAR = 6.0, 0.50, 40.0   # raiders count within range + 6 m; under half health, within 40 m
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
@@ -246,7 +253,8 @@ class SiegeMixin:
         alive_them = sum(1 for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive)
         if alive_us - alive_them < PRESS_UP:
             return False
-        window = min(h.respawn_at for h in dead) - w.t
+        back = sorted(h.respawn_at for h in dead)
+        window = back[1 if CLOSE_OUT and len(dead) >= WIPE_AT else 0] - w.t    # after a wipe one returning Hero is no stop
         seen = [h for h in w.units.values() if h.kind == "hero" and h.team == foe and h.alive and w.sees(team, h)]
         best = None
         for s in sorted((x for x in w.structs if x.team == foe and x.alive and w.hittable(x)), key=lambda x: x.sym):
@@ -278,6 +286,46 @@ class SiegeMixin:
         w.event("siege_start", team=team, target=s.name, heroes=[h.name for h in group], ratio=round(ratio, 2),
                 press=True, window=round(window, 1))
         return True
+
+    def close_out(self, team):
+        """O2_CLOSE_OUT: after a wipe, push a building instead of going to the Manticore or Tarrasque. True while the team
+        is on a push with 3+ enemies still dead, or when one starts now."""
+        w = self.w
+        if not CLOSE_OUT or w.t < LANE_PHASE:
+            return False
+        hs = [h for h in w.units.values() if h.kind == "hero"]
+        dead = sum(1 for h in hs if h.team != team and not h.alive)
+        mine = [h for h in hs if h.team == team and h.alive and h.uid in self.lanes]
+        if dead >= WIPE_AT - 1 and any((self.state[h.uid].get("siege") or {}).get("press") for h in mine):
+            return True
+        if dead < WIPE_AT:
+            return False
+        for ob in self.objectives():
+            m = ob.get("unit")
+            if ob["kind"] in ("manticore", "tarrasque") and m is not None and m.alive and m.hp < 0.25 * m.max_hp and \
+                    w.units.get(m.aggro) is not None and w.units[m.aggro].team == team:
+                return False                               # nearly ours: finish it
+        if any(self.state[h.uid].get("siege") for h in mine):
+            return True                                    # already on a building
+        kept = {h.uid: self.state[h.uid].get("task") for h in mine}
+        for h in mine:
+            if (kept[h.uid] or {}).get("kind") in ("manticore", "tarrasque"):
+                self.state[h.uid]["task"] = None
+        if self._press(team):
+            return True
+        for h in mine:
+            self.state[h.uid]["task"] = kept[h.uid]
+        return False
+
+    def _nearly_gathered(self, u, s):
+        """O2_CLOSE_OUT: enough of the push is here or under NEARLY s away, and it has waited under GATHER_MORE s extra."""
+        w, sg = self.w, self.state[u.uid]["siege"]
+        if not CLOSE_OUT or w.t > sg["go_at"] + GATHER_MORE:
+            return False
+        at = STRUCT_RANGE + STAGE_BACK + 10.0
+        away = sorted(max(0.0, _d(w.units[x].pos, s.pos) - at) / max(1.0, w.eff_speed(w.units[x])) for x in sg["group"]
+                      if x in w.units and w.units[x].alive and (self.state.get(x, {}).get("siege") or {}).get("sid") == sg["sid"])
+        return len(away) >= sg["need"] and 0.0 < away[sg["need"] - 1] <= NEARLY
 
     def _closer(self, team):
         """Right after taking the Manticore or the Tarrasque: push with the buff while it lasts."""
@@ -415,6 +463,9 @@ class SiegeMixin:
             else:
                 self._goto(u, stage)
                 return True
+        if sg.get("need") and not sg.get("in") and self._nearly_gathered(u, s):
+            self._goto(u, self._stage_point(u.team, s))
+            return True
         if sg.get("need") and not sg.get("in") and not self._gathered(u, s):
             return False                                   # Dec 23: the group never gathered: the push is off
         tgt = w.units.get(s.target) if s.target is not None else None
