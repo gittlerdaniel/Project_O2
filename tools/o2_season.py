@@ -9,6 +9,7 @@
   python tools/o2_season.py games --tag year1 --team "Zenith Gaming" --month 2   # list played games and their numbers
   python tools/o2_season.py replay --tag year1 --game 123   # re-play game 123 exactly and save a replay for the viewer
   python tools/o2_season.py news --tag year1                # every roster move so far this year, and roster_news.json
+  python tools/o2_season.py redo --tag year1             # take back the last week, so `week` plays it again
   python tools/o2_season.py bvt-priority --tag year1        # (re)write out/bvt/week_<year>_<week>.json for every BvT-TV week
 
 After each BvT-TV week, out/bvt/week_<year>_<week>.json is written for the BvT-TV hero priority graphic:
@@ -121,6 +122,11 @@ def refresh_seed(y):
 JUMPED = "2026-12-25 kill fix"
 
 
+def prior_table(y):
+    table = json.load(open(os.path.join(ROOT, "data", "strength.json")))
+    return {h: v["prior"] for h, v in table.items() if isinstance(v, dict) and "prior" in v and h in y.truth}
+
+
 def refresh_draft_data(y):
     """A season under way takes a corrected data/strength.json once; teams then drift to it week by week (Dan, Dec 25).
     Patch updates don't come through here: they reach teams through --changed and the weekly catch-up."""
@@ -129,8 +135,7 @@ def refresh_draft_data(y):
         return False
     before = None
     if getattr(y, "draft_reset", None) == JUMPED:            # year1h's week 5: every read jumped at once; take it back
-        table = json.load(open(os.path.join(ROOT, "data", "strength.json")))
-        before = {h: v["prior"] for h, v in table.items() if isinstance(v, dict) and "prior" in v and h in y.truth}
+        before = prior_table(y)
     y.correct_truth({h: t for h, t in load_truth().items() if h in y.truth}, before)
     y.draft_reset = now
     print(f"draft data corrected for every team ({now})")
@@ -253,6 +258,68 @@ def write_bvt_priority(summary, year):
     return out
 
 
+def keep_before(tag, week_no):
+    """A copy of the season from before this week (Dan, Dec 26), so a bad week can be played again: redo."""
+    import glob
+    import shutil
+    folder = path(tag, "before")
+    os.makedirs(folder, exist_ok=True)
+    shutil.copy2(path(tag), os.path.join(folder, f"state_before_week_{week_no:02d}.pkl"))
+    for f in sorted(glob.glob(os.path.join(folder, "state_before_week_*.pkl")))[:-6]:
+        os.remove(f)                                         # the last six weeks are plenty
+
+
+def redo(tag):
+    """Take back the last week so `week` plays it again. The old week's files go to out/season/<tag>/undone_week_NN."""
+    import gzip
+    import pickle
+    import shutil
+    from o2.undo import undo_bvt_week
+    y = Year.load(path(tag))
+    wk = y.week_no
+    if not wk:
+        sys.exit("no week has been played")
+    n = y.steps[-1]["games"]
+    start = len(y.records) - n
+    job_file = y.records[start].get("job_file")
+    kept = path(tag, os.path.join("before", f"state_before_week_{wk:02d}.pkl"))
+    new = None
+    if os.path.exists(kept):
+        new, back = kept, []
+    else:
+        if getattr(y, "draft_reset", None) != JUMPED:
+            sys.exit(f"there is no copy from before week {wk}; nothing changed")
+        if not job_file or not os.path.exists(path(tag, os.path.join("jobs", job_file))):
+            sys.exit(f"week {wk}'s saved games ({job_file}) are missing; nothing changed")
+        with gzip.open(path(tag, os.path.join("jobs", job_file)), "rb") as fh:
+            jobs = pickle.load(fh)
+        try:
+            back = undo_bvt_week(y, jobs, prior_table(y))["back"]
+        except ValueError as e:
+            sys.exit(f"week {wk} can't be taken back: {e}; nothing changed")
+        y.draft_reset = "before the kill fix"                # the week now starts by drifting to the corrected table
+    away = path(tag, f"undone_week_{wk:02d}")
+    i = 2
+    while os.path.exists(away):
+        away = path(tag, f"undone_week_{wk:02d}_{i}")
+        i += 1
+    os.makedirs(away)
+    shutil.copy2(path(tag), os.path.join(away, "state.pkl"))
+    for f in (path(tag, f"week_{wk:02d}.json"), path(tag, os.path.join("jobs", job_file or "")),
+              os.path.join(ROOT, "out", "bvt", f"week_{y.year}_{wk}.json")):
+        if os.path.isfile(f):
+            shutil.move(f, os.path.join(away, os.path.basename(f) if "bvt" not in f else "bvt_" + os.path.basename(f)))
+    if new:
+        shutil.copy2(new, path(tag))
+        y = Year.load(path(tag))
+    else:
+        y.save(path(tag))
+    print(f"week {wk} taken back ({n} games); its files are in {away}")
+    for who, team in back:
+        print(f"    {who} is back on {team}")
+    print(f"next: month {y.month}, week {y.step + 1}; weeks played {y.week_no}; games {len(y.records)}")
+
+
 def game_label(i, g):
     c = g["ctx"]
     where = " ".join(str(c[k]) for k in ("event", "region", "stage") if c.get(k))
@@ -287,7 +354,7 @@ def replay_game(y, tag, i):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news", "redo"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -308,6 +375,9 @@ def main():
         y.save(st)
         y.close()
         print(f"new year saved: {st}")
+        return
+    if a.cmd == "redo":
+        redo(a.tag)
         return
     y = Year.load(st, workers=a.workers if a.cmd in ("week", "december") else None)
     if a.cmd == "december":
@@ -410,6 +480,7 @@ def main():
                 a.changed = None                       # one patch per call
             t0 = time.time()
             print(f"month {y.month}, week {y.step + 1} ...", flush=True)
+            keep_before(a.tag, y.week_no + 1)
             start, logged = len(y.records), len(y.league.log)
             out = y.run_step()
             s = summary(out)
