@@ -100,3 +100,17 @@ def test_roster_news_covers_a_month():
     assert any(e["kind"].startswith("orgless") for e in got)
     for e in got:
         assert e["region"] in news_line(e) and "None" not in news_line(e)
+
+
+def test_news_says_who_replaced_an_orgless_player():
+    y = Year(setup_year0(), load_truth(), fake_factory)
+    for _ in range(7):
+        y.run_step()
+    log = [e for e in y.league.log if e["kind"].startswith("orgless")]
+    walked = [i for i, e in enumerate(log) if e["kind"] == "orgless-leave" and e["reason"].startswith("Walked")]
+    assert walked
+    for i in walked:
+        assert log[i + 1]["kind"] == "orgless-join" and log[i + 1]["team"] == log[i]["team"]
+        assert log[i + 1]["who"] != log[i]["who"] and "joined" in news_line(log[i + 1])
+    new = [e for e in log if e["kind"] == "orgless" and e["month"] > 0]
+    assert new and all(len(e["players"]) == 6 and e["players"][0] in news_line(e) for e in new)

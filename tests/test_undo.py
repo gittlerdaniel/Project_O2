@@ -75,7 +75,7 @@ def test_week_5_is_taken_back_exactly(folder, monkeypatch, salt):
     S.stash_jobs(y, "t")
     y.save(S.path("t"))
     kinds = {e["kind"] for e in y.league.log if e["month"] == 2}
-    if kinds - {"orgless-leave"}:
+    if kinds - {"orgless-leave", "orgless-join"}:
         with pytest.raises(SystemExit):
             S.redo("t")
         return

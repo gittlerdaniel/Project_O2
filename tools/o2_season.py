@@ -9,6 +9,7 @@
   python tools/o2_season.py games --tag year1 --team "Zenith Gaming" --month 2   # list played games and their numbers
   python tools/o2_season.py replay --tag year1 --game 123   # re-play game 123 exactly and save a replay for the viewer
   python tools/o2_season.py news --tag year1                # every roster move so far this year, and roster_news.json
+  python tools/o2_season.py orgless --tag year1          # every orgless team's current six
   python tools/o2_season.py redo --tag year1             # take back the last week, so `week` plays it again
   python tools/o2_season.py bvt-priority --tag year1        # (re)write out/bvt/week_<year>_<week>.json for every BvT-TV week
 
@@ -172,8 +173,18 @@ def news_line(e):
             "coach-fire": f"{team} fired coach {who}", "coach-hire": f"{team} hired coach {who}",
             "hiatus": f"{who} left {team}'s lineup for a break", "orgless": f"New orgless team: {team}",
             "orgless-apart": f"{team} (orgless) split up", "orgless-leave": f"{who} left {team} (orgless)",
+            "orgless-join": f"{who} joined {team} (orgless)",
             "orgless-rename": f"{who} (orgless) renamed {team}", "orgless-core": f"{team} (orgless) rebuilt"}
-    return f"{e['region']}: {said.get(k, f'{who} ({team})')}. {why}"
+    six = f": {', '.join(e['players'])}" if e.get("players") else ""
+    return f"{e['region']}: {said.get(k, f'{who} ({team})')}. {why}{six}"
+
+
+def print_orgless(y):
+    """Every orgless team's six right now."""
+    for region, teams in y.league.orgless.items():
+        print(region)
+        for t in teams:
+            print(f"    {t['name']}: " + ", ".join(f"{h or 'open'} ({pos})" for pos, h in t["starters"].items()))
 
 
 def print_news(entries):
@@ -354,7 +365,7 @@ def replay_game(y, tag, i):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news", "redo"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news", "redo", "orgless"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -408,6 +419,10 @@ def main():
         ny.save(st)
         print(f"year {ny.year} ready (year {y.year} kept as state_year{y.year}.pkl); January starts patch 1.0: "
               f"pass --changed on the first week")
+        return
+    if a.cmd == "orgless":
+        print_orgless(y)
+        y.close()
         return
     if a.cmd == "news":
         got = news([e for e in y.league.log if e["year"] == y.year])

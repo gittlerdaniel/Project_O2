@@ -189,7 +189,7 @@ def leave_orgless(lg, team, handle, month, reason, refill=True):
     lg.note(month, team["region"], "orgless-leave", handle, team["name"], reason)
     if refill:
         lg.fill_orgless(team, team["region"], rng(lg.year, month, "orgless-refill", team["name"], handle),
-                        exclude=(handle,))
+                        exclude=(handle,), month=month)
 
 
 def drop_orgless(lg, team, month, reason):
@@ -217,7 +217,7 @@ def orgless_monthly(lg, month):
                     old = t["name"]
                     t["name"] = lg.free_orgless_name(region, r)
                     lg.note(month, region, "orgless-rename", old, t["name"], f"Core of {len(core)} renamed")
-                lg.fill_orgless(t, region, r)
+                lg.fill_orgless(t, region, r, month=month)
                 lg.note(month, region, "orgless-core", t["name"], t["name"], f"Kept a core of {len(core)}, refilled")
         for _ in range(roll(r, ORGLESS_NEW)):
             if len(lg.orgless[region]) < ORGLESS_MAX:

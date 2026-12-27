@@ -27,7 +27,7 @@ def undo_bvt_week(y, jobs, before):
     if set(range(start, len(y.records))) - set(jobs):
         raise ValueError("this week's saved game jobs are missing")
     moves = [e for e in lg.log if e["year"] == y.year and e["month"] == month]
-    if any(e["kind"] != "orgless-leave" for e in moves):
+    if any(e["kind"] not in ("orgless-leave", "orgless-join") for e in moves):
         raise ValueError("a roster move this week can't be taken back: " + ", ".join(sorted({e["kind"] for e in moves})))
     if moves and lg.log[-len(moves):] != moves:
         raise ValueError("the season log is not in order")
@@ -56,7 +56,7 @@ def undo_bvt_week(y, jobs, before):
         champs[r] = (teams.get(champion), streak, out)
 
     # nothing below can fail
-    for e in reversed(moves):                                # the player who walked away gets his place back
+    for e in [m for m in reversed(moves) if m["kind"] == "orgless-leave"]:   # the player who walked away gets his place back
         teams[e["team"]]["starters"][lg.players[e["who"]]["pos"]] = e["who"]
     if moves:
         del lg.log[-len(moves):]
@@ -113,4 +113,4 @@ def undo_bvt_week(y, jobs, before):
                 run[r] = [None, 0]
             else:
                 note_bvt_run(lg, y.year, r, *run[r])
-    return {"week": wk, "games": n, "back": [(e["who"], e["team"]) for e in moves]}
+    return {"week": wk, "games": n, "back": [(e["who"], e["team"]) for e in moves if e["kind"] == "orgless-leave"]}

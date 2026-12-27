@@ -155,8 +155,9 @@ class League:
         names = [n for n in ORGLESS_NAMES[region] if n not in active]
         return r.choice(names) if names else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
 
-    def fill_orgless(self, team, region, r, exclude=()):
-        """Fill every open position: a random pick among the 3 best free players left at that position."""
+    def fill_orgless(self, team, region, r, exclude=(), month=None):
+        """Fill every open position: a random pick among the 3 best free players left at that position. month: log each
+        player who joins (Dan, Dec 27: the news said who left but not who replaced him)."""
         for pos in POSITIONS:
             if team["starters"].get(pos):
                 continue
@@ -166,6 +167,8 @@ class League:
                 team["starters"][pos] = None
                 continue
             team["starters"][pos] = r.choice(left[:PICK_AMONG])["handle"]
+            if month is not None:
+                self.note(month, region, "orgless-join", team["starters"][pos], team["name"], f"Joined at {pos}")
         return team
 
     def form_orgless(self, region, month, r, core=None):
@@ -174,6 +177,7 @@ class League:
         self.orgless[region].append(team)
         self.fill_orgless(team, region, r)
         self.note(month, region, "orgless", team["name"], team["name"], "Formed from the unsigned pool")
+        self.log[-1]["players"] = [h for h in team["starters"].values() if h]
         return team
 
     def roll_orgless(self, month, purpose):
