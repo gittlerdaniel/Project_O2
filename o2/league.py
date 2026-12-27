@@ -56,6 +56,7 @@ def ceiling_for(player):
 
 
 # Orgless team names, 25 per region (Pro Play, "Orgless team names"; Dan, Dec 14-15)
+OLD_MEMBERS = 2                                               # of the old six, to take a used name back
 ORGLESS_NAMES = {
     "Korea": ["Dragon Boys", "Hungry", "Chicken Fingers", "Penguins", "Mystery Meat", "Kimchi King", "baegopa",
               "Shotcallers", "Minus", "Geniuses", "Moby Dick", "Team Basketball", "Team Bahamut", "Chaebol Chaebol",
@@ -150,10 +151,28 @@ class League:
                          "team": team, "reason": reason})
 
     # ---------------- orgless teams ----------------
-    def free_orgless_name(self, region, r):
+    def remember_names(self, region):
+        """Every orgless name used so far -> the last six who played under it (longest unused first)."""
+        if not hasattr(self, "orgless_names_used"):
+            self.orgless_names_used = {}
+        used = self.orgless_names_used.setdefault(region, {})
+        for t in self.orgless[region]:
+            used.pop(t["name"], None)
+            used[t["name"]] = [h for h in t["starters"].values() if h]
+        return used
+
+    def free_orgless_name(self, region, r, six=()):
+        """A name no other team has had (Dan, Dec 27: Passionfruit must not become Nightmare on Main Street). A name comes
+        back only for a team with OLD_MEMBERS or more of the six who last had it, or, once every name has been used,
+        the one unused the longest."""
+        used = self.remember_names(region)
         active = {t["name"] for t in self.orgless[region]}
-        names = [n for n in ORGLESS_NAMES[region] if n not in active]
-        return r.choice(names) if names else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
+        left = [n for n in ORGLESS_NAMES[region] if n not in active]
+        names = [n for n in left if n not in used or len(set(six) & set(used[n])) >= OLD_MEMBERS]
+        if names:
+            return r.choice(names)
+        old = [n for n in used if n in left]
+        return old[0] if old else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
 
     def fill_orgless(self, team, region, r, exclude=(), month=None, had=()):
         """Fill every open position: a random pick among the 3 best free players left at that position. month: log each
@@ -173,10 +192,11 @@ class League:
         return team
 
     def form_orgless(self, region, month, r, core=None):
-        team = {"name": self.free_orgless_name(region, r), "region": region, "kind": "orgless", "coach": None,
+        team = {"name": None, "region": region, "kind": "orgless", "coach": None,
                 "starters": dict(core or {}), "sub": None, "formed": (self.year, month)}
-        self.orgless[region].append(team)
         self.fill_orgless(team, region, r)
+        team["name"] = self.free_orgless_name(region, r, [h for h in team["starters"].values() if h])
+        self.orgless[region].append(team)
         self.note(month, region, "orgless", team["name"], team["name"], "Formed from the unsigned pool")
         self.log[-1]["players"] = [h for h in team["starters"].values() if h]
         return team

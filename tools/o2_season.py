@@ -155,6 +155,15 @@ def refresh_signatures(y):
     return moved
 
 
+def refresh_orgless_names(y):
+    """A season under way learns its used orgless names once (Dan, Dec 27; o2/rosters.py)."""
+    from o2.rosters import fix_orgless_names
+    back = fix_orgless_names(y.league, y.records)
+    for wrong, own in back:
+        print(f"orgless names: the team that renamed itself {wrong} is {own} again")
+    return back
+
+
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
 NEWS_ORDER = ("new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
@@ -438,6 +447,7 @@ def main():
     if a.cmd == "week":
         refresh_draft_data(y)
         refresh_signatures(y)
+        refresh_orgless_names(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):

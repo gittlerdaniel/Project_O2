@@ -18,7 +18,7 @@ Claude's readings, flagged for Dan (the docs don't say):
   * An orgless core that is kept takes a new name half the time.
   * "Reaches a regional event's semifinal" (the 22.2% new-org roll) = finishes in the top 4.
 """
-from .league import contract_years, coach_contract_years, rng, roll
+from .league import OLD_MEMBERS, ORGLESS_NAMES, contract_years, coach_contract_years, rng, roll
 from .season import POSITIONS, REGIONS
 
 SHORTLIST, WITHIN, SHORT_W = 5, 7.4, (31.7, 24.3, 19.6, 14.1, 10.3)
@@ -193,8 +193,54 @@ def leave_orgless(lg, team, handle, month, reason, refill=True):
 
 
 def drop_orgless(lg, team, month, reason):
+    lg.remember_names(team["region"])
     lg.orgless[team["region"]].remove(team)
     lg.note(month, team["region"], "orgless-apart", team["name"], team["name"], reason)
+
+
+def fix_orgless_names(lg, records):
+    """Once per running season (Dan, Dec 27): learn which names were used and by whom, and give a team that renamed itself
+    to another squad's old name its own name back. Returns [(wrong name, own name)]."""
+    if hasattr(lg, "orgless_names_used"):
+        return []
+    region_of = {n: reg for reg, names in ORGLESS_NAMES.items() for n in names}
+    squads, back = {}, []                                    # name -> last six seen under it before the rename
+    done = {e["team"] for e in lg.log if e["kind"] == "orgless-rename"}
+    renamed_at = {n: max(e["month"] for e in lg.log if e["kind"] == "orgless-rename" and e["team"] == n
+                         and e["year"] == lg.year) for n in done
+                  if any(e["kind"] == "orgless-rename" and e["team"] == n and e["year"] == lg.year for e in lg.log)}
+    for g in records:
+        for side, name in (("A", g["blue"]), ("B", g["red"])):
+            if name in region_of and g["ctx"].get("month", 0) <= renamed_at.get(name, 99):
+                six = [x["handle"] for x in g.get("rows") or [] if x["team"] == side]
+                if six:
+                    squads[name] = six
+    for e in [e for e in lg.log if e["kind"] == "orgless-rename"]:
+        t = next((t for t in lg.orgless[e["region"]] if t["name"] == e["team"]), None)
+        i = next(k for k, x in enumerate(lg.log) if x is e)
+        before = any(e["team"] in (x["team"], x["who"]) and x["region"] == e["region"] for x in lg.log[:i])
+        if not t or not (before or e["team"] in squads):
+            continue
+        own = e["who"]
+        if len(set(lg.roster(t)) & set(squads.get(e["team"], ()))) >= OLD_MEMBERS \
+                or any(o["name"] == own for o in lg.orgless[e["region"]]):
+            continue
+        for x in lg.log[i + 1:]:
+            if x["region"] == e["region"]:
+                x["team"] = own if x["team"] == e["team"] else x["team"]
+                x["who"] = own if x["who"] == e["team"] else x["who"]
+        lg.log.remove(e)
+        t["name"] = own
+        back.append((e["team"], own))
+    used = {reg: {} for reg in REGIONS}
+    seen = [n for e in lg.log if e["kind"].startswith("orgless") for n in (e["who"], e["team"])]
+    for n in list(squads) + seen:
+        if n in region_of:
+            used[region_of[n]].setdefault(n, squads.get(n, []))
+    lg.orgless_names_used = used
+    for reg in REGIONS:
+        lg.remember_names(reg)
+    return back
 
 
 def orgless_monthly(lg, month):
@@ -215,7 +261,7 @@ def orgless_monthly(lg, month):
                         t["starters"][pos] = None
                 if r.random() < CORE_RENAME:
                     old = t["name"]
-                    t["name"] = lg.free_orgless_name(region, r)
+                    t["name"] = lg.free_orgless_name(region, r, core)
                     lg.note(month, region, "orgless-rename", old, t["name"], f"Core of {len(core)} renamed")
                 lg.fill_orgless(t, region, r, month=month, had=hs)
                 lg.note(month, region, "orgless-core", t["name"], t["name"], f"Kept a core of {len(core)}, refilled")

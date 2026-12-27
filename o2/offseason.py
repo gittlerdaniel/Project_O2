@@ -637,6 +637,7 @@ def step7_free_agency(year):
 def step8_orgless(year):
     lg, y = year.league, year.year
     for region in REGIONS:
+        lg.remember_names(region)
         lg.orgless[region] = []
     lg.year = y + 1
     lg.roll_orgless(12, "december-orgless")
