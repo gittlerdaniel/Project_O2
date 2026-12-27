@@ -30,7 +30,7 @@ def keep(w, v):
 def test_jiao_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None,) * 4)
-    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (705, 66, 0.651, 2.6)   # 1.0.8 (Dan, Dec 18): 705
+    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (705, 66, 0.66, 2.6)   # 1.0.8 (Dan, Dec 18): 705
     level(w, j, 16)
     assert math.isclose(j.max_hp, 705 + 15 * 79)
 

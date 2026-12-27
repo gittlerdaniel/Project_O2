@@ -607,13 +607,13 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return {"support": "Support", "frontline": "Tank", "frontliner": "Tank", "marksman": "ADC"}.get(role, "SDC")
 
     def starter_of(self, u):
-        """Dan, Dec 14 (Items doc, Starter items): junglers Hunter's Knife, supports Beggar's Purse, Tanks and
+        """Dan, Dec 14 (Items doc, Starter items): junglers Hunter's Knife, supports and Flex Tanks Beggar's Purse, Tanks and
         mid/late or late laners Shield, other ADCs Blade and other SDCs Ring (a hybrid by the position it plays)."""
         pos = self.position_of(u)
         if pos == "Jungle":
             return "Hunter's Knife"
-        if pos == "Support":
-            return "Beggar's Purse"
+        if pos == "Support" or (pos == "Tank" and getattr(self.w, "farmers", None) is not None and not self.is_farmer(u)):
+            return "Beggar's Purse"                      # 1.1 (Dan, Dec 27): a Flex Tank too; he doesn't farm
         spike = (_roster().get(u.name) or {}).get("power_spike", "Mid")
         if pos == "Tank" or spike in ("Mid/Late", "Late"):
             return "Shield"

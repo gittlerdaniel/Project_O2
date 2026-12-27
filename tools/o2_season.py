@@ -102,6 +102,7 @@ def week_report(y, start):
             "players": [{"team": side_name[r["side"]], "handle": r["handle"], "hero": r["hero"],
                          "position": r["position"], "kda": f"{r['k']}/{r['d']}/{r['a']}", "score": r["score"],
                          "souls": raw.get((r["side"], r["hero"]), {}).get("souls"),
+                         "purse": raw.get((r["side"], r["hero"]), {}).get("purse"),
                          "still_s": raw.get((r["side"], r["hero"]), {}).get("still_s")}
                         for r in sc],
             "standout": {"handle": best["handle"], "hero": best["hero"], "score": best["score"],

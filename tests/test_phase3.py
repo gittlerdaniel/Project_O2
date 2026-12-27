@@ -219,7 +219,7 @@ def test_manticore(gm, nav):
     tr = next(u for u in w.units.values() if u.kind == "trooper")
     assert math.isclose(w._dealt_mult(a, tr), 1.20) and math.isclose(w._dealt_mult(dead, tr), 1.0)
     end = a.manticore_until
-    assert math.isclose(end - d["t"], 420.0, abs_tol=0.11)
+    assert math.isclose(end - d["t"], 360.0, abs_tol=0.11)
     jump(w, end + DT)
     w.step()
     assert any(e["e"] == "manticore_buff_end" for e in w.log) and w._dealt_mult(a, pil) == 1.0

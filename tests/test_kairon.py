@@ -74,7 +74,7 @@ def test_wet_paint_hurts_and_shreds_whoever_crosses_once(gm, nav):
     k0 = keep(w, v)
     w.order_move(v.uid, (114.0, 220.0))                               # walks through it
     run(w, 1.5)
-    assert math.isclose(lost(v), (40 + 0.25 * w.spirit(k)) * k0, rel_tol=1e-6)
+    assert math.isclose(lost(v), (45 + 0.25 * w.spirit(k)) * k0, rel_tol=1e-6)
     assert w._has(v, "shred")
     h0 = v.hp
     w.order_move(v.uid, (104.0, 220.0))                               # back through: once per enemy per cast

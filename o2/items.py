@@ -169,7 +169,8 @@ STARTERS = {
     "Blade":          {"tier": 0, "ad": 7, "ad_lifesteal": 0.04, "health": 40},
     "Ring":           {"tier": 0, "spirit": 12, "sd_lifesteal": 0.04, "health": 40},
     "Shield":         {"tier": 0, "health": 180, "ad_resist": 0.04, "sd_resist": 0.04},
-    "Hunter's Knife": {"tier": 0, "grows": True, "npc_damage": 0.20, "npc_heal": 0.10, "ad": 15, "health": 150},
+    "Hunter's Knife": {"tier": 0, "grows": True, "npc_damage": 0.20, "npc_heal": 0.10, "ad": 15, "health": 150,
+                       "camp_souls": 0.25},              # 1.1 (Dan, Dec 27): +25% souls from camps, flat all game
     "Beggar's Purse": {"tier": 0, "grows": True, "soul_rate": 3.0, "health": 200, "move": 0.3},
 }
 FLASK = "Regen Flask"

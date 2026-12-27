@@ -558,7 +558,8 @@ class O2AbilityMixin:
 
         def zap(v):
             hops["hit"].add(v.uid)
-            self.deal(u, v, dmg, "sd", a["name"])
+            more = stat(a, "minion_more", tier) if v.kind == "trooper" and "minion_more" in a else 0.0   # 1.1
+            self.deal(u, v, dmg * (1 + more), "sd", a["name"])
             if v.kind == "hero" and stat(a, "stun", tier):
                 self.cc(v, "stun", 1, stat(a, "stun", tier), u)
             if hops["left"] <= 0:

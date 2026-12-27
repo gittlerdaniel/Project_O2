@@ -35,6 +35,8 @@ def batch_records(tag):
         g = json.load(open(os.path.join(folder, f)))
         if g.get("winner") not in ("A", "B") or g.get("public"):
             continue
+        if "seed" not in g:
+            continue                                         # a game from an older tool, left in the folder (Dec 27)
         for r in g.get("heroes") or []:
             s = rec.setdefault(r["name"], {"games": 0, "wins": 0})
             s["games"] += 1

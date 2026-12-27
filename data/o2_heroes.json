@@ -27,8 +27,8 @@
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.02,
   "attack_range": 3.5,
-  "ad_resist": 0.103,
-  "sd_resist": 0.11
+  "ad_resist": 0.11,
+  "sd_resist": 0.123
  },
  "Vaelos": {
   "role": "Caster",
@@ -87,8 +87,8 @@
   "attack_speed": 0.67,
   "attack_speed_per_level": 0.031,
   "attack_range": 2.6,
-  "ad_resist": 0.124,
-  "sd_resist": 0.121
+  "ad_resist": 0.115,
+  "sd_resist": 0.11
  },
  "Yago": {
   "role": "Bruiser",
@@ -234,7 +234,7 @@
   "move_speed": 7.1,
   "attack_damage": 66,
   "attack_damage_per_level": 4.0,
-  "attack_speed": 0.651,
+  "attack_speed": 0.66,
   "attack_speed_per_level": 0.034,
   "attack_range": 2.6,
   "ad_resist": 0.132,
@@ -247,7 +247,7 @@
   "health_per_level": 88,
   "health_regen": 1.9,
   "move_speed": 6.7,
-  "attack_damage": 59,
+  "attack_damage": 60,
   "attack_damage_per_level": 4.4,
   "attack_speed": 0.64,
   "attack_speed_per_level": 0.039,
@@ -292,7 +292,7 @@
   "health_per_level": 92,
   "health_regen": 1.4,
   "move_speed": 6.8,
-  "attack_damage": 60,
+  "attack_damage": 58,
   "attack_damage_per_level": 3.4,
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.034,
@@ -399,7 +399,7 @@
   "move_speed": 7.0,
   "attack_damage": 56.0,
   "attack_damage_per_level": 3.4,
-  "attack_speed": 0.675,
+  "attack_speed": 0.65,
   "attack_speed_per_level": 0.026,
   "attack_range": 10.5,
   "ad_resist": 0.126,

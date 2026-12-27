@@ -149,6 +149,8 @@ class ItemMixin:
             rate = self.item_total(u, "soul_rate")
             if rate:
                 u.souls += rate * dt                     # souls only, no XP (PICK); not counted as earned
+                if "purse_souls" in getattr(u, "stats", {}):
+                    u.stats["purse_souls"] += rate * dt  # 1.1: reports count it
             reg = self.item_total(u, "ally_regen")
             if reg and u.alive:
                 r = max(ITEMS[n].get("ally_radius", 0.0) for n in u.items)

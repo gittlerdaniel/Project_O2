@@ -35,7 +35,7 @@ KITS_O2 = {
         {"name": "Argent Pillar", "kind": "ground_zone", "range": T(9), "cast": T(0.3), "land": T(0),
          "cd": T(20, 20, 15, 15), "radius": T(4), "duration": T(5, 5, 5, 7), "dps": T(40, 60, 60, 60),
          "sd": T(0.3), "trooper_bonus": T(0, 0.40, 0.40, 0.40)},
-        {"name": "Warden's Veil", "kind": "ward", "cd": T(20, 15, 15, 15), "radius": T(8), "duration": T(4, 4, 6, 6),
+        {"name": "Warden's Veil", "kind": "ward", "cd": T(18, 13, 13, 13), "radius": T(8), "duration": T(4, 4, 6, 6),
          "sd_resist": T(0.20, 0.20, 0.30, 0.30), "move_pct": T(0, 0, 0, 0.15), "move_time": T(3)},
         {"name": "Ascendant Form", "kind": "ascend", "ult": True, "cd": T(120, 120, 120, 90),
          "duration": T(10, 10, 15, 15), "regen": T(20, 20, 25, 25), "sd": T(0.2), "recover": T(0.5),
@@ -50,10 +50,11 @@ KITS_O2 = {
          "cast": T(0.4), "land": T(0.6), "cd": T(14, 14, 12, 12), "damage": T(65, 65, 85, 85), "sd": T(0.70),
          "second": T(0, 0, 0, 0.5), "second_delay": T(1.0)},
         {"name": "Chain Lightning", "kind": "chain", "range": T(11), "cast": T(0.25), "hop": T(0.15), "jump": T(6),
-         "jumps": T(3, 4, 4, 4), "cd": T(15), "damage": T(20, 20, 20, 30), "sd": T(0.25, 0.25, 0.25, 0.40),
+         "jumps": T(3, 4, 4, 4), "cd": T(15), "damage": T(25, 25, 25, 35), "sd": T(0.25, 0.25, 0.25, 0.40),
+         "minion_more": T(0.50),   # 1.1 (Dan, Dec 27): 150% to troopers
          "stun": T(0, 0, 0.5, 0.5)},
         {"name": "Cold Cone", "kind": "sweep", "range": T(8, 8, 8, 11), "angle": T(90), "cast": T(0.35),
-         "cd": T(17, 17, 14, 14), "damage": T(35, 35, 35, 60), "sd": T(0.65), "slow": T(0.15, 0.25, 0.25, 0.25),
+         "cd": T(15, 15, 12, 12), "damage": T(35, 35, 35, 60), "sd": T(0.80), "slow": T(0.15, 0.25, 0.25, 0.25),
          "slow_time": T(1.5, 2.0, 2.0, 2.0)},
         {"name": "Skyfall", "kind": "ground_zone", "ult": True, "range": T(18), "cast": T(0.8), "land": T(0.5),
          "cd": T(135, 135, 135, 115), "radius": T(8, 10, 10, 10), "duration": T(4, 5, 5, 5),
@@ -70,14 +71,14 @@ KITS_O2 = {
          "attack_speed": T(0.80), "range_flat": T(3), "refund": T(0, 0, 0, 10)},
     ],
     "Allegro": [
-        {"name": "Heckle", "kind": "heckle", "range": T(10, 13, 13, 13), "cast": T(0.25), "cd": T(12, 12, 10, 10),
+        {"name": "Heckle", "kind": "heckle", "range": T(8, 10, 10, 10), "cast": T(0.25), "cd": T(12, 12, 10, 10),
          "damage": T(55, 55, 55, 85), "sd": T(0.35), "weaken": T(0.15), "weaken_time": T(3, 3, 4, 4),
          "slow": T(0, 0, 0, 0.30), "slow_time": T(1)},
         {"name": "Fanfare", "kind": "inspire", "range": T(12, 14, 14, 14), "cast": T(0.25), "cd": T(14, 12, 12, 12),
          "duration": T(5), "bonus": T(15, 15, 25, 25), "sd": T(0.2, 0.2, 0.3, 0.3), "move_pct": T(0, 0, 0, 0.15),
          "move_time": T(2)},
-        {"name": "Lullaby", "kind": "ally_heal", "range": T(14), "cast": T(0.25), "cd": T(12, 12, 12, 10),
-         "heal": T(70, 100, 100, 100), "sd": T(0.35, 0.35, 0.5, 0.5), "self_share": T(0, 0, 0, 0.4)},
+        {"name": "Lullaby", "kind": "ally_heal", "range": T(14), "cast": T(0.25), "cd": T(14, 14, 14, 12),
+         "heal": T(65, 85, 85, 85), "sd": T(0.35, 0.35, 0.5, 0.5), "self_share": T(0, 0, 0, 0.4)},
         {"name": "Fan Favorite", "kind": "fan", "ult": True, "radius": T(6, 9, 9, 9), "cast": T(0.5), "cd": T(115),
          "heal": T(120, 120, 190, 190), "sd": T(0.65, 0.65, 1.10, 1.10), "ad_pct": T(0.20, 0.20, 0.20, 0.25),
          "move_pct": T(0.10, 0.10, 0.10, 0.15), "duration": T(5, 5, 5, 6)},
@@ -150,11 +151,11 @@ KITS_O2 = {
         {"name": "Broad Stroke", "kind": "band", "range": T(13, 16, 16, 16), "band": T(6), "depth": T(1.5),
          "cast": T(0.25), "cd": T(7), "charges": T(1, 1, 1, 2), "damage": T(25, 25, 30, 30),
          "sd": T(0.20, 0.20, 0.30, 0.30)},                  # the band sweeps its whole range at once (PICK: no speed)
-        {"name": "Inkblot", "kind": "ink_blot", "range": T(10), "cast": T(0.25), "cd": T(12, 10, 10, 10),
+        {"name": "Inkblot", "kind": "ink_blot", "range": T(12), "cast": T(0.25), "cd": T(12, 10, 10, 10),
          "speed": T(25), "damage": T(70, 70, 70, 95), "sd": T(0.50, 0.50, 0.50, 0.85), "radius": T(3, 3, 5, 5),
          "splash": T(0.5), "disarm": T(1.5, 1.5, 2.0, 2.0)},                       # speed: PICK
         {"name": "Wet Paint", "kind": "paint_wall", "range": T(10), "cast": T(0.25), "cd": T(18, 18, 14, 14),
-         "length": T(8, 8, 8, 12), "life": T(4, 5, 5, 5), "damage": T(40), "sd": T(0.25, 0.25, 0.25, 0.50),
+         "length": T(8, 8, 8, 12), "life": T(4, 5, 5, 5), "damage": T(45), "sd": T(0.25, 0.25, 0.25, 0.50),
          "shred": T(0.10), "shred_time": T(4, 5, 5, 5)},    # the wall runs across his aim (PICK)
         {"name": "Portrait Paint", "kind": "portrait", "ult": True, "range": T(14), "leash": T(20), "cd": T(75, 75, 60, 60),
          "duration": T(5, 5, 7, 7), "heal": T(40, 60, 60, 60), "heal_sd": T(0.15, 0.15, 0.15, 0.35),
@@ -163,8 +164,8 @@ KITS_O2 = {
     "Bluffstone": [
         # Dec 15 (Dan): Bluffstone nerf - Faultline 13 s, hits 35 / 60 (T3 +20 / +25); Inner Vessel 60% SD
         {"name": "Faultline", "kind": "faultline", "range": T(12, 15, 15, 15), "width": T(5, 7, 7, 7), "cast": T(0.4),
-         "cd": T(15, 15, 12, 12), "delay": T(1), "first": T(40, 40, 40, 60), "first_sd": T(0.5),
-         "second": T(65, 65, 65, 90), "second_sd": T(0.7)},       # the crack starts at his feet (PICK)
+         "cd": T(15, 15, 12, 12), "delay": T(1), "first": T(50, 50, 50, 70), "first_sd": T(0.5),
+         "second": T(80, 80, 80, 105), "second_sd": T(0.7)},       # the crack starts at his feet (PICK)
         {"name": "Quicksand Pit", "kind": "pit", "range": T(14), "radius": T(6, 6, 8, 8), "cast": T(0.25),
          "cd": T(17, 13, 13, 13), "duration": T(3, 3, 4, 4), "slow": T(0.35, 0.35, 0.35, 0.45), "root_after": T(1.5),
          "root": T(1, 1, 1, 1.5)},
@@ -201,7 +202,7 @@ KITS_O2 = {
     # ---- Phase 2 (Dec 13) ----
     "Torvar": [
         {"name": "Headlong", "kind": "headlong", "range": T(6, 6, 9, 9), "cast": T(0.25), "leap_time": T(0.4),
-         "radius": T(3, 3, 4, 4), "cd": T(14, 10, 10, 10), "damage": T(85, 85, 85, 130), "ad": T(0.6, 0.6, 0.6, 0.8),
+         "radius": T(3, 3, 4, 4), "cd": T(14, 10, 10, 10), "damage": T(85, 85, 85, 130), "ad": T(0.65, 0.65, 0.65, 0.85),
          "frenzy_hero": T(20), "frenzy_minion": T(10), "frenzy_time": T(4)},
         {"name": "Whirling Axe", "kind": "whirl", "radius": T(4, 4, 5, 5), "cast": T(0.25), "cd": T(10, 10, 10, 8),
          "damage": T(65, 100, 100, 100), "ad": T(0.5), "trooper_bonus": T(0.5, 0.5, 0.7, 0.7),
@@ -212,7 +213,7 @@ KITS_O2 = {
          "break_min": T(3), "launch_time": T(0.3), "launch_damage": T(55), "launch_ad": T(0.75, 0.75, 0.75, 1.15),
          "frenzy": T(15), "frenzy_time": T(4), "cd": T(18, 14, 14, 14),
          "launch_shield": T(30), "launch_shield_ad": T(0.9), "launch_shield_time": T(4)},     # speed: PICK
-        {"name": "Warpath", "kind": "warpath", "ult": True, "cd": T(120, 120, 80, 80), "duration": T(6, 8, 8, 8),
+        {"name": "Warpath", "kind": "warpath", "ult": True, "cd": T(120, 120, 75, 75), "duration": T(6, 8, 8, 8),
          "rage_floor": T(50), "attack_speed": T(0.4), "heal_mult": T(1.75), "cleave_radius": T(3),
          "cleave_ad": T(0.4, 0.4, 0.4, 0.6), "range_flat": T(0, 0, 0, 2)},
     ],
@@ -233,7 +234,7 @@ KITS_O2 = {
          "cd": T(14, 12, 12, 12), "speed": T(30), "damage": T(60, 60, 100, 100), "sd": T(0.35, 0.35, 0.35, 0.65),
          "silence": T(1.25, 1.25, 1.25, 1.75)},                                   # speed: PICK
         {"name": "Soulrend", "kind": "soulrend", "distance": T(3, 5, 5, 5), "lunges": T(3), "window": T(2),
-         "dash_time": T(0.15), "damage": T(30, 30, 30, 50), "sd": T(0.20, 0.20, 0.20, 0.40), "same": T(0.25),
+         "dash_time": T(0.15), "damage": T(40, 40, 40, 60), "sd": T(0.20, 0.20, 0.20, 0.40), "same": T(0.25),
          "cd": T(15, 15, 10, 10)},                                                # dash_time: PICK
         {"name": "Soul Sentinels", "kind": "sentinels", "count": T(2, 2, 2, 3), "duration": T(6, 6, 9, 9),
          "damage": T(6, 6, 6, 15), "sd": T(0.10), "cd": T(20, 16, 16, 16),
@@ -264,21 +265,21 @@ KITS_O2 = {
          "burst_radius": T(5), "stored": T(0.30, 0.30, 0.30, 0.50), "stored_cap": T(500), "cd": T(22, 22, 16, 16)},
         {"name": "Quelling Roar", "kind": "roar", "cast": T(0.3), "radius": T(6), "weaken": T(0.12),
          "weaken_time": T(3, 3, 3, 5), "slow": T(0.20, 0.30, 0.30, 0.30), "slow_time": T(2, 2, 2, 3), "cd": T(15, 15, 12, 12),
-         "damage": T(35), "sd": T(0.15)},   # Dec 16 (Dan): now deals 35 (+15% SD)
+         "damage": T(50), "sd": T(0.15)},   # Dec 16 (Dan): deals damage; 50 since 1.1
         {"name": "Draconic Dominion", "kind": "dominion", "ult": True, "range": T(12), "cast": T(0.5), "leash": T(7),
          "duration": T(5, 7, 7, 7), "steal": T(0.15), "steal_resist": T(0.15), "steal_move": T(0, 0, 0, 0.15),
-         "cd": T(130, 130, 90, 90)},
+         "cd": T(120, 120, 80, 80)},
     ],
     "Ormund": [
         {"name": "Overcharge", "kind": "overcharge", "duration": T(5, 5, 6, 6), "move_pct": T(0.20, 0.20, 0.20, 0.30),
          "regen_pct": T(0.01, 0.01, 0.015, 0.015), "bonus": T(10), "sd": T(0.20, 0.20, 0.20, 0.25), "cd": T(17, 14, 14, 14)},
         {"name": "Thunderclap", "kind": "thunderclap", "radius": T(6, 6, 6, 8), "damage": T(55, 55, 55, 80), "sd": T(0.40),
-         "taunt": T(1, 1, 1.5, 1.5), "weaken": T(0, 0.10, 0.10, 0.10), "cd": T(16, 16, 12, 12)},
+         "taunt": T(1, 1, 1.5, 1.5), "weaken": T(0, 0.10, 0.10, 0.10), "cd": T(18, 18, 14, 14)},
         {"name": "Ball Lightning", "kind": "ball", "range": T(12), "cast": T(0.25), "size": T(1.5, 2.5, 2.5, 2.5),
          "speed": T(25), "slow_speed": T(3), "slow": T(0.30, 0.40, 0.40, 0.40), "linger": T(1), "dps": T(30, 30, 40, 40),
          "sd": T(0.20, 0.20, 0.30, 0.30), "cd": T(13, 13, 13, 10)},
         {"name": "Magnet Pull", "kind": "magnet", "ult": True, "range": T(10), "duration": T(3, 4, 4, 4), "pull": T(3),
-         "break": T(14, 14, 14, 21), "dps": T(40), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(120, 120, 100, 100)},
+         "break": T(14, 14, 14, 21), "dps": T(40), "sd": T(0.20, 0.20, 0.35, 0.35), "cd": T(125, 125, 105, 105)},
     ],
     "Qadir": [
         # Dec 15 (Dan): Qadir - range 10.5 m, SD Resist 10%; Shooting Stars 25% SD per hit, up to 2 stars hit the arrow's target,
@@ -353,7 +354,7 @@ KITS_O2 = {
         # Dec 15 (Dan): Elowen buff - AD 55, attack speed growth 2.6%, health 635; Skipping Stone 7 s (5 s at T2), 70 dmg
         # (110 at T1), 70% SD, +40% to minions; Magical Friends 120 s (95 s at T2)
         {"name": "Skipping Stone", "kind": "skip_stone", "range": T(12), "width": T(1.0), "cast": T(0.25),
-         "damage": T(75, 120, 120, 120), "sd": T(0.70), "minion_more": T(0.40), "disarm": T(0, 0, 0, 1.0),
+         "damage": T(75, 120, 120, 120), "sd": T(0.60), "minion_more": T(0.40), "disarm": T(0, 0, 0, 1.0),
          "cd": T(7, 7, 5, 5)},
         {"name": "Traveling Tune", "kind": "tune", "cast": T(0.25), "duration": T(4, 6, 6, 6),
          "move_in": T(0.20, 0.20, 0.20, 0.30), "move_out": T(0.40, 0.40, 0.40, 0.60), "ooc": T(3.0), "cd": T(17, 17, 11, 11)},
@@ -385,8 +386,8 @@ KITS_O2 = {
          "radius": T(8), "damage": T(40, 40, 65, 65), "sd": T(0.65, 0.65, 0.65, 0.90), "vision": T(4, 8, 8, 8),
          "cd": T(17, 17, 13, 13)},
         {"name": "Phase Shot", "kind": "phase_shot", "distance": T(8, 8, 8, 10), "cast": T(0.25), "strike": T(11.5),
-         "damage": T(45, 45, 45, 95), "sd": T(0.20), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
-         "barrier_time": T(2), "ad": T(0.35), "cd": T(20, 16, 16, 16)},
+         "damage": T(45, 45, 45, 95), "sd": T(0), "barrier": T(0, 0, 90, 90), "barrier_sd": T(0, 0, 0.30, 0.30),
+         "barrier_time": T(2), "ad": T(0.60), "cd": T(20, 16, 16, 16)},
         {"name": "Pact's Power", "kind": "pact", "passive_sd": T(0.08), "duration": T(5, 7, 7, 7),
          "attack_speed": T(0.25, 0.25, 0.25, 0.40), "bonus": T(25, 35, 35, 35), "bonus_sd": T(0.10),
          "cd": T(21, 21, 14, 14)},

@@ -31,11 +31,11 @@ def cast(w, u, slot, **kw):
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
-            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.103, 0.11),   # 1.0.8 (Dan, Dec 18): +2% AS growth, 11% SD Resist
+            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.11, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.092, 0.09),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.65, 0.034, 12.0, 0.103, 0.124),   # 1.0.8: 0.65
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
-            "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.124, 0.121)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
+            "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.115, 0.11)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
         u = hero(w, "A", n, (100.0 + 5 * i, 220.0), tiers=(None,) * 4)
         assert (u.max_hp, u.damage, u.attack_speed, u.range) == (hp, ad, as_, rng)
@@ -173,7 +173,7 @@ def test_ascendant_form_heal_recovery_dispel_and_permanent_bonuses(gm, nav):
     w = arena(gm, nav)
     r = hero(w, "A", "Rev", (100.0, 220.0), tiers=(0, 0, 0, 3))
     assert abs(w.eff_speed(r) - 6.9 * 1.10) < 1e-6   # Dec 16 2nd round (Dan)                        # T1: +10% speed, always
-    assert abs(w.resist(r, "sd") - (1 - (1 - 0.11) * 0.9)) < 1e-6   # 11% (1.0.8)           # T2: +10% SD Resist, always
+    assert abs(w.resist(r, "sd") - (1 - (1 - 0.123) * 0.9)) < 1e-6   # 12.3% (1.1)           # T2: +10% SD Resist, always
     level(w, r, 6)
     assert abs(w.spirit(r) - 2.0 * 5 * 1.10) < 1e-6                       # T3: +10% Spell Damage, always
     r.hp = 500
@@ -225,7 +225,7 @@ def test_chain_lightning_bounces_without_repeats(gm, nav):
     run(w, 2.0)
     hit = [u for u in foes + ts if lost(u) > 0]
     assert len(hit) == 4                                                   # Dec 15: 3 jumps, 4 targets
-    assert all(abs(lost(u) - 20 * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
+    assert all(abs(lost(u) - (37.5 if u.kind == "trooper" else 25) * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
 
 
 def test_cold_cone_damage_and_slow(gm, nav):
@@ -315,7 +315,7 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 100)) < 1.0 and abs(a.hp - (300 + 40)) < 1.5  # T3: he heals 40% (1.0.9); 1.0.12: 100
+    assert abs(m.hp - (300 + 85)) < 1.0 and abs(a.hp - (300 + 34)) < 1.5  # T3: he heals 40% (1.0.9); 1.1: 85
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)

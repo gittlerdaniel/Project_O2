@@ -69,7 +69,7 @@ def test_quelling_roar_weakens_and_slows_enemy_heroes(gm, nav):
     cast(w, n, 2)
     run(w, 0.5)
     assert math.isclose(w.eff_speed(v), v.speed * 0.8) and math.isclose(w._st(v, "weaken")[0][0], 0.12)
-    assert math.isclose(lost(v), (35 + 0.15 * w.spirit(n)) * (1 - w.resist(v, "sd")))   # Dec 16 (Dan): now deals damage
+    assert math.isclose(lost(v), (50 + 0.15 * w.spirit(n)) * (1 - w.resist(v, "sd")))   # Dec 16 (Dan): now deals damage
 
 
 def test_draconic_dominion_leashes_and_steals(gm, nav):

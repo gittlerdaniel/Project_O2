@@ -217,7 +217,7 @@ def orgless_monthly(lg, month):
                     old = t["name"]
                     t["name"] = lg.free_orgless_name(region, r)
                     lg.note(month, region, "orgless-rename", old, t["name"], f"Core of {len(core)} renamed")
-                lg.fill_orgless(t, region, r, month=month)
+                lg.fill_orgless(t, region, r, month=month, had=hs)
                 lg.note(month, region, "orgless-core", t["name"], t["name"], f"Kept a core of {len(core)}, refilled")
         for _ in range(roll(r, ORGLESS_NEW)):
             if len(lg.orgless[region]) < ORGLESS_MAX:

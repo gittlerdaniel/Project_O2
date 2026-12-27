@@ -19,7 +19,7 @@ def test_1012_move_numbers():
     assert chug["window"] == T(6) and chug["bonus"] == T(40, 40, 40, 55)
     assert move("Yago", "Cask Bomb")["ad"] == T(0.5, 0.5, 0.5, 0.8)
     lull = move("Allegro", "Lullaby")
-    assert lull["heal"] == T(70, 100, 100, 100) and lull["sd"] == T(0.35, 0.35, 0.5, 0.5)
+    assert lull["heal"] == T(65, 85, 85, 85) and lull["sd"] == T(0.35, 0.35, 0.5, 0.5)
 
 
 def test_1012_base_stats():

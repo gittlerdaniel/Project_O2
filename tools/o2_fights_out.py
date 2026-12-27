@@ -274,7 +274,8 @@ def _hero_rows(w, b):
         opp = _lane_opponent(w, b, h)
         st = h.stats
         rows.append({"team": h.team, "name": h.name, "k": h.kills, "d": h.deaths, "a": h.assists,
-                     "souls": round(h.souls_earned), "hero_dmg": round(dmg[h.uid]),
+                     "souls": round(h.souls_earned), "purse": round(st["purse_souls"]),
+                     "camp_souls": round(st["camp_souls"]), "hero_dmg": round(dmg[h.uid]),
                      "player": h.player["id"] if h.player else None,
                      "handle": h.player["handle"] if h.player else None,
                      "position": getattr(h, "position", None), "lane": b.lanes.get(h.uid),

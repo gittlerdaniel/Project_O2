@@ -12,7 +12,7 @@ def move(hero, name):
 
 
 def test_1011_move_numbers():
-    assert move("Bluffstone", "Faultline")["second"] == T(65, 65, 65, 90)
+    assert move("Bluffstone", "Faultline")["second"] == T(80, 80, 80, 105)
     assert move("Bluffstone", "Quicksand Pit")["cd"] == T(17, 13, 13, 13)
     assert move("Lilith", "Vanish")["cd"] == T(14, 14, 14, 10)
     assert move("Puck", "Kinship")["range"] == T(12)

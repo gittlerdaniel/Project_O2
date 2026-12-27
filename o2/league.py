@@ -155,9 +155,10 @@ class League:
         names = [n for n in ORGLESS_NAMES[region] if n not in active]
         return r.choice(names) if names else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
 
-    def fill_orgless(self, team, region, r, exclude=(), month=None):
+    def fill_orgless(self, team, region, r, exclude=(), month=None, had=()):
         """Fill every open position: a random pick among the 3 best free players left at that position. month: log each
-        player who joins (Dan, Dec 27: the news said who left but not who replaced him)."""
+        player who joins (Dan, Dec 27: the news said who left but not who replaced him). had: players the team
+        already had, let go and picked again: not news."""
         for pos in POSITIONS:
             if team["starters"].get(pos):
                 continue
@@ -167,7 +168,7 @@ class League:
                 team["starters"][pos] = None
                 continue
             team["starters"][pos] = r.choice(left[:PICK_AMONG])["handle"]
-            if month is not None:
+            if month is not None and team["starters"][pos] not in had:
                 self.note(month, region, "orgless-join", team["starters"][pos], team["name"], f"Joined at {pos}")
         return team
 
