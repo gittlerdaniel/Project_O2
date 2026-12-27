@@ -1,5 +1,5 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so records restart at sides (180 games) and closeout2 (100 games, the current engine). prior = each Hero's rating before that; the new games move him from there, not from 50 (Dan, Dec 25: Nia fell from 57.8 to 51.1 on 62 games). Season results never feed this table.",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so records restart at sides (180 games) and closeout2 (100 games, the current engine). prior = each Hero's rating before that; the new games move him from there, not from 50 (Dan, Dec 25: Nia fell from 57.8 to 51.1 on 62 games). Season results never feed this table. 1.1 (Dec 27): p11's 343 games on the 1.1 engine (its seeds 8415-8471 ran before the pull and are left out) plus the 120 duel games (seeds 8815-8934, Lilith against Jiao or Syrelle), counted in the entry itself.",
  "patches": [
   {
    "patch": "Dec 16",
@@ -142,6 +142,162 @@
    "patch": "Dec 23-25 (kill and push fixes)",
    "tag": "closeout2",
    "changed": []
+  },
+  {
+   "patch": "1.1",
+   "tag": "p11 + duels",
+   "changed": [
+    "Allegro",
+    "Bluffstone",
+    "Elowen",
+    "Jiao",
+    "Kairon",
+    "Lilith",
+    "Nadaar",
+    "Ormund",
+    "Rev",
+    "Seira",
+    "Syrelle",
+    "Torvar",
+    "Vaelos"
+   ],
+   "prior": {
+    "Allegro": 57.89,
+    "Bluffstone": 42.44,
+    "Elowen": 57.18,
+    "Jiao": 46.38,
+    "Kairon": 43.98,
+    "Lilith": 49.46,
+    "Nadaar": 45.89,
+    "Ormund": 51.57,
+    "Rev": 44.26,
+    "Seira": 51.62,
+    "Syrelle": 50.43,
+    "Torvar": 46.65,
+    "Vaelos": 48.72
+   },
+   "record": {
+    "Allegro": {
+     "games": 292,
+     "wins": 149
+    },
+    "Bluffstone": {
+     "games": 254,
+     "wins": 113
+    },
+    "Dorla": {
+     "games": 171,
+     "wins": 89
+    },
+    "Elowen": {
+     "games": 302,
+     "wins": 175
+    },
+    "Ghasha": {
+     "games": 22,
+     "wins": 13
+    },
+    "Grimstag": {
+     "games": 157,
+     "wins": 88
+    },
+    "Hester": {
+     "games": 173,
+     "wins": 82
+    },
+    "Ivar": {
+     "games": 130,
+     "wins": 56
+    },
+    "Jiao": {
+     "games": 235,
+     "wins": 104
+    },
+    "Kairon": {
+     "games": 287,
+     "wins": 125
+    },
+    "Lilith": {
+     "games": 269,
+     "wins": 158
+    },
+    "Maelyn": {
+     "games": 237,
+     "wins": 120
+    },
+    "Mara": {
+     "games": 181,
+     "wins": 85
+    },
+    "Miyabi": {
+     "games": 29,
+     "wins": 14
+    },
+    "Nadaar": {
+     "games": 318,
+     "wins": 153
+    },
+    "Nia": {
+     "games": 21,
+     "wins": 11
+    },
+    "Ormund": {
+     "games": 289,
+     "wins": 149
+    },
+    "Puck": {
+     "games": 191,
+     "wins": 97
+    },
+    "Qadir": {
+     "games": 112,
+     "wins": 59
+    },
+    "Rev": {
+     "games": 302,
+     "wins": 154
+    },
+    "Rhomir": {
+     "games": 111,
+     "wins": 60
+    },
+    "Seira": {
+     "games": 260,
+     "wins": 129
+    },
+    "Syrelle": {
+     "games": 181,
+     "wins": 73
+    },
+    "Thalia": {
+     "games": 174,
+     "wins": 91
+    },
+    "Torvar": {
+     "games": 114,
+     "wins": 63
+    },
+    "Uma": {
+     "games": 169,
+     "wins": 73
+    },
+    "Vaelos": {
+     "games": 213,
+     "wins": 98
+    },
+    "Wickward": {
+     "games": 170,
+     "wins": 98
+    },
+    "Yago": {
+     "games": 28,
+     "wins": 15
+    },
+    "Zhari": {
+     "games": 164,
+     "wins": 84
+    }
+   }
   }
  ],
  "reset": "2026-12-27 old games out"

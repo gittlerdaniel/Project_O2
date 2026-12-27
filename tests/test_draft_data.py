@@ -18,7 +18,9 @@ def test_the_table_is_from_the_current_engine():
 
 def test_no_tournament_feeds_the_table_and_no_viable_hero_becomes_unpickable():
     src = json.load(open(os.path.join(ROOT, "data", "strength_sources.json")))
-    assert not any("record" in p for p in src["patches"])
+    # an entry may hold its counts itself, but only test games': every game has exactly twelve Heroes (Dec 27, patch 1.1)
+    held = {p["patch"]: sum(r["games"] for r in p["record"].values()) / 12 for p in src["patches"] if "record" in p}
+    assert held == {"1.1": 343 + 120}
     truth = load_truth()
     assert 42 <= min(truth.values()) and max(truth.values()) <= 59
     y = Year(setup_year0(), truth, fake_factory)
