@@ -61,21 +61,33 @@ ORGLESS_NAMES = {
     "Korea": ["Dragon Boys", "Hungry", "Chicken Fingers", "Penguins", "Mystery Meat", "Kimchi King", "baegopa",
               "Shotcallers", "Minus", "Geniuses", "Moby Dick", "Team Basketball", "Team Bahamut", "Chaebol Chaebol",
               "Lucky Men", "Quality", "6 Angry Horses", "past your bedtime", "No More Questions", "1000 Ping",
-              "Be Kind!", "Team Monkey Ball", "6 Dog Squad", "Dragnarok Kingzzz", "Goats of Goats"],
+              "Be Kind!", "Team Monkey Ball", "6 Dog Squad", "Dragnarok Kingzzz", "Goats of Goats",   # Dan, Dec 27
+              "Scouts", "Spaghetti Ghost", "Santa Claus", "The Dragon Zoo", "TEAM BIG", "Burning Fires",
+              "Team Rabies", "Mindless", "Cowboys", "Big Spoons", "Iljin", "Fat Cats", "Team LULU", "Hexblade",
+              "Team Exile"],
     "China": ["PIGZ", "All The Best", "ABCDEFG", "XYZ team", "Rice Heaven", "Voodoo", "Priority", "Mailmen",
               "Team Washing Machine", "Peanut Butter", "Win Lose Game", "Dorla Fan Club", "Nerf Jungle Esports",
               "Rangers", "Big Fat Mama", "WATCH OUT!", "Hunting for Money", "Team Sign Us", "Team Woo!", "Century Egg",
-              "MoMo", "Team McDonalds", "Wolfgang", "We <3 Mizuki", "Hyper Happy"],
+              "MoMo", "Team McDonalds", "Wolfgang", "We <3 Mizuki", "Hyper Happy",   # Dan, Dec 27
+              "Gold Rush", "XBL Alliance", "Helicopters", "Never Fear", "Echo Squad", "Team IMP", "Sunshine Team",
+              "Cranky Mornings", "Rabid Dolphins", "Flying Frogs", "Alien Warriors", "RXC", "Graverobbers",
+              "Mountain Goats", "6 Dragons"],
     "Europe": ["No Flex Please", "Big Towel", "Jumbo Shrimps", "Elephants", "Melee Troopers", "Team Basilisk",
                "Great Power", "Sinners", "Terrible at Dragnarok", "Team Smile", "Tyrannosaurus Rex", "Team Yummy",
                "Snake Oil Salesmen", "LANimals", "Loan Sharks", "We Are Really Good", "contractual", "Fundamentals",
                "Win Lane Win Game", "Smoothie Drinkers", "Hunger Pangs", "Empire of Z", "Bulbasaurs",
-               "Central East West", "Incognito"],
+               "Central East West", "Incognito",   # Dan, Dec 27
+               "Cute Clowns", "F.A.C.T.", "Mischievous", "Crazy Hamburger", "The Collectors", "Trash Can",
+               "Lock & Key", "International Thieves", "Infesting Pests", "Smoked Fish", "Dragnarok Academy",
+               "Skyward", "Smurfing on Pros", "Captains", "Bunny Rabbits"],
     "Americas": ["Burger Boyz", "I <3 Dragnarok", "Developers Hate Us", "Passionfruit", "Orgless Kittens",
                  "Match Made", "Circus Freaks", "Bubble Gum", "Team Dumpling", "Reign of W", "Double Trouble",
                  "Light Show", "Nightmare on Main Street", "Pick and Choose", "Keyboard Crashout", "Magicians",
                  "God Dog", "Bandits", "Dream Team", "Meme Team", "Chads or Chuds", "Trained 2 Game",
-                 "Your Least Favorite Team", "Mighty Mice", "Slap My Face"],
+                 "Your Least Favorite Team", "Mighty Mice", "Slap My Face",   # Dan, Dec 27
+                 "Dreamer Nation", "Grandma's Little Guys", "Team Kissyface Emoji", "Los Hermanos", "Ruthless",
+                 "MOBA Machines", "Z-Tier Heroes", "Low Battery", "Wheel and Deal", "Pogging Hamsters",
+                 "Steel Stomachs", "Purgatory", "Team Hotheads", "LOUDMOUFZ", "Multiply Gamers"],
 }
 
 # Org name bank for new orgs and rebrands (Pro Play, "Org name bank", first draft Dec 20), used in list order
