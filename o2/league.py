@@ -62,14 +62,14 @@ ORGLESS_NAMES = {
               "Shotcallers", "Minus", "Geniuses", "Moby Dick", "Team Basketball", "Team Bahamut", "Chaebol Chaebol",
               "Lucky Men", "Quality", "6 Angry Horses", "past your bedtime", "No More Questions", "1000 Ping",
               "Be Kind!", "Team Monkey Ball", "6 Dog Squad", "Dragnarok Kingzzz", "Goats of Goats",   # Dan, Dec 27
-              "Scouts", "Spaghetti Ghost", "Santa Claus", "The Dragon Zoo", "TEAM BIG", "Burning Fires",
+              "Scouts", "Spaghetti Ghost", "Santa Claus", "Never Fear", "TEAM BIG", "Burning Fires",
               "Team Rabies", "Mindless", "Cowboys", "Big Spoons", "Iljin", "Fat Cats", "Team LULU", "Hexblade",
               "Team Exile"],
     "China": ["PIGZ", "All The Best", "ABCDEFG", "XYZ team", "Rice Heaven", "Voodoo", "Priority", "Mailmen",
               "Team Washing Machine", "Peanut Butter", "Win Lose Game", "Dorla Fan Club", "Nerf Jungle Esports",
               "Rangers", "Big Fat Mama", "WATCH OUT!", "Hunting for Money", "Team Sign Us", "Team Woo!", "Century Egg",
               "MoMo", "Team McDonalds", "Wolfgang", "We <3 Mizuki", "Hyper Happy",   # Dan, Dec 27
-              "Gold Rush", "XBL Alliance", "Helicopters", "Never Fear", "Echo Squad", "Team IMP", "Sunshine Team",
+              "Gold Rush", "XBL Alliance", "Helicopters", "The Dragon Zoo", "Echo Squad", "Team IMP", "Sunshine Team",
               "Cranky Mornings", "Rabid Dolphins", "Flying Frogs", "Alien Warriors", "RXC", "Graverobbers",
               "Mountain Goats", "6 Dragons"],
     "Europe": ["No Flex Please", "Big Towel", "Jumbo Shrimps", "Elephants", "Melee Troopers", "Team Basilisk",
