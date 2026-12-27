@@ -70,3 +70,14 @@ def test_featured_two_position_hero_takes_either_position(monkeypatch):
         seen += [pos for t in "AB" for n, _, pos in g[t][0] if n == "Perra"]
     assert len(seen) == 60                                           # in every game, once
     assert seen.count("Tank") >= 15 and seen.count("Jungle") >= 15   # both positions, not always the first
+
+
+def test_duel_puts_two_heroes_against_each_other_every_game(monkeypatch):
+    """Dan, Dec 27: O2_DUEL=Lilith,Jiao for a focused batch: one a side, trading sides by seed, the rest random."""
+    from o2.draft import roll_game
+    monkeypatch.setenv("O2_DUEL", "Lilith,Jiao")
+    for seed in range(8815, 8835):
+        g = roll_game(seed)
+        jg = {t: next(n for n, _, p in g[t][0] if p == "Jungle") for t in "AB"}
+        assert jg == ({"A": "Lilith", "B": "Jiao"} if seed % 2 else {"A": "Jiao", "B": "Lilith"})
+        assert not {n for n, _, _ in g["A"][0]} & {n for n, _, _ in g["B"][0]}

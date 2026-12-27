@@ -171,6 +171,11 @@ def roll_game(seed, featured=None):
     """Both teams' lineups for a game (Dan, Dec 14: no mirror picks, as in a pro draft). Team A rolls as before;
     Team B rolls from the Heroes Team A didn't take. {"A": (lineup, farmers), "B": (lineup, farmers)}.
     featured (Dec 16; O2_FEATURE): each listed Hero joins this game with chance FEATURE_SHARE, on a random team."""
+    duel = [h for h in os.environ.get("O2_DUEL", "").split(",") if h.strip()]
+    if len(duel) == 2:                          # Dan, Dec 27: two Heroes face each other every game, the rest random;
+        x, y = duel if seed % 2 else duel[::-1]                                     # they trade sides by seed
+        a = roll_team(seed, "A", exclude={y}, force=[x])
+        return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]}, force=[y])}
     if not featured:
         a = roll_team(seed, "A")
         return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]})}
