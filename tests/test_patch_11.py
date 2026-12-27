@@ -38,6 +38,10 @@ def move(hero, name):
     ("Ormund", "Magnet Pull", "cd", T(125, 125, 105, 105)),
     ("Seira", "Phase Shot", "sd", T(0)),
     ("Seira", "Phase Shot", "ad", T(0.6)),
+    ("Seira", "Phase Shot", "damage", T(50, 50, 50, 100)),        # second round, after the 1.1 batch
+    ("Seira", "Mind's Eye", "sd", T(0.75, 0.75, 0.75, 1.0)),
+    ("Lilith", "Infect", "dps", T(10, 10, 15, 15)),
+    ("Jiao", "Crane Vault", "cd", T(16, 11, 11, 11)),
 ])
 def test_11_move_numbers(hero, name, key, want):
     assert move(hero, name)[key] == want
@@ -47,7 +51,7 @@ def test_11_base_stats():
     h = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     assert h["Jiao"]["attack_speed"] == 0.66
     assert (h["Rev"]["ad_resist"], h["Rev"]["sd_resist"]) == (0.11, 0.123)
-    assert h["Syrelle"]["attack_damage"] == 60
+    assert (h["Syrelle"]["attack_damage"], h["Syrelle"]["attack_speed"]) == (60, 0.65)
     assert h["Elowen"]["attack_speed"] == 0.65
     assert (h["Lilith"]["ad_resist"], h["Lilith"]["sd_resist"]) == (0.115, 0.11)
     assert h["Ormund"]["attack_damage"] == 58

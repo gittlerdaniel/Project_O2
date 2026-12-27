@@ -249,7 +249,7 @@
   "move_speed": 6.7,
   "attack_damage": 60,
   "attack_damage_per_level": 4.4,
-  "attack_speed": 0.64,
+  "attack_speed": 0.65,
   "attack_speed_per_level": 0.039,
   "attack_range": 3.2,
   "ad_resist": 0.075,

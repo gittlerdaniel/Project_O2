@@ -30,7 +30,7 @@ def keep(w, v):
 def test_syrelle_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     s = hero(w, "A", "Syrelle", (100.0, 220.0), tiers=(None,) * 4)
-    assert (s.max_hp, s.damage, s.attack_speed, s.range) == (625, 60, 0.64, 3.2)  # Dec 16 2nd round (Dan)
+    assert (s.max_hp, s.damage, s.attack_speed, s.range) == (625, 60, 0.65, 3.2)  # Dec 16 2nd round (Dan)
     level(w, s, 16)
     assert math.isclose(s.max_hp, 625 + 15 * 88)   # 1.0.10   # Dec 16 2nd round (Dan)
 
