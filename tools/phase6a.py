@@ -108,6 +108,9 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
                    for s in w.units.values()):
                 if b.state[uid].get("fight") or w.t - last_fight.get(uid, -1e9) <= 3.0 or b.state[uid].get("dive_out"):
                     dive_ticks[uid] += 1                 # an allowed dive (6c-1 rules) and the walk out after it
+                elif b.state[uid].get("siege"):
+                    dive_ticks[uid] += 1                 # a push on the tower behind the wave (1.1: Vaelos clears mid,
+                    #                                      hits the Watchtower while it shoots his troopers, leaves)
                 else:
                     tower_ticks[uid] += 1
             import o2.brain as _B
