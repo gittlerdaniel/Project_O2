@@ -167,19 +167,19 @@ def test_scorching_staff_burns_max_health_once(gm, nav):
     w, u, v = staff_duel(gm, nav)
     ability_hit(w, u, v)
     got = scorch(w, u, v, 8.0)
-    assert math.isclose(got, (1.0 + 0.035 * 4000) * (1 - SOFT_HITS), rel_tol=0.02)
+    assert math.isclose(got, (1.0 + ITEMS["Scorching Staff"]["scorch"] * 4000) * (1 - SOFT_HITS), rel_tol=0.02)
 
 
 def test_scorching_staff_refreshes_and_never_stacks(gm, nav):
     from o2.world import SOFT_HITS
     w, u, v = staff_duel(gm, nav)
     got = 0.0
-    for _ in range(6):                                          # six hits, one a second: 1..6 s, then 4 s more
+    for _ in range(6):                                          # six hits, one a second, then the full burn
         ability_hit(w, u, v)
         got += scorch(w, u, v, 1.0)
     got += scorch(w, u, v, 8.0)
-    ticks = (got / (1 - SOFT_HITS) - 6.0) / (0.035 / 4 * 4000)
-    assert math.isclose(ticks, 9, abs_tol=0.05)      # burning from the first hit to 4 s after the last
+    ticks = (got / (1 - SOFT_HITS) - 6.0) / (ITEMS["Scorching Staff"]["scorch"] / ITEMS["Scorching Staff"]["scorch_time"] * 4000)
+    assert math.isclose(ticks, 5 + ITEMS["Scorching Staff"]["scorch_time"], abs_tol=0.05)
 
 
 def test_scorching_staff_ignores_basic_attacks_and_troopers(gm, nav):
@@ -251,7 +251,7 @@ def test_focused_fury_adds_a_quarter_of_sd_to_one_target(gm, nav):
     ability_hit(w, u, v)
     ability_hit(w, u, x)                                         # one cast that catches two Heroes
     run(w, 0.3)
-    assert math.isclose(lost(v) + lost(x), 2.0 + 0.25 * w.spirit(u), rel_tol=1e-6) and len(furies(w)) == 1
+    assert math.isclose(lost(v) + lost(x), 2.0 + ITEMS["Focused Fury"]["fury"] * w.spirit(u), rel_tol=1e-6) and len(furies(w)) == 1
     assert w.spirit(u) >= 200
 
 

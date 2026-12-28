@@ -274,7 +274,7 @@ def test_trollhunters_edge_max_health_hits(gm, nav):
     v = hero(w, "B", "Warden", (176.0, 228.0), dummy=True)
     w.order_attack(a.uid, v.uid)
     run(w, 0.1)
-    assert math.isclose(lost(v), a.damage + 0.03 * v.max_hp)
+    assert math.isclose(lost(v), a.damage + 0.02 * v.max_hp)
     w2 = arena(gm, nav)
     a2 = hero(w2, "A", "Diplomat", (176.0, 220.0), items=("Trollhunter's Edge",))
     t = trooper(w2, "B", (186.0, 220.0))

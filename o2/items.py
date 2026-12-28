@@ -239,3 +239,9 @@ for _k in ("ad", "attack_speed"):
 # first ability hit deals bonus Spell Damage equal to 25% of the holder's SD. One target, once per opening.
 ITEMS["Focused Fury"] = {"tier": 2, "cost": TIER_COST[2], "spirit": 200, "pen_sd": 0.10, "health": 250, "move": 0.5,
                          "fury": 0.25, "fury_quiet": 5.0}
+# After the build lab (Dan, Dec 28; numbers his): Spellshredder beat both new SD items even against Tanks, and Trollhunter's
+# Edge was the best AD damage item even against carries.
+ITEMS["Spellshredder"].update(spirit=190)                              # was 240
+ITEMS["Scorching Staff"].update(spirit=200, scorch=0.04, scorch_time=5)  # was 160 SD, 3.5% over 4 s
+ITEMS["Focused Fury"].update(fury=0.45)                                # was 0.25; SD stays 200
+ITEMS["Trollhunter's Edge"].update(maxhp_hit=0.02)                     # was 0.03
