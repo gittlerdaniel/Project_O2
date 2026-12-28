@@ -237,7 +237,7 @@ def week_checks(games):
     for g in games:
         for p in g["players"]:
             if p.get("souls") is not None and g["minutes"]:
-                by_pos.setdefault(p["position"], []).append(p["souls"] / g["minutes"])
+                by_pos.setdefault(p["position"], []).append((p["souls"] + (p.get("purse") or 0)) / g["minutes"])
     med = {k: sorted(v)[len(v) // 2] for k, v in by_pos.items()}
     out = []
     for g in games:
@@ -251,8 +251,9 @@ def week_checks(games):
             if sum(map(int, p["kda"].split("/"))) <= CHECK_KDA:
                 out.append(f"{who} went {p['kda']}")
             m = med.get(p["position"])
-            if m and p.get("souls") is not None and g["minutes"] and p["souls"] / g["minutes"] < CHECK_SOULS * m:
-                out.append(f"{who} earned {round(p['souls'] / g['minutes'])} souls a minute "
+            had = (p.get("souls") or 0) + (p.get("purse") or 0)           # Beggar's Purse money counts (Dan, 1.1)
+            if m and p.get("souls") is not None and g["minutes"] and had / g["minutes"] < CHECK_SOULS * m:
+                out.append(f"{who} earned {round(had / g['minutes'])} souls a minute "
                            f"(week's {p['position']} median {round(m)})")
             if (p.get("still_s") or 0) >= CHECK_STILL:
                 out.append(f"{who} stood in one spot for {p['still_s']} s")
