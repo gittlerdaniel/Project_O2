@@ -230,3 +230,8 @@ ITEMS["Echo Stone"].update(spirit=210)
 # health as Spell Damage over 4 s; hitting it again restarts the 4 s, it never stacks with itself. Heroes only.
 ITEMS["Scorching Staff"] = {"tier": 2, "cost": TIER_COST[2], "spirit": 160, "health": 375, "cdr": 0.05,
                             "scorch": 0.035, "scorch_time": 4}
+# Wound Fester (Dan, Dec 28): a Support and Flex answer to healing, not a carry item. No AD or attack speed (was 32, 15%,
+# 300 health, 0.3 move); the 40% healing cut for 3 s on any damage stays. Who buys it, and when: brain.fester_buyers.
+ITEMS["Wound Fester"].update(health=450, move=1.0, cdr=0.15)
+for _k in ("ad", "attack_speed"):
+    ITEMS["Wound Fester"].pop(_k, None)

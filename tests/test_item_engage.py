@@ -5,7 +5,7 @@ import pytest
 
 from o2.brain import Brain
 from o2.gamemap import GameMap
-from o2.item_fit import BLINK_ENGAGE, ITEM_FIT, fit
+from o2.item_fit import BLINK_ENGAGE, HEALERS, ITEM_FIT, fit
 from o2.items import ITEMS
 from o2.kits_o2 import KITS_O2
 from o2.nav import Nav
@@ -192,3 +192,39 @@ def test_scorching_staff_ignores_basic_attacks_and_troopers(gm, nav):
     ability_hit(w, u, t)
     run(w, 0.3)
     assert not getattr(t, "scorched", None)
+
+
+def fester_team(gm, nav, enemy, sup="Kairon", flex="Nadaar", flex_pos="Tank"):
+    w = arena(gm, nav)
+    line = [(flex, "left", flex_pos), ("Mara", "left", "ADC"), ("Vaelos", "mid", "SDC"), ("Uma", "right", "Tank"),
+            (sup, "right", "Support"), ("Nia", "jungle", "Jungle")]
+    us, lanes = {}, {}
+    for n, lane, pos in line:
+        us[n] = hero(w, "A", n, (170.0, 220.0))
+        us[n].position, lanes[us[n].uid] = pos, lane
+    for n in enemy:
+        lanes[hero(w, "B", n, (200.0, 220.0)).uid] = "mid"
+    b = Brain(w, lanes)
+    w.farmers = {us["Mara"].uid, us["Uma"].uid}
+    names = [n for uid in b.fester_buyers("A") for n, u in us.items() if u.uid == uid]
+    return names, b, us
+
+
+def test_wound_fester_buyers(gm, nav):
+    assert fester_team(gm, nav, ("Seira", "Rev"))[0] == []
+    for healer in HEALERS:
+        assert fester_team(gm, nav, (healer, "Rev"))[0] == ["Kairon"]
+    assert fester_team(gm, nav, ("Allegro", "Miyabi"))[0] == ["Kairon", "Nadaar"]
+    assert fester_team(gm, nav, ("Allegro", "Miyabi", "Torvar"))[0] == ["Kairon", "Nadaar"]
+    assert fester_team(gm, nav, ("Allegro",), flex="Elowen", flex_pos="Support")[0] == ["Kairon"]   # the Support, not the Flex
+    assert fester_team(gm, nav, ("Allegro",), sup="Dorla")[0] == ["Nadaar"]        # she already cuts healing
+
+
+def test_wound_fester_is_the_second_big_item(gm, nav):
+    _, b, us = fester_team(gm, nav, ("Allegro",))
+    big = [n for n in b.buy_list(us["Kairon"]) if ITEMS[n]["tier"] == 2]
+    assert big[1] == "Wound Fester" and big.count("Wound Fester") == 1
+    for n in ("Nadaar", "Mara", "Vaelos", "Uma", "Nia"):
+        assert "Wound Fester" not in b.buy_list(us[n])
+    f = ITEMS["Wound Fester"]
+    assert (f["health"], f["move"], f["cdr"], f.get("ad"), f["heal_cut"]) == (450, 1.0, 0.15, None, 0.40)

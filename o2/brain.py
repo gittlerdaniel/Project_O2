@@ -29,6 +29,7 @@ def dist(a, b):
     """Distances the brain compares are rounded, so mirrored positions (equal up to float noise) decide alike."""
     return round(_raw_dist(a, b), 4)
 from .items import ITEMS, TIER_COST, MAX_ITEMS, FLASK, KEEPS
+from .item_fit import HEALERS, OWN_HEAL_CUT
 from .kits import stat
 from .world import DT, STRUCT_RANGE, ACQUIRE
 from .teamplan import TeamPlanMixin, PLAN_EVERY
@@ -583,9 +584,31 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         return float(min(range(0, int(L) + 1), key=lambda k: (dist(_point_at(path, k), u.pos), k)))
 
     # ---------------- shopping ----------------
+    def fester_buyers(self, team):
+        """Dan, Dec 28 (1.2): who on `team` buys Wound Fester. One big healer (item_fit.HEALERS) on the enemy team: one
+        player; two or more: two. The Support first, then the Flex (the other laner who doesn't farm); never a carry,
+        the farming Tank or the jungler."""
+        hs = [h for h in self.w.units.values() if h.kind == "hero"]
+        n = min(2, sum(h.team != team and h.name in HEALERS for h in hs))
+        if not n:
+            return []
+        able = [h for h in hs if h.team == team and (self.position_of(h) == "Support" or (
+            self.position_of(h) == "Tank" and getattr(self.w, "farmers", None) is not None and not self.is_farmer(h)))]
+        able.sort(key=lambda h: (h.name in OWN_HEAL_CUT, self.position_of(h) != "Support",
+                                 self.lanes.get(h.uid) != "right", h.sym))      # right: the Support, left: the Flex
+        return [h.uid for h in able[:n]]
+
+    def buy_list(self, u):
+        """The build, with Wound Fester as the second big item for the players who answer the enemy's healing."""
+        b = self.build_of(u)
+        if "Wound Fester" not in b and u.uid in self.fester_buyers(u.team):
+            first = next((i for i, n in enumerate(b) if ITEMS[n]["tier"] == 2), len(b) - 1)
+            b.insert(first + 1, "Wound Fester")
+        return b
+
     def _next_item(self, u):
         sold = self.state[u.uid].setdefault("sold", set())
-        return next((n for n in self.build_of(u) if n not in u.items and n not in sold), None)
+        return next((n for n in self.buy_list(u) if n not in u.items and n not in sold), None)
 
     def build_of(self, u):
         """The Hero's build: its second position's build when it plays one (o2/draft.py), else its own. The lists hold
@@ -654,7 +677,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                     t1 = [x for x in u.items if ITEMS[x]["tier"] == 1]
                     if ITEMS[n]["tier"] == 1 or not t1 or u.souls + TIER_COST[1] * 0.5 < cost:
                         return
-                    build = self.build_of(u)
+                    build = self.buy_list(u)
                     out = min(t1, key=lambda x: (x in build, build.index(x) if x in build else 0, x))   # off-build first
                     if self.w.sell(u.uid, out):
                         self.state[u.uid].setdefault("sold", set()).add(out)
