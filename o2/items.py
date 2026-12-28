@@ -235,3 +235,7 @@ ITEMS["Scorching Staff"] = {"tier": 2, "cost": TIER_COST[2], "spirit": 160, "hea
 ITEMS["Wound Fester"].update(health=450, move=1.0, cdr=0.15)
 for _k in ("ad", "attack_speed"):
     ITEMS["Wound Fester"].pop(_k, None)
+# Focused Fury (Dan, Dec 28): the 27th Tier 2 item, an SD Backstabber's Blade. After 5 s without fighting an enemy Hero, the
+# first ability hit deals bonus Spell Damage equal to 25% of the holder's SD. One target, once per opening.
+ITEMS["Focused Fury"] = {"tier": 2, "cost": TIER_COST[2], "spirit": 200, "pen_sd": 0.10, "health": 250, "move": 0.5,
+                         "fury": 0.25, "fury_quiet": 5.0}

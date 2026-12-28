@@ -707,7 +707,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _resolve(self, hit_ok):
         """Every hit queued this tick lands together: multipliers, resists, barriers, then health."""
         by_v = {}
-        ambushed = set()                    # Backstabber's Blade: one bonus hit per holder per opening
+        ambushed, furied = set(), set()     # Backstabber's Blade, Focused Fury: one bonus hit per holder per opening
         for e in self.dmg_q:
             v, a = e["tgt"], e["src"]
             if not v.alive:
@@ -722,6 +722,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             amb = self._ambush_hit(a, v, e, ambushed)
             if amb:
                 self.dmg_q.append(amb)      # lands this tick, after the hit that set it off
+            fury = self._fury_hit(a, v, e, furied)
+            if fury:
+                self.dmg_q.append(fury)
             x = e["amt"]
             if a is not None:
                 x *= self._dealt_mult(a, v)

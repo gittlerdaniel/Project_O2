@@ -348,6 +348,23 @@ class ItemMixin:
         return {"src": a, "tgt": v, "amt": amb * a.damage, "type": "ad", "basic": False,
                 "ability": "Backstabber's Blade", "heal_frac": 0.0}
 
+    def _fury_hit(self, a, v, e, used):
+        """Focused Fury (Dan, Dec 28): the first ABILITY hit on an enemy Hero after 5 s without fighting one also deals
+        25% of the holder's SD. Hitting first with a basic attack, or being hit, uses the quiet up. Returns the hit or None."""
+        if a is None or a.kind != "hero" or v.kind != "hero" or a.team == v.team or a.uid in used or e["basic"] \
+                or not e.get("ability") or e["ability"] in ITEMS or e.get("item") or e.get("shared"):
+            return None
+        fury = self.item_total(a, "fury")
+        if not fury:
+            return None
+        quiet = max(ITEMS[n].get("fury_quiet", 0.0) for n in a.items)
+        if self.t - max([a.hit_hero_at] + list(a.hero_hits.values())) < quiet - 1e-9:
+            return None
+        used.add(a.uid)
+        self.event("item_trigger", name=a.name, team=a.team, item="Focused Fury", on=v.name)
+        return {"src": a, "tgt": v, "amt": fury * self.spirit(a), "type": "sd", "basic": False,
+                "ability": "Focused Fury", "heal_frac": 0.0}
+
     def _item_after_damage(self, a, v, e):
         """Runs for each landed hit from Hero `a`: Wound Fester and Spellshredder."""
         if v.kind != "hero" or a.team == v.team or e.get("item"):

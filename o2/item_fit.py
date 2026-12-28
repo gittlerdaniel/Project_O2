@@ -16,6 +16,8 @@ ITEM_FIT = {
     "Longbow of the Marches": {"insane": ("Mara",), "good": ("Wickward", "Thalia", "Ivar"), "wasted": ("#melee",)},
     "Spellshredder": {"insane": ("Kairon", "Rhomir"), "good": ("Vaelos", "Qadir", "Nia", "Syrelle"),
                       "wasted": ("#ad",)},
+    "Scorching Staff": {"good": ("Rev", "Maelyn", "Qadir"), "wasted": ("#ad",)},
+    "Focused Fury": {"good": ("Vaelos", "Rhomir", "Syrelle", "Nia"), "wasted": ("Rev", "Maelyn", "#ad")},
 }
 
 # Blink's engage: the ability kind that makes blinking in worth it. Heroes not listed keep Blink for escaping

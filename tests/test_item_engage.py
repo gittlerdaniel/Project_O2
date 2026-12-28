@@ -228,3 +228,47 @@ def test_wound_fester_is_the_second_big_item(gm, nav):
         assert "Wound Fester" not in b.buy_list(us[n])
     f = ITEMS["Wound Fester"]
     assert (f["health"], f["move"], f["cdr"], f.get("ad"), f["heal_cut"]) == (450, 1.0, 0.15, None, 0.40)
+
+
+def furies(w):
+    return [e for e in w.log if e["e"] == "item_trigger" and e["item"] == "Focused Fury"]
+
+
+def fury_duel(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Vaelos", (170.0, 220.0), items=("Focused Fury",))
+    v = hero(w, "B", "Warden", (178.0, 220.0), dummy=True)
+    x = hero(w, "B", "Diplomat", (178.0, 221.0), dummy=True)
+    w.resist = lambda *a, **k: 0.0
+    for h in (v, x):
+        h.data = dict(h.data, health_regen=0.0)
+        h.hp = h.max_hp = 10 ** 5
+    return w, u, v, x
+
+
+def test_focused_fury_adds_a_quarter_of_sd_to_one_target(gm, nav):
+    w, u, v, x = fury_duel(gm, nav)
+    ability_hit(w, u, v)
+    ability_hit(w, u, x)                                         # one cast that catches two Heroes
+    run(w, 0.3)
+    assert math.isclose(lost(v) + lost(x), 2.0 + 0.25 * w.spirit(u), rel_tol=1e-6) and len(furies(w)) == 1
+    assert w.spirit(u) >= 200
+
+
+def test_focused_fury_needs_five_quiet_seconds_and_an_ability(gm, nav):
+    w, u, v, x = fury_duel(gm, nav)
+    ability_hit(w, u, v)
+    run(w, 2.0)
+    ability_hit(w, u, v)
+    run(w, 0.3)
+    assert len(furies(w)) == 1                                   # still fighting
+    run(w, 5.2)
+    ability_hit(w, u, v)
+    run(w, 0.3)
+    assert len(furies(w)) == 2                                   # quiet again
+    w, u, v, x = fury_duel(gm, nav)
+    w.order_attack(u.uid, v.uid)
+    run(w, 1.0)
+    ability_hit(w, u, v)
+    run(w, 0.3)
+    assert lost(v) > 0 and not furies(w)                         # a basic attack first uses the quiet up
