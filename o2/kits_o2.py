@@ -680,20 +680,20 @@ BUILDS_O2 = {
     "Crucible": ["Squire's Sword", "Chainmail", "Pit Fighter's Belt", "Titan Carapace", "Resilience", "Duelist's Sash",
         "Guardian Banner"],          # Tank (Year 1 Spring; Roster)
     "Allegro": ["Healer's Charm", "Saint's Reliquary", "Guardian Banner", "Shepherd's Crook", "Echo Stone"],          # Support
-    "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
+    "Bluffstone": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Focused Fury",
         "Soul Drinker"],          # SDC
     "Dorla": ["Focus Charm", "Field Rations", "Echo Stone", "Saint's Reliquary", "Shepherd's Crook", "Archmage's Orb"],          # Support
     "Elowen": ["Kobold Cleaver", "Crystal Essence", "Echo Stone", "Warhorn of Marching", "Shepherd's Crook",
         "Spellshredder"],          # Support
     "Ghasha": ["Beastbane Harness", "Bloodthirst", "Pit Fighter's Belt", "Warded Bulwark"],          # Jungle
-    "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Guardian Banner", "Resilience",
+    "Grimstag": ["Barbed Gauntlet", "Magic Talisman", "Titan Carapace", "Warded Bulwark", "Warhorn of Marching", "Resilience",
         "Duelist's Sash"],          # Tank
     "Hester": ["Healer's Charm", "Focus Charm", "Saint's Reliquary", "Echo Stone", "Shepherd's Crook", "Guardian Banner"],          # Support
     "Ivar": ["Beastbane Harness", "Backstabber's Blade", "Giant's Blade", "Reaper's Scythe"],          # Jungle (Dan, Dec 15: Jungle/ADC; ADC build in draft.py)
     "Jiao": ["Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
     "Kairon": ["Focus Charm", "Crystal Essence", "Echo Stone", "Archmage's Orb", "Saint's Reliquary", "Spellshredder"],          # Support
-    "Lilith": ["Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Blink"],          # Jungle
-    "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Guardian Banner", "Warded Bulwark",
+    "Lilith": ["Stiletto", "Beastbane Harness", "Backstabber's Blade", "Reaper's Scythe", "Trollhunter's Edge"],          # Jungle
+    "Maelyn": ["Hearty Charm", "Focus Charm", "Echo Stone", "Titan Carapace", "Scorching Staff", "Warded Bulwark",
         "Resilience"],          # Tank
     "Mara": ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet", "Longbow of the Marches", "Giant's Blade",
         "Trollhunter's Edge", "Bloodthirst"],          # ADC
@@ -701,23 +701,23 @@ BUILDS_O2 = {
     "Nadaar": ["Chainmail", "Barbed Gauntlet", "Titan Carapace", "Resilience", "Pit Fighter's Belt", "Warded Bulwark",
         "Guardian Banner"],          # Tank
     "Nia": ["Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb"],          # Jungle
-    "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Echo Stone", "Resilience", "Guardian Banner",
+    "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Blink", "Resilience", "Guardian Banner",
         "Warded Bulwark"],          # Tank
     "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
-        "Pit Fighter's Belt"],          # Support
+        "Blink"],          # Support
     "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
         "Last Stand"],          # SDC
-    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Archmage's Orb", "Resilience",
+    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Blink", "Archmage's Orb", "Resilience",
         "Echo Stone"],          # Tank
     "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC
     "Seira": ["Crystal Essence", "Kobold Cleaver", "Archmage's Orb", "Storm Gauntlet", "Spellshredder", "Echo Stone",
         "Last Stand"],          # SDC
-    "Syrelle": ["Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb", "Spellshredder"],          # Jungle
-    "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
-        "Trollhunter's Edge"],          # ADC
+    "Syrelle": ["Witchbane Needle", "Beastbane Harness", "Shadow Cloak", "Archmage's Orb", "Focused Fury"],          # Jungle
+    "Thalia": ["Long Sight", "Hip Dagger", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge", "Bloodthirst",
+        "Longbow of the Marches"],          # ADC
     "Torvar": ["Beastbane Harness", "Bloodthirst", "Resilience", "Reaper's Scythe"],   # Jungle; Dec 18: Resilience for Duelist's Sash
-    "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Pit Fighter's Belt", "Resilience", "Guardian Banner",
+    "Uma": ["Hearty Charm", "Chainmail", "Titan Carapace", "Warhorn of Marching", "Resilience", "Guardian Banner",
         "Warded Bulwark"],          # Tank
     "Vaelos": ["Crystal Essence", "Witchbane Needle", "Archmage's Orb", "Echo Stone", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC
