@@ -226,3 +226,7 @@ ITEMS["Blink"].update(health=420, cdr=0.10)
 ITEMS["Blink"].pop("ad", None)
 # Echo Stone (Dan, Dec 28): 240 -> 210 SD. It stays the cooldown item (20%), not the best at everything too.
 ITEMS["Echo Stone"].update(spirit=210)
+# Scorching Staff (Dan, Dec 28): the 26th Tier 2 item. An ability that damages an enemy Hero burns it for 3.5% of its max
+# health as Spell Damage over 4 s; hitting it again restarts the 4 s, it never stacks with itself. Heroes only.
+ITEMS["Scorching Staff"] = {"tier": 2, "cost": TIER_COST[2], "spirit": 160, "health": 375, "cdr": 0.05,
+                            "scorch": 0.035, "scorch_time": 4}

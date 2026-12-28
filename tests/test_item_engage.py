@@ -138,3 +138,57 @@ def test_fit_table_names_real_items_and_heroes():
 def test_blink_stats_suit_any_hero():
     b = ITEMS["Blink"]
     assert (b["health"], b["move"], b["cdr"], b.get("ad", 0)) == (420, 1.0, 0.10, 0)
+
+
+def scorch(w, src, v, secs):
+    """Health lost to the Staff's burn over `secs`, with no regen and no resist."""
+    v.data = dict(v.data, health_regen=0.0)
+    hp0 = v.hp
+    run(w, secs)
+    return hp0 - v.hp
+
+
+def ability_hit(w, u, v):
+    """A 1-damage ability hit that lands on the next tick."""
+    w.carry.append({"src": u, "tgt": v, "amt": 1.0, "type": "sd", "basic": False, "ability": "Orb", "heal_frac": 0.0})
+
+
+def staff_duel(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Captain", (170.0, 220.0), items=("Scorching Staff",))
+    v = hero(w, "B", "Warden", (180.0, 220.0), dummy=True)
+    w.resist = lambda *a, **k: 0.0
+    v.hp = v.max_hp = 4000.0
+    return w, u, v
+
+
+def test_scorching_staff_burns_max_health_once(gm, nav):
+    from o2.world import SOFT_HITS
+    w, u, v = staff_duel(gm, nav)
+    ability_hit(w, u, v)
+    got = scorch(w, u, v, 8.0)
+    assert math.isclose(got, (1.0 + 0.035 * 4000) * (1 - SOFT_HITS), rel_tol=0.02)
+
+
+def test_scorching_staff_refreshes_and_never_stacks(gm, nav):
+    from o2.world import SOFT_HITS
+    w, u, v = staff_duel(gm, nav)
+    got = 0.0
+    for _ in range(6):                                          # six hits, one a second: 1..6 s, then 4 s more
+        ability_hit(w, u, v)
+        got += scorch(w, u, v, 1.0)
+    got += scorch(w, u, v, 8.0)
+    ticks = (got / (1 - SOFT_HITS) - 6.0) / (0.035 / 4 * 4000)
+    assert math.isclose(ticks, 9, abs_tol=0.05)      # burning from the first hit to 4 s after the last
+
+
+def test_scorching_staff_ignores_basic_attacks_and_troopers(gm, nav):
+    from tests.test_phase5 import trooper
+    w, u, v = staff_duel(gm, nav)
+    w.order_attack(u.uid, v.uid)
+    run(w, 3.0)
+    assert not v.scorched
+    t = trooper(w, "B", (175.0, 220.0))
+    ability_hit(w, u, t)
+    run(w, 0.3)
+    assert not getattr(t, "scorched", None)

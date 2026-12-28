@@ -247,6 +247,7 @@ class Unit:
         self.manticore_until = -1.0
         self.revive_ready = False     # Tarrasque: one free revive
         self.burn_until, self.burn_by = -1.0, None
+        self.scorched = {}            # Scorching Staff burns on this Hero: holder's uid -> next tick and end
         self.kills = 0
         self.assists = 0
         # Phase 4
@@ -650,6 +651,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
                             self._die(u, self.units.get(bl["src"]))
                             break
                 u.bleeds = [bl for bl in u.bleeds if bl["until"] > self.t + 1e-9]
+        self.scorch_tick()                          # Scorching Staff
         self.item_upkeep_tick()                     # Beggar's Purse souls, Field Rations' ally regen
         self.stats_snapshots()                      # souls at 10:00 and 14:00 (Dan, Dec 14)
         for u in self.units.values():

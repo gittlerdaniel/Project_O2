@@ -131,6 +131,26 @@ class ItemMixin:
             m *= 1 + self.item_total(a, "monster_dmg")
         return m
 
+    def scorch_tick(self):
+        """Scorching Staff's burn: a quarter of it a second, on whatever max health the target has then. Normal Spell
+        Damage (resists, barriers, kill credit), flagged as an item hit so it sets off no other item or lifesteal."""
+        for v in self.units.values():
+            if v.kind != "hero" or not v.scorched:
+                continue
+            if not v.alive:
+                v.scorched.clear()
+                continue
+            it = ITEMS["Scorching Staff"]
+            for uid, b in sorted(v.scorched.items()):
+                if self.t + 1e-9 < b["next"]:
+                    continue
+                b["next"] = round(b["next"] + 1.0, 6)
+                self.carry.append({"src": self.units[uid], "tgt": v, "amt": it["scorch"] / it["scorch_time"] * v.max_hp,
+                                   "type": "sd", "basic": False, "ability": "Scorching Staff", "heal_frac": 0.0,
+                                   "item": True})
+                if b["next"] > b["until"] + 1e-9:
+                    del v.scorched[uid]
+
     def item_upkeep_tick(self):
         """Per tick: Beggar's Purse soul income, Field Rations' regen on the nearest ally, growing starters' stats
         (their added max health is added to current health too, like a buy) and flask refills in base."""
@@ -343,6 +363,10 @@ class ItemMixin:
                 a.st["resist"] = [s for s in a.st.get("resist", []) if s[3].get("from") != "belt"] + mine
                 self.add_status(a, "resist", b, ITEMS["Pit Fighter's Belt"]["belt_time"], a,
                                 {"type": "both", "from": "belt"})
+        if e.get("ability") and not e.get("basic") and not e.get("shared") and e["ability"] not in ITEMS \
+                and self.has_item(a, "Scorching Staff"):
+            mine = v.scorched.setdefault(a.uid, {"next": round(self.t + 1.0, 6)})
+            mine["until"] = round(self.t + ITEMS["Scorching Staff"]["scorch_time"], 6)     # the once-a-second beat goes on
         if e.get("ability") and not e.get("basic") and self.has_item(a, "Spellshredder"):
             it = ITEMS["Spellshredder"]
             v.st["shred"] = [s for s in v.st.get("shred", []) if not (s[2] == a.uid and s[3].get("from") == "spellshred")]
