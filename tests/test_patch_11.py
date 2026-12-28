@@ -58,7 +58,7 @@ def test_11_base_stats():
 
 
 def test_11_objectives():
-    assert TARRASQUE["spawn"] == 1920.0 and MANTICORE["buff"] == 360.0
+    assert TARRASQUE["spawn"] == 1980.0 and MANTICORE["buff"] == 360.0
     assert ITEMS["Hunter's Knife"]["camp_souls"] == 0.25
 
 

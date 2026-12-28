@@ -113,15 +113,15 @@ RESET_HEAL = 0.10                         # of max health per second while walki
 BASILISK = {"hp": 2500, "dps": 40, "spawn": 360.0, "end": 1320.0, "radius": 20.0, "max": 3,   # spawn 6:00 (Dan, Dec 9)
           "dmg": 0.04, "taken": 0.03}
 MANTICORE = {"hp": 12000, "dps": 100, "first": 840.0, "back": (360.0, 480.0, 600.0), "buff": 360.0,
-            "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 3000, "grow": 100}
+            "vs_structure": 0.25, "vs_trooper": 0.15, "souls": 2500, "grow": 100}   # 2,500 from 1.2 (Dan, Dec 28; was 3,000)
 if os.environ.get("O2_MANTICORE_V2", "1") not in ("", "0"):   # standard (Dan, Dec 12: buff a tiny bit stronger and longer)
     MANTICORE.update({"buff": 360.0, "vs_structure": 0.35, "vs_trooper": 0.20})   # buff 6:00 from 1.1 (Dan, Dec 27; was 7:00)   # Claude's picks; was 360 s, +25%, +15%
 TITHE = {"times": tuple(720.0 + 360.0 * i for i in range(10)) if os.environ.get("O2_TITHE_ALL", "1") not in ("", "0")
          else (720.0, 1080.0, 1440.0),   # every 6 min from 12:00 all game (Dan, Dec 12; was 12/18/24 only)
          "radius": 3.0, "contest": 10.0, "channel": 5.0,
-         "taker": 700, "each": 500, "behind": 1.2}     # Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
+         "taker": 700, "each": 500, "behind": 1.4}     # x1.4 from 1.2 (Dan, Dec 28; was 1.2). Dan, Dec 9: 5 s; 700 to the taker, 500 to each teammate
                                                        # (3,200 for a full team, every time); x1.2 if behind
-TARRASQUE = {"hp": 50000, "dps": 95, "spawn": float(os.environ.get("O2_TARRASQUE_AT", "1920")),   # 32:00 from 1.1 (Dan, Dec 27); 35:00 (Dan, Dec 12)   # 30:00 (Dan, Dec 11; was 35:00 from Dec 10, 22:00 before) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
+TARRASQUE = {"hp": 50000, "dps": 95, "spawn": float(os.environ.get("O2_TARRASQUE_AT", "1980")),   # 33:00 from 1.2 (Dan, Dec 28); 32:00 from 1.1 (Dan, Dec 27); 35:00 (Dan, Dec 12)   # 30:00 (Dan, Dec 11; was 35:00 from Dec 10, 22:00 before) -    # 50,000 / 95 (Dan, Dec 9; tried 54,000 / 100 and 45,000 / 90)
            "resist": {6: 0.0, 5: 0.20, 4: 0.40}, "resist_else": 0.60, "headcount_radius": 20.0, "execute": 0.15, "burn": 0.03, "burn_time": 3.0,
            "revive_hp": 0.75}                # revive at 75% health where the Hero fell (Dan, Dec 9)
 # Dec 11 (Dan: Tarrasque buffs so large the holders force fights at all costs; numbers are Claude's picks, switch

@@ -188,13 +188,13 @@ def test_tithe_contested_interrupted_and_behind_bonus(gm, nav):
     b.souls_earned = 5000.0                                    # Team A is now behind on souls
     w.run_until(w.t + 5.5)
     took = events(w, "tithe_taken")
-    assert len(took) == 1 and took[0]["behind"] and math.isclose(a.souls_earned, 700 * 1.2)   # x1.2 (Dan)
+    assert len(took) == 1 and took[0]["behind"] and math.isclose(a.souls_earned, 700 * TITHE["behind"])   # x1.4 from 1.2 (Dan)
 
 
 # ---------- Manticore ----------
 
 def test_manticore(gm, nav):
-    """Map Spec / OVERDRIVE: first at 14:00; 3,000 + 100 per round split six ways; every allied Hero alive
+    """Map Spec / OVERDRIVE: first at 14:00; 2,500 (1.2; was 3,000) + 100 per round split six ways; every allied Hero alive
     gets +35% damage to structures and +20% to troopers for 7 minutes (Dan, Dec 12; was +25% / +15% / 6 min), lost
     on death; back 6-10 min later."""
     w = World(gm, nav, waves=False)
@@ -210,8 +210,8 @@ def test_manticore(gm, nav):
     beh.hp = 50.0
     w.run_until(w.t + 2.0)
     d = events(w, "manticore_down")[0]
-    assert d["team"] == "A" and d["souls"] == 3000 + 100 * 8 and d["buffed"] == ["Captain"]
-    assert math.isclose(a.souls_earned, 3800 / 6) and math.isclose(dead.souls_earned, 3800 / 6)
+    assert d["team"] == "A" and d["souls"] == 2500 + 100 * 8 and d["buffed"] == ["Captain"]
+    assert math.isclose(a.souls_earned, 3300 / 6) and math.isclose(dead.souls_earned, 3300 / 6)
     assert round(d["back_at"] - d["t"], 1) in (360.0, 480.0, 600.0)
     pil = next(s for s in w.structs if s.name == "B-pillar-mid")
     assert math.isclose(w._dealt_mult(a, pil), 1.35)
