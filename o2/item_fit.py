@@ -25,10 +25,10 @@ BLINK_ENGAGE = {"Ormund": "thunderclap", "Rev": "empower", "Yago": "shared_round
 CLOAK_ENGAGE = ("Syrelle",)        # sneaks in with Shadow Cloak; the rest keep it for escaping
 
 
-# Wound Fester (Dan, Dec 28): one of these on the enemy team = one player buys it, two or more = two do. The Heroes who healed
-# the most a game in the 1.1 batch, all counted alike. Qadir and Zhari left off (pending Dan): with them 80% of teams face
-# a healer and Wound Fester turns into a core item (2.5 a game; 1.5 with these four, on 1.1's real picks).
-HEALERS = ("Allegro", "Hester", "Miyabi", "Torvar")
+# Wound Fester (Dan, Dec 28): one of these on the enemy team = one player buys it, two or more = two do. The list is who heals
+# 5,000+ a game (self and allies) in the latest test batch (1.1), never how popular a Hero is: the item follows the meta.
+# Check it again with each patch's batch. Just under in 1.1: Rev and Ghasha, about 4,400-4,500.
+HEALERS = ("Allegro", "Hester", "Miyabi", "Torvar", "Qadir", "Zhari")
 OWN_HEAL_CUT = ("Dorla",)          # her Rot Bloom already cuts healing (cuts don't stack), so she is the last to buy it
 
 
