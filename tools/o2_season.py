@@ -177,6 +177,27 @@ def refresh_broken_up(y):
     return six
 
 
+def refresh_walks(y):
+    """A season under way (Dan, Dec 28): BvT-TV games played before scores were kept with them get theirs, and the two
+    players who left for no reason go back (o2/rosters.py)."""
+    from o2.rosters import undo_walks
+    from o2.scores import game_stats
+    sb = y.league.scores
+    old = {(b["week"], b["handle"], b["hero"], b["k"], b["d"], b["a"], b["win"]): b for b in sb.bvt if "score" not in b}
+    if old:
+        for g in y.records:
+            c = g["ctx"]
+            if c.get("event") != "BvT-TV" or not g.get("rows"):
+                continue
+            for r in game_stats(g):
+                b = old.pop((c.get("week"), r["handle"], r["hero"], r["k"], r["d"], r["a"], r["win"]), None)
+                if b:
+                    b["score"] = sb.score(b["position"], b["hero"], r["stats"])
+        print(f"BvT-TV form: scores filled in, {len(old)} missing")
+    for h, team, new in undo_walks(y.league):
+        print(f"{h} is back on {team} ({new} is a free agent again)")
+
+
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
 NEWS_ORDER = ("buyout", "new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
@@ -464,6 +485,7 @@ def main():
         refresh_signatures(y)
         refresh_orgless_names(y)
         refresh_broken_up(y)
+        refresh_walks(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):

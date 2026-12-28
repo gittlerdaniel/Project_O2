@@ -178,7 +178,8 @@ class ScoreBook:
         for row in game_stats(game, slots):
             self.bvt.append({"handle": row["handle"], "hero": row["hero"], "position": row["position"],
                              "team": teams[row["side"]], "month": month, "week": week, "k": row["k"], "d": row["d"],
-                             "a": row["a"], "win": row["win"]})
+                             "a": row["a"], "win": row["win"],
+                             "score": self.score(row["position"], row["hero"], row["stats"])})
 
     # ---------------- reading ----------------
     def season_average(self, handle, games=None):

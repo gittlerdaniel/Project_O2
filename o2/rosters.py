@@ -26,7 +26,16 @@ POOL_NUDGE, YOUNG_NUDGE, YOUNG_DEV = 1.137, 1.085, 70.0
 SHOWCASE = {"orgless_win": 1.38, "orgless_best": 1.62, "bvt_win": 1.19}
 ROOKIE_X = 0.74
 HOLDOUT, HOLDOUT_RANGE = 0.026, (65.0, 85.0)
-STRUGGLE_BOTTOM, STRUGGLE_OTHER, STANDOUT = 0.185, 0.042, 0.125
+STANDOUT = 0.125
+# Dan, Dec 28: roster moves follow results, player by player; anything random is once in a blue moon
+STRUGGLING = 35.0                                   # an average game score under this (an average game is about 50)
+SWAP_ONCE, SWAP_TWICE, FORM_GAP = 0.264, 0.528, 5.0 # a pro starter who struggled at this event / at two in a row; how much
+                                                    # lower his replacement may be rated
+FORM_GAMES, FORM_MIN = 4, 3                         # orgless form: the last 4 BvT-TV games with the team, at least 3
+ORGLESS_DROP, ORGLESS_BETTER, SHINING = 0.186, 0.064, 60.0
+MOON_PLAYER, MOON_TEAM, MOON_PRO = 0.0001, 0.0001, 0.0001   # a week / a week / an event: about one in two years, all told
+FALLING_OUT = ("Left for personal reasons: didn't get along with {mate}", "Left for personal reasons: needed time away",
+               "Left for personal reasons: a falling-out over how the team plays")
 SEVENTH = 0.372
 HIATUS_MONTHLY, HIATUS_MONTHS, HIATUS_KEEP = 0.0005, (1, 2, 3, 4), 3
 ORGLESS_CORE = 0.338
@@ -34,7 +43,6 @@ ORGLESS_APART = {"mixed": 0.186, "winless": 0.526}  # Dan, Dec 28: break up for 
 ORGLESS_LOST = 0.142                                # more for each player lost that month
 ORGLESS_GUT, ORGLESS_GUTTED = 3, 0.384              # a winning team that lost this many of its six
 ORGLESS_NEW = ((1, 0.462), (2, 0.297), (3, 0.074), (0, 0.167))
-ORGLESS_WALK = 0.023
 CORE_RENAME = 0.5                                   # flagged reading
 NEW_ORG = 0.222
 BUYOUT, BUYOUT_PLACES = 0.286, ("1st", "2nd", "3rd", "4th")   # Dan, Dec 27
@@ -82,12 +90,12 @@ def candidates(lg, region, pos, holdouts=()):
             and not p.get("hiatus_months_left")]
 
 
-def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, december=False):
+def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, december=False, not_him=None):
     """Pick a player for team at pos through the shortlist; returns the handle or None. better_than: only players
     rated above this (struggling-team swaps)."""
     region = team["region"]
     pool = [p for p in candidates(lg, region, pos, holdouts)
-            if better_than is None or p["overall"] > better_than]
+            if (better_than is None or p["overall"] > better_than) and p["handle"] != not_him]
     if not pool:
         return None
     pool.sort(key=lambda p: (-p["overall"], p["handle"]))
@@ -137,6 +145,8 @@ def lineup_rule(lg, team, month):
         return
     pos = lg.players[sub]["pos"]
     st = team["starters"].get(pos)
+    if st is not None and team.get("benched") == sub:       # benched for form: his rating doesn't put him straight back
+        return
     if st is None or lg.players[sub]["overall"] > lg.players[st]["overall"]:
         team["starters"][pos], team["sub"] = sub, st
         lg.note(month, team["region"], "lineup", sub, team["name"],
@@ -264,14 +274,31 @@ def orgless_record(lg, month, events, bvt):
 
 
 def orgless_form(lg, month):
-    """handle -> kills and assists per death over the month's BvT-TV games: who played worst when a team rebuilds."""
+    """handle -> average game score over the month's BvT-TV games: who played worst when a team rebuilds."""
     t = {}
     for g in lg.scores.bvt:
-        if g["month"] == month:
-            k = t.setdefault(g["handle"], [0, 0])
-            k[0] += g["k"] + g["a"]
-            k[1] += g["d"]
-    return {h: ka / max(1, d) for h, (ka, d) in t.items()}
+        if g["month"] == month and g.get("score") is not None:
+            t.setdefault(g["handle"], []).append(g["score"])
+    return {h: sum(x) / len(x) for h, x in t.items()}
+
+
+def recent_form(lg, team):
+    """handle -> average game score over the last 4 BvT-TV games played for this team (at least 3)."""
+    t = {}
+    for g in lg.scores.bvt:
+        if g["team"] == team["name"] and g.get("score") is not None:
+            t.setdefault(g["handle"], []).append(g["score"])
+    return {h: sum(t[h][-FORM_GAMES:]) / len(t[h][-FORM_GAMES:]) for h in lg.roster(team) if len(t.get(h, ())) >= FORM_MIN}
+
+
+def out_early_twice(lg, team):
+    """Lost its first game at the last two BvT-TVs it played."""
+    wk = {}
+    for g in lg.scores.bvt:
+        if g["team"] == team["name"]:
+            wk.setdefault(g["week"], []).append(g["win"])
+    last = sorted(wk)[-2:]
+    return len(last) == 2 and not any(any(wk[w]) for w in last)
 
 
 def break_up_chance(record, lost):
@@ -287,7 +314,8 @@ def orgless_monthly(lg, month, events=(), bvt=None):
     """After each month's event: break up / rebuild / stay by how the month went, then new teams, never past 6, floor 3."""
     from .league import ORGLESS_MAX, ORGLESS_MIN
     record, form = orgless_record(lg, month, events, bvt or {}), orgless_form(lg, month)
-    left = [e["team"] for e in lg.log if e["kind"] == "orgless-leave" and e["month"] == month and e["year"] == lg.year]
+    left = [e["team"] for e in lg.log if e["kind"] == "orgless-leave" and e["month"] == month and e["year"] == lg.year
+            and not e["reason"].startswith("Dropped")]              # a player the team let go isn't one it lost
     for region in REGIONS:
         r = rng(lg.year, month, "orgless-month", region)
         for t in list(lg.orgless[region]):
@@ -320,6 +348,29 @@ def orgless_monthly(lg, month, events=(), bvt=None):
             lg.form_orgless(region, month, r)
 
 
+def undo_walks(lg, names=("Sigh", "Larg3")):
+    """Once per running season (Dan, Dec 28): two orgless players left on the old flat roll, for no reason. They go back to
+    the team they left, if still free. Returns [(player, team, who had replaced him)]."""
+    if getattr(lg, "walks_undone", False):
+        return []
+    lg.walks_undone, back = True, []
+    for h in names:
+        e = next((e for e in reversed(lg.log) if e["kind"] == "orgless-leave" and e["who"] == h
+                  and e["reason"] == "Walked away from the team" and (e["year"], e["month"]) == (1, 4)), None)
+        t = e and next((t for t in lg.orgless[e["region"]] if t["name"] == e["team"]), None)
+        if not t or h not in {p["handle"] for p in lg.free(e["region"])}:
+            continue
+        pos = lg.players[h]["pos"]
+        new = t["starters"].get(pos)
+        t["starters"][pos] = h
+        lg.log.remove(e)
+        j = next((x for x in lg.log if x["kind"] == "orgless-join" and x["who"] == new and x["team"] == t["name"]), None)
+        if j:
+            lg.log.remove(j)
+        back.append((h, t["name"], new))
+    return back
+
+
 def open_titles(lg, bvt):
     """A BvT-TV champion that no longer exists doesn't defend (Dan, Dec 28): its title is left open."""
     for region, b in bvt.items():
@@ -350,17 +401,34 @@ def bring_back(lg, region="China", name="Nerf Jungle Esports"):
 
 
 def orgless_weekly(lg, month, week_no):
-    """After each BvT-TV week: each player walks away 2.3% (the team refills); floor 3. No team breaks up mid-month
-    (Dan, Dec 28: not if it doesn't make sense); that is only decided by how the whole month went."""
+    """After each BvT-TV week (Dan, Dec 28: it has to be logical). A struggling player is dropped 18.6% (worst first, one a
+    week per team); one who shines on a team that went out first round two weeks running leaves 6.4%. Once in a blue moon
+    a player leaves or a team splits (0.01% each) for personal reasons. Teams refill; floor 3."""
     from .league import ORGLESS_MIN
     for region in REGIONS:
         r = rng(lg.year, week_no, "orgless-week", region)
         for t in list(lg.orgless[region]):
-            for h in [h for h in t["starters"].values() if h]:
-                if r.random() < ORGLESS_WALK:
-                    leave_orgless(lg, t, h, month, "Walked away from the team")
+            if r.random() < MOON_TEAM:
+                drop_orgless(lg, t, month, "Split up over a falling-out between the players")
+                continue
+            form, out = recent_form(lg, t), out_early_twice(lg, t)
+            for h in sorted(form, key=lambda h: (form[h], h)):
+                if form[h] < STRUGGLING and r.random() < ORGLESS_DROP:
+                    leave_orgless(lg, t, h, month, f"Dropped after averaging {form[h]:.1f} over the last "
+                                                   f"{min(FORM_GAMES, sum(g['team'] == t['name'] and g['handle'] == h for g in lg.scores.bvt))} games")
+                    break
+            for h in [h for h in lg.roster(t) if form.get(h, 0.0) >= SHINING and out]:
+                if r.random() < ORGLESS_BETTER:
+                    leave_orgless(lg, t, h, month, f"Left to find a better team after averaging {form[h]:.1f} on a losing one")
+            for h in lg.roster(t):
+                if r.random() < MOON_PLAYER:
+                    leave_orgless(lg, t, h, month, personal(lg, t, h, r))
         while len(lg.orgless[region]) < ORGLESS_MIN:
             lg.form_orgless(region, month, r)
+
+
+def personal(lg, team, handle, r):
+    return r.choice(FALLING_OUT).format(mate=r.choice([h for h in lg.roster(team) if h != handle] or ["the coach"]))
 
 
 # ---------------- after each event ----------------
@@ -414,41 +482,69 @@ def orgless_buyout(lg, season, month, ev):
     return out
 
 
-def struggling_moves(lg, season, scores, month, event_name_by_region, skip=()):
-    """After each regional event: bottom-two teams swap a starter 18.5% (others 4.2%), dropping the starter with
-    the lowest season game score for a free agent rated higher; and bottom-two teams sign an orgless standout 12.5%."""
+def event_form(lg, scores, region, event, month=None):
+    """(handle, team) -> average game score at one regional event."""
+    t = {}
+    for g in scores.event_games(event, region):
+        if month is None or g["month"] == month:
+            t.setdefault((g["handle"], g["team"]), []).append(g["score"])
+    return {k: sum(x) / len(x) for k, x in t.items()}
+
+
+def struggling_moves(lg, season, scores, month, event_name_by_region, skip=(), placements=None):
+    """After each regional event (Dan, Dec 28: results, not a flat roll). A starter who averaged under 35 there is swapped
+    out 26.4%, or 52.8% if he also did at the event before; worst first, one a team. Never on a team that made the top 4.
+    The new player may be rated up to 5 lower. Bottom-two teams sign an orgless standout 12.5%, only over a starter he
+    outscored. Once in a blue moon (0.01%) a pro walks out for personal reasons."""
     for region in REGIONS:
+        ev = event_name_by_region.get(region)
+        if not ev:
+            continue
         r = rng(lg.year, month, "struggle", region)
-        bottom = bottom_two(season, region)
+        bottom, now = bottom_two(season, region), event_form(lg, scores, region, ev, month)
+        prev = [e for e in lg.history if e["year"] == lg.year and e.get("region") == region and e["month"] < month]
+        before = event_form(lg, scores, region, prev[-1]["event"], prev[-1]["month"]) if prev else {}
+        before = {h: s for (h, _), s in before.items()}
         for t in lg.teams[region]:
             if t["name"] in skip:                        # it just signed a whole new team
                 continue
-            if r.random() < (STRUGGLE_BOTTOM if t["name"] in bottom else STRUGGLE_OTHER):
-                starters = [h for h in t["starters"].values() if h]
-                avg = {h: scores.season_average(h) for h in starters}
-                worst = min(starters, key=lambda h: (avg[h] if avg[h] is not None else 50.0, lg.players[h]["overall"]))
-                pos = lg.players[worst]["pos"]
-                if candidates(lg, region, pos) and any(p["overall"] > lg.players[worst]["overall"]
-                                                        for p in candidates(lg, region, pos)):
-                    slot = next(p for p, h in t["starters"].items() if h == worst)
-                    swap_out(lg, t, worst, month, f"Struggling team swap (lowest season game score at {slot})")
-                    sign(lg, t, slot, r, month, f"Struggling team signing at {slot}",
-                         better_than=lg.players[worst]["overall"])
-            if t["name"] in bottom and r.random() < STANDOUT and region in event_name_by_region:
-                ev = event_name_by_region[region]
-                org_names = {o["name"] for o in lg.orgless[region]}
-                gs = [g for g in scores.event_games(ev, region) if g["team"] in org_names]
-                best = {}
-                for g in gs:
-                    best.setdefault(g["handle"], []).append(g["score"])
-                ranked = sorted(best, key=lambda h: -sum(best[h]) / len(best[h]))
-                for h in ranked:
-                    p = lg.players[h]
-                    st = t["starters"].get(p["pos"])
-                    if orgless_of(lg, h) and st and p["overall"] > lg.players[st]["overall"]:
-                        swap_out(lg, t, st, month, "Replaced by an orgless standout")
-                        place(lg, t, h, p["pos"], month, f"Orgless standout signed after {ev}")
-                        break
+            t["benched"] = None                          # another event is over: a benched player can win his spot back
+            form = {h: now[(h, t["name"])] for h in t["starters"].values() if h and (h, t["name"]) in now}
+            top4 = (placements or {}).get(region, {}).get(t["name"]) in BUYOUT_PLACES
+            for h in [] if top4 else sorted(form, key=lambda h: (form[h], h)):
+                twice = before.get(h, 100.0) < STRUGGLING
+                if form[h] >= STRUGGLING or r.random() >= (SWAP_TWICE if twice else SWAP_ONCE):
+                    continue
+                slot = next(p for p, x in t["starters"].items() if x == h)
+                low = lg.players[h]["overall"] - FORM_GAP
+                if not any(p["overall"] > low for p in candidates(lg, region, lg.players[h]["pos"])):
+                    continue
+                why = f"averaged {form[h]:.1f} at {ev}" + (f" and {before[h]:.1f} at {prev[-1]['event']}" if twice else "")
+                swap_out(lg, t, h, month, f"Struggling: {why}")
+                t["benched"] = h
+                sign(lg, t, slot, r, month, f"Replaces {h}, who {why}", better_than=low, not_him=h)
+                break
+            else:
+                if t["name"] in bottom and not top4 and r.random() < STANDOUT:
+                    sign_standout(lg, t, region, ev, now, month)
+            for h in [h for h in t["starters"].values() if h]:
+                if r.random() < MOON_PRO:
+                    release(lg, t, h, month, personal(lg, t, h, r))
+
+
+def sign_standout(lg, t, region, ev, form, month):
+    """The best orgless player of the event who outscored this team's starter there."""
+    org = {o["name"] for o in lg.orgless[region]}
+    for (h, _), s in sorted(((k, s) for k, s in form.items() if k[1] in org), key=lambda x: (-x[1], x[0])):
+        p = lg.players[h]
+        st = t["starters"].get(p["pos"])
+        his = form.get((st, t["name"]))
+        if orgless_of(lg, h) and st and his is not None and s > his and \
+                p["overall"] > lg.players[st]["overall"] - FORM_GAP:
+            swap_out(lg, t, st, month, f"Outplayed by an orgless standout at {ev} ({his:.1f} to {s:.1f})")
+            t["benched"] = st
+            place(lg, t, h, p["pos"], month, f"Orgless standout: averaged {s:.1f} at {ev}")
+            return
 
 
 def seventh_player(lg, month, holdouts):

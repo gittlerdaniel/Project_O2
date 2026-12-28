@@ -29,7 +29,7 @@ def lg(year):
 def play(lg, team, wins, month=2):
     for w in wins:
         for i, h in enumerate(lg.roster(team)):
-            lg.scores.bvt.append({"handle": h, "team": team["name"], "month": month, "week": 1, "k": i, "d": 1, "a": 0, "win": w})
+            lg.scores.bvt.append({"handle": h, "team": team["name"], "month": month, "week": 1, "k": i, "d": 1, "a": 0, "win": w, "score": 40.0 + i})
 
 
 def test_chances():
@@ -69,7 +69,7 @@ def test_the_worst_players_go_in_a_rebuild(lg, monkeypatch):
     monkeypatch.setattr(ro, "CORE_RENAME", 0.0)
     t = lg.orgless[REG][0]
     six = lg.roster(t)
-    play(lg, t, [True])                                       # kills go up along the roster: the first is the worst
+    play(lg, t, [True])                                       # scores go up along the roster: the first is the worst
     ro.orgless_monthly(lg, 2)
     now = lg.roster(t)
     kept = [h for h in six if h in now]
@@ -88,7 +88,8 @@ def test_only_a_standing_team_defends(lg):
     assert b.champion is lg.teams[REG][0] and b.champion in b.field(lg.teams[REG], lg.orgless[REG], 3)
 
 
-def test_no_team_breaks_up_mid_month(lg):
+def test_no_team_breaks_up_mid_month(lg, monkeypatch):
+    monkeypatch.setattr(ro, "MOON_TEAM", 0.0)                 # bar the once-in-a-blue-moon falling-out
     before = {r: [t["name"] for t in lg.orgless[r]] for r in REGIONS}
     for wk in range(200):
         ro.orgless_weekly(lg, 2, wk)

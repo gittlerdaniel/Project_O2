@@ -155,7 +155,8 @@ def after_event(year, month, events, recs):
                     b.champion, b.streak = None, 0             # the orgless team is gone, so its BvT-TV title is open
             orgless_new_org_roll(lg, year, month, ev)
     # 3. roster moves after the event
-    ro.struggling_moves(lg, year.season, lg.scores, month, by_region, bought)
+    ro.struggling_moves(lg, year.season, lg.scores, month, by_region, bought,
+                        {ev["region"]: ev["placements"] for ev in events if ev.get("region")})
     if month in (4, 7):                                   # post-Masters signing windows
         hold = ro.roll_holdouts(lg, month)
         ro.seventh_player(lg, month, hold)

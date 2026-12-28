@@ -605,6 +605,8 @@ def step6_rookies(year, heroes):
 
 def step7_free_agency(year):
     lg, y = year.league, year.year
+    for t in (t for region in REGIONS for t in lg.teams[region]):
+        t["benched"] = None                              # a new year: every Sub can win a spot back
     for region in REGIONS:
         r = rng(y, "fa-coaches", region)
         for t in lg.teams[region]:
