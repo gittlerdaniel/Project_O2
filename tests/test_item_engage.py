@@ -133,3 +133,8 @@ def test_fit_table_names_real_items_and_heroes():
     assert fit("Blink", "Ormund") == "insane" and fit("Blink", "Puck") == "good" and fit("Blink", "Uma") == "fine"
     assert fit("Duelist's Sash", "Rhomir", role="Caster") == "wasted"
     assert fit("Longbow of the Marches", "Lilith", melee=True) == "wasted"
+
+
+def test_blink_stats_suit_any_hero():
+    b = ITEMS["Blink"]
+    assert (b["health"], b["move"], b["cdr"], b.get("ad", 0)) == (420, 1.0, 0.10, 0)

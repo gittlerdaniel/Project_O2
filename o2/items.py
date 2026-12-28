@@ -220,3 +220,7 @@ import os as _os15
 if _os15.environ.get("O2_ITEMS_DEC15", "1") not in ("", "0"):
     for _n, _v in ITEMS_DEC15.items():
         ITEMS[_n].update(_v)
+
+# Patch 1.2 (Dan, Dec 28): Blink trades its AD (was 18) for health (300) and cooldown reduction (5%), so any Hero can use it.
+ITEMS["Blink"].update(health=420, cdr=0.10)
+ITEMS["Blink"].pop("ad", None)
