@@ -42,7 +42,7 @@ def run(name, pos, level):
                                                          # burst can't kill it; % max-health damage still uses max_hp)
         if not getattr(a, "cast", None):
             for i, ab in enumerate(a.kit or []):
-                if ab.get("ult") or a.ab[i]["tier"] <= 0 or not b._ready(a, i):
+                if ab.get("ult") or not b._ready(a, i):
                     continue
                 ok, kw = b._reach(a, ab, a.ab[i]["tier"], d)
                 if ok and w.order_cast(a.uid, i, **kw):
