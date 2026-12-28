@@ -45,15 +45,15 @@ def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
     run(w, 0.6)                                                     # 0.5 s cast
     assert math.isclose(1 - w.resist(y, "ad"), (1 - r0) * 0.85)     # 15% damage reduction
     w.order_attack(y.uid, v.uid)
-    t_end = ev(w, "chug")[0]["t"] + 8.0                             # 1.2 (Dan, Dec 28): every auto for 8 s
+    t_end = ev(w, "chug")[0]["t"] + 6.0                             # 1.0.12 (Dan, Dec 19): every auto for 6 s
     hits = []
-    for _ in range(110):
+    for _ in range(80):
         before = v.hp
         w.step()
         if v.hp < before:
             hits.append((w.t, before - v.hp))
     k = keep(w, v, "ad")
-    empowered = (y.damage + 40 + 0.25 * y.damage) * k              # 1.0.12: 40; 1.0.E (Dan, Dec 17): 25% AD
+    empowered = (y.damage + 50 + 0.25 * y.damage) * k              # 1.2: 50; 1.0.E (Dan, Dec 17): 25% AD
     inside = [h for t, h in hits if t <= t_end - 0.15]
     after = [h for t, h in hits if t > t_end + 0.15]
     assert len(inside) >= 4 and all(math.isclose(h, empowered) for h in inside)   # more than the old 3

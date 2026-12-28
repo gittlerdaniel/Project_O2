@@ -96,8 +96,8 @@ KITS_O2 = {
     # ---- Phase 1 (Dec 13), from the Hero Roster ----
     "Yago": [
         {"name": "Liquid Courage", "kind": "chug", "cast": T(0.5), "cd": T(13, 13, 8, 8),
-         "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(8),
-         "bonus": T(40, 40, 40, 55), "ad": T(0.25, 0.25, 0.25, 0.35)},
+         "dr": T(0.15, 0.20, 0.20, 0.20), "dr_time": T(3, 4, 4, 4), "window": T(6),
+         "bonus": T(50, 50, 50, 65), "ad": T(0.25, 0.25, 0.25, 0.35)},
         {"name": "Cask Bomb", "kind": "cask", "range": T(6, 8, 8, 8), "cast": T(0.25), "cd": T(9, 9, 9, 6),
          "speed": T(25), "damage": T(80, 130, 130, 130), "ad": T(0.5, 0.5, 0.5, 0.8), "radius": T(2, 2, 3, 3),
          "silence": T(1.5, 1.5, 2.0, 2.0)},                                     # speed: PICK
@@ -218,7 +218,7 @@ KITS_O2 = {
          "cleave_ad": T(0.4, 0.4, 0.4, 0.6), "range_flat": T(0, 0, 0, 2)},
     ],
     "Jiao": [
-        {"name": "Still Point", "kind": "still_point", "window": T(4), "reach": T(4.5, 4.5, 5.5, 5.5), "cd": T(12, 12, 12, 9),
+        {"name": "Still Point", "kind": "still_point", "window": T(4), "reach": T(4.5, 4.5, 5.5, 5.5), "cd": T(13, 13, 13, 10),
          "bonus": T(35, 60, 60, 60), "ad": T(0.40, 0.40, 0.55, 0.55), "missing": T(0.08, 0.125, 0.125, 0.125), "root": T(1.25)},
         {"name": "Crane Vault", "kind": "vault", "range": T(7), "vault_time": T(0.5), "radius": T(3, 3, 3, 4),
          "slow": T(0.55), "slow_time": T(1, 1, 1, 1.5), "window": T(3), "dash_range": T(6), "dash_time": T(0.2),
