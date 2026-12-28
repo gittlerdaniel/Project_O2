@@ -34,6 +34,7 @@ ORGLESS_NEW = ((1, 0.462), (2, 0.297), (3, 0.074), (0, 0.167))
 ORGLESS_WEEK_APART, ORGLESS_WALK = 0.018, 0.023
 CORE_RENAME = 0.5                                   # flagged reading
 NEW_ORG = 0.222
+BUYOUT, BUYOUT_PLACES = 0.286, ("1st", "2nd", "3rd", "4th")   # Dan, Dec 27
 COACH_FIRE_MID = 0.147
 MIN_ROSTER, MAX_ROSTER = 6, 7
 
@@ -262,9 +263,14 @@ def orgless_monthly(lg, month):
                 if r.random() < CORE_RENAME:
                     old = t["name"]
                     t["name"] = lg.free_orgless_name(region, r, core)
-                    lg.note(month, region, "orgless-rename", old, t["name"], f"Core of {len(core)} renamed")
+                    lg.note(month, region, "orgless-rename", old, t["name"], "New name after losing players")
                 lg.fill_orgless(t, region, r, month=month, had=hs)
-                lg.note(month, region, "orgless-core", t["name"], t["name"], f"Kept a core of {len(core)}, refilled")
+                now = lg.roster(t)                       # a player let go can be picked again: count who really stayed
+                kept = [h for h in hs if h in now]
+                gone = [h for h in hs if h not in now]
+                lg.note(month, region, "orgless-core", t["name"], t["name"],
+                        f"Kept {', '.join(kept)}" + (f"; out: {', '.join(gone)}" if gone else ""))
+                lg.log[-1]["players"] = now
         for _ in range(roll(r, ORGLESS_NEW)):
             if len(lg.orgless[region]) < ORGLESS_MAX:
                 lg.form_orgless(region, month, r)
@@ -294,13 +300,60 @@ def bottom_two(season, region):
     return {t["name"] for t in order[-2:]}
 
 
-def struggling_moves(lg, season, scores, month, event_name_by_region):
+def bottom_two_twice(lg, season, region, month):
+    """Orgs in the bottom two after this regional event and after the one before it, last place first. The first event of
+    a year has none before it, so nobody."""
+    before = [e["month"] for e in lg.history if e["year"] == lg.year and e.get("region") == region and e["month"] < month]
+    if not before:
+        return []
+    then = {t["name"] for t in season.standings(region, (1, max(before)))[0][-2:]}
+    return [t for t in reversed(season.standings(region)[0][-2:]) if t["name"] in then]
+
+
+def orgless_buyout(lg, season, month, ev):
+    """Dan, Dec 27: an org in the bottom two after two events in a row has a 28.6% chance to drop its whole roster and sign
+    the orgless team that made the top 4 at the second one. Never off one bad result; once a year per org. The org keeps
+    its name, coach and points; the released players are free agents. Returns [(org name, orgless name)]."""
+    region, out = ev["region"], []
+    for team in bottom_two_twice(lg, season, region, month):
+        if team.get("buyout_year") == lg.year:
+            continue
+        up = sorted((o for o in lg.orgless[region] if ev["placements"].get(o["name"]) in BUYOUT_PLACES),
+                    key=lambda o: BUYOUT_PLACES.index(ev["placements"][o["name"]]))
+        if not up or rng(lg.year, month, "orgless-buyout", team["name"]).random() >= BUYOUT:
+            continue
+        org, old = up[0], lg.roster(team)
+        for h in old:
+            release(lg, team, h, month, f"Released: {team['name']} signed {org['name']}")
+        for p in lg.players.values():                    # a player away on a break has no team to come back to
+            if p.get("hiatus_team") == team["name"]:
+                p.pop("hiatus_team")
+        lg.remember_names(region)
+        lg.orgless[region].remove(org)
+        team["starters"], team["sub"], team["standins"] = dict(org["starters"]), None, {}
+        team["buyout_year"] = lg.year
+        six = lg.roster(team)
+        for h in six:
+            p = lg.players[h]
+            p["contract_years"], p["pro_roster_this_year"], p["showcase"] = contract_years(p["overall"]), True, {}
+        lg.pending_orgs = [q for q in getattr(lg, "pending_orgs", [])
+                           if len(set(q["players"].values()) & set(six)) < OLD_MEMBERS]
+        lg.note(month, region, "buyout", org["name"], team["name"],
+                f"{org['name']} finished {ev['placements'][org['name']]} at {ev['event']}")
+        lg.log[-1].update(players=six, released=old)
+        out.append((team["name"], org["name"]))
+    return out
+
+
+def struggling_moves(lg, season, scores, month, event_name_by_region, skip=()):
     """After each regional event: bottom-two teams swap a starter 18.5% (others 4.2%), dropping the starter with
     the lowest season game score for a free agent rated higher; and bottom-two teams sign an orgless standout 12.5%."""
     for region in REGIONS:
         r = rng(lg.year, month, "struggle", region)
         bottom = bottom_two(season, region)
         for t in lg.teams[region]:
+            if t["name"] in skip:                        # it just signed a whole new team
+                continue
             if r.random() < (STRUGGLE_BOTTOM if t["name"] in bottom else STRUGGLE_OTHER):
                 starters = [h for h in t["starters"].values() if h]
                 avg = {h: scores.season_average(h) for h in starters}

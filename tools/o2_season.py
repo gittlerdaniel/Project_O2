@@ -165,7 +165,7 @@ def refresh_orgless_names(y):
 
 
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
-NEWS_ORDER = ("new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
+NEWS_ORDER = ("buyout", "new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
 
 def news(log):
@@ -179,7 +179,8 @@ def news_line(e):
     who, team, why = e["who"], e["team"], e["reason"]
     k = e["kind"]
     said = {"sign": f"{team} signed {who}", "release": f"{team} dropped {who}", "bench": f"{team} benched {who}",
-            "lineup": f"{team} now start {who}", "new-org": f"{team} will become a new org",
+            "lineup": f"{team} now start {who}", "buyout": f"{team} dropped their whole roster and signed {who} (orgless)",
+            "new-org": f"{team} will become a new org",
             "coach-fire": f"{team} fired coach {who}", "coach-hire": f"{team} hired coach {who}",
             "hiatus": f"{who} left {team}'s lineup for a break", "orgless": f"New orgless team: {team}",
             "orgless-apart": f"{team} (orgless) split up", "orgless-leave": f"{who} left {team} (orgless)",

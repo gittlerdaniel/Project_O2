@@ -133,7 +133,7 @@ def after_event(year, month, events, recs):
         awards.check_single(lg, year.year, month, g, lg.scores.games[start:])
     lg.scores.use_seed = False
     # 2. per event: MVP, titles and results, streaks, orgless showcases and the new-org roll
-    by_region = {}
+    by_region, bought = {}, []
     for ev in events:
         region = ev.get("region")
         games = lg.scores.event_games(ev["event"], region)
@@ -147,9 +147,14 @@ def after_event(year, month, events, recs):
         if region:
             by_region[region] = ev["event"]
             orgless_showcase(lg, ev, games, tb)
+            for org, old in ro.orgless_buyout(lg, year.season, month, ev):
+                bought.append(org)
+                b = year.bvt[region]
+                if b.champion is not None and b.champion["name"] == old:
+                    b.champion, b.streak = None, 0             # the orgless team is gone, so its BvT-TV title is open
             orgless_new_org_roll(lg, year, month, ev)
     # 3. roster moves after the event
-    ro.struggling_moves(lg, year.season, lg.scores, month, by_region)
+    ro.struggling_moves(lg, year.season, lg.scores, month, by_region, bought)
     if month in (4, 7):                                   # post-Masters signing windows
         hold = ro.roll_holdouts(lg, month)
         ro.seventh_player(lg, month, hold)

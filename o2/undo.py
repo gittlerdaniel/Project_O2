@@ -43,6 +43,8 @@ def undo_bvt_week(y, jobs, before):
         for e in lg.log:                                     # a core that stayed together under a new name
             if e["kind"] == "orgless-rename" and e["who"] == champion and champion not in teams:
                 champion = e["team"]
+            if e["kind"] == "buyout" and e["who"] == champion:   # an org signed the whole team: its title was left open
+                champion, streak = None, 0
         if champion is not None and champion not in teams:
             gone = next((s["team"] for i in range(start, len(y.records)) for s in jobs[i]["players"].values()
                          if s["team"] == champion), None)
