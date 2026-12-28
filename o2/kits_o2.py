@@ -707,8 +707,8 @@ BUILDS_O2 = {
         "Saint's Reliquary"],          # Support
     "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
         "Last Stand"],          # SDC
-    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Blink", "Archmage's Orb", "Resilience",
-        "Echo Stone"],          # Tank
+    "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Blink", "Resilience",
+        "Archmage's Orb"],          # Tank
     "Rhomir": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC
     "Seira": ["Crystal Essence", "Kobold Cleaver", "Archmage's Orb", "Storm Gauntlet", "Spellshredder", "Echo Stone",
