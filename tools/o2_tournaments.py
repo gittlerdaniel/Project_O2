@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from o2.season import BVT_PRIZE, EVENT_WEIGHT, INTERNATIONALS, POINTS, PRIZES, REGIONAL  # noqa: E402
 
-STAGES = ["Play-in", "Quarterfinal", "Semifinal", "Final", "Upper round 1", "Upper semifinal", "Lower round 1",
+STAGES = ["Group opener", "Group winners' match", "Group elimination match", "Group decider", "Play-in", "Quarterfinal", "Semifinal", "Final", "Upper round 1", "Upper semifinal", "Lower round 1",
           "Lower round 2", "Upper final", "Lower round 3", "Lower final", "Grand final"]
 PLACES = ["1st", "2nd", "3rd", "4th", "3rd-4th", "5th-6th", "5th-8th", "7th-8th", "9th-12th", "play-in loss"]
 
