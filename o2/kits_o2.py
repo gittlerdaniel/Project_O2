@@ -703,8 +703,8 @@ BUILDS_O2 = {
     "Nia": ["Beastbane Harness", "Shadow Cloak", "Spellshredder", "Archmage's Orb"],          # Jungle
     "Ormund": ["Hearty Charm", "Focus Charm", "Titan Carapace", "Blink", "Resilience", "Guardian Banner",
         "Warded Bulwark"],          # Tank
-    "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Saint's Reliquary",
-        "Blink"],          # Support
+    "Puck": ["Hearty Charm", "Healer's Charm", "Shepherd's Crook", "Guardian Banner", "Blink",
+        "Saint's Reliquary"],          # Support
     "Qadir": ["Crystal Essence", "Spell Siphon", "Archmage's Orb", "Echo Stone", "Spellshredder", "Soul Drinker",
         "Last Stand"],          # SDC
     "Rev": ["Crystal Essence", "Iron Will", "Soul Drinker", "Blink", "Archmage's Orb", "Resilience",
