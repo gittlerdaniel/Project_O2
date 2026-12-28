@@ -705,6 +705,7 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
     def _resolve(self, hit_ok):
         """Every hit queued this tick lands together: multipliers, resists, barriers, then health."""
         by_v = {}
+        ambushed = set()                    # Backstabber's Blade: one bonus hit per holder per opening
         for e in self.dmg_q:
             v, a = e["tgt"], e["src"]
             if not v.alive:
@@ -716,6 +717,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             if e["basic"] and a is not None and v.st.get("parry") and self._has(v, "parry") and a.team != v.team and (
                     a.kind in ("hero", "trooper") or (a.kind == "neutral" and a.role in STRAY)):
                 continue                    # Deflection: basic attacks from Heroes, minions and camp monsters
+            amb = self._ambush_hit(a, v, e, ambushed)
+            if amb:
+                self.dmg_q.append(amb)      # lands this tick, after the hit that set it off
             x = e["amt"]
             if a is not None:
                 x *= self._dealt_mult(a, v)

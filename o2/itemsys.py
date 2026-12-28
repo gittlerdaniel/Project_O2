@@ -298,13 +298,6 @@ class ItemMixin:
                     self.cc(v, "slow", pr, max(ITEMS[n].get("prowl_time", 0.0) for n in a.items), a,
                             {"from": "prowler"})
                     entry["prowl"] = True
-            amb = self.item_total(a, "ambush")                  # Backstabber's Blade
-            if amb:
-                quiet = max(ITEMS[n].get("ambush_quiet", 0.0) for n in a.items)
-                last = max([a.hit_hero_at] + list(a.hero_hits.values()))
-                if self.t - last >= quiet - 1e-9:
-                    entry["amt"] += amb * a.damage
-                    entry["ambush"] = True
         far = self.item_total(a, "far_dmg")                     # Longbow of the Marches
         if far:
             at = max(ITEMS[n].get("far_at", 0.0) for n in a.items)
@@ -316,6 +309,24 @@ class ItemMixin:
             if v.kind in ("trooper", "neutral"):
                 x = min(x, max(ITEMS[n].get("maxhp_cap", 0.0) for n in a.items))
             entry["amt"] += x
+
+    def _ambush_hit(self, a, v, e, used):
+        """Backstabber's Blade (Dan, Dec 28): the first hit of ANY kind on an enemy Hero after 5 s without fighting
+        one also deals 80% of the holder's AD, as AD damage. One target, once per opening. Returns the extra hit
+        or None. (Before 1.2 only a basic attack counted, so an ability opener used the bonus up.)"""
+        if a is None or a.kind != "hero" or v.kind != "hero" or a.team == v.team or a.uid in used \
+                or e.get("item") or e.get("shared"):
+            return None
+        amb = self.item_total(a, "ambush")
+        if not amb:
+            return None
+        quiet = max(ITEMS[n].get("ambush_quiet", 0.0) for n in a.items)
+        if self.t - max([a.hit_hero_at] + list(a.hero_hits.values())) < quiet - 1e-9:
+            return None
+        used.add(a.uid)
+        self.event("item_trigger", name=a.name, team=a.team, item="Backstabber's Blade", on=v.name)
+        return {"src": a, "tgt": v, "amt": amb * a.damage, "type": "ad", "basic": False,
+                "ability": "Backstabber's Blade", "heal_frac": 0.0}
 
     def _item_after_damage(self, a, v, e):
         """Runs for each landed hit from Hero `a`: Wound Fester and Spellshredder."""

@@ -13,6 +13,7 @@ import os as _os
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
 from .items import ITEMS
+from .item_fit import BLINK_ENGAGE, CLOAK_ENGAGE
 
 JOB_MODE = "light"     # Dan, Dec 10: "light" until the engine rewards holding (only escapes held, ultimates wait
                        # for 2+ enemies or a kill, everything else fires when ready); "full" = every job rule
@@ -41,6 +42,7 @@ def lead_frac(u):
     return LEAD_AT_45 + (LEAD_AT_98 - LEAD_AT_45) * x
 FOLLOW_REACH = 3.0         # m: a teammate counts as follow-up within his attack range + this of the target
 KEEP_HP = 0.50             # a called fight at this strength ratio or more, with the Hero above this share of health
+BLINK_FOLLOW = 15.0        # PICK (Dec 28): m from the landing spot a teammate must be to follow a Blink engage
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
@@ -641,6 +643,64 @@ class JobsMixin:
             return "away"
         return "toward"
 
+    def item_engage(self, u, tgt, foes, mates):
+        """Items used to go IN on a called fight (Dan, Dec 28, patch 1.2); they still escape through _escape.
+        Blink: the Heroes in BLINK_ENGAGE, when their set-up move is ready, the target is out of its reach and
+        blinking puts it in reach. They land where the move catches the most enemy Heroes, never inside enemy tower
+        range, never while under KEEP_HP health (then it is kept for getting out), and only with a teammate close
+        enough to follow. The move goes out at once.
+        Shadow Cloak: Syrelle sneaks up on a target she can't reach yet. Warhorn: 3+ of ours walk in together.
+        Returns the item's name or None."""
+        w = self.w
+        if not ITEM_ACTIVES or u.hp < KEEP_HP * u.max_hp or w.stunned(u) or getattr(u, "cast", None) or \
+                getattr(u, "channel", None) or w._has(u, "root") or w._has(u, "tethered") or \
+                (u.motion is not None and not u.motion.get("can_act")):
+            return None
+
+        def ready(n):
+            return n in u.items and w.t + 1e-9 >= u.item_cd.get(n, 0.0)
+
+        d = _d(tgt.pos, u.pos)
+        if ready("Blink") and u.name in BLINK_ENGAGE and not w.grounded(u) and \
+                w.roll("blink_in", u.name, int(w.t // JOB_WINDOW)) < right_chance(u):
+            i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == BLINK_ENGAGE[u.name]), None)
+            if i is not None and self._ready(u, i):
+                a, t = u.kit[i], u.ab[i]["tier"]
+                r = stat(a, "radius", t) if "radius" in a else w.eff_range(u)
+                far, best = ITEMS["Blink"]["distance"], None
+                if d > r:
+                    for f in foes:
+                        L = _d(f.pos, u.pos)
+                        if L <= r or L > far + 0.75 * r:
+                            continue
+                        go = min(far, L - min(1.5, 0.5 * r))
+                        pt = (u.pos[0] + (f.pos[0] - u.pos[0]) / L * go, u.pos[1] + (f.pos[1] - u.pos[1]) / L * go)
+                        pt, _ = w._clip(u.pos, pt)
+                        caught = [x for x in foes if _d(x.pos, pt) <= 0.9 * r]
+                        if f not in caught or self._protected(u.team, pt):
+                            continue
+                        if not any(m.alive and m is not u and _d(m.pos, pt) <= BLINK_FOLLOW for m in mates):
+                            continue
+                        key = (len(caught), f is tgt, -round(L, 4), f.sym)
+                        if best is None or key > best[0]:
+                            best = (key, pt, f)
+                if best and w.order_item(u.uid, "Blink", best[1]):
+                    ok, kw = self._reach(u, a, t, best[2])
+                    if ok and w.order_cast(u.uid, i, **kw):
+                        self._job_note(u, a, "Blink engage")
+                    w.event("blink_engage", name=u.name, team=u.team, ability=a["name"], caught=best[0][0])
+                    return "Blink"
+        gap = d - w.eff_range(u)
+        if ready("Shadow Cloak") and u.name in CLOAK_ENGAGE and 4.0 <= gap <= 14.0:
+            if w.order_item(u.uid, "Shadow Cloak"):
+                return "Shadow Cloak"
+        if ready("Warhorn of Marching") and 4.0 <= gap <= 20.0:
+            R = ITEMS["Warhorn of Marching"]["radius"]
+            if sum(1 for m in mates if m.alive and m is not u and _d(m.pos, u.pos) <= R) >= 2 and \
+                    w.order_item(u.uid, "Warhorn of Marching"):
+                return "Warhorn of Marching"
+        return None
+
     def item_actives(self, u):
         """Item actives (PICK, Dec 13):
         Duelist's Sash: under 0.5 s+ of hard crowd control with an enemy Hero within 15 m.
@@ -648,7 +708,7 @@ class JobsMixin:
         Guardian Banner: 2+ allied Heroes (self included) within 10 m and one of them hit by a Hero in the last second.
         Saint's Reliquary: allies within 10 m (self included): 2+ under 70% health, or one under 40%.
         Shepherd's Crook: an ally within 12 m under 0.5 s+ of hard crowd control.
-        Blessed Boots, Shadow Cloak and Warhorn of Marching are used to escape (_escape)."""
+        Blessed Boots, Shadow Cloak and Warhorn of Marching are used to escape (_escape), and to go in (item_engage)."""
         if not ITEM_ACTIVES or not u.alive or not u.items:
             return
         w = self.w

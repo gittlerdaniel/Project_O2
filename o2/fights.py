@@ -776,6 +776,8 @@ class FightMixin:
         tgt, why = self.role_target(u, tgt, foes, mine)
         role = getattr(u, "role", None)
         others = [m for m in mates if m is not u]
+        if f["call"] == "fight" and u.items:
+            self.item_engage(u, tgt, foes, others)          # Blink, Shadow Cloak, Warhorn to go in (Dan, Dec 28)
         # 6c-3 spacing (Dan, Dec 10): a back-liner kites - with an enemy inside half its range it steps away
         # between basic attacks (attacking again when its next attack is ready) instead of standing still
         if role in BACK_ROLES and not w._has(u, "root"):
