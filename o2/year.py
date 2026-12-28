@@ -212,10 +212,16 @@ class Year:
                 self.live["released"][h] = {"year": self.year, "month": month}
                 released.append(h)
                 self.truth.setdefault(h, 50.0)
-        for read in self.reads.values():
+        # a released Hero counts as fresh too, so teams can change their minds about him quickly (Dan, Dec 28)
+        self.changed_step.update({h: len(self.steps) for h in released})
+        for t in self.all_teams():                            # a team seen for the first time gets its read here
+            self.read_for(t)
+        for name, read in self.reads.items():
             read.patch(list(changed) + released)
-            for h in released:
-                read.read[h] = NEW_HERO_READ
+            for h in list(changed) + released:
+                if h in self.truth and h not in self.live["locked"]:
+                    read.read[h] = meta.patch_guess(name, read.drafting, h, self.truth[h], f"{self.year}-{patch}",
+                                                    h in released)
         self.league.note(month, None, "patch", patch, None,
                          f"Patch {patch}: {len(changed)} Heroes changed" + (f"; released {', '.join(released)}" if released else ""))
         return {"patch": patch, "changed": list(changed), "released": released}

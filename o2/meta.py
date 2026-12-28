@@ -28,11 +28,16 @@ OPINION, OPINION_CAP = 2.4, 4.8      # PICK: was 1.5, 3.3 until the ratings tabl
 # Dan, Dec 25: "if Nia goes through 2 months of being considered strong, but her results are clearly pretty poor ... we're
 # not having success on her, so we're willing to pass on her"; "different teams should have different interpretations".
 PRO_WEEKS = 8                        # two months
-PRO_WEIGHT, PRO_PRIOR = 0.50, 100.0  # PICK: every team's results; PRO_PRIOR extra even games steady a short run
+PRO_WEIGHT, PRO_PRIOR = 0.80, 100.0  # 0.80 from 1.2 (Dan, Dec 28; was 0.50): results count for more, but not fully. PICK: every team's results; PRO_PRIOR extra even games steady a short run
 OWN_WEIGHT, OWN_PRIOR = 0.15, 20.0   # PICK: the team's own results on the Hero
 LISTEN = (0.4, 1.6)                  # PICK: from coaches who trust their own view to coaches who follow results
-PRO_CAP, PRO_STEP = 4.0, 0.5         # PICK: the most results can move a rating in all, and in one week
+PRO_CAP, PRO_STEP = 6.4, 1.0         # from 1.2 (Dan, Dec 28; was 4.0 and 0.5). PICK: the most results can move a rating in all, and in one week
 PRO_ENOUGH = 0.5                     # PICK: a Hero with under half the average Hero's games is left out
+# Patch day (Dan, Dec 28): every coach makes his own guess at how strong each new or changed Hero is. How far off he is, by
+# Drafting: a poor drafter by about 6 points, a great one by about 1; a changed Hero, whom everyone knows, by half that.
+# The weekly catch-up (four quick weeks after a patch) and pro results then correct it.
+GUESS_MISS = ((40, 6.0), (64, 2.4), (95, 1.0))
+GUESS_SPREAD, CHANGED_MISS = (0.4, 1.2), 0.5
 STYLES = (("early", 3), ("balanced", 4), ("late", 3))                     # PICK: how common each style is
 SPIKE = {"Early": -1.0, "Early/Mid": -0.5, "Mid": 0.0, "Mid/Late": 0.5, "Late": 1.0}
 LEANS = {"early": -1.0, "balanced": 0.0, "late": 1.0}
@@ -76,6 +81,14 @@ def own_view(team, names, stamps):
     """{Hero: play style + opinion} for one team."""
     lean = STYLE * LEANS[style(team)]
     return {h: lean * spike(h) + opinion(team["name"], h, stamps(h)) for h in names}
+
+
+def patch_guess(name, drafting, hero, strength, stamp, new):
+    """What this team thinks a new or changed Hero is worth on patch day."""
+    from .drafter import _interp
+    r = random.Random(f"guess-{stamp}-{name}-{hero}")
+    miss = _interp(GUESS_MISS, drafting) * r.uniform(*GUESS_SPREAD) * (1.0 if new else CHANGED_MISS)
+    return strength + r.choice((-1.0, 1.0)) * miss
 
 
 def listen(team):

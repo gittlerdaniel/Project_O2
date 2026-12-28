@@ -83,6 +83,8 @@ def test_patch_restarts_changed_reads_and_drops_release():
     assert all(h not in y.live["locked"] for h in DROPS[5])
     assert all(y.live["released"][h] == {"year": 1, "month": 5} for h in DROPS[5])
     assert y.truth["Allegro"] == 40.0
+    reads = [r.read["Flynn"] for r in y.reads.values()]                  # Dan, Dec 28: every team guesses for itself
+    assert len({round(x, 3) for x in reads}) > 20 and {"Flynn", "Allegro"} <= y.fresh_patch()
     # legal in BvT-TV right away, in official play only after May's regional event
     may_bvt = {"event": "BvT-TV", "year": 1, "month": 5}
     may_official = {"event": "Sunrise Invitational", "year": 1, "month": 5}

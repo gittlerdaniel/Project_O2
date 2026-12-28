@@ -53,7 +53,7 @@ def test_a_patch_makes_teams_think_again_about_the_changed_heroes_only():
 
 def test_pro_results_nudge_and_never_decide():
     s = meta.pro_shift({"Vaelos": [193, 70], "Bluffstone": [1, 1], "Qadir": [66, 41], "Mara": [6, 0]})
-    assert -meta.PRO_CAP <= s["Vaelos"] < -2.0 and 1.5 < s["Qadir"] < 3.0
+    assert -meta.PRO_CAP <= s["Vaelos"] < -2.0 and 2.4 < s["Qadir"] < 4.8
     assert s["Bluffstone"] == s["Mara"] == 0.0         # Dan, Dec 25: 0-6 isn't enough to tell you anything
     assert meta.pro_shift({"X": [900, 0]})["X"] == -meta.PRO_CAP
     y = season(6)
@@ -130,3 +130,16 @@ def test_a_season_saved_before_this_plays_on():
     y.__dict__.pop("changed_step", None)
     y.run_step()
     assert y.read_for(y.all_teams()[0]).own
+
+
+def test_patch_day_guesses_are_better_from_better_drafters():
+    """Dan, Dec 28 (1.2): a poor drafter misses a new Hero by about 6 points, a great one by about 1."""
+    def misses(drafting, new=True):
+        return [abs(meta.patch_guess(f"T{i}", drafting, "Hildy", 54.0, "1-1.2", new) - 54.0) for i in range(400)]
+    mean = lambda x: sum(x) / len(x)
+    poor, avg, great = (mean(misses(d)) for d in (40, 64, 95))
+    assert 4.0 < poor < 6.0 and 1.5 < avg < 2.5 and 0.6 < great < 1.0
+    assert max(misses(40)) <= 7.2 and max(misses(95)) <= 1.2
+    assert abs(mean(misses(64, False)) - avg / 2) < 0.1                       # a changed Hero: half of it
+    signs = [meta.patch_guess(f"T{i}", 64, "Hildy", 54.0, "1-1.2", True) > 54.0 for i in range(400)]
+    assert 150 < sum(signs) < 250                                             # too high as often as too low
