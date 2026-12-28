@@ -224,3 +224,5 @@ if _os15.environ.get("O2_ITEMS_DEC15", "1") not in ("", "0"):
 # Patch 1.2 (Dan, Dec 28): Blink trades its AD (was 18) for health (300) and cooldown reduction (5%), so any Hero can use it.
 ITEMS["Blink"].update(health=420, cdr=0.10)
 ITEMS["Blink"].pop("ad", None)
+# Echo Stone (Dan, Dec 28): 240 -> 220 SD. It stays the cooldown item (20%), not the best at everything too.
+ITEMS["Echo Stone"].update(spirit=220)
