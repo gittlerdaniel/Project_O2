@@ -78,7 +78,7 @@ ORGLESS_NAMES = {
                "Win Lane Win Game", "Smoothie Drinkers", "Hunger Pangs", "Empire of Z", "Bulbasaurs",
                "Central East West", "Incognito",   # Dan, Dec 27
                "Cute Clowns", "F.A.C.T.", "Mischievous", "Crazy Hamburger", "The Collectors", "Trash Can",
-               "Lock & Key", "International Thieves", "Infesting Pests", "Smoked Fish", "Dragnarok Academy",
+               "Lock & Key", "International Thieves", "Infesting Pests", "Smoked Fish", "Dragon Academy",
                "Skyward", "Smurfing on Pros", "Captains", "Bunny Rabbits"],
     "Americas": ["Burger Boyz", "I <3 Dragnarok", "Developers Hate Us", "Passionfruit", "Orgless Kittens",
                  "Match Made", "Circus Freaks", "Bubble Gum", "Team Dumpling", "Reign of W", "Double Trouble",
