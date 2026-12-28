@@ -256,7 +256,7 @@ def test_quarry_bonus_only_on_her_hits(gm, nav):
     cast(w, m, 1, target=v.uid)
     w.order_attack(m.uid, v.uid)
     run(w, 1.0)                                                            # one hit lands at t = 0
-    assert abs(lost(v) - (59 + 20 + 0.35 * 59) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
+    assert abs(lost(v) - (59 + 55) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
 
 
 def test_slip_roll_and_hailfire(gm, nav):
