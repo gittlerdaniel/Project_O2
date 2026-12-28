@@ -31,8 +31,6 @@ def move(hero, name):
     ("Vaelos", "Cold Cone", "cd", T(15, 15, 12, 12)),
     ("Vaelos", "Cold Cone", "sd", T(0.8)),
     ("Allegro", "Heckle", "range", T(8, 10, 10, 10)),
-    ("Allegro", "Lullaby", "cd", T(14, 14, 14, 12)),
-    ("Allegro", "Lullaby", "heal", T(65, 85, 85, 85)),
     ("Elowen", "Skipping Stone", "sd", T(0.6)),
     ("Ormund", "Thunderclap", "cd", T(18, 18, 14, 14)),
     ("Ormund", "Magnet Pull", "cd", T(125, 125, 105, 105)),

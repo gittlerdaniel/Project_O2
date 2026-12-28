@@ -42,8 +42,8 @@
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.023,
   "attack_range": 11.0,
-  "ad_resist": 0.092,
-  "sd_resist": 0.09
+  "ad_resist": 0.105,
+  "sd_resist": 0.115
  },
  "Mara": {
   "role": "Marksman",
@@ -157,7 +157,7 @@
   "health_per_level": 79,
   "health_regen": 1.3,
   "move_speed": 6.6,
-  "attack_damage": 49,
+  "attack_damage": 52,
   "attack_damage_per_level": 3.4,
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.024,
@@ -168,7 +168,7 @@
  "Bluffstone": {
   "role": "Caster",
   "attack_type": "ranged",
-  "health": 650,
+  "health": 660,
   "health_per_level": 81,
   "health_regen": 1.4,
   "move_speed": 6.8,
@@ -177,7 +177,7 @@
   "attack_speed": 0.64,
   "attack_speed_per_level": 0.015,
   "attack_range": 11.0,
-  "ad_resist": 0.09,
+  "ad_resist": 0.1,
   "sd_resist": 0.105
  },
  "Ivar": {
@@ -243,7 +243,7 @@
  "Syrelle": {
   "role": "Assassin",
   "attack_type": "melee",
-  "health": 625,
+  "health": 630,
   "health_per_level": 88,
   "health_regen": 1.9,
   "move_speed": 6.7,
@@ -258,7 +258,7 @@
  "Rhomir": {
   "role": "Caster",
   "attack_type": "ranged",
-  "health": 684,
+  "health": 680,
   "health_per_level": 75,
   "health_regen": 1.3,
   "move_speed": 7.1,
@@ -336,7 +336,7 @@
   "health": 645,
   "health_per_level": 85,
   "health_regen": 1.4,
-  "move_speed": 7.0,
+  "move_speed": 6.6,
   "attack_damage": 60,
   "attack_damage_per_level": 3.8,
   "attack_speed": 0.65,

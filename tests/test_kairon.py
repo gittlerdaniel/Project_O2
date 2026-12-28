@@ -30,7 +30,7 @@ def keep(w, v):
 def test_kairon_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None,) * 4)
-    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (605, 49, 0.625, 11.5)
+    assert (k.max_hp, k.damage, k.attack_speed, k.range) == (605, 52, 0.625, 11.5)
     level(w, k, 16)
     assert math.isclose(k.max_hp, 605 + 15 * 79)
 
@@ -90,7 +90,7 @@ def test_portrait_paint_heals_an_ally_or_hurts_an_enemy(gm, nav):
     m.hp = 300.0
     cast(w, k, 3, target=m.uid)
     run(w, 1.0)
-    assert math.isclose(m.hp - 300.0, (40 + 0.15 * w.spirit(k)) * 1.0, rel_tol=0.05)
+    assert math.isclose(m.hp - 300.0, (60 + 0.15 * w.spirit(k)) * 1.0, rel_tol=0.05)
     assert math.isclose(w.eff_speed(m), m.speed * 1.25)
     w2 = arena(gm, nav)
     k2 = hero(w2, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))

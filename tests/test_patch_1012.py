@@ -16,10 +16,10 @@ def test_1012_move_numbers():
     pact = move("Seira", "Pact's Power")
     assert pact["attack_speed"] == T(0.25, 0.25, 0.25, 0.40) and pact["bonus"] == T(25, 35, 35, 35)
     chug = move("Yago", "Liquid Courage")
-    assert chug["window"] == T(6) and chug["bonus"] == T(40, 40, 40, 55)
+    assert chug["window"] == T(8) and chug["bonus"] == T(40, 40, 40, 55)
     assert move("Yago", "Cask Bomb")["ad"] == T(0.5, 0.5, 0.5, 0.8)
     lull = move("Allegro", "Lullaby")
-    assert lull["heal"] == T(65, 85, 85, 85) and lull["sd"] == T(0.35, 0.35, 0.5, 0.5)
+    assert lull["heal"] == T(75) and lull["sd"] == T(0.35, 0.35, 0.5, 0.5)
 
 
 def test_1012_base_stats():

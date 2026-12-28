@@ -32,7 +32,7 @@ def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
             "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.11, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
-            "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.092, 0.09),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
+            "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.105, 0.115),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.65, 0.034, 12.0, 0.103, 0.124),   # 1.0.8: 0.65
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.115, 0.11)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
@@ -112,7 +112,7 @@ def test_rally_trail_recast_slam_and_banner(gm, nav):
     assert abs(w.resist(ally, "ad") - (1 - (1 - 0.103) * 0.9)) < 1e-6     # T3: 10% damage resist (was T2)
     assert w.order_cast(g.uid, 3, recast=True)
     run(w, 0.2)
-    assert abs(lost(foe) - (160 + 0.7 * 64) * keep(w, foe, "ad")) < 1.0    # slam, 20 m radius
+    assert abs(lost(foe) - (125 + 0.7 * 64) * keep(w, foe, "ad")) < 1.0    # slam, 20 m radius
     w.cc(ally, "slow", 0.5, 2.0)
     run(w, 0.2)
     assert w.eff_speed(ally) >= ally.speed                                 # can't be slowed inside the banner
@@ -163,9 +163,9 @@ def test_wardens_veil_spell_resist_for_allies_in_range(gm, nav):
     cast(w, r, 2)
     run(w, 0.3)
     assert abs(w.resist(near, "sd") - (1 - (1 - 0.124) * (1 - 0.30))) < 1e-6
-    assert abs(w.resist(far, "sd") - 0.09) < 1e-6                       # Vaelos 9% (1.0.7)
+    assert abs(w.resist(far, "sd") - 0.115) < 1e-6                      # Vaelos 11.5% (1.2)
     assert abs(w.eff_speed(near) - near.speed * 1.15) < 1e-6               # T3 speed
-    run(w, 6.2)
+    run(w, 7.2)                                                            # 1.2: 7 s from T2
     assert abs(w.resist(near, "sd") - 0.124) < 1e-6
 
 
@@ -315,11 +315,11 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 85)) < 1.0 and abs(a.hp - (300 + 34)) < 1.5  # T3: he heals 40% (1.0.9); 1.1: 85
+    assert abs(m.hp - (300 + 75)) < 1.0 and abs(a.hp - (300 + 30)) < 1.5  # he heals 40% (T1 since 1.2); 1.2: 75
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)
-    assert m.hp >= 300 + 120 - 1 and abs(m.damage - m.base_damage * 1.2) < 1e-6
+    assert m.hp >= 300 + 110 - 1 and abs(m.damage - m.base_damage * 1.2) < 1e-6
     run(w, 6.5)
     assert abs(m.damage - m.base_damage) < 1e-6
 
