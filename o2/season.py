@@ -476,6 +476,8 @@ class BvT:
     def field(self, standings, orgless, week_no):
         teams = list(orgless)
         champ = self.champion
+        if champ is not None and champ["kind"] == "orgless":
+            champ = None                                    # standing orgless teams are all in; one that broke up isn't
         if champ is not None and champ["name"] not in {t["name"] for t in teams} and \
                 (self.sits_out is None or champ["name"] != self.sits_out):
             teams.append(champ)

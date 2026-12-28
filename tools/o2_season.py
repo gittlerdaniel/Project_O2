@@ -164,6 +164,19 @@ def refresh_orgless_names(y):
     return back
 
 
+def refresh_broken_up(y):
+    """A season under way gets Nerf Jungle back once (Dan, Dec 28; o2/rosters.py)."""
+    from o2.rosters import bring_back
+    if getattr(y.league, "brought_back", False):
+        return None
+    six = bring_back(y.league)
+    if six:
+        print(f"Nerf Jungle Esports are back together: {', '.join(six)}")
+    elif y.year == 1 and (y.month, y.step) == (4, 1):
+        print("NOTE: Nerf Jungle Esports could not be brought back (a player isn't free any more)")
+    return six
+
+
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
 NEWS_ORDER = ("buyout", "new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
@@ -450,6 +463,7 @@ def main():
         refresh_draft_data(y)
         refresh_signatures(y)
         refresh_orgless_names(y)
+        refresh_broken_up(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):

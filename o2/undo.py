@@ -45,16 +45,8 @@ def undo_bvt_week(y, jobs, before):
                 champion = e["team"]
             if e["kind"] == "buyout" and e["who"] == champion:   # an org signed the whole team: its title was left open
                 champion, streak = None, 0
-        if champion is not None and champion not in teams:
-            gone = next((s["team"] for i in range(start, len(y.records)) for s in jobs[i]["players"].values()
-                         if s["team"] == champion), None)
-            if gone is None:
-                raise ValueError(f"last BvT-TV champion {champion} no longer exists")
-            six = next(s["players"] for i in range(start, len(y.records)) for s in jobs[i]["players"].values()
-                       if s["team"] == champion)            # it broke up after winning, and still defended its title
-            champs[r] = ({"name": champion, "region": r, "kind": "orgless", "coach": None, "sub": None,
-                          "starters": {p["pos"]: p["handle"] for p in six}}, streak, out)
-            continue
+        if champion not in teams:                            # it broke up, so its title was left open (Dan, Dec 28)
+            champion, streak = None, 0
         champs[r] = (teams.get(champion), streak, out)
 
     # nothing below can fail

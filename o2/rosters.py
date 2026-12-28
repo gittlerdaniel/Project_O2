@@ -29,7 +29,10 @@ HOLDOUT, HOLDOUT_RANGE = 0.026, (65.0, 85.0)
 STRUGGLE_BOTTOM, STRUGGLE_OTHER, STANDOUT = 0.185, 0.042, 0.125
 SEVENTH = 0.372
 HIATUS_MONTHLY, HIATUS_MONTHS, HIATUS_KEEP = 0.0005, (1, 2, 3, 4), 3
-ORGLESS_FATE = (("stay", 0.394), ("core", 0.338), ("apart", 0.268))
+ORGLESS_CORE = 0.338
+ORGLESS_APART = {"mixed": 0.186, "winless": 0.526}  # Dan, Dec 28: break up for a reason; a winning team doesn't
+ORGLESS_LOST = 0.142                                # more for each player lost that month
+ORGLESS_GUT, ORGLESS_GUTTED = 3, 0.384              # a winning team that lost this many of its six
 ORGLESS_NEW = ((1, 0.462), (2, 0.297), (3, 0.074), (0, 0.167))
 ORGLESS_WEEK_APART, ORGLESS_WALK = 0.018, 0.023
 CORE_RENAME = 0.5                                   # flagged reading
@@ -244,19 +247,61 @@ def fix_orgless_names(lg, records):
     return back
 
 
-def orgless_monthly(lg, month):
-    """After each month's event: stay / keep a core / fall apart, then new teams, never past 6, floor 3."""
+def orgless_record(lg, month, events, bvt):
+    """How each orgless team's month went (Dan, Dec 28): {name: "winning" / "mixed" / "winless" / None (played nothing)}.
+    Winning: a BvT-TV title, a series won against a pro team at a regional event, or a top 4 there. Mixed: at least one
+    BvT-TV game won. bvt: region -> its BvT-TV."""
+    names = {t["name"] for r in REGIONS for t in lg.orgless[r]}
+    win = {w["champion"] for b in bvt.values() for w in b.weeks if w.get("month") == month}
+    for ev in events:
+        win |= {t for t, p in ev["placements"].items() if p in BUYOUT_PLACES}
+        win |= {s["winner"] for s in ev.get("series", []) if s["loser"] not in names}
+    games = {}
+    for g in lg.scores.bvt:
+        if g["month"] == month:
+            games.setdefault(g["team"], []).append(g["win"])
+    return {n: "winning" if n in win else None if n not in games else "mixed" if any(games[n]) else "winless" for n in names}
+
+
+def orgless_form(lg, month):
+    """handle -> kills and assists per death over the month's BvT-TV games: who played worst when a team rebuilds."""
+    t = {}
+    for g in lg.scores.bvt:
+        if g["month"] == month:
+            k = t.setdefault(g["handle"], [0, 0])
+            k[0] += g["k"] + g["a"]
+            k[1] += g["d"]
+    return {h: ka / max(1, d) for h, (ka, d) in t.items()}
+
+
+def break_up_chance(record, lost):
+    """Dan, Dec 28: a team breaks up for a reason. lost: players signed away or who walked away this month."""
+    if record is None:
+        return 0.0
+    if record == "winning":
+        return ORGLESS_GUTTED if lost >= ORGLESS_GUT else 0.0
+    return min(1.0, ORGLESS_APART[record] + ORGLESS_LOST * lost)
+
+
+def orgless_monthly(lg, month, events=(), bvt=None):
+    """After each month's event: break up / rebuild / stay by how the month went, then new teams, never past 6, floor 3."""
     from .league import ORGLESS_MAX, ORGLESS_MIN
+    record, form = orgless_record(lg, month, events, bvt or {}), orgless_form(lg, month)
+    left = [e["team"] for e in lg.log if e["kind"] == "orgless-leave" and e["month"] == month and e["year"] == lg.year]
     for region in REGIONS:
         r = rng(lg.year, month, "orgless-month", region)
         for t in list(lg.orgless[region]):
-            fate = roll(r, ORGLESS_FATE)
-            if fate == "apart":
-                drop_orgless(lg, t, month, "Fell apart after the event")
-            elif fate == "core":
+            rec, lost = record[t["name"]], left.count(t["name"])
+            x, apart = r.random(), break_up_chance(rec, lost)
+            if x < apart:
+                why = {"winning": "Broke up after losing too many players", "winless": "Broke up after a winless month",
+                       "mixed": "Broke up after a poor month"}[rec]
+                drop_orgless(lg, t, month, why + (f" ({lost} left)" if lost and rec != "winning" else ""))
+            elif rec in ORGLESS_APART and x < apart + ORGLESS_CORE:
                 keep = r.choice((2, 3, 4))
                 hs = [h for h in t["starters"].values() if h]
-                core = set(r.sample(hs, min(keep, len(hs))))
+                core = set(sorted(hs, key=lambda h: (-form.get(h, 0.0), h))[:keep])   # the worst of the month go
+                gone = [h for h in hs if h not in core]
                 for pos, h in list(t["starters"].items()):
                     if h and h not in core:
                         t["starters"][pos] = None
@@ -264,13 +309,10 @@ def orgless_monthly(lg, month):
                     old = t["name"]
                     t["name"] = lg.free_orgless_name(region, r, core)
                     lg.note(month, region, "orgless-rename", old, t["name"], "New name after losing players")
-                lg.fill_orgless(t, region, r, month=month, had=hs)
-                now = lg.roster(t)                       # a player let go can be picked again: count who really stayed
-                kept = [h for h in hs if h in now]
-                gone = [h for h in hs if h not in now]
+                lg.fill_orgless(t, region, r, month=month, exclude=gone)
                 lg.note(month, region, "orgless-core", t["name"], t["name"],
-                        f"Kept {', '.join(kept)}" + (f"; out: {', '.join(gone)}" if gone else ""))
-                lg.log[-1]["players"] = now
+                        f"Kept {', '.join(h for h in hs if h in core)}" + (f"; out: {', '.join(gone)}" if gone else ""))
+                lg.log[-1]["players"] = lg.roster(t)
         for _ in range(roll(r, ORGLESS_NEW)):
             if len(lg.orgless[region]) < ORGLESS_MAX:
                 lg.form_orgless(region, month, r)
@@ -278,13 +320,42 @@ def orgless_monthly(lg, month):
             lg.form_orgless(region, month, r)
 
 
-def orgless_weekly(lg, month, week_no):
-    """After each BvT-TV week: a team falls apart 1.8%; each player walks away 2.3% (the team refills); floor 3."""
+def open_titles(lg, bvt):
+    """A BvT-TV champion that no longer exists doesn't defend (Dan, Dec 28): its title is left open."""
+    for region, b in bvt.items():
+        c = b.champion
+        if c is not None and c["kind"] == "orgless" and c["name"] not in {t["name"] for t in lg.orgless[region]}:
+            b.champion, b.streak = None, 0
+
+
+def bring_back(lg, region="China", name="Nerf Jungle Esports"):
+    """Once per running season (Dan, Dec 28): Nerf Jungle won BvT-TV 9 and beat two pro teams, then broke up on a roll that
+    ignored results. They return with the same six, if all six are still free. Returns the six, or None."""
+    if getattr(lg, "brought_back", False):
+        return None
+    lg.brought_back = True
+    e = next((e for e in reversed(lg.log) if e["kind"] == "orgless-apart" and e["team"] == name and e["region"] == region
+              and (e["year"], e["month"]) == (1, 3)), None)
+    six = getattr(lg, "orgless_names_used", {}).get(region, {}).get(name, [])
+    free = {p["handle"] for p in lg.free(region)}
+    if e is None or len(six) != 6 or not set(six) <= free or any(t["name"] == name for t in lg.orgless[region]):
+        return None
+    at = {lg.players[h]["pos"]: h for h in six}
+    if set(at) != set(POSITIONS):
+        return None
+    lg.orgless[region].append({"name": name, "region": region, "kind": "orgless", "coach": None,
+                               "starters": {p: at[p] for p in POSITIONS}, "sub": None, "formed": (1, 2)})
+    lg.log.remove(e)
+    return six
+
+
+def orgless_weekly(lg, month, week_no, champions=()):
+    """After each BvT-TV week: a team falls apart 1.8% (never the reigning champion); each player walks away 2.3% (the team refills); floor 3."""
     from .league import ORGLESS_MIN
     for region in REGIONS:
         r = rng(lg.year, week_no, "orgless-week", region)
         for t in list(lg.orgless[region]):
-            if r.random() < ORGLESS_WEEK_APART:
+            if r.random() < ORGLESS_WEEK_APART and t["name"] not in champions:
                 drop_orgless(lg, t, month, "Fell apart mid-month")
                 continue
             for h in [h for h in t["starters"].values() if h]:

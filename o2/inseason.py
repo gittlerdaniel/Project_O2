@@ -114,7 +114,8 @@ def after_week(year, month, week_no, recs):
         b = year.bvt[r]
         if b.champion is not None:
             awards.note_bvt_run(lg, year.year, r, b.champion["name"], b.streak)
-    ro.orgless_weekly(lg, month, week_no)
+    ro.orgless_weekly(lg, month, week_no, {b.champion["name"] for b in year.bvt.values() if b.champion is not None})
+    ro.open_titles(lg, year.bvt)
 
 
 def after_event(year, month, events, recs):
@@ -164,7 +165,8 @@ def after_event(year, month, events, recs):
     # 4. the month: practice, decay, hiatuses, orgless churn, stand-ins
     monthly(year, month)
     ro.hiatus_monthly(lg, month)
-    ro.orgless_monthly(lg, month)
+    ro.orgless_monthly(lg, month, events, year.bvt)
+    ro.open_titles(lg, year.bvt)
     ro.fill_missing(lg, month, rng(year.year, month, "standins-after"))
 
 
