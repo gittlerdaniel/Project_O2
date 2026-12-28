@@ -34,7 +34,7 @@ ORGLESS_APART = {"mixed": 0.186, "winless": 0.526}  # Dan, Dec 28: break up for 
 ORGLESS_LOST = 0.142                                # more for each player lost that month
 ORGLESS_GUT, ORGLESS_GUTTED = 3, 0.384              # a winning team that lost this many of its six
 ORGLESS_NEW = ((1, 0.462), (2, 0.297), (3, 0.074), (0, 0.167))
-ORGLESS_WEEK_APART, ORGLESS_WALK = 0.018, 0.023
+ORGLESS_WALK = 0.023
 CORE_RENAME = 0.5                                   # flagged reading
 NEW_ORG = 0.222
 BUYOUT, BUYOUT_PLACES = 0.286, ("1st", "2nd", "3rd", "4th")   # Dan, Dec 27
@@ -349,15 +349,13 @@ def bring_back(lg, region="China", name="Nerf Jungle Esports"):
     return six
 
 
-def orgless_weekly(lg, month, week_no, champions=()):
-    """After each BvT-TV week: a team falls apart 1.8% (never the reigning champion); each player walks away 2.3% (the team refills); floor 3."""
+def orgless_weekly(lg, month, week_no):
+    """After each BvT-TV week: each player walks away 2.3% (the team refills); floor 3. No team breaks up mid-month
+    (Dan, Dec 28: not if it doesn't make sense); that is only decided by how the whole month went."""
     from .league import ORGLESS_MIN
     for region in REGIONS:
         r = rng(lg.year, week_no, "orgless-week", region)
         for t in list(lg.orgless[region]):
-            if r.random() < ORGLESS_WEEK_APART and t["name"] not in champions:
-                drop_orgless(lg, t, month, "Fell apart mid-month")
-                continue
             for h in [h for h in t["starters"].values() if h]:
                 if r.random() < ORGLESS_WALK:
                     leave_orgless(lg, t, h, month, "Walked away from the team")

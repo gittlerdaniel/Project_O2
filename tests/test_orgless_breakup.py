@@ -88,11 +88,11 @@ def test_only_a_standing_team_defends(lg):
     assert b.champion is lg.teams[REG][0] and b.champion in b.field(lg.teams[REG], lg.orgless[REG], 3)
 
 
-def test_the_champion_never_falls_apart_mid_month(lg, monkeypatch):
-    monkeypatch.setattr(ro, "ORGLESS_WEEK_APART", 1.0)
-    champ = lg.orgless[REG][0]
-    ro.orgless_weekly(lg, 2, 6, {champ["name"]})
-    assert champ in lg.orgless[REG]
+def test_no_team_breaks_up_mid_month(lg):
+    before = {r: [t["name"] for t in lg.orgless[r]] for r in REGIONS}
+    for wk in range(200):
+        ro.orgless_weekly(lg, 2, wk)
+    assert {r: [t["name"] for t in lg.orgless[r]] for r in REGIONS} == before
 
 
 def test_nerf_jungle_come_back_once(lg):
