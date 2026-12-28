@@ -186,15 +186,20 @@ class League:
         old = [n for n in used if n in left]
         return old[0] if old else f"{REGION_TAG[region]}-Orgless-{len(active) + 1:02d}"
 
-    def fill_orgless(self, team, region, r, exclude=(), month=None, had=()):
+    def fill_orgless(self, team, region, r, exclude=(), month=None, had=(), when=None):
         """Fill every open position: a random pick among the 3 best free players left at that position. month: log each
         player who joins (Dan, Dec 27: the news said who left but not who replaced him). had: players the team
-        already had, let go and picked again: not news."""
+        already had, let go and picked again: not news. when: the month, if it isn't logged. A player dropped for struggling
+        this month is passed over unless nobody else is free there (Dan, Dec 28)."""
+        now = (self.year, when or month)
+        dropped = {e["who"] for e in self.log if e["kind"] == "orgless-leave" and (e["year"], e["month"]) == now
+                   and e["reason"].startswith("Dropped")}
         for pos in POSITIONS:
             if team["starters"].get(pos):
                 continue
             left = sorted((p for p in self.free(region) if p["pos"] == pos and p["handle"] not in exclude),
                           key=lambda p: -p["overall"])
+            left = [p for p in left if p["handle"] not in dropped] or left
             if not left:
                 team["starters"][pos] = None
                 continue
@@ -206,7 +211,7 @@ class League:
     def form_orgless(self, region, month, r, core=None):
         team = {"name": None, "region": region, "kind": "orgless", "coach": None,
                 "starters": dict(core or {}), "sub": None, "formed": (self.year, month)}
-        self.fill_orgless(team, region, r)
+        self.fill_orgless(team, region, r, when=month)
         team["name"] = self.free_orgless_name(region, r, [h for h in team["starters"].values() if h])
         self.orgless[region].append(team)
         self.note(month, region, "orgless", team["name"], team["name"], "Formed from the unsigned pool")

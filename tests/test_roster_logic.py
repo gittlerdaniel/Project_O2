@@ -163,3 +163,26 @@ def test_a_running_season_gets_its_bvt_scores(played, capsys):
     refresh_walks(y)
     assert all(0 <= b["score"] <= 100 for b in y.league.scores.bvt)
     assert "0 missing" in capsys.readouterr().out
+
+
+def test_a_dropped_player_waits_until_next_month(lg):
+    a, b = lg.orgless[REG][:2]
+    h = next(h for h in lg.roster(a) if sum(p["pos"] == lg.players[h]["pos"] for p in lg.free(REG)) >= 1)
+    pos = lg.players[h]["pos"]
+    lg.players[h]["overall"] = 99.0                                               # the best free player by far
+    ro.leave_orgless(lg, a, h, 2, "Dropped after averaging 19.3 over the last 4 games")
+    r = ro.rng(1, "test")
+    for _ in range(40):
+        b["starters"][pos] = None
+        lg.fill_orgless(b, REG, r, month=2)
+        assert b["starters"][pos] not in (None, h)
+    seen = set()
+    for _ in range(40):                                                           # next month he can be signed again
+        b["starters"][pos] = None
+        lg.fill_orgless(b, REG, r, month=3)
+        seen.add(b["starters"][pos])
+    assert h in seen
+    b["starters"][pos] = None                                                     # nobody else free: he can be signed
+    others = [p["handle"] for p in lg.free(REG) if p["pos"] == pos and p["handle"] != h]
+    lg.fill_orgless(b, REG, r, month=2, exclude=others)
+    assert b["starters"][pos] == h
