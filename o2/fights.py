@@ -80,6 +80,7 @@ PEEL_GUARD = 8.0            # m: a Frontliner turns on an enemy this close to on
 SUPPORT_HELP = 0.60         # a Support uses its heals and buffs when a teammate nearby is under this health
 CONTEST_NEAR = 25.0         # m: enemies this close to an objective are fought before it is taken (6c-2)
 BIG_FIGHT = 3
+BREAK_FOR = 15.0            # PICK (Dec 28): s the stronger side keeps going for the enemy after a stand-off ends
 # Engine step 3 (Dan, Dec 18): a lock-down landing starts a fight on its target, and follow-up counts every lock kind
 STEP3 = _os0.environ.get("O2_STEP3", "1") not in ("", "0")   # O2_STEP3=0 turns it off
 LOCK_START = 0.90           # a group starts a fight on an enemy Hero our side has locked down at this ratio (vs ~1.1)
@@ -381,6 +382,41 @@ class FightMixin:
         return True
 
     # ---------------- the team pass ----------------
+    def standoff_foes(self, team, g, foes):
+        """Dan, Dec 28 (1.2; year1h #666: 6 against 4 at the Manticore for over a minute): the two staging spots are 24-32 m
+        apart, past FIGHT_RADIUS, so neither side ever weighed a fight. When both teams have had 2+ Heroes at a living
+        Manticore or Tarrasque for STANDOFF s and nobody has started it, the stronger side attacks the other: for
+        BREAK_FOR s its fight call reaches the enemies at the pit. Returns those enemies, or []."""
+        from .teamplan import STANDOFF
+        w = self.w
+        pits = self.__dict__.setdefault("pit_wait", {})
+        out = []
+        for key, b in (("manticore", w.manticore), ("tarrasque", w.tarrasque)):
+            m = w.units.get(b.get("uid")) if b.get("uid") is not None else None
+            if m is None or not m.alive:
+                pits.pop(key, None)
+                continue
+            at = {tm: [h for h in w.units.values() if h.kind == "hero" and h.alive and h.team == tm
+                       and _d(h.pos, m.pos) <= CONTEST_NEAR] for tm in "AB"}
+            rec = pits.get(key)
+            if min(len(at["A"]), len(at["B"])) < 2 or m.aggro is not None:
+                pits.pop(key, None)                          # someone left, or someone started it
+                continue
+            if rec is None:
+                rec = pits[key] = {"since": w.t, "team": None, "until": 0.0}
+            if rec["team"] is None and w.t - rec["since"] >= STANDOFF:
+                a, b_ = self._side_strength(at["A"]), self._side_strength(at["B"])
+                rec["team"], rec["until"] = ("A" if a >= b_ else "B"), w.t + BREAK_FOR
+                big, small = max(a, b_), max(1e-9, min(a, b_))
+                w.event("standoff_break", team=rec["team"], objective=key, secs=round(w.t - rec["since"], 1),
+                        ratio=round(big / small, 2))
+            if rec["team"] is not None and w.t > rec["until"]:
+                pits[key] = {"since": w.t, "team": None, "until": 0.0}       # it came to nothing: count again
+                continue
+            if rec["team"] == team and any(h in g for h in at[team]):
+                out += [f for f in foes if f in at["B" if team == "A" else "A"] and f not in out]
+        return out
+
     def fight_pass(self, team):
         w = self.w
         mine = [w.units[u] for u in self.lanes if w.units[u].team == team and self._free(w.units[u])]
@@ -412,6 +448,8 @@ class FightMixin:
                     if f not in enemies and any(_d(f.pos, e.pos) <= FIGHT_RADIUS for e in enemies):
                         enemies.append(f)
                         grew = True
+            broke = self.standoff_foes(team, g, foes)        # the end of a stand-off at a pit (Dan, Dec 28)
+            enemies += [f for f in broke if f not in enemies]
             enemies.sort(key=lambda f: f.sym)
             pick = next((p for p in picked if any(x.uid in p["by"] for x in g)), None)
             if not enemies and pick is None:
@@ -477,6 +515,8 @@ class FightMixin:
                     own = {x.uid: ("fight" if ratio >= leave + stay_shift(x.player) else "retreat") for x in g}
                     if call == "retreat" and any(c == "fight" for c in own.values()):
                         call = "fight"                   # someone stays: the group keeps a target for him
+            elif broke:
+                call, kind = "fight", "standoff"         # the stronger side goes in
             elif (stake := self._stake(team, g)) is not None and ratio >= stake:
                 call, kind = "fight", "contest"          # the enemy is taking an objective: fight at its stakes
             elif len(g) < BIG_FIGHT or self._engage_ready(g):

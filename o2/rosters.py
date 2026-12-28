@@ -197,11 +197,13 @@ def fill_missing(lg, month, r):
 
 # ---------------- orgless teams ----------------
 def leave_orgless(lg, team, handle, month, reason, refill=True):
+    """refill: fill his seat now. After an event (lg.hold_seats) it stays open until orgless_monthly has decided the team's
+    future (Dan, Dec 28: Nowhere joined Team Sign Us and was cut the same day; SuNiu joined Nerf Jungle as it broke up)."""
     for pos, h in list(team["starters"].items()):
         if h == handle:
             team["starters"][pos] = None
     lg.note(month, team["region"], "orgless-leave", handle, team["name"], reason)
-    if refill:
+    if refill and not getattr(lg, "hold_seats", False):
         lg.fill_orgless(team, team["region"], rng(lg.year, month, "orgless-refill", team["name"], handle),
                         exclude=(handle,), month=month)
 
@@ -341,6 +343,10 @@ def orgless_monthly(lg, month, events=(), bvt=None):
                 lg.note(month, region, "orgless-core", t["name"], t["name"],
                         f"Kept {', '.join(h for h in hs if h in core)}" + (f"; out: {', '.join(gone)}" if gone else ""))
                 lg.log[-1]["players"] = lg.roster(t)
+            elif not all(t["starters"].values()):            # it stays: seats lost this month are filled now
+                away = [e["who"] for e in lg.log if e["kind"] == "orgless-leave" and e["team"] == t["name"]
+                        and (e["year"], e["month"]) == (lg.year, month)]
+                lg.fill_orgless(t, region, r, exclude=away, month=month)
         for _ in range(roll(r, ORGLESS_NEW)):
             if len(lg.orgless[region]) < ORGLESS_MAX:
                 lg.form_orgless(region, month, r)

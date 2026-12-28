@@ -155,6 +155,7 @@ def after_event(year, month, events, recs):
                     b.champion, b.streak = None, 0             # the orgless team is gone, so its BvT-TV title is open
             orgless_new_org_roll(lg, year, month, ev)
     # 3. roster moves after the event
+    lg.hold_seats = True                                  # an orgless team's lost seats wait for step 4's decision
     ro.struggling_moves(lg, year.season, lg.scores, month, by_region, bought,
                         {ev["region"]: ev["placements"] for ev in events if ev.get("region")})
     if month in (4, 7):                                   # post-Masters signing windows
@@ -166,6 +167,7 @@ def after_event(year, month, events, recs):
     # 4. the month: practice, decay, hiatuses, orgless churn, stand-ins
     monthly(year, month)
     ro.hiatus_monthly(lg, month)
+    lg.hold_seats = False
     ro.orgless_monthly(lg, month, events, year.bvt)
     ro.open_titles(lg, year.bvt)
     ro.fill_missing(lg, month, rng(year.year, month, "standins-after"))

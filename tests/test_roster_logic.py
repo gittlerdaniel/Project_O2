@@ -186,3 +186,21 @@ def test_a_dropped_player_waits_until_next_month(lg):
     others = [p["handle"] for p in lg.free(REG) if p["pos"] == pos and p["handle"] != h]
     lg.fill_orgless(b, REG, r, month=2, exclude=others)
     assert b["starters"][pos] == h
+
+
+def test_a_seat_lost_after_the_event_waits_for_the_teams_future(lg, monkeypatch):
+    """Dan, Dec 28 (Spring Masters): Nowhere joined Team Sign Us and was cut the same day; SuNiu joined Nerf Jungle as it
+    broke up. After an event the seat stays open until the team's month is decided; then a team that stays fills it."""
+    t = next(t for r in lg.orgless for t in lg.orgless[r])
+    h = next(iter(t["starters"].values()))
+    pos = lg.players[h]["pos"]
+    lg.hold_seats = True
+    ro.leave_orgless(lg, t, h, 4, "Signed by a pro team")
+    assert t["starters"][pos] is None and not [e for e in lg.log if e["kind"] == "orgless-join"]
+    lg.hold_seats = False
+    monkeypatch.setattr(ro, "break_up_chance", lambda rec, lost: 0.0)
+    monkeypatch.setattr(ro, "ORGLESS_CORE", 0.0)
+    ro.orgless_monthly(lg, 4)
+    assert t["starters"][pos] and t["starters"][pos] != h
+    ro.leave_orgless(lg, t, t["starters"][pos], 4, "Stand-in for a pro team")      # between events: filled at once
+    assert t["starters"][pos]
