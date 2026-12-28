@@ -69,7 +69,7 @@ ORGLESS_NAMES = {
               "Team Washing Machine", "Peanut Butter", "Win Lose Game", "Dorla Fan Club", "Nerf Jungle Esports",
               "Rangers", "Big Fat Mama", "WATCH OUT!", "Hunting for Money", "Team Sign Us", "Team Woo!", "Century Egg",
               "MoMo", "Team McDonalds", "Wolfgang", "We <3 Mizuki", "Hyper Happy",   # Dan, Dec 27
-              "Gold Rush", "XBL Alliance", "Helicopters", "The Dragon Zoo", "Echo Squad", "Team IMP", "Sunshine Team",
+              "Gold Rush", "XLB Alliance", "Helicopters", "The Dragon Zoo", "Echo Squad", "Team IMP", "Sunshine Team",
               "Cranky Mornings", "Rabid Dolphins", "Flying Frogs", "Alien Warriors", "RXC", "Graverobbers",
               "Mountain Goats", "6 Dragons"],
     "Europe": ["No Flex Please", "Big Towel", "Jumbo Shrimps", "Elephants", "Melee Troopers", "Team Basilisk",
