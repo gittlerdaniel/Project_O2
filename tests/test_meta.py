@@ -21,7 +21,7 @@ def season(weeks):
 def test_teams_keep_their_own_meta_all_year():
     y = season(12)
     reads = [y.read_for(t) for t in y.all_teams()]
-    hs = list(y.truth)
+    hs = [h for h in y.truth if h not in y.live["locked"]]      # the Spring drop is out until May
     top = [set(sorted(hs, key=lambda h: -r.rating(h))[:6]) for r in reads]
     shared = statistics.mean(len(a & b) for i, a in enumerate(top) for b in top[i + 1:])
     assert 2.0 < shared < 4.2                                  # a general sense of what's strong, not one list

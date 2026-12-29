@@ -183,17 +183,21 @@ def refresh_walks(y):
     from o2.rosters import undo_walks
     from o2.scores import game_stats
     sb = y.league.scores
-    old = {(b["week"], b["handle"], b["hero"], b["k"], b["d"], b["a"], b["win"]): b for b in sb.bvt if "score" not in b}
+    old = {}                       # a player can have the same line twice in a week, so each key holds a list (Dec 29)
+    for b in sb.bvt:
+        if "score" not in b:
+            old.setdefault((b["week"], b["handle"], b["hero"], b["k"], b["d"], b["a"], b["win"]), []).append(b)
     if old:
         for g in y.records:
             c = g["ctx"]
             if c.get("event") != "BvT-TV" or not g.get("rows"):
                 continue
             for r in game_stats(g):
-                b = old.pop((c.get("week"), r["handle"], r["hero"], r["k"], r["d"], r["a"], r["win"]), None)
-                if b:
+                same = old.get((c.get("week"), r["handle"], r["hero"], r["k"], r["d"], r["a"], r["win"]))
+                if same:
+                    b = same.pop(0)
                     b["score"] = sb.score(b["position"], b["hero"], r["stats"])
-        print(f"BvT-TV form: scores filled in, {len(old)} missing")
+        print(f"BvT-TV form: scores filled in, {sum(map(len, old.values()))} missing")
     for h, team, new in undo_walks(y.league):
         print(f"{h} is back on {team} ({new} is a free agent again)")
 
