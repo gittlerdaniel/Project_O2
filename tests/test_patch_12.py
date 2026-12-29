@@ -143,3 +143,27 @@ def test_flynn_heals_himself_with_no_hurt_ally_near():
     w.step()
     b._outrun_upkeep(u)
     assert any(e["e"] == "outrun_heal" and e["on"] == "Flynn" for e in w.log)
+
+
+def _outrun_choice(ally_hp, gap=12.0, call="fight", ally_at=(94.0, 220.0), flynn_hp=1.0):
+    """Does Flynn start Outrun, with an ally at this share of health and a foe `gap` m away?"""
+    from o2.brain import Brain
+    w, u, hero = _flynn()
+    m = hero(w, "A", "Vaelos", ally_at, tiers=(None,) * 4)
+    f = hero(w, "B", "Maelyn", (100.0 + gap, 220.0), tiers=(None,) * 4)
+    m.hp, u.hp = ally_hp * m.max_hp, flynn_hp * u.max_hp
+    b = Brain(w, {x.uid: "mid" for x in (u, m, f)})
+    w.step()
+    b.state[u.uid]["fight"] = {"call": call, "target": f.uid, "start": u.pos, "kind": "fight"}
+    b._outrun_upkeep(u)
+    w.step()
+    return bool(getattr(u, "outrun", None))
+
+
+def test_flynn_keeps_outrun_for_the_heal():
+    assert _outrun_choice(1.0)                          # everyone healthy: the sprint opens the fight
+    assert not _outrun_choice(0.75)                     # a teammate is getting low: he keeps it
+    assert _outrun_choice(0.5)                          # now they need it
+    assert not _outrun_choice(1.0, gap=5.0)             # already on them: no need to sprint
+    assert not _outrun_choice(1.0, call="retreat")
+    assert _outrun_choice(1.0, call="retreat", flynn_hp=0.3)   # hurt and leaving: sprint out, heal himself

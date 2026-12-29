@@ -65,6 +65,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
                   "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun", "talon", "fang", "shed", "edge")
 OUTRUN_HURT, OUTRUN_RUN = 0.35, 10.0     # Flynn runs Marcy to an ally missing this share of health, this near (PICK)
+OUTRUN_SAVE, OUTRUN_SAVE_NEAR = 0.20, 20.0   # he keeps Outrun while an ally this near misses this share (PICK)
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -213,8 +214,8 @@ class JobsMixin:
             return False, {}                               # Hildy: o2_upkeep (Dan, Dec 16: engage and escape)
         if k in ("lasso", "corral"):                       # Flynn: aimed straight at the Hero
             return d <= stat(a, "range", t), {"point": v.pos}
-        if k == "outrun":                                  # Flynn: the sprint when he is going in (PICK)
-            return d <= stat(a, "range", t) if "range" in a else d <= 16.0, {}
+        if k == "outrun":
+            return False, {}                               # Flynn: _outrun_upkeep decides it, a heal first (1.2.1)
         if k in ("scramble", "here_marcy"):
             return False, {}                               # escape only / o2_upkeep (Dan, Dec 16)
         if k == "overcast":                                # Vyx: the top bolt on the Hero (PICK)
@@ -752,8 +753,12 @@ class JobsMixin:
         return max(near, key=lambda m: (round(m.max_hp - m.hp, 1), m.sym)) if near else None
 
     def _outrun_upkeep(self, u):
-        """Flynn's Outrun heal (1.2.1; PICKs): sprint when a hurt ally is close and an enemy Hero is around; heal
-        himself if no hurt ally is in reach and Flynn or Marcy is hurt, or if the 5 s are nearly over."""
+        """When Flynn uses Outrun (Dan, Dec 28: it's a heal now). In order (thresholds are PICKs):
+        1. a teammate missing OUTRUN_HURT of its health is close: sprint to them (fight_act runs Marcy over);
+        2. he is hurt himself, an enemy Hero is near and no hurt teammate is: sprint out and heal himself;
+        3. he is going in and nobody near needs a heal soon (all within OUTRUN_SAVE_NEAR miss under OUTRUN_SAVE):
+           the sprint opens the fight. Otherwise he keeps it for the heal.
+        While the 5 s run: he heals himself if only he is hurt, or if they are nearly over."""
         w, m = self.w, getattr(u, "mount", None)
         if not m or not m["on"] or not u.alive or getattr(u, "cast", None):
             return
@@ -761,13 +766,25 @@ class JobsMixin:
         if i is None:
             return
         o, ally = getattr(u, "outrun", None), self._outrun_ally(u)
+        hurt = u.hp + m["flynn_hp"] < (1 - OUTRUN_HURT) * (u.max_hp + m["flynn_max"])
         if o:
-            hurt = u.hp + m["flynn_hp"] < (1 - OUTRUN_HURT) * (u.max_hp + m["flynn_max"])
             if (ally is None and hurt) or o["until"] - w.t <= 0.3:
                 w.order_cast(u.uid, i, recast=True)
-        elif ally is not None and self._ready(u, i) and any(
-                f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f) and _d(f.pos, u.pos) <= 16.0
-                for f in w.units.values()):
+            return
+        if not self._ready(u, i):
+            return
+        foes = [_d(f.pos, u.pos) for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                and w.sees(u.team, f) and _d(f.pos, u.pos) <= 16.0]
+        go = ally is not None and (bool(foes) or _d(ally.pos, u.pos) <= 4.0)
+        go = go or (ally is None and hurt and bool(foes))
+        f = (self.state.get(u.uid) or {}).get("fight") or {}
+        if not go and f and f.get("call") != "retreat":
+            t = w.units.get(f.get("target"))
+            saving = any(x.kind == "hero" and x.alive and x.team == u.team and x is not u
+                         and _d(x.pos, u.pos) <= OUTRUN_SAVE_NEAR and x.hp <= (1 - OUTRUN_SAVE) * x.max_hp
+                         for x in w.units.values())
+            go = t is not None and t.alive and w.sees(u.team, t) and 8.0 <= _d(t.pos, u.pos) <= 16.0 and not saving
+        if go:
             w.order_cast(u.uid, i)
 
     def _searing_lava_upkeep(self, u):

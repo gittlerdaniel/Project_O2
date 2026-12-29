@@ -538,7 +538,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
             elif a["kind"] in ("lasso", "corral"):                # Flynn (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
             elif a["kind"] == "outrun":
-                ok = d <= 16.0
+                continue                                          # _outrun_upkeep decides it (1.2.1)
             elif a["kind"] == "warding":
                 ok = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u
                          and dist(m.pos, u.pos) <= stat(a, "radius", t) and dist(m.pos, v.pos) <= 12.0
