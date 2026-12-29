@@ -52,6 +52,12 @@ def slots(tb, names):
     return out
 
 
+def average_player(lg):
+    """Mean overall of the players on a team, pro and orgless."""
+    on = [lg.players[h]["overall"] for t in teams_by_name(lg).values() for h in t["starters"].values() if h in lg.players]
+    return sum(on) / len(on)
+
+
 def new_heroes(year, month):
     """Heroes in their first two months after release (x3 learning)."""
     return {h for h, rel in year.live["released"].items()
@@ -92,6 +98,9 @@ def before_step(year, month):
         if h not in lg.released_rolled:
             cf.release(lg.players, h, year.year)
             lg.released_rolled.add(h)
+        if h not in lg.__dict__.setdefault("start_given", set()):       # Dan, Dec 29 (a season under way gets it too)
+            cf.give_start(lg.players, h, average_player(lg))
+            lg.start_given.add(h)
     ro.fill_missing(lg, month, rng(year.year, year.week_no, "standins"))
 
 

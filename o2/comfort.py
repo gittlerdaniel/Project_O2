@@ -1,7 +1,7 @@
 """Comfort over the season (Dan, Dec 20 spec section 3; Design Decisions "Hero pools and comfort", comfort rates).
 
 Comfort (50-100) is read in games by o2/players.py comfort(): the player's pool first, then "comfort_extra" (Heroes he
-has worked on that aren't in his pool), then 70 in his position or 50 outside it. A Hero joins the pool at 85 and
+has worked on that aren't in his pool), then 75 in his position or 50 outside it (75 since Dec 29; was 70). A Hero joins the pool at 85 and
 leaves below 80.
 
 Gains: official game +0.62; BvT-TV game +0.31; monthly practice of 2 Heroes, +1.7 each.
@@ -9,11 +9,13 @@ Multipliers on every gain: age 21 and under x1.25, 22-25 x1.0, 26+ x0.8; coach D
 (no coach: x1.0); a new Hero x3 for its first two months after release.
 Cap: 92 + 0.8 x affinity (84 at -10, 100 at +10); gains halve within 5 of the cap; comfort above the cap stays but
 doesn't grow.
-Decay, monthly: an unplayed Hero (no official, BvT-TV or practice game that month) loses 1, never below 70 for a Hero
+Decay, monthly: an unplayed Hero (no official, BvT-TV or practice game that month) loses 1, never below 75 for a Hero
 in the player's position; with more than 5 Heroes in his pool, every unplayed Hero past his top 5 loses 2.3 instead.
 Decay applies above the cap too.
-New Heroes: every player rolls an affinity with it (the Year 0 roll: about normal, spread 4.5, kept within -10..+10);
-players in a matching position start at 70 (the in-position default), others at 50.
+New Heroes: every player rolls an affinity with it (the Year 0 roll: about normal, spread 4.5, kept within -10..+10).
+Players in a matching position get a real start, like the Year 0 Heroes had (Dan, Dec 29: a flat 70 meant hardly anyone
+ever learned a new Hero): 84.6 + 1.2 x affinity + 0.3 x (overall - the average player on a team), between 75 and the
+player's cap. 85+ joins his pool at once. Players out of position start at 50.
 Hiatus rust: 1 per month away on every Hero, with the same floors.
 
 Practice pick (Claude's reading of "weighted toward pool Heroes with lower comfort, new Heroes x3, Heroes strong on
@@ -32,6 +34,7 @@ CAP_BASE, CAP_PER_AFFINITY, HALF_WITHIN = 92.0, 0.8, 5.0
 DECAY, SOFT_DECAY, SOFT_CAP = 1.0, 2.3, 5
 STRONG_X, STRONG_LINE = 1.4, 50.0
 AFFINITY_SPREAD = 4.5
+START_BASE, START_AFFINITY, START_SKILL = 84.6, 1.2, 0.3     # a new Hero's first comfort (Dan, Dec 29)
 
 
 def in_position(player, hero):
@@ -106,11 +109,27 @@ def roll_affinity(rng):
 
 
 def release(players, hero, year):
-    """A new Hero: every player rolls an affinity with it (start comfort is the in-position / off-position default)."""
+    """A new Hero: every player rolls an affinity with it (its start comfort comes from give_start)."""
     for h, p in players.items():
         p.setdefault("affinity", {})
         if hero not in p["affinity"]:
             p["affinity"][hero] = roll_affinity(random.Random(f"affinity-{year}-{hero}-{h}"))
+
+
+def new_hero_start(player, hero, average):
+    """The comfort a player in position starts a new Hero with (see the module note)."""
+    x = START_BASE + START_AFFINITY * float(player.get("affinity", {}).get(hero, 0.0)) \
+        + START_SKILL * (float(player.get("overall", average)) - average)
+    return max(COMFORT_IN_POSITION, min(cap(player, hero), x))
+
+
+def give_start(players, hero, average):
+    """Give every player in position his start on a new Hero; anyone who already knows it better keeps what he has."""
+    for p in players.values():
+        if in_position(p, hero):
+            x = new_hero_start(p, hero, average)
+            if x > comfort(p, hero):
+                set_comfort(p, hero, x)
 
 
 def practice_pick(player, heroes, new_heroes, strong, rng):

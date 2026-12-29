@@ -47,10 +47,10 @@ def test_form_moves_every_skill_by_the_same_amount():
 def test_comfort_pool_in_position_and_outside():
     p = player(pos="ADC", pool={"Mara": 85})
     assert comfort(p, "Mara") == 85.0
-    assert comfort(p, "Thalia") == 70.0                              # an ADC Hero not in his pool
+    assert comfort(p, "Thalia") == 75.0                              # an ADC Hero not in his pool
     assert comfort(p, "Grimstag") == 50.0                            # outside his position
     flex = player(pos="Flex")
-    assert comfort(flex, "Grimstag") == 70.0 and comfort(flex, "Mara") == 50.0   # Flex covers Tank/Support/Jungle
+    assert comfort(flex, "Grimstag") == 75.0 and comfort(flex, "Mara") == 50.0   # Flex covers Tank/Support/Jungle
 
 
 def test_comfort_and_affinity_shift_every_skill():

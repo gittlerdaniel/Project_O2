@@ -23,7 +23,7 @@ import random
 
 SKILLS = ("last_hit", "aim", "dodge", "fighting", "positioning")
 COMFORT_COST = 0.15                   # per comfort point below 100 (Design Decisions)
-COMFORT_IN_POSITION = 70.0            # a Hero in the player's position that isn't in his pool (Design Decisions)
+COMFORT_IN_POSITION = 75.0            # a Hero in the player's position that isn't in his pool (Dan, Dec 29; was 70)
 COMFORT_OFF_POSITION = 50.0           # a Hero outside his position (Design Decisions)
 AFFINITY_SKILL = 0.2                  # Dan, Dec 14: skill points per affinity point (+/-10 = +/-2)
 SWING = {"Steady": 5.0, "Reserved": 3.0, "Bold": 7.0, "Clutch": 5.0, "Tilty": 5.0}     # Dan, Dec 15
@@ -62,21 +62,19 @@ def player_id(player):
 
 
 def comfort(player, hero):
-    """Comfort on this Hero: the pool value, else his comfort_extra value, else 70 in his position, else 50."""
+    """Comfort on this Hero: the pool value, else his comfort_extra value, else 75 in his position, else 50. Never
+    under 75 in his position."""
     if player.get("public"):                     # public players: no pools (o2/public.py, Dan, Dec 16)
         from .public import PUBLIC_COMFORT
         return PUBLIC_COMFORT
     pool = player.get("pool", {})
     if hero in pool:
         return float(pool[hero])
-    extra = player.get("comfort_extra", {})     # Heroes worked on outside the pool (o2/comfort.py, Dec 20)
-    if hero in extra:
-        return float(extra[hero])
     pos = player.get("pos")
     covers = FLEX_COVERS if pos == "Flex" else (pos,)
-    if pos is None or any(p in covers for p in hero_positions(hero)):
-        return COMFORT_IN_POSITION
-    return COMFORT_OFF_POSITION
+    low = COMFORT_IN_POSITION if pos is None or any(p in covers for p in hero_positions(hero)) else COMFORT_OFF_POSITION
+    extra = player.get("comfort_extra", {})     # Heroes worked on outside the pool (o2/comfort.py, Dec 20)
+    return max(low, float(extra.get(hero, low)))
 
 
 def swing(player):

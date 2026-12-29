@@ -39,10 +39,10 @@ def test_score_spreads_missing_engage_and_support_utility():
 
 def test_comfort_gain_multipliers_cap_and_pool():
     p = {"handle": "x", "pos": "ADC", "age": 20, "pool": {}, "affinity": {"Mara": 10.0, "Thalia": -10.0}}
-    cf.gain(p, "Mara", 10.0, coach_dev=74.0)                           # 70 + 10 x 1.25 x 1.10 = 83.75
-    assert comfort(p, "Mara") == 83.75 and "Mara" not in p["pool"]
+    cf.gain(p, "Mara", 6.0, coach_dev=74.0)                            # 75 + 6 x 1.25 x 1.10 = 83.25
+    assert comfort(p, "Mara") == 83.25 and "Mara" not in p["pool"]
     cf.gain(p, "Mara", 2.0, coach_dev=64.0)                            # within 5 of no cap yet (cap 100): +2.5
-    assert comfort(p, "Mara") == 86.25 and "Mara" in p["pool"]         # joins at 85
+    assert comfort(p, "Mara") == 85.75 and "Mara" in p["pool"]         # joins at 85
     for _ in range(20):
         cf.gain(p, "Thalia", 5.0)
     assert comfort(p, "Thalia") == 84.0                                # cap 92 - 8 = 84: never joins
@@ -59,9 +59,9 @@ def test_comfort_decay_floors_and_soft_cap():
     assert p["pool"]["Thalia"] == 93.0                                 # top 5: -1
     assert p["pool"]["Ivar"] == 90.0 - 2.3                             # past the top 5 with 6 in the pool: -2.3
     assert comfort(p, "Rhomir") == 59.0                                # off position, above its 50 floor
-    q = {"handle": "y", "pos": "ADC", "age": 24, "pool": {}, "comfort_extra": {"Mara": 70.5}, "affinity": {}}
+    q = {"handle": "y", "pos": "ADC", "age": 24, "pool": {}, "comfort_extra": {"Mara": 75.5}, "affinity": {}}
     cf.decay(q, played=set())
-    assert comfort(q, "Mara") == 70.0                                  # never below 70 in position
+    assert comfort(q, "Mara") == 75.0                                  # never below 75 in position (Dec 29)
 
 
 def test_vote_uses_ranked_ballots_and_keeps_them():
