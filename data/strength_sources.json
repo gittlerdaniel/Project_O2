@@ -1,5 +1,5 @@
 {
- "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so records restart at sides (180 games) and closeout2 (100 games, the current engine). prior = each Hero's rating before that; the new games move him from there, not from 50 (Dan, Dec 25: Nia fell from 57.8 to 51.1 on 62 games). Season results never feed this table. 1.1 (Dec 27): p11's 343 games on the 1.1 engine (its seeds 8415-8471 ran before the pull and are left out) plus the 120 duel games (seeds 8815-8934, Lilith against Jiao or Syrelle), counted in the entry itself.",
+ "_note": "Dan, Dec 16: balance batches in patch order; changed = Heroes that patch changed or released (their record restarts there). p16 is the Dec 16 patch's 100-game batch (not featured); p16b is its 250-game batch featuring the nine changed Heroes (seeds 253-502), pooled with p16. p16c (300 games, seeds 503-802) is the Dec 16 second round, 17 Heroes changed (their records restart there). Dec 23-25: the kill and push fixes changed every Hero's results, so records restart at sides (180 games) and closeout2 (100 games, the current engine). prior = each Hero's rating before that; the new games move him from there, not from 50 (Dan, Dec 25: Nia fell from 57.8 to 51.1 on 62 games). Season results never feed this table. 1.1 (Dec 27): p11's 343 games on the 1.1 engine (its seeds 8415-8471 ran before the pull and are left out) plus the 120 duel games (seeds 8815-8934, Lilith against Jiao or Syrelle), counted in the entry itself. 1.2 (Dec 28-29): p12's 1,000 games, then 400 (p121) after the second round of numbers and 240 (p122) after Mara's Quarry and Elowen, counted in the entries themselves. Heroes whose build changed restart too. Mara's last buff (0.67 attack speed, Splitshot +10) came after p122 and isn't in it.",
  "patches": [
   {
    "patch": "Dec 16",
@@ -296,6 +296,487 @@
     "Zhari": {
      "games": 164,
      "wins": 84
+    }
+   }
+  },
+  {
+   "patch": "1.2",
+   "tag": "p12",
+   "changed": [
+    "Allegro",
+    "Bluffstone",
+    "Crucible",
+    "Flynn",
+    "Grimstag",
+    "Hildy",
+    "Jiao",
+    "Kairon",
+    "Lilith",
+    "Maelyn",
+    "Mara",
+    "Ormund",
+    "Puck",
+    "Qadir",
+    "Rev",
+    "Rhomir",
+    "Syrelle",
+    "Thalia",
+    "Uma",
+    "Vaelos",
+    "Wickward",
+    "Yago"
+   ],
+   "prior": {
+    "Allegro": 54.51,
+    "Bluffstone": 43.38,
+    "Grimstag": 52.41,
+    "Jiao": 45.45,
+    "Kairon": 43.77,
+    "Lilith": 53.85,
+    "Maelyn": 50.66,
+    "Mara": 47.68,
+    "Ormund": 51.56,
+    "Puck": 50.66,
+    "Qadir": 50.39,
+    "Rev": 47.64,
+    "Rhomir": 48.15,
+    "Syrelle": 46.63,
+    "Thalia": 51.97,
+    "Uma": 45.94,
+    "Vaelos": 47.59,
+    "Wickward": 56.27,
+    "Yago": 51.05
+   },
+   "record": {
+    "Allegro": {
+     "games": 393,
+     "wins": 217
+    },
+    "Bluffstone": {
+     "games": 375,
+     "wins": 156
+    },
+    "Crucible": {
+     "games": 453,
+     "wins": 191
+    },
+    "Dorla": {
+     "games": 400,
+     "wins": 205
+    },
+    "Elowen": {
+     "games": 534,
+     "wins": 317
+    },
+    "Flynn": {
+     "games": 410,
+     "wins": 155
+    },
+    "Ghasha": {
+     "games": 180,
+     "wins": 86
+    },
+    "Grimstag": {
+     "games": 426,
+     "wins": 236
+    },
+    "Hester": {
+     "games": 403,
+     "wins": 231
+    },
+    "Hildy": {
+     "games": 375,
+     "wins": 198
+    },
+    "Ivar": {
+     "games": 367,
+     "wins": 174
+    },
+    "Jiao": {
+     "games": 175,
+     "wins": 82
+    },
+    "Kairon": {
+     "games": 434,
+     "wins": 203
+    },
+    "Lilith": {
+     "games": 193,
+     "wins": 106
+    },
+    "Maelyn": {
+     "games": 606,
+     "wins": 303
+    },
+    "Mara": {
+     "games": 417,
+     "wins": 190
+    },
+    "Miyabi": {
+     "games": 191,
+     "wins": 93
+    },
+    "Nadaar": {
+     "games": 429,
+     "wins": 221
+    },
+    "Nia": {
+     "games": 173,
+     "wins": 99
+    },
+    "Ormund": {
+     "games": 424,
+     "wins": 233
+    },
+    "Puck": {
+     "games": 417,
+     "wins": 192
+    },
+    "Qadir": {
+     "games": 345,
+     "wins": 177
+    },
+    "Rev": {
+     "games": 439,
+     "wins": 201
+    },
+    "Rhomir": {
+     "games": 361,
+     "wins": 192
+    },
+    "Seira": {
+     "games": 525,
+     "wins": 270
+    },
+    "Syrelle": {
+     "games": 185,
+     "wins": 71
+    },
+    "Thalia": {
+     "games": 420,
+     "wins": 206
+    },
+    "Torvar": {
+     "games": 188,
+     "wins": 103
+    },
+    "Uma": {
+     "games": 443,
+     "wins": 227
+    },
+    "Vaelos": {
+     "games": 383,
+     "wins": 151
+    },
+    "Wickward": {
+     "games": 376,
+     "wins": 203
+    },
+    "Yago": {
+     "games": 172,
+     "wins": 88
+    },
+    "Zhari": {
+     "games": 388,
+     "wins": 223
+    }
+   }
+  },
+  {
+   "patch": "1.2 (second round)",
+   "tag": "p121",
+   "changed": [
+    "Bluffstone",
+    "Crucible",
+    "Flynn",
+    "Syrelle",
+    "Vaelos"
+   ],
+   "prior": {
+    "Bluffstone": 43.38,
+    "Crucible": 45.29,
+    "Flynn": 42.96,
+    "Syrelle": 46.63,
+    "Vaelos": 47.59
+   },
+   "record": {
+    "Allegro": {
+     "games": 151,
+     "wins": 81
+    },
+    "Bluffstone": {
+     "games": 169,
+     "wins": 82
+    },
+    "Crucible": {
+     "games": 204,
+     "wins": 94
+    },
+    "Dorla": {
+     "games": 178,
+     "wins": 102
+    },
+    "Elowen": {
+     "games": 224,
+     "wins": 134
+    },
+    "Flynn": {
+     "games": 208,
+     "wins": 90
+    },
+    "Ghasha": {
+     "games": 80,
+     "wins": 47
+    },
+    "Grimstag": {
+     "games": 156,
+     "wins": 72
+    },
+    "Hester": {
+     "games": 180,
+     "wins": 75
+    },
+    "Hildy": {
+     "games": 60,
+     "wins": 38
+    },
+    "Ivar": {
+     "games": 154,
+     "wins": 75
+    },
+    "Jiao": {
+     "games": 71,
+     "wins": 27
+    },
+    "Kairon": {
+     "games": 162,
+     "wins": 72
+    },
+    "Lilith": {
+     "games": 68,
+     "wins": 46
+    },
+    "Maelyn": {
+     "games": 236,
+     "wins": 121
+    },
+    "Mara": {
+     "games": 156,
+     "wins": 48
+    },
+    "Miyabi": {
+     "games": 84,
+     "wins": 44
+    },
+    "Nadaar": {
+     "games": 160,
+     "wins": 76
+    },
+    "Nia": {
+     "games": 76,
+     "wins": 42
+    },
+    "Ormund": {
+     "games": 154,
+     "wins": 91
+    },
+    "Puck": {
+     "games": 143,
+     "wins": 77
+    },
+    "Qadir": {
+     "games": 123,
+     "wins": 59
+    },
+    "Rev": {
+     "games": 153,
+     "wins": 78
+    },
+    "Rhomir": {
+     "games": 128,
+     "wins": 52
+    },
+    "Seira": {
+     "games": 173,
+     "wins": 76
+    },
+    "Syrelle": {
+     "games": 152,
+     "wins": 68
+    },
+    "Thalia": {
+     "games": 175,
+     "wins": 92
+    },
+    "Torvar": {
+     "games": 68,
+     "wins": 30
+    },
+    "Uma": {
+     "games": 171,
+     "wins": 88
+    },
+    "Vaelos": {
+     "games": 186,
+     "wins": 103
+    },
+    "Wickward": {
+     "games": 145,
+     "wins": 85
+    },
+    "Yago": {
+     "games": 74,
+     "wins": 31
+    },
+    "Zhari": {
+     "games": 166,
+     "wins": 98
+    }
+   }
+  },
+  {
+   "patch": "1.2 (Mara and Elowen)",
+   "tag": "p122",
+   "changed": [
+    "Elowen",
+    "Mara"
+   ],
+   "prior": {
+    "Elowen": 57.56,
+    "Mara": 47.68
+   },
+   "record": {
+    "Allegro": {
+     "games": 94,
+     "wins": 52
+    },
+    "Bluffstone": {
+     "games": 88,
+     "wins": 42
+    },
+    "Crucible": {
+     "games": 102,
+     "wins": 46
+    },
+    "Dorla": {
+     "games": 92,
+     "wins": 51
+    },
+    "Elowen": {
+     "games": 192,
+     "wins": 101
+    },
+    "Flynn": {
+     "games": 82,
+     "wins": 36
+    },
+    "Ghasha": {
+     "games": 49,
+     "wins": 30
+    },
+    "Grimstag": {
+     "games": 92,
+     "wins": 49
+    },
+    "Hester": {
+     "games": 92,
+     "wins": 44
+    },
+    "Hildy": {
+     "games": 50,
+     "wins": 26
+    },
+    "Ivar": {
+     "games": 94,
+     "wins": 43
+    },
+    "Jiao": {
+     "games": 49,
+     "wins": 22
+    },
+    "Kairon": {
+     "games": 106,
+     "wins": 44
+    },
+    "Lilith": {
+     "games": 53,
+     "wins": 29
+    },
+    "Maelyn": {
+     "games": 138,
+     "wins": 77
+    },
+    "Mara": {
+     "games": 156,
+     "wins": 62
+    },
+    "Miyabi": {
+     "games": 45,
+     "wins": 20
+    },
+    "Nadaar": {
+     "games": 95,
+     "wins": 53
+    },
+    "Nia": {
+     "games": 43,
+     "wins": 17
+    },
+    "Ormund": {
+     "games": 112,
+     "wins": 58
+    },
+    "Puck": {
+     "games": 90,
+     "wins": 44
+    },
+    "Qadir": {
+     "games": 79,
+     "wins": 41
+    },
+    "Rev": {
+     "games": 106,
+     "wins": 47
+    },
+    "Rhomir": {
+     "games": 83,
+     "wins": 38
+    },
+    "Seira": {
+     "games": 117,
+     "wins": 71
+    },
+    "Syrelle": {
+     "games": 41,
+     "wins": 19
+    },
+    "Thalia": {
+     "games": 81,
+     "wins": 33
+    },
+    "Torvar": {
+     "games": 59,
+     "wins": 35
+    },
+    "Uma": {
+     "games": 114,
+     "wins": 52
+    },
+    "Vaelos": {
+     "games": 74,
+     "wins": 30
+    },
+    "Wickward": {
+     "games": 82,
+     "wins": 51
+    },
+    "Yago": {
+     "games": 44,
+     "wins": 23
+    },
+    "Zhari": {
+     "games": 74,
+     "wins": 48
     }
    }
   }
