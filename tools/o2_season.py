@@ -11,6 +11,7 @@
   python tools/o2_season.py news --tag year1                # every roster move so far this year, and roster_news.json
   python tools/o2_season.py orgless --tag year1          # every orgless team's current six
   python tools/o2_season.py redo --tag year1             # take back the last week, so `week` plays it again
+  python tools/o2_season.py regame --tag year1 --game 898   # play one game of the last BvT-TV week again; the rest keep their results
   python tools/o2_season.py bvt-priority --tag year1        # (re)write out/bvt/week_<year>_<week>.json for every BvT-TV week
 
 After each BvT-TV week, out/bvt/week_<year>_<week>.json is written for the BvT-TV hero priority graphic:
@@ -413,9 +414,129 @@ def replay_game(y, tag, i):
     print(f"wrote {out}: {w.t / 60:.1f} min, {winner} wins, {mb:.1f} MB")
 
 
+def play_week(y, tag, check=None):
+    """Play the next week and write its files. check(y, start), if given, runs before anything is saved."""
+    t0 = time.time()
+    print(f"month {y.month}, week {y.step + 1} ...", flush=True)
+    keep_before(tag, y.week_no + 1)
+    start, logged = len(y.records), len(y.league.log)
+    out = y.run_step()
+    if check:
+        check(y, start)
+    s = summary(out)
+    s["games"] = week_report(y, start)
+    s["checks"] = week_checks(s["games"])
+    s["week_no"], s["year"] = y.week_no, y.year
+    s["news"] = news(y.league.log[logged:])
+    json.dump(s, open(path(tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
+    if out["kind"] == "bvt":
+        print("  hero priority:", write_bvt_priority(s, y.year))
+    stash_jobs(y, tag)
+    y.save(path(tag))
+    print(f"  done in {(time.time() - t0) / 60:.1f} min: {out['games']} games, {out['capped']} capped")
+    print(f"  weekly check: {len(s['checks'])} flag(s)" + "".join(f"\n    {c}" for c in s["checks"]))
+    if out["kind"] == "bvt":
+        print("  BvT-TV champions:", {r: v["champion"] for r, v in s["bvt"].items()})
+    else:
+        for e in s["events"]:
+            win = next((n for n, p in e["placements"].items() if p == "1st"), None)
+            print(f"  {e['event']}: {win}")
+    print_news(s["news"])
+
+
+def saved_result(rec, job, week_game):
+    """The engine result of a game already played (o2/gamestats.run_engine's form), from its saved record and week file."""
+    import copy
+    side = "A" if rec["winner"] == rec["blue"] else "B"
+    back = {rec["blue"]: "A", rec["red"]: "B"}
+    ev = [{k: (back.get(v, v) if k in ("team", "winner") else v) for k, v in e.items()} for e in week_game["events"]]
+    return copy.deepcopy({"winner": None if rec.get("capped") else side, "end": rec["end"], "rows": rec["rows"],
+                          "cap": (side, rec["capped"]) if rec.get("capped") else None,
+                          "objectives": rec["objectives"], "events": ev})
+
+
+def regame(tag, game, workers, load=None, engine=None):
+    """Play one game of the last BvT-TV week again (Dan, Dec 29: year1h #898, decided by a bug), plus any later game of
+    its bracket whose teams change. Every other game keeps its saved result. If any other game would come out different,
+    nothing changes: the week goes back as it was."""
+    import gzip
+    import pickle
+    import shutil
+    from o2.drafter import make_game_fn
+    from o2.gamestats import run_engine
+    load = load or Year.load
+    y = load(path(tag))
+    wk, n = y.week_no, y.steps[-1]["games"] if y.steps else 0
+    start = len(y.records) - n
+    if not n or y.steps[-1]["kind"] != "bvt" or not start <= game < len(y.records):
+        sys.exit(f"--game must be a game of the last week played, and that week must be BvT-TV ({start}-{len(y.records) - 1}); "
+                 "nothing changed")
+    if not os.path.exists(path(tag, os.path.join("before", f"state_before_week_{wk:02d}.pkl"))):
+        sys.exit(f"there is no copy from before week {wk}; nothing changed")
+    old = y.records[start:]
+    week = json.load(open(path(tag, f"week_{wk:02d}.json")))
+    files = [path(tag, f"week_{wk:02d}.json"), path(tag, os.path.join("jobs", old[0]["job_file"]))]
+    with gzip.open(files[1], "rb") as fh:
+        jobs = pickle.load(fh)
+    by_id = {g["game"]: g for g in week["games"]}
+    target = old[game - start]
+    saved = {r["seed"]: (jobs[i], saved_result(r, jobs[i], by_id[i])) for i, r in enumerate(old, start)
+             if i != game}
+    patch = (week.get("patch") or {})
+    y.close()
+    was = set(os.listdir(path(tag, "")))
+    redo(tag)
+    away = path(tag, (set(os.listdir(path(tag, ""))) - was).pop())
+    fresh, y = [], None
+
+    def play(job):
+        kept = saved.get(job["seed"])
+        if kept and kept[0] == job:
+            return kept[1]
+        names = [job["players"][t]["team"] for t in "AB"]
+        fresh.append((job["seed"], kept is not None))
+        print(f"  playing {names[0]} vs {names[1]} ...", flush=True)
+        return (engine or (lambda j: y._pool.submit(run_engine, j).result()))(job)
+
+    def check(y, start):
+        """Only the asked game, and later games of its own bracket, may have been played."""
+        c, stages = target["ctx"], {"Quarterfinal": 1, "Semifinal": 2, "Final": 3}
+        redone = {s for s, _ in fresh}
+        for g in y.records[start:]:
+            x = g["ctx"]
+            if g["seed"] in redone and g["seed"] != target["seed"] and not (
+                    x["region"] == c["region"] and stages[x["stage"]] > stages[c["stage"]]):
+                raise RuntimeError(f"{g['blue']} vs {g['red']} ({x['region']} {x['stage']}) would change too")
+        if target["seed"] not in redone or len(y.records) - start != n:
+            raise RuntimeError("the week didn't line up with the saved one")
+
+    try:
+        y = load(path(tag), lambda data, reads, live, record: make_game_fn(data, reads, record=record, live=live, engine=play),
+                 workers)
+        if y.step == 0 and y.month in PATCH_MONTH:
+            y.patches = {PATCH_MONTH[y.month]: (load_truth(), list(patch.get("changed") or []))}
+        play_week(y, tag, check)
+    except BaseException as e:
+        if y:
+            y.close()
+        shutil.copy2(os.path.join(away, "state.pkl"), path(tag))
+        for f in files:
+            shutil.copy2(os.path.join(away, os.path.basename(f)), f)
+        b = f"week_{y.year if y else 1}_{wk}.json"
+        if os.path.exists(os.path.join(away, "bvt_" + b)):
+            shutil.copy2(os.path.join(away, "bvt_" + b), os.path.join(ROOT, "out", "bvt", b))
+        sys.exit(f"stopped: {e}; week {wk} is back exactly as it was")
+    print(f"\nplayed again: {len(fresh)} game(s); the other {n - len(fresh)} kept their results")
+    for s, _ in fresh:
+        i, g = next((i, g) for i, g in enumerate(y.records) if g["seed"] == s and i >= start)
+        print("  " + game_label(i, g))
+    print(f"the old week is kept in {away}")
+    y.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news", "redo", "orgless"))
+    ap.add_argument("cmd", choices=("new", "week", "status", "december", "next-year", "games", "replay", "bvt-priority", "rescore", "news", "redo", "regame", "orgless"))
     ap.add_argument("--game", type=int)
     ap.add_argument("--team")
     ap.add_argument("--event")
@@ -439,6 +560,11 @@ def main():
         return
     if a.cmd == "redo":
         redo(a.tag)
+        return
+    if a.cmd == "regame":
+        if a.game is None:
+            sys.exit("say which game: --game N")
+        regame(a.tag, a.game, a.workers)
         return
     y = Year.load(st, workers=a.workers if a.cmd in ("week", "december") else None)
     if a.cmd == "december":
@@ -546,30 +672,7 @@ def main():
                 changed = [h.strip() for h in a.changed.split(",") if h.strip() and h.strip().lower() != "none"]
                 y.patches = {PATCH_MONTH[y.month]: (load_truth(), changed)}
                 a.changed = None                       # one patch per call
-            t0 = time.time()
-            print(f"month {y.month}, week {y.step + 1} ...", flush=True)
-            keep_before(a.tag, y.week_no + 1)
-            start, logged = len(y.records), len(y.league.log)
-            out = y.run_step()
-            s = summary(out)
-            s["games"] = week_report(y, start)
-            s["checks"] = week_checks(s["games"])
-            s["week_no"], s["year"] = y.week_no, y.year
-            s["news"] = news(y.league.log[logged:])
-            json.dump(s, open(path(a.tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
-            if out["kind"] == "bvt":
-                print("  hero priority:", write_bvt_priority(s, y.year))
-            stash_jobs(y, a.tag)
-            y.save(st)
-            print(f"  done in {(time.time() - t0) / 60:.1f} min: {out['games']} games, {out['capped']} capped")
-            print(f"  weekly check: {len(s['checks'])} flag(s)" + "".join(f"\n    {c}" for c in s["checks"]))
-            if out["kind"] == "bvt":
-                print("  BvT-TV champions:", {r: v["champion"] for r, v in s["bvt"].items()})
-            else:
-                for e in s["events"]:
-                    win = next((n for n, p in e["placements"].items() if p == "1st"), None)
-                    print(f"  {e['event']}: {win}")
-            print_news(s["news"])
+            play_week(y, a.tag)
     finally:
         y.close()
 
