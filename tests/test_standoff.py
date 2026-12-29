@@ -68,3 +68,37 @@ def test_without_it_they_stand_there(gm, nav):
 def test_one_hero_is_not_a_stand_off(gm, nav):
     w, b = pit(gm, nav, SNAP[:4] + SNAP[6:7])
     assert play(w, b, 30.0)[0] == []
+
+
+def hurt(gm, nav, foe_y):
+    """Six B Heroes hitting a hurt Manticore, their tank low; the A team stands at foe_y."""
+    snap = [(t, n, p, hp, lv, (99, 229) if t == "B" else (99, foe_y), it) for t, n, p, hp, lv, at, it in SNAP]
+    w, b = pit(gm, nav, snap)
+    while w.manticore.get("uid") is None or w.units.get(w.manticore["uid"]) is None:
+        w.step()
+    m = w.units[w.manticore["uid"]]
+    for u in w.units.values():
+        if u.kind == "hero":
+            u.pos = (m.pos[0], m.pos[1] + 5.0) if u.team == "B" else (m.pos[0], m.pos[1] + foe_y)
+    m.hp, m.aggro = 0.2 * m.max_hp, next(u.uid for u in w.units.values() if u.name == "Ormund")
+    w.update_vision(force=True)
+    ob = next(o for o in b.objectives() if o["key"] == "manticore")
+    return w, b, ob, [u for u in w.units.values() if u.kind == "hero" and u.team == "B"]
+
+
+@pytest.mark.parametrize("must", (True, False))
+def test_a_team_hitting_the_manticore_finishes_it(gm, nav, monkeypatch, must):
+    """Dan, Dec 29 (year1h #898: dropped at 18% health with nobody near)."""
+    w, b, ob, us = hurt(gm, nav, -120.0)
+    monkeypatch.setattr(b, "strength", lambda team, side, pos: 0.8 if side == team else 1.0)   # under GO_AT
+    monkeypatch.setattr(b, "must_contest", lambda team, kind: must and kind == "manticore")
+    assert b.plan_team("B")["manticore"]["call"] == "go"
+    ob["unit"].aggro, b.calls_seen = None, {}                  # not started: the old rule still holds
+    assert b.plan_team("B")["manticore"]["call"] == "wait"
+
+
+def test_a_losing_fight_at_the_pit_still_calls_it_off(gm, nav):
+    w, b, ob, us = hurt(gm, nav, -6.0)
+    for u in us:
+        u.hp = 0.15 * u.max_hp
+    assert not b.finish_it("B", ob, us)

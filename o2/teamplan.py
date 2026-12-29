@@ -68,6 +68,7 @@ GANK_CASTS = ("cone_strike", "stance", "kick", "launch", "bolt", "orb", "net", "
               "skip_stone", "hogtie", "ricochet", "minds_eye", "scatter", "crescent")   # phase 3 (Dec 15; were missing)
 INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
+COMMIT_NEAR = 25.0             # m: Heroes this close count once a team is already hitting the monster (= fights.CONTEST_NEAR)
 STAGE_RADIUS = 8
 PULL_STUCK = 15.0              # s (Dec 15, B): the puller waits this long at the staging spot at most, then pulls anyway
 STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
@@ -224,6 +225,25 @@ class TeamPlanMixin:
         return any(h.kind == "hero" and h.team != team and h.alive and _d(h.pos, p) <= AWARE_SEE and w.sees(team, h)
                    for h in w.units.values())
 
+    def finish_it(self, team, ob, group):
+        """Dan, Dec 29 (year1h #898: the Manticore healed back to full 10 times in one game, once from 18% with nobody near):
+        a team already hitting the Manticore or Tarrasque finishes it. The monster hurting its tank, or enemies it only
+        remembers seeing, don't call it off: only enemies it can see at the pit who would win the fight (strength under
+        CONCEDE_UNDER), or not being able to survive the rest of the kill."""
+        w, m, pos = self.w, ob["unit"], ob["pos"]
+        if m is None or not m.alive or m.aggro is None or m.hp >= m.max_hp:
+            return False
+        hit = w.units.get(m.aggro)
+        if hit is None or hit.team != team:
+            return False
+        near = [h for h in group if h.alive and _d(h.pos, pos) <= COMMIT_NEAR]
+        if not near or not self.can_kill(near, m.hp, ob["mdps"], ob["kind"]):
+            return False
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != team and w.sees(team, f)
+                and _d(f.pos, pos) <= COMMIT_NEAR]
+        power = lambda hs: sum(self._ehp(h) * self._dps(h) for h in hs)
+        return not foes or power(near) >= CONCEDE_UNDER * power(foes)
+
     def _must_now(self, team, kind):
         w = self.w
         alive = lambda tm: sum(1 for h in w.units.values() if h.kind == "hero" and h.team == tm and h.alive)
@@ -257,6 +277,8 @@ class TeamPlanMixin:
                 ok = not ob.get("hp") or self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"],
                                                        ob["kind"])
                 call = "go" if ok and ratio >= GO_AT else "wait"
+                if call == "wait" and self.finish_it(team, ob, group):
+                    call = "go"
                 calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
                                     "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"], "must": True}
                 taken.update(h.uid for h in group)
@@ -276,6 +298,8 @@ class TeamPlanMixin:
                 call = "concede"
             else:
                 call = "wait"
+            if call != "go" and ob["kind"] in ("manticore", "tarrasque") and self.finish_it(team, ob, group):
+                call = "go"
             calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
                                 "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"]}
             if call in ("go", "wait"):
