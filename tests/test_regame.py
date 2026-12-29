@@ -60,6 +60,8 @@ def test_only_the_game_and_its_final_change(season):
     new = {k for k in now if now[k] != was[k]}
     assert (g["region"], g["stage"], g["match"]) in new and {k[:2] for k in new} == {("Korea", "Semifinal"), ("Korea", "Final")}
     assert len(new) <= 2 and now[(g["region"], g["stage"], g["match"])]["winner"] != g["winner"]
+    assert {k for k in now if now[k].get("replayed")} == new
+    assert now[(g["region"], g["stage"], g["match"])]["replayed"]["was"]["winner"] == g["winner"]
     y = load(S.path("t"))
     assert y.week_no == 2 and len(y.records) == 56 and os.path.exists(season / "undone_week_02" / "state.pkl")
     y.run_step()                                                 # and the season plays on

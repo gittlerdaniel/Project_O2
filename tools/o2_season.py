@@ -309,7 +309,8 @@ def bvt_priority(summary, year):
         side = {g["blue"]: "B", g["red"]: "R"}
         games.append({"region": g["region"],
                       "bans": [[side[t], h] for t, h in g["bans"]],
-                      "picks": [[side[t], h, pos] for t, h, pos, _ in g["picks"]]})
+                      "picks": [[side[t], h, pos] for t, h, pos, _ in g["picks"]],
+                      **({"replayed": g["replayed"], "stage": g["stage"]} if g.get("replayed") else {})})
     return {"format": "bvt-priority", "version": 1, "year": year, "week": summary["week_no"], "games": games}
 
 
@@ -414,8 +415,9 @@ def replay_game(y, tag, i):
     print(f"wrote {out}: {w.t / 60:.1f} min, {winner} wins, {mb:.1f} MB")
 
 
-def play_week(y, tag, check=None):
-    """Play the next week and write its files. check(y, start), if given, runs before anything is saved."""
+def play_week(y, tag, check=None, mark=None):
+    """Play the next week and write its files. check(y, start), if given, runs before anything is saved; mark(summary)
+    can add notes to the week file."""
     t0 = time.time()
     print(f"month {y.month}, week {y.step + 1} ...", flush=True)
     keep_before(tag, y.week_no + 1)
@@ -428,6 +430,8 @@ def play_week(y, tag, check=None):
     s["checks"] = week_checks(s["games"])
     s["week_no"], s["year"] = y.week_no, y.year
     s["news"] = news(y.league.log[logged:])
+    if mark:
+        mark(s)
     json.dump(s, open(path(tag, f"week_{y.week_no:02d}.json"), "w"), indent=1, ensure_ascii=False)
     if out["kind"] == "bvt":
         print("  hero priority:", write_bvt_priority(s, y.year))
@@ -510,12 +514,22 @@ def regame(tag, game, workers, load=None, engine=None):
         if target["seed"] not in redone or len(y.records) - start != n:
             raise RuntimeError("the week didn't line up with the saved one")
 
+    def mark(s):
+        """The BvT-TV pages show an asterisk and this note on a game played again (Dan, Dec 29)."""
+        redone = {y.records[i]["seed"]: i for i in range(start, len(y.records))}
+        redone = {redone[x] for x, _ in fresh}
+        first = {(g["region"], g["stage"], g["match"]): g for g in week["games"]}
+        for g in s["games"]:
+            if g["game"] in redone:
+                o = first[(g["region"], g["stage"], g["match"])]
+                g["replayed"] = o.get("replayed") or {"why": "bug fix", "was": {k: o[k] for k in ("blue", "red", "winner", "kills", "minutes")}}
+
     try:
         y = load(path(tag), lambda data, reads, live, record: make_game_fn(data, reads, record=record, live=live, engine=play),
                  workers)
         if y.step == 0 and y.month in PATCH_MONTH:
             y.patches = {PATCH_MONTH[y.month]: (load_truth(), list(patch.get("changed") or []))}
-        play_week(y, tag, check)
+        play_week(y, tag, check, mark)
     except BaseException as e:
         if y:
             y.close()
