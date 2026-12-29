@@ -33,7 +33,7 @@ def test_base_stats_match_roster(gm, nav):
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
             "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.11, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.105, 0.115),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
-            "Mara": (675, 80, 59, 3.4, 0.65, 0.034, 12.0, 0.103, 0.124),   # 1.0.8: 0.65
+            "Mara": (675, 80, 59, 3.4, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.115, 0.11)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
@@ -265,11 +265,11 @@ def test_slip_roll_and_hailfire(gm, nav):
     cast(w, m, 2, point=(90.0, 220.0))
     run(w, 0.5)
     assert abs(m.pos[0] - 92.0) < 0.1                                      # 8 m (T1)
-    assert abs(w.eff_attack_speed(m) - 0.65 * 1.25) < 1e-6                # T2: +25% after the roll
+    assert abs(w.eff_attack_speed(m) - 0.67 * 1.25) < 1e-6                # T2: +25% after the roll
     run(w, 2.0)
     cast(w, m, 3)
     run(w, 0.2)
-    assert abs(w.eff_attack_speed(m) - 0.65 * 1.80) < 1e-6 and abs(w.eff_range(m) - 15.0) < 1e-6
+    assert abs(w.eff_attack_speed(m) - 0.67 * 1.80) < 1e-6 and abs(w.eff_range(m) - 15.0) < 1e-6
     run(w, 7.0)
     assert abs(w.eff_range(m) - 12.0) < 1e-6
 

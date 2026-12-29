@@ -62,7 +62,7 @@ KITS_O2 = {
     ],
     "Mara": [
         {"name": "Splitshot", "kind": "sweep", "range": T(10, 10, 10, 13), "angle": T(70), "cast": T(0.25),
-         "cd": T(12, 10, 10, 10), "damage": T(70, 70, 95, 95), "ad": T(0.55, 0.55, 0.70, 0.70)},
+         "cd": T(12, 10, 10, 10), "damage": T(80, 80, 105, 105), "ad": T(0.55, 0.55, 0.70, 0.70)},
         {"name": "Quarry", "kind": "mark", "range": T(13), "cd": T(14, 10, 10, 10), "duration": T(6),
          "bonus": T(55, 55, 75, 75), "ad": T(0.0), "slow": T(0, 0, 0, 0.60), "slow_time": T(1)},   # 1.2.2 (Dan, Dec 28)
         {"name": "Slip Roll", "kind": "roll", "distance": T(6, 8, 8, 8), "dash_time": T(0.3), "cd": T(18, 18, 18, 14),
