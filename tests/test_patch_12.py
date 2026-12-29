@@ -33,6 +33,7 @@ BASE = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "o2_
     ("Allegro", "Lullaby", "self_share", T(0, 0.4, 0.4, 0.4)),
     ("Allegro", "Lullaby", "charges", T(1, 1, 1, 2)),
     ("Allegro", "Fan Favorite", "heal", T(110, 110, 160, 160)),
+    ("Elowen", "Backing Choir", "duration", T(5, 5, 5, 7)),
     ("Mara", "Quarry", "bonus", T(55, 55, 75, 75)),
     ("Mara", "Quarry", "ad", T(0.0)),
     ("Mara", "Quarry", "range", T(13)),

@@ -393,10 +393,10 @@
  "Elowen": {
   "role": "Caster",
   "attack_type": "ranged",
-  "health": 635,
-  "health_per_level": 75,
+  "health": 600,
+  "health_per_level": 77,
   "health_regen": 1.3,
-  "move_speed": 7.0,
+  "move_speed": 6.6,
   "attack_damage": 56.0,
   "attack_damage_per_level": 3.4,
   "attack_speed": 0.65,
