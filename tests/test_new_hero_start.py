@@ -49,3 +49,15 @@ def test_a_season_under_way_gets_it_once():
     was = dict(p.get("pool", {}))
     y.before_step[0](y, 5)                                                  # a second time changes nothing
     assert dict(p.get("pool", {})) == was
+
+
+def test_flex_is_a_tank_or_support_never_a_jungler():
+    """Dan, Dec 29: "flex should always mean tank/support"."""
+    p = who(9.0, pos="Flex", affinity={"Hildy": 9.0, "Crucible": 0.0, "Flynn": 0.0})
+    for h in ("Hildy", "Crucible", "Flynn"):
+        cf.give_start({"p": p}, h, 67.0)
+    assert [comfort(p, h) for h in ("Hildy", "Crucible", "Flynn")] == [50.0, 84.6, 84.6]
+    old = who(pos="Flex", pool={"Hildy": 97.4, "Grimstag": 92.0}, comfort_extra={"Lilith": 78.0, "Uma": 80.0})
+    jungler = who(pool={"Hildy": 90.0})
+    cf.drop_flex_junglers({"o": old, "j": jungler})
+    assert old["pool"] == {"Grimstag": 92.0} and old["comfort_extra"] == {"Uma": 80.0} and jungler["pool"] == {"Hildy": 90.0}

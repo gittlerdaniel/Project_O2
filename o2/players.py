@@ -27,7 +27,7 @@ COMFORT_IN_POSITION = 75.0            # a Hero in the player's position that isn
 COMFORT_OFF_POSITION = 50.0           # a Hero outside his position (Design Decisions)
 AFFINITY_SKILL = 0.2                  # Dan, Dec 14: skill points per affinity point (+/-10 = +/-2)
 SWING = {"Steady": 5.0, "Reserved": 3.0, "Bold": 7.0, "Clutch": 5.0, "Tilty": 5.0}     # Dan, Dec 15
-FLEX_COVERS = ("Tank", "Support", "Jungle")   # Year 0 data: every Flex pool is drawn from these (no ADC/SDC)
+FLEX_COVERS = ("Tank", "Support")   # Dan, Dec 29: Flex is always a second Tank or Support, as in the draft (Jungle was here too)
 
 CLUTCH_BONUS = 2.4                    # Dan, Dec 15
 TILTY_PENALTY = 2.4                   # Dan, Dec 15

@@ -94,6 +94,9 @@ def strong_heroes(year):
 # ---------------- hooks ----------------
 def before_step(year, month):
     lg = year.league
+    if not lg.__dict__.get("flex_cleaned"):                            # Dan, Dec 29
+        cf.drop_flex_junglers(lg.players)
+        lg.flex_cleaned = True
     for h in year.live["released"]:
         if h not in lg.released_rolled:
             cf.release(lg.players, h, year.year)

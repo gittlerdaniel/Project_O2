@@ -132,6 +132,15 @@ def give_start(players, hero, average):
                 set_comfort(p, hero, x)
 
 
+def drop_flex_junglers(players):
+    """Flex counted Jungle too until Dec 29, so some Flex players hold comfort on Heroes they can never draft: remove it."""
+    for p in players.values():
+        if p.get("pos") == "Flex":
+            for held in (p.get("pool", {}), p.get("comfort_extra", {})):
+                for h in [h for h in held if "Jungle" in hero_positions(h) and not in_position(p, h)]:
+                    held.pop(h)
+
+
 def practice_pick(player, heroes, new_heroes, strong, rng):
     """Two different Heroes to practice this month (see the module note)."""
     pool = player.get("pool", {})
