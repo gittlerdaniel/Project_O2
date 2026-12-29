@@ -62,7 +62,7 @@ def test_a_struggling_player_is_dropped_even_after_a_final(lg, monkeypatch):
     ro.orgless_weekly(lg, 2, 7)
     assert leaves(lg) == [(bad, t["name"], "Dropped after averaging 27.4 over the last 4 games")]
     assert len(lg.roster(t)) == 6 and bad not in lg.roster(t)
-    assert ro.break_up_chance("mixed", 0) == 0.186
+    assert ro.break_up_chance("mixed", 0) == 0.148
 
 
 def test_a_star_leaves_only_a_losing_team(lg, monkeypatch):
@@ -199,7 +199,7 @@ def test_a_seat_lost_after_the_event_waits_for_the_teams_future(lg, monkeypatch)
     assert t["starters"][pos] is None and not [e for e in lg.log if e["kind"] == "orgless-join"]
     lg.hold_seats = False
     monkeypatch.setattr(ro, "break_up_chance", lambda rec, lost: 0.0)
-    monkeypatch.setattr(ro, "ORGLESS_CORE", 0.0)
+    monkeypatch.setattr(ro, "ORGLESS_CORE", {k: 0.0 for k in ro.ORGLESS_CORE})
     ro.orgless_monthly(lg, 4)
     assert t["starters"][pos] and t["starters"][pos] != h
     ro.leave_orgless(lg, t, t["starters"][pos], 4, "Stand-in for a pro team")      # between events: filled at once

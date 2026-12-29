@@ -35,14 +35,15 @@ def play(lg, team, wins, month=2):
 def test_chances():
     c = ro.break_up_chance
     assert (c("winning", 0), c("winning", 2), c("winning", 3)) == (0.0, 0.0, 0.384)
-    assert (c("mixed", 0), c("winless", 0), c(None, 5)) == (0.186, 0.526, 0.0)
-    assert round(c("mixed", 2), 3) == 0.47 and c("winless", 6) == 1.0
+    assert (c("mixed", 0), c("winless", 0), c("winless twice", 0), c(None, 5)) == (0.148, 0.148, 0.526, 0.0)      # Dan, Dec 29
+    assert (c("even", 0), c("even", 2), c("even", 3)) == (0.0, 0.0, 0.384)
+    assert round(c("mixed", 2), 3) == 0.432 and c("winless twice", 6) == 1.0
 
 
 def test_record(lg):
     t = lg.orgless[REG]
     pro = lg.teams[REG][0]["name"]
-    play(lg, t[0], [True, False])
+    play(lg, t[0], [True, False, False])
     play(lg, t[1], [False, False])
     play(lg, t[2], [False])
     ev = {"placements": {t[2]["name"]: "5th-6th"}, "series": [{"winner": t[2]["name"], "loser": pro}]}
@@ -63,13 +64,13 @@ def test_a_winning_team_stays_whole(lg):
 
 
 def test_the_worst_players_go_in_a_rebuild(lg, monkeypatch):
-    monkeypatch.setattr(ro, "ORGLESS_APART", {"mixed": 0.0, "winless": 0.0})
+    monkeypatch.setattr(ro, "ORGLESS_APART", {k: 0.0 for k in ro.ORGLESS_APART})
     monkeypatch.setattr(ro, "ORGLESS_LOST", 0.0)
-    monkeypatch.setattr(ro, "ORGLESS_CORE", 1.0)
+    monkeypatch.setattr(ro, "ORGLESS_CORE", {k: 1.0 for k in ro.ORGLESS_CORE})
     monkeypatch.setattr(ro, "CORE_RENAME", 0.0)
     t = lg.orgless[REG][0]
     six = lg.roster(t)
-    play(lg, t, [True])                                       # scores go up along the roster: the first is the worst
+    play(lg, t, [True, False, False])                         # scores go up along the roster: the first is the worst
     ro.orgless_monthly(lg, 2)
     now = lg.roster(t)
     kept = [h for h in six if h in now]

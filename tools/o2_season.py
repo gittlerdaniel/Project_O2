@@ -203,6 +203,15 @@ def refresh_walks(y):
         print(f"{h} is back on {team} ({new} is a free agent again)")
 
 
+def refresh_may(y):
+    """A season under way (Dan, Dec 29): three team names, Team Sign Us and Jeongwoo go back once May is over."""
+    from o2.rosters import fix_may
+    if y.year != 1 or (y.month, y.step) != (6, 0):
+        return
+    for line in fix_may(y.league):
+        print(line)
+
+
 # Roster news (Dan, Dec 25: "how will i know when events like players being dropped or orgless teams being signed?")
 NEWS_ORDER = ("buyout", "new-org", "release", "bench", "sign", "lineup", "coach-fire", "coach-hire", "hiatus", "hiatus-return")
 
@@ -630,6 +639,7 @@ def main():
         refresh_orgless_names(y)
         refresh_broken_up(y)
         refresh_walks(y)
+        refresh_may(y)
     if a.cmd == "rescore":
         import glob
         for f in sorted(glob.glob(path(a.tag, "week_*.json"))):
