@@ -54,7 +54,7 @@ def test_quicksand_pit_slows_then_roots_once_after_lingering(gm, nav):
     v = hero(w, "B", "Captain", (110.0, 220.0), dummy=True)
     cast(w, b, 1, point=(110.0, 220.0))
     run(w, 0.4)
-    assert math.isclose(w.eff_speed(v), v.speed * 0.65) and not w._has(v, "root")
+    assert math.isclose(w.eff_speed(v), v.speed * 0.60) and not w._has(v, "root")
     run(w, 1.5)
     assert w._has(v, "root")                                          # after 1.5 s inside
     run(w, 1.1)

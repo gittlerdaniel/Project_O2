@@ -672,6 +672,9 @@ class AbilityMixin:
         if a["kind"] == "soulrend" and self.soulrend_recast(u, slot, point):
             self.event("recast", name=u.name, ability=a["name"])
             return True
+        if a["kind"] == "outrun" and self.outrun_recast(u, slot):
+            self.event("recast", name=u.name, ability=a["name"])
+            return True
         if a["kind"] == "hexfall" and self.hexfall_release(u, slot, point):
             self.event("recast", name=u.name, ability=a["name"])
             return True

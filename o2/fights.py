@@ -758,6 +758,11 @@ class FightMixin:
                     return True
             self._goto(u, back)
             return True
+        if getattr(u, "outrun", None):                    # Flynn: Marcy runs to a hurt ally while her heal is up (1.2.1)
+            ally = self._outrun_ally(u)
+            if ally is not None:
+                self._goto(u, ally.pos)
+                return True
         tgt = w.units.get(f["target"])
         if tgt is None or not tgt.alive or not w.sees(u.team, tgt):
             st["fight"] = None

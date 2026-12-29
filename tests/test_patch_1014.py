@@ -28,6 +28,6 @@ def test_1014_move_numbers():
 def test_1014_base_stats():
     h = json.load(open(os.path.join(ROOT, "data", "o2_heroes.json")))
     c = h["Crucible"]
-    assert (c["health"], c["health_per_level"], c["ad_resist"], c["attack_speed"]) == (745, 90, 0.13, 0.65)
+    assert (c["health"], c["health_per_level"], c["ad_resist"], c["attack_speed"]) == (750, 90, 0.13, 0.65)
     assert (h["Perra"]["health"], h["Perra"]["health_per_level"]) == (740, 83)
     assert (h["Szaro"]["health"], h["Szaro"]["health_per_level"]) == (580, 90)

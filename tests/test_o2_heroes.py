@@ -211,9 +211,9 @@ def test_cinder_burst_lands_late_and_second_burst(gm, nav):
     assert lost(v) == 0                                                    # 0.4 s cast + 0.6 s landing
     run(w, 0.3)
     k = keep(w, v, "sd")
-    assert abs(lost(v) - 85 * k) < 0.5                                    # 1.0.9 (Dan, Dec 18): 65 (+20)
+    assert abs(lost(v) - 95 * k) < 0.5                                    # 1.2.1 (Dan, Dec 28): 70 (+25)
     run(w, 1.1)
-    assert abs(lost(v) - 85 * 1.5 * k) < 0.5                              # explodes again at 50% (1.0.E)
+    assert abs(lost(v) - 95 * 1.75 * k) < 0.5                             # explodes again at 75% (1.2.1)
 
 
 def test_chain_lightning_bounces_without_repeats(gm, nav):
@@ -224,8 +224,8 @@ def test_chain_lightning_bounces_without_repeats(gm, nav):
     cast(w, vl, 1, target=foes[0].uid)
     run(w, 2.0)
     hit = [u for u in foes + ts if lost(u) > 0]
-    assert len(hit) == 4                                                   # Dec 15: 3 jumps, 4 targets
-    assert all(abs(lost(u) - (37.5 if u.kind == "trooper" else 25) * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
+    assert len(hit) == 5                                                   # 1.2.1: 4 jumps, 5 targets
+    assert all(abs(lost(u) - (43.75 if u.kind == "trooper" else 25) * keep(w, u, "sd")) < 0.5 for u in hit)  # each hit once
 
 
 def test_cold_cone_damage_and_slow(gm, nav):

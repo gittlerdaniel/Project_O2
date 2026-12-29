@@ -49,3 +49,97 @@ def test_12_move_numbers(hero, name, key, want):
 ])
 def test_12_base_stats(hero, key, want):
     assert BASE[hero][key] == want
+
+
+# ---- 1.2.1 (Dan, Dec 28)
+@pytest.mark.parametrize("hero,name,key,want", [
+    ("Flynn", "Trap Net", "radius", T(5, 5, 5, 7)), ("Flynn", "Trap Net", "slow", T(0.50, 0.50, 0.65, 0.65)),
+    ("Flynn", "Corral Herd", "cd", T(115, 90, 90, 90)), ("Flynn", "Corral Herd", "width", T(4.5)),
+    ("Crucible", "Forge Drop", "damage", T(125)), ("Crucible", "Forge Drop", "stun", T(1.25, 1.25, 1.25, 1.75)),
+    ("Crucible", "Molten Pour", "duration", T(8, 8, 10, 10)),
+    ("Syrelle", "Soul Sentinels", "damage", T(8, 8, 8, 17)), ("Syrelle", "Hexfall", "charge_move", T(0.30)),
+    ("Syrelle", "Hexfall", "width_min", T(2.5, 2.5, 2.5, 4.0)), ("Syrelle", "Hexfall", "width_max", T(5, 5, 5, 6.5)),
+    ("Bluffstone", "Faultline", "first", T(50, 50, 50, 85)), ("Bluffstone", "Faultline", "second", T(80, 80, 80, 130)),
+    ("Bluffstone", "Quicksand Pit", "slow", T(0.40, 0.40, 0.40, 0.50)),
+    ("Bluffstone", "Quicksand Pit", "cd", T(15, 11, 11, 11)),
+    ("Vaelos", "Cinder Burst", "damage", T(70, 70, 95, 95)), ("Vaelos", "Cinder Burst", "second", T(0, 0, 0, 0.75)),
+    ("Vaelos", "Chain Lightning", "range", T(13)), ("Vaelos", "Chain Lightning", "jumps", T(4, 5, 5, 5)),
+    ("Vaelos", "Chain Lightning", "minion_more", T(0.75)), ("Vaelos", "Skyfall", "cd", T(125, 125, 125, 105)),
+    ("Vaelos", "Skyfall", "sd", T(0.6, 0.6, 0.85, 0.85)), ("Vaelos", "Skyfall", "max_hp", T(0, 0, 0, 0.01)),
+])
+def test_121_move_numbers(hero, name, key, want):
+    from o2.kits import KITS
+    assert next(a for a in KITS[hero] if a["name"] == name)[key] == want
+
+
+def _flynn():
+    from o2.gamemap import GameMap
+    from o2.nav import Nav
+    from tests.test_phase4 import arena, hero
+    gm = GameMap()
+    w = arena(gm, Nav(gm))
+    return w, hero(w, "A", "Flynn", (100.0, 220.0), tiers=(0, 0, 0, None)), hero
+
+
+def test_outrun_heals_the_first_hurt_ally_marcy_touches():
+    from tests.test_phase4 import run
+    w, u, hero = _flynn()
+    full = hero(w, "A", "Mara", (101.0, 220.0), tiers=(None,) * 4)       # touching, but unhurt: doesn't use it up
+    m = hero(w, "A", "Vaelos", (110.0, 220.0), tiers=(None,) * 4)
+    m.hp, m.regen = 215.0, 0.0
+    assert w.order_cast(u.uid, 2)
+    run(w, 0.5)
+    assert u.outrun and m.hp < 217 and full.hp == full.max_hp
+    m.pos = (101.5, 220.0)
+    run(w, 0.3)
+    assert u.outrun is None and abs(m.hp - (215 + 0.10 * (m.max_hp - 215))) < 2.5
+    assert not w.order_cast(u.uid, 2, recast=True)                       # used up
+
+
+def test_outrun_recast_heals_flynn_instead_and_the_window_ends():
+    from tests.test_phase4 import run
+    w, u, hero = _flynn()
+    u.hp = u.max_hp - 200.0
+    u.mount["flynn_hp"] -= 100.0
+    hp = u.hp
+    assert w.order_cast(u.uid, 2)
+    run(w, 0.2)
+    assert w.order_cast(u.uid, 2, recast=True)
+    run(w, 0.2)
+    assert abs(u.hp - (hp + 15.0)) < 2.0 and u.outrun is None            # 5% of the 300 missing
+    u.ab[2]["cd_until"] = 0.0
+    assert w.order_cast(u.uid, 2)
+    run(w, 5.2)
+    assert u.outrun is None and not w.order_cast(u.uid, 2, recast=True)
+
+
+def test_flynn_runs_marcy_to_a_hurt_ally_in_a_fight():
+    from o2.brain import Brain
+    w, u, hero = _flynn()
+    m = hero(w, "A", "Vaelos", (107.0, 224.0), tiers=(None,) * 4)
+    f = hero(w, "B", "Maelyn", (112.0, 220.0), tiers=(None,) * 4)
+    m.hp = 0.4 * m.max_hp
+    b = Brain(w, {x.uid: "mid" for x in (u, m, f)})
+    w.step()                                                             # so the teams see each other
+    b._outrun_upkeep(u)
+    w.step()
+    assert getattr(u, "outrun", None)
+    b.state[u.uid]["fight"] = {"call": "fight", "target": f.uid, "start": u.pos, "kind": "fight"}
+    for _ in range(40):
+        if not getattr(u, "outrun", None):
+            break
+        b.fight_act(u)
+        w.step()
+    assert any(e["e"] == "outrun_heal" and e["on"] == "Vaelos" for e in w.log)
+
+
+def test_flynn_heals_himself_with_no_hurt_ally_near():
+    from o2.brain import Brain
+    w, u, hero = _flynn()
+    f = hero(w, "B", "Maelyn", (112.0, 220.0), tiers=(None,) * 4)
+    u.hp = 0.4 * u.max_hp
+    b = Brain(w, {x.uid: "mid" for x in (u, f)})
+    assert w.order_cast(u.uid, 2)
+    w.step()
+    b._outrun_upkeep(u)
+    assert any(e["e"] == "outrun_heal" and e["on"] == "Flynn" for e in w.log)

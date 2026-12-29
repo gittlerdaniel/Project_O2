@@ -453,7 +453,7 @@
  "Crucible": {
   "role": "Frontline",
   "attack_type": "melee",
-  "health": 745,
+  "health": 750,
   "health_per_level": 90,
   "health_regen": 2.0,
   "move_speed": 6.8,

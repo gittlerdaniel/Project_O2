@@ -64,6 +64,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
                   "mark", "trailblazer", "tonic", "whet", "shell", "kinship", "shelter", "nailstorm", "banner",
                   "scales", "warding", "roar", "overcharge", "chalice", "blessing", "sporecoat", "puffball",
                   "echo", "stillness", "kitsune", "flamewake", "thick_hide", "stoking", "outrun", "talon", "fang", "shed", "edge")
+OUTRUN_HURT, OUTRUN_RUN = 0.35, 10.0     # Flynn runs Marcy to an ally missing this share of health, this near (PICK)
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
@@ -744,6 +745,31 @@ class JobsMixin:
                 m = max(held, key=lambda x: (round(self._hard_cc_left(x), 3), x.sym))
                 w.order_item(u.uid, "Shepherd's Crook", target=m.uid)
 
+    def _outrun_ally(self, u):
+        """The hurt ally Hero worth running Marcy to while Outrun's heal is up (1.2.1), or None."""
+        near = [m for m in self.w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u
+                and m.hp <= (1 - OUTRUN_HURT) * m.max_hp and _d(m.pos, u.pos) <= OUTRUN_RUN]
+        return max(near, key=lambda m: (round(m.max_hp - m.hp, 1), m.sym)) if near else None
+
+    def _outrun_upkeep(self, u):
+        """Flynn's Outrun heal (1.2.1; PICKs): sprint when a hurt ally is close and an enemy Hero is around; heal
+        himself if no hurt ally is in reach and Flynn or Marcy is hurt, or if the 5 s are nearly over."""
+        w, m = self.w, getattr(u, "mount", None)
+        if not m or not m["on"] or not u.alive or getattr(u, "cast", None):
+            return
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "outrun"), None)
+        if i is None:
+            return
+        o, ally = getattr(u, "outrun", None), self._outrun_ally(u)
+        if o:
+            hurt = u.hp + m["flynn_hp"] < (1 - OUTRUN_HURT) * (u.max_hp + m["flynn_max"])
+            if (ally is None and hurt) or o["until"] - w.t <= 0.3:
+                w.order_cast(u.uid, i, recast=True)
+        elif ally is not None and self._ready(u, i) and any(
+                f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f) and _d(f.pos, u.pos) <= 16.0
+                for f in w.units.values()):
+            w.order_cast(u.uid, i)
+
     def _searing_lava_upkeep(self, u):
         """Searing Lava spends every Stoking Blaze stack (and the resists and AD they give), so it waits for a big
         moment (Dan, Dec 16): an enemy Hero in the cone's reach and one of: Crucible is at full stacks; that Hero
@@ -972,6 +998,7 @@ class JobsMixin:
             self._szaro_upkeep(u)                          # Szaro (Dan, Dec 16)
         if any(a["kind"] in ("wingbeat", "sky_dive") for a in (u.kit or [])):
             self._perra_upkeep(u)                          # Perra (Dan, Dec 16)
+        self._outrun_upkeep(u)                             # Flynn's Outrun heal (1.2.1)
         m = getattr(u, "mount", None)                      # Flynn: call Marcy as soon as it's ready (Dan, Dec 16)
         if m and not m["on"] and m["calling"] is None and u.alive and u.ab[3]["unlocked"] and self._ready(u, 3) \
                 and not w.stunned(u):

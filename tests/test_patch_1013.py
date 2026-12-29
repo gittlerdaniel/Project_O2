@@ -21,10 +21,10 @@ def test_1013_move_numbers():
     assert rr["monster_bonus"] == T(0.30) and rr["cd"] == T(11)
     assert move("Flynn", "Lasso")["cd"] == T(15, 11, 11, 11)
     tn = move("Flynn", "Trap Net")
-    assert tn["radius"] == T(3.5, 3.5, 3.5, 5) and tn["slow"] == T(0.35, 0.35, 0.50, 0.50)
-    assert move("Flynn", "Corral Herd")["cd"] == T(120, 95, 95, 95)
+    assert tn["radius"] == T(5, 5, 5, 7) and tn["slow"] == T(0.50, 0.50, 0.65, 0.65)
+    assert move("Flynn", "Corral Herd")["cd"] == T(115, 90, 90, 90)
     fd = move("Crucible", "Forge Drop")
-    assert fd["damage"] == T(105) and fd["stun"] == T(1, 1, 1, 1.5)
+    assert fd["damage"] == T(125) and fd["stun"] == T(1.25, 1.25, 1.25, 1.75)
     oc = move("Vyx", "Overcast")
     assert oc["cd"] == T(10, 8, 8, 8)                            # damage changed again in 1.0.15
     el = move("Vyx", "Electrocution")

@@ -16,8 +16,6 @@ def move(hero, name):
 
 
 @pytest.mark.parametrize("hero,name,key,want", [
-    ("Bluffstone", "Faultline", "first", T(50, 50, 50, 70)),
-    ("Bluffstone", "Faultline", "second", T(80, 80, 80, 105)),
     ("Kairon", "Inkblot", "range", T(12)),
     ("Kairon", "Wet Paint", "damage", T(45)),
     ("Nadaar", "Quelling Roar", "damage", T(50)),
@@ -27,7 +25,6 @@ def move(hero, name):
     ("Torvar", "Headlong", "ad", T(0.65, 0.65, 0.65, 0.85)),
     ("Torvar", "Warpath", "cd", T(120, 120, 75, 75)),
     ("Vaelos", "Chain Lightning", "damage", T(25, 25, 25, 35)),
-    ("Vaelos", "Chain Lightning", "minion_more", T(0.5)),
     ("Vaelos", "Cold Cone", "cd", T(15, 15, 12, 12)),
     ("Vaelos", "Cold Cone", "sd", T(0.8)),
     ("Allegro", "Heckle", "range", T(8, 10, 10, 10)),
@@ -107,7 +104,7 @@ def test_11_purse_souls_are_tracked_apart_from_earned(maps):
     assert u.souls_earned == before[1]
 
 
-def test_11_chain_lightning_deals_150_percent_to_troopers(maps):
+def test_11_chain_lightning_deals_more_to_troopers(maps):
     from tests.test_phase5 import arena, hero, trooper, run
     w = arena(*maps)
     u = hero(w, "A", "Vaelos", (176.0, 220.0), tiers=(1, 1, 1, 1))
@@ -119,4 +116,4 @@ def test_11_chain_lightning_deals_150_percent_to_troopers(maps):
     w._fire_chain(u, ability, {"tier": 0, "target": foe.uid})
     run(w, 0.5)
     hits = {k: a for k, a, r in seen if "Chain Lightning" in r}
-    assert hits["trooper"] == pytest.approx(1.5 * hits["hero"])
+    assert hits["trooper"] == pytest.approx(1.75 * hits["hero"])

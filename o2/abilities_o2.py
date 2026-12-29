@@ -14,6 +14,7 @@ from .geometry import dist, point_seg_dist
 from .kits import stat
 
 DT = 0.1
+OUTRUN_TOUCH = 2.0         # m: Marcy touches an ally from here, centre to centre (1.2.1, PICK)
 WALL_BODY = 0.4            # m: a unit's half-width against Emberwall (PICK)
 
 
@@ -248,6 +249,7 @@ class O2AbilityMixin:
         self._chains_tick()
         self._typhoons_tick()
         self._hexfall_tick()
+        self._outrun_tick()                                      # Flynn's Outrun heal (1.2.1)
         self._cages_tick()
         self._wardings_tick()
         self._dominions_tick()
@@ -1511,9 +1513,10 @@ class O2AbilityMixin:
 
     def _fire_soulrend(self, u, a, c):                                   # Soulrend (first lunge)
         tier, slot = c["tier"], c["slot"]
-        u.ab[slot]["cd_until"] = float("inf")                # the cooldown starts after the third lunge or the window
+        cd = stat(a, "cd", tier) * (1 - self.cdr(u))
+        u.ab[slot]["cd_until"] = round(self.t + cd, 6)       # 1.2.1 (Dan, Dec 28): it starts with the first lunge
         u.soulrend = {"slot": slot, "a": a, "tier": tier, "left": int(stat(a, "lunges", tier)) - 1, "hits": {},
-                      "until": round(self.t + stat(a, "window", tier), 6), "cd": stat(a, "cd", tier) * (1 - self.cdr(u))}
+                      "until": round(self.t + stat(a, "window", tier), 6)}
         self._lunge(u, a, tier, self._aim_dir(u, c))
         if u.soulrend["left"] <= 0:
             self._end_soulrend(u)
@@ -1521,7 +1524,6 @@ class O2AbilityMixin:
     def _end_soulrend(self, u):
         rs = getattr(u, "soulrend", None)
         if rs:
-            u.ab[rs["slot"]]["cd_until"] = round(self.t + rs["cd"], 6)
             u.soulrend = None
 
     def soulrend_recast(self, u, slot, point=None):
@@ -1556,7 +1558,7 @@ class O2AbilityMixin:
     def _hexfall_tick(self):
         for u in [x for x in self.units.values() if getattr(x, "soulrend", None)]:
             if self.t + 1e-9 >= u.soulrend["until"]:
-                self._end_soulrend(u)                         # the window ran out: the cooldown starts
+                self._end_soulrend(u)                         # the window ran out
         for u in [x for x in self.units.values() if getattr(x, "hexfall", None)]:
             hf = u.hexfall
             if not u.alive or self.stunned(u) or self.silenced(u):
@@ -2847,11 +2849,41 @@ class O2AbilityMixin:
             for i, ab in enumerate(u.ab[:3]):
                 if i != c["slot"] and ab["cd_until"] > self.t:
                     ab["cd_until"] = round(max(self.t, ab["cd_until"] - cut), 6)
+        u.outrun = {"slot": c["slot"], "a": a, "tier": tier, "until": round(self.t + stat(a, "heal_time", tier), 6)}
         self.event("outrun", name=u.name, team=u.team)
+
+    def _outrun_tick(self):
+        """1.2.1 (Dan, Dec 28): for 5 s after Outrun, the first ally Hero Marcy touches is healed for 10% of its missing
+        health. PICKs: touching = within OUTRUN_TOUCH; an ally at full health doesn't use it up; it is lost if Marcy
+        breaks or Flynn dies."""
+        for u in [x for x in self.units.values() if getattr(x, "outrun", None)]:
+            o = u.outrun
+            if not u.alive or not u.mount["on"] or self.t + 1e-9 >= o["until"]:
+                u.outrun = None
+                continue
+            near = [v for v in self.units.values() if v.kind == "hero" and v.alive and v.team == u.team and v is not u
+                    and v.hp < v.max_hp - 1.0 and dist(u.pos, v.pos) <= OUTRUN_TOUCH]
+            if near:
+                v = min(near, key=lambda x: (round(dist(u.pos, x.pos), 3), x.sym))
+                self.heal(v, stat(o["a"], "heal_missing", o["tier"]) * (v.max_hp - v.hp), u)
+                self.event("outrun_heal", name=u.name, team=u.team, on=v.name)
+                u.outrun = None
+
+    def outrun_recast(self, u, slot):
+        """The recast: Flynn heals himself for 5% of the pair's missing health instead (Marcy fills first)."""
+        o = getattr(u, "outrun", None)
+        if not o or o["slot"] != slot or not u.mount["on"] or self.t + 1e-9 >= o["until"]:
+            return False
+        m = u.mount
+        gone = (u.max_hp - u.hp) + (m["flynn_max"] - m["flynn_hp"])
+        self.heal(u, stat(o["a"], "self_missing", o["tier"]) * gone, u)
+        self.event("outrun_heal", name=u.name, team=u.team, on=u.name)
+        u.outrun = None
+        return True
 
     def _fire_corral(self, u, a, c):                                     # Corral Herd (mounted ultimate)
         """Marcy charges to a spot within 14 m at 18 m/s; crowd control can't stop her once she runs. Every enemy
-        along the 3 m wide path takes damage and is feared: it walks along the charge's direction for 1.25 s.
+        along the path takes damage and is feared: it walks along the charge's direction for 1.25 s.
         Fear from an ultimate: only an item dispel removes it. Who is hit is read when she passes them."""
         tier = c["tier"]
         pt = c.get("point") or _add(u.pos, u.facing, stat(a, "range", tier))
