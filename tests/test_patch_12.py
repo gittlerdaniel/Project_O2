@@ -33,10 +33,11 @@ BASE = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "o2_
     ("Allegro", "Lullaby", "self_share", T(0, 0.4, 0.4, 0.4)),
     ("Allegro", "Lullaby", "charges", T(1, 1, 1, 2)),
     ("Allegro", "Fan Favorite", "heal", T(110, 110, 160, 160)),
-    ("Mara", "Quarry", "bonus", T(55, 65, 65, 65)),
+    ("Mara", "Quarry", "bonus", T(55, 55, 75, 75)),
     ("Mara", "Quarry", "ad", T(0.0)),
-    ("Mara", "Quarry", "range", T(13, 13, 17, 17)),
-    ("Mara", "Quarry", "cd", T(14, 14, 14, 9)),
+    ("Mara", "Quarry", "range", T(13)),
+    ("Mara", "Quarry", "cd", T(14, 10, 10, 10)),
+    ("Mara", "Quarry", "slow", T(0, 0, 0, 0.60)),
 ])
 def test_12_move_numbers(hero, name, key, want):
     assert next(a for a in KITS_O2[hero] if a["name"] == name)[key] == want

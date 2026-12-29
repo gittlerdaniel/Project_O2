@@ -583,6 +583,8 @@ class O2AbilityMixin:
         v.st["quarry"] = [s for s in v.st.get("quarry", []) if s[2] != u.uid]
         self.add_status(v, "quarry", 1, stat(a, "duration", tier), u,
                         {"bonus": stat(a, "bonus", tier), "ad": stat(a, "ad", tier)})
+        if stat(a, "slow", tier):                                        # T3 slows on the mark (1.2.2)
+            self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
         self.event("mark", name=u.name, target=v.name)
 
     def _fire_roll(self, u, a, c):                                       # Slip Roll

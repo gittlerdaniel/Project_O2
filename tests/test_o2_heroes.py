@@ -389,3 +389,15 @@ def test_item_dispel_removes_fear(gm, nav):
     assert "fear" in CC_KINDS and w._has(u, "fear")
     w._dispel(u)
     assert not w._has(u, "fear")
+
+
+def test_quarry_full_tier_slows_on_the_mark(gm, nav):
+    for tier, slowed in ((2, False), (3, True)):
+        w = arena(gm, nav)
+        m = hero(w, "A", "Mara", (100.0, 220.0), tiers=(None, tier, None, None))
+        v = hero(w, "B", "Grimstag", (110.0, 220.0), dummy=True)
+        cast(w, m, 1, target=v.uid)
+        run(w, 0.2)
+        assert bool(v.st.get("slow")) is slowed
+        run(w, 1.2)
+        assert not v.st.get("slow")                                        # only 1 s
