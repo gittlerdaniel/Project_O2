@@ -109,7 +109,7 @@ def test_news_says_who_replaced_an_orgless_player():
     for _ in range(7):
         y.run_step()
     log = [e for e in y.league.log if e["kind"].startswith("orgless")]
-    walked = [i for i, e in enumerate(log) if e["kind"] == "orgless-leave" and e["reason"].startswith("Walked")]
+    walked = [i for i, e in enumerate(log) if e["kind"] == "orgless-leave" and e["reason"].startswith(("Dropped", "Left"))]   # a reason since Dec 28
     assert walked
     for i in walked:
         assert log[i + 1]["kind"] == "orgless-join" and log[i + 1]["team"] == log[i]["team"]
