@@ -102,13 +102,14 @@ def test_coaches_differ_on_signatures_and_nobody_is_all_meta_or_all_comfort():
                 who[s, h] = handle
         for s, h, p in d["picks"]:
             x = sig[who[s, h]]
+            row = team.setdefault(g["blue"] if s == "B" else g["red"], [None, 0, 0])
             if h == x:
-                team[g["blue"] if s == "B" else g["red"]][1] += 1
+                row[1] += 1
             elif x and x not in taken and fits(x, p):
-                team[g["blue"] if s == "B" else g["red"]][2] += 1
+                row[2] += 1
             taken.add(h)
     share = lambda ts: sum(t[1] for t in ts) / sum(t[1] + t[2] for t in ts)
-    ts = sorted(t for t in team.values() if t[1] + t[2])
+    ts = sorted(t for t in team.values() if t[0] is not None and t[1] + t[2])    # not the teams that broke up
     third = len(ts) // 3
     assert share(ts[-third:]) > share(ts[:third])
     assert 0.15 < share(ts) < 0.65
