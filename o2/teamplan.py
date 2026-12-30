@@ -78,6 +78,12 @@ NO_WAIT = os.environ.get("O2_NO_WAIT", "1") not in ("", "0")
 COMMIT_HP = 1 / 3
 COMMIT_ALONE = 30.0          # m: a low Hero the Manticore isn't hitting stays on it with no enemy Hero this close
 COMMIT_FLOOR = 0.12          # ... down to this share of its health
+# Dan, Dec 30 (year1h #1398: dropped at 36% to chase two enemies, then a minute's wait at a full one with two enemies
+# dead): with AHEAD more Heroes at the pit than the enemy a team commits at any health (O2_AHEAD_STAY=0 = off), and with
+# AHEAD more alive it starts the Manticore if the ones at the pit can kill it (O2_AHEAD_GO=0 = off).
+AHEAD = 2
+AHEAD_STAY = os.environ.get("O2_AHEAD_STAY", "1") not in ("", "0")
+AHEAD_GO = os.environ.get("O2_AHEAD_GO", "1") not in ("", "0")
 CLEAN_HITS = 2               # an enemy in range who dies to this many hits is worth turning on
 LATE_BY = 5.0
 MONSTER_CASTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
@@ -253,14 +259,32 @@ class TeamPlanMixin:
         near = [h for h in group if h.alive and _d(h.pos, pos) <= COMMIT_NEAR]
         if not near or not self.can_kill(near, m.hp, ob["mdps"], ob["kind"]):
             return False
-        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != team and w.sees(team, f)
+        return self._holds_pit(near, self._at_pit(team, pos))
+
+    def _at_pit(self, team, pos):
+        """The enemy Heroes this team can see at the pit."""
+        w = self.w
+        return [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != team and w.sees(team, f)
                 and _d(f.pos, pos) <= COMMIT_NEAR]
+
+    def _holds_pit(self, near, foes):
         power = lambda hs: sum(self._ehp(h) * self._dps(h) for h in hs)
         return not foes or power(near) >= CONCEDE_UNDER * power(foes)
 
+    def men_ahead(self, team, ob, group):
+        """AHEAD or more Heroes up on the enemy, and the ones at the pit can kill the Manticore and wouldn't lose it to
+        the enemies they see there: go now."""
+        w, m, pos = self.w, ob["unit"], ob["pos"]
+        if not AHEAD_GO or ob["kind"] != "manticore" or m is None or not m.alive or w.men_up(team) < AHEAD:
+            return False
+        near = [h for h in group if h.alive and _d(h.pos, pos) <= COMMIT_NEAR]
+        return bool(near) and self.can_kill(near, m.hp, ob["mdps"], ob["kind"]) and \
+            self._holds_pit(near, self._at_pit(team, pos))
+
     def committed(self, team):
-        """The Manticore, when this team has it at COMMIT_HP or lower and can finish it (finish_it: it survives the rest,
-        and no enemies at the pit would win the fight); else None. Worked out once a tick."""
+        """The Manticore, when this team has it at COMMIT_HP or lower, or at any health with AHEAD more Heroes at the pit,
+        and can finish it (finish_it: it survives the rest, and no enemies at the pit would win the fight); else None.
+        Worked out once a tick."""
         w = self.w
         if not COMMIT or w.manticore["uid"] is None:
             return None
@@ -269,8 +293,12 @@ class TeamPlanMixin:
             return memo[team][1]
         ob = next((o for o in self.objectives() if o["key"] == "manticore"), None)
         m = ob["unit"] if ob else None
-        ok = m is not None and m.alive and m.hp <= COMMIT_HP * m.max_hp and \
-            self.finish_it(team, ob, [h for h in self._team(team) if h.alive])
+        mine = [h for h in self._team(team) if h.alive]
+        ok = m is not None and m.alive
+        if ok and m.hp > COMMIT_HP * m.max_hp:
+            ok = AHEAD_STAY and sum(_d(h.pos, ob["pos"]) <= COMMIT_NEAR for h in mine) - \
+                len(self._at_pit(team, ob["pos"])) >= AHEAD
+        ok = ok and self.finish_it(team, ob, mine)
         if ok and self.__dict__.get("_committed") != (team, m.uid):
             self._committed = (team, m.uid)
             w.event("commit", team=team, objective="manticore", hp=round(m.hp))
@@ -332,7 +360,7 @@ class TeamPlanMixin:
                 ok = not ob.get("hp") or self.can_kill(group, ob["unit"].hp if ob["unit"] else ob["hp"], ob["mdps"],
                                                        ob["kind"])
                 call = "go" if ok and ratio >= GO_AT else "wait"
-                if call == "wait" and self.finish_it(team, ob, group):
+                if call == "wait" and (self.finish_it(team, ob, group) or self.men_ahead(team, ob, group)):
                     call = "go"
                 calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
                                     "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"], "must": True}
@@ -353,7 +381,8 @@ class TeamPlanMixin:
                 call = "concede"
             else:
                 call = "wait"
-            if call != "go" and ob["kind"] in ("manticore", "tarrasque") and self.finish_it(team, ob, group):
+            if call != "go" and ob["kind"] in ("manticore", "tarrasque") and \
+                    (self.finish_it(team, ob, group) or self.men_ahead(team, ob, group)):
                 call = "go"
             calls[ob["key"]] = {"call": call, "heroes": [h.uid for h in group], "ratio": round(min(ratio, 99), 2),
                                 "kind": ob["kind"], "pos": ob["pos"], "up": ob["up"]}

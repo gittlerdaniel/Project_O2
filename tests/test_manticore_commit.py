@@ -29,7 +29,8 @@ def test_nobody_leaves_it_to_chase(gm, nav):
     assert [u.name for u in us if u.target != m.uid] == []
 
 
-def test_only_from_a_third_of_its_health(gm, nav):
+def test_only_from_a_third_of_its_health(gm, nav, monkeypatch):
+    monkeypatch.setattr(tp, "AHEAD_STAY", False)            # well ahead has its own rule (Dec 30)
     for share, on in ((0.34, False), (0.33, True)):
         w, b, m, us = low(gm, nav, share)
         assert (b.committed("B") is m) is on and b.committed("A") is None
@@ -90,3 +91,30 @@ def test_they_start_without_a_far_teammate(gm, nav, monkeypatch):
 
 def test_they_wait_for_one_who_is_seconds_away(gm, nav):
     assert start(gm, nav, 25.0)[1] == []
+
+
+# Dan, Dec 30 (year1h #1398): well ahead, they finish it early and they start it
+def test_two_more_at_the_pit_stay_on_it_at_any_health(gm, nav, monkeypatch):
+    w, b, m, us = low(gm, nav, 0.6)
+    assert b.committed("B") is m
+    w, b, m, us = low(gm, nav, 0.6)
+    monkeypatch.setattr(tp, "AHEAD_STAY", False)
+    assert b.committed("B") is None
+
+
+def test_an_even_fight_keeps_the_third(gm, nav):
+    w, b, m, us = low(gm, nav, 0.6)
+    monkey = [u for u in w.units.values() if u.kind == "hero" and u.team == "A"]
+    for u in monkey[:max(1, len(us) - 1)]:
+        u.hp, u.pos, u.alive = u.max_hp, (m.pos[0], m.pos[1] - 10.0), True
+    w.update_vision(force=True)
+    assert len(us) - len(b._at_pit("B", m.pos)) < 2 and b.committed("B") is None
+
+
+def test_two_enemies_dead_means_go(gm, nav, monkeypatch):
+    w, b, m, us = low(gm, nav, 1.0)
+    ob = next(o for o in b.objectives() if o["key"] == "manticore")
+    monkeypatch.setattr(w, "men_up", lambda team: 2)
+    assert b.men_ahead("B", ob, us)
+    monkeypatch.setattr(w, "men_up", lambda team: 1)
+    assert not b.men_ahead("B", ob, us)
