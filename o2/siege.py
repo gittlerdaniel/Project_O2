@@ -96,6 +96,9 @@ CLEAR_HP = 0.30
 CLOSE_OUT = __import__("os").environ.get("O2_CLOSE_OUT", "1") not in ("", "0")
 WIPE_AT, NEARLY, GATHER_MORE = 4, 8.0, 12.0
 RAID_NEAR, RAID_HURT, RAID_FAR = 6.0, 0.50, 40.0   # raiders count within range + 6 m; under half health, within 40 m
+# O2_STAND_IN (Dan, Dec 29, bug fix; 0 = before): see _stand_in
+STAND_IN = _os.environ.get("O2_STAND_IN", "1") not in ("", "0")
+STAND_IN_WAIT = 20.0
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -483,6 +486,10 @@ class SiegeMixin:
         if sum(1 for x in w.units.values() if x.kind == "hero" and x.team == foe and not x.alive) >= DEAD_PUSH and \
                 u.hp > TANK_ABOVE * u.max_hp:
             tank = True                                     # enemies dead: everyone hits it (the heat-up still bites)
+        if tanked or tank:
+            sg["stuck"] = None
+        elif self._stand_in(u, s, tgt):
+            tank = True
         if tanked or tank or s.hp < 0.1 * s.max_hp:
             if u.mode != "attack" or u.target != s.uid:
                 w.order_attack(u.uid, s.uid)
@@ -491,6 +498,39 @@ class SiegeMixin:
         L = max(1e-9, (dx * dx + dy * dy) ** 0.5)
         r = STRUCT_RANGE + 2.0
         self._goto(u, (round(s.pos[0] + dx / L * r, 3), round(s.pos[1] + dy / L * r, 3)))
+        return True
+
+    def _stand_in(self, u, s, tgt):
+        """Dan, Dec 29 (1.2 hotfix, year1h #1193): a push with the Manticore or Tarrasque buff needs no Troopers, but with no
+        front-liner there either everyone waited outside (150 s). Now the healthiest Hero there takes the shots; when
+        he drops under TANK_ABOVE he steps out as usual and the next one takes over. Only after STAND_IN_WAIT s with
+        nobody able to hit it (as the stand-off rule), so ordinary pushes stay as they were."""
+        w = self.w
+        if not STAND_IN or not self._buffed(u.team) or u.hp <= TANK_ABOVE * u.max_hp:
+            return False
+        sg = self.state[u.uid]["siege"]
+        if tgt is not None:
+            return tgt is u and bool(sg.get("stand"))
+        if self._wave_at(u.team, s) or _d(u.pos, s.pos) > STRUCT_RANGE + STAGE_BACK + 10.0:
+            sg["stuck"] = None
+            return False
+        if sg.get("stuck") is None:
+            sg["stuck"] = w.t
+        if not sg.get("stand") and w.t - sg["stuck"] < STAND_IN_WAIT:
+            return False
+        mates = [w.units[x] for x in self.lanes if w.units[x].team == u.team and w.units[x].alive and
+                 (self.state[x].get("siege") or {}).get("sid") == s.uid]
+        if any(getattr(m, "role", None) in ("Frontline", "Bruiser") and m.hp > TANK_ABOVE * m.max_hp and
+               self._walk_time(m, s) <= NEARLY for m in mates):
+            return False                                   # a front-liner is here or seconds away
+        here = [m for m in mates if _d(m.pos, s.pos) <= STRUCT_RANGE + STAGE_BACK + 10.0]
+        fit = [m for m in here if m.hp > TANK_ABOVE * m.max_hp]
+        if len(here) < PUSH_NEED or u is not min(fit, key=lambda m: (-round(m.hp, 4), m.sym), default=None):
+            return False
+        if not sg.get("stand"):
+            w.event("stand_in", name=u.name, team=u.team, target=s.name)
+            for m in mates:
+                self.state[m.uid]["siege"]["stand"] = True   # the next one needn't wait again on this push
         return True
 
     def _stage_point(self, team, s):
