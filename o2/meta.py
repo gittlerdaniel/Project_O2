@@ -42,7 +42,7 @@ STYLES = (("early", 3), ("balanced", 4), ("late", 3))                     # PICK
 SPIKE = {"Early": -1.0, "Early/Mid": -0.5, "Mid": 0.0, "Mid/Late": 0.5, "Late": 1.0}
 LEANS = {"early": -1.0, "balanced": 0.0, "late": 1.0}
 DAMAGE_FIT, FRONT_FIT, PEAK_FIT = 0.8, 0.6, 0.6      # PICK: the three parts of team comp ("up to about +2")
-SIGNATURE_PICK = 1.0         # PICK, with TRUST: an open signature is played about 40% of the time (Dan's target)
+SIGNATURE_PICK = 1.0         # PICK, with TRUST: coaches differ on open signatures; no target share (Dan, Dec 29)
 TRUST = (-1.0, 1.4)          # coaches run from "the meta comes first" (holds signatures back) to "play your best Hero"
 
 _HEROES = {}

@@ -88,10 +88,12 @@ def test_comp_fit():
             assert abs(meta.comp_fit(h, "Flex", m)) <= 2.01
 
 
-def test_an_open_signature_is_played_about_two_times_in_five():
+def test_coaches_differ_on_signatures_and_nobody_is_all_meta_or_all_comfort():
+    """Dan, Dec 29: no expected share. It varies a lot by team and falls as the roster grows, so this only checks that "play
+    your best Hero" coaches pick open signatures more than "meta first" coaches, and that the average isn't extreme."""
     y = season(8)
     sig = {h: p.get("signature") for h, p in y.league.players.items()}
-    played = passed = 0
+    team = {t["name"]: [y.read_for(t).trust, 0, 0] for t in y.all_teams()}    # trust, played, passed
     for g in y.records:
         d, taken = g["draft"], {h for _, h in g["draft"]["bans"]}
         who = {}
@@ -101,11 +103,15 @@ def test_an_open_signature_is_played_about_two_times_in_five():
         for s, h, p in d["picks"]:
             x = sig[who[s, h]]
             if h == x:
-                played += 1
+                team[g["blue"] if s == "B" else g["red"]][1] += 1
             elif x and x not in taken and fits(x, p):
-                passed += 1
+                team[g["blue"] if s == "B" else g["red"]][2] += 1
             taken.add(h)
-    assert 0.33 < played / (played + passed) < 0.47
+    share = lambda ts: sum(t[1] for t in ts) / sum(t[1] + t[2] for t in ts)
+    ts = sorted(t for t in team.values() if t[1] + t[2])
+    third = len(ts) // 3
+    assert share(ts[-third:]) > share(ts[:third])
+    assert 0.15 < share(ts) < 0.65
 
 
 def test_everyone_can_play_his_signature_and_a_running_season_is_fixed_once():
