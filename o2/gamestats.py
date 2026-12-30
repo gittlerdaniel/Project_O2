@@ -55,7 +55,8 @@ def rows(w, b):
 
 
 NARRATE = ("hero_death", "basilisk_down", "tithe_taken", "manticore_down", "tarrasque_spawn", "tarrasque_down",
-           "structure_down", "game_over")
+           "structure_down", "game_over",
+           "stand_in", "commit", "start_without")               # 1.2 hotfixes: how often each one is used (Dec 29)
 
 
 def narration_events(w):

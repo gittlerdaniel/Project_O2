@@ -70,6 +70,20 @@ INVADE_MEMORY = 30.0         # s: how recent the enemy jungler sighting must be
 LANER_CAMP = 45.0            # m: a laner takes an own small camp this close to it
 COMMIT_NEAR = 25.0             # m: Heroes this close count once a team is already hitting the monster (= fights.CONTEST_NEAR)
 STAGE_RADIUS = 8
+# 1.2 hotfix (Dan, Dec 29: "there's just absolutely no reason to give it up"; six late June games). O2_COMMIT=0 = before.
+# Once a team has the Manticore at COMMIT_HP or lower it fully commits (commit_act). O2_NO_WAIT=0 = before: with nobody
+# in the way, Heroes who can kill the monster start without teammates more than LATE_BY s away
+COMMIT = os.environ.get("O2_COMMIT", "1") not in ("", "0")
+NO_WAIT = os.environ.get("O2_NO_WAIT", "1") not in ("", "0")
+COMMIT_HP = 1 / 3
+COMMIT_ALONE = 30.0          # m: a low Hero the Manticore isn't hitting stays on it with no enemy Hero this close
+COMMIT_FLOOR = 0.12          # ... down to this share of its health
+CLEAN_HITS = 2               # an enemy in range who dies to this many hits is worth turning on
+LATE_BY = 5.0
+MONSTER_CASTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
+                 "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier", "self_buff",
+                 "reflect_barrier", "stance", "rally", "fireball", "chain", "sweep", "dot",
+                 "ground_zone", "empower", "ward")
 PULL_STUCK = 15.0              # s (Dec 15, B): the puller waits this long at the staging spot at most, then pulls anyway
 STANDOFF = 20.0                # s a contested objective stand-off lasts before the team with priority starts it (Dan, Dec 9)
 PRIORITY_AT = 1.0              # strength at the objective that gives a team priority after a stand-off
@@ -243,6 +257,47 @@ class TeamPlanMixin:
                 and _d(f.pos, pos) <= COMMIT_NEAR]
         power = lambda hs: sum(self._ehp(h) * self._dps(h) for h in hs)
         return not foes or power(near) >= CONCEDE_UNDER * power(foes)
+
+    def committed(self, team):
+        """The Manticore, when this team has it at COMMIT_HP or lower and can finish it (finish_it: it survives the rest,
+        and no enemies at the pit would win the fight); else None. Worked out once a tick."""
+        w = self.w
+        if not COMMIT or w.manticore["uid"] is None:
+            return None
+        memo = self.__dict__.setdefault("_commit", {})
+        if memo.get(team, (None,))[0] == w.t:
+            return memo[team][1]
+        ob = next((o for o in self.objectives() if o["key"] == "manticore"), None)
+        m = ob["unit"] if ob else None
+        ok = m is not None and m.alive and m.hp <= COMMIT_HP * m.max_hp and \
+            self.finish_it(team, ob, [h for h in self._team(team) if h.alive])
+        if ok and self.__dict__.get("_committed") != (team, m.uid):
+            self._committed = (team, m.uid)
+            w.event("commit", team=team, objective="manticore", hp=round(m.hp))
+        memo[team] = (w.t, m if ok else None)
+        return memo[team][1]
+
+    def commits(self, u):
+        """The Manticore this Hero stays on, or None. It lets go only when it is low and being hit by it or an enemy is
+        near, or for a clean kill: an enemy in its range who dies to CLEAN_HITS hits."""
+        m = self.committed(u.team) if u.alive and u.uid in self.lanes else None
+        if m is None or _d(u.pos, m.home) > COMMIT_NEAR:
+            return None
+        hp = u.hp / u.max_hp
+        if hp < 0.30 and (hp < COMMIT_FLOOR or m.aggro == u.uid or self._visible_enemies(u, "hero", COMMIT_ALONE)):
+            return None
+        if any(f.hp <= CLEAN_HITS * self._hit(u, f) for f in self._visible_enemies(u, "hero", self.w.eff_range(u))):
+            return None
+        return m
+
+    def commit_act(self, u):
+        m = self.commits(u)
+        if m is None:
+            return False
+        if u.mode != "attack" or u.target != m.uid:
+            self.w.order_attack(u.uid, m.uid)
+        self._cast_at(u, m, MONSTER_CASTS)
+        return True
 
     def _must_now(self, team, kind):
         w = self.w
@@ -433,13 +488,28 @@ class TeamPlanMixin:
         rec = ps.get(task["key"])
         if rec is None or rec["uid"] != m.uid:
             rec = ps[task["key"]] = {"uid": m.uid, "arrived": None, "locked": False}
-        if not any(_d(h.pos, foe_side) > STAGE_RADIUS for h in group):
+        here = [h for h in group if _d(h.pos, foe_side) <= STAGE_RADIUS]
+        if rec.get("puller") is not None and rec["puller"] not in [h.uid for h in group]:
+            rec["puller"], rec["locked"] = None, False       # he died or left: choose again
+        # (a pull already locked in can also wait on a tank who has gone home: then the toughest one here goes)
+        if NO_WAIT and not engaged and rec.get("puller") is None and (not rec["locked"] or tank not in here) and 0 < len(here) < len(group) and task["kind"] == "manticore" and \
+                all(_d(h.pos, foe_side) / max(1.0, w.eff_speed(h)) > LATE_BY for h in group if h not in here) and \
+                self.can_kill(here, m.hp, ob["mdps"], ob["kind"]):
+            rec["locked"], tank = True, max(here, key=lambda h: (round(self._ehp(h), 3), h.sym))
+            rec["puller"] = tank.uid
+            said = self.__dict__.setdefault("_without", {})
+            if w.t - said.get(u.team, -99.0) > 10.0:
+                w.event("start_without", team=u.team, late=[h.name for h in group if h not in here])
+            said[u.team] = w.t
+        if not len(here) < len(group):
             rec["locked"] = True
         tback = 4.0 if getattr(tank, "role", None) in ("Caster", "Marksman", "Support") else 0.0
         tank_spot = (pos[0], pos[1] - 12.0 - tback) if u.team == "A" else (pos[0], pos[1] + 12.0 + tback)
         if rec["arrived"] is None and _d(tank.pos, tank_spot) <= STAGE_RADIUS:
             rec["arrived"] = w.t
         stuck = rec["arrived"] is not None and w.t - rec["arrived"] >= PULL_STUCK
+        if not engaged and tank is not u and rec.get("puller") == u.uid:
+            tank = u                                     # he started it without the late one: he sees it through
         if not engaged and not self.standoff.get(u.team, {}).get(("started", task["key"])) and \
                 not rec["locked"] and not stuck:
             self._goto(u, foe_side)                      # gather: the whole group reaches the staging spot first
@@ -447,10 +517,7 @@ class TeamPlanMixin:
         if engaged or tank is u:                 # the toughest Hero pulls; once it's on any of us, everyone hits
             if u.mode != "attack" or u.target != m.uid:
                 w.order_attack(u.uid, m.uid)
-            self._cast_at(u, m, ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
-                                 "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier", "self_buff",
-                                 "reflect_barrier", "stance", "rally", "fireball", "chain", "sweep", "dot",
-                                 "ground_zone", "empower", "ward"))
+            self._cast_at(u, m, MONSTER_CASTS)
         else:
             self._goto(u, foe_side)
 

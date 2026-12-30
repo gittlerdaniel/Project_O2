@@ -823,7 +823,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 for uid in mine:
                     h = w.units[uid]
                     if h.alive and self.state[uid].get("fight") and \
-                            not self.stays_on_push(h) and (self.state[uid]["fight"]["call"] == "retreat" or
+                            not self.stays_on_push(h) and not self.commits(h) and (self.state[uid]["fight"]["call"] == "retreat" or
                              h.hp >= __import__("o2.fights", fromlist=["x"]).commit_curve(w.t)[1] * h.max_hp):
                         self.fight_act(h)
             if decide_now:
@@ -1002,6 +1002,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 if u.mode not in ("idle", "hold"):
                     w.order_hold(u.uid)
                 return
+        if self.commit_act(u):                           # 1.2 hotfix (Dan, Dec 29): a nearly dead Manticore comes first
+            st["busy"] = True
+            st["why"] = "finish Manticore"
+            return
         if self.hold_back(u):                            # Dan, Dec 23 (test): two or more down, wait at a tower
             st["busy"] = True
             st["why"] = "men down"

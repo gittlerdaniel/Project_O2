@@ -1,0 +1,92 @@
+"""Dan, Dec 29 (1.2 hotfix, six late June games): a team with the Manticore at a third of its health or less fully commits,
+and Heroes who can kill it don't wait for a teammate who is far away."""
+import o2.teamplan as tp
+from tests.test_phase4 import gm, level, nav  # noqa: F401
+from tests.test_standoff import SNAP, hurt, pit
+
+
+def named(w, name):
+    return next(u for u in w.units.values() if u.kind == "hero" and u.name == name)
+
+
+def low(gm, nav, share=0.2, foe_y=-120.0):
+    w, b, ob, us = hurt(gm, nav, foe_y)
+    m = ob["unit"]
+    m.hp = share * m.max_hp
+    for u in us:
+        u.hp = u.max_hp
+    return w, b, m, us
+
+
+def test_nobody_leaves_it_to_chase(gm, nav):
+    w, b, m, us = low(gm, nav)
+    ivar = named(w, "Ivar")
+    ivar.hp, ivar.pos = ivar.max_hp, (m.pos[0], m.pos[1] - 12.0)
+    w.update_vision(force=True)
+    for u in us:
+        b.state[u.uid]["fight"] = {"call": "fight", "kind": "pick", "target": ivar.uid, "ratio": 3.0, "start": u.pos}
+        b._decide(u)
+    assert [u.name for u in us if u.target != m.uid] == []
+
+
+def test_only_from_a_third_of_its_health(gm, nav):
+    for share, on in ((0.34, False), (0.33, True)):
+        w, b, m, us = low(gm, nav, share)
+        assert (b.committed("B") is m) is on and b.committed("A") is None
+
+
+def test_a_clean_kill_is_still_taken(gm, nav):
+    w, b, m, us = low(gm, nav)
+    thalia, ivar = named(w, "Thalia"), named(w, "Ivar")
+    ivar.pos, ivar.hp = (thalia.pos[0], thalia.pos[1] - 5.0), 1.0
+    w.update_vision(force=True)
+    assert b.commits(thalia) is None
+    ivar.hp = ivar.max_hp
+    assert b.commits(thalia) is m
+
+
+def test_low_heroes_stay_unless_it_hits_them_or_an_enemy_is_near(gm, nav):
+    w, b, m, us = low(gm, nav)
+    seira, tank = named(w, "Seira"), named(w, "Ormund")
+    seira.hp, tank.hp = 0.2 * seira.max_hp, 0.2 * tank.max_hp
+    assert b.commits(seira) is m and b.commits(tank) is None
+    named(w, "Ivar").pos = (m.pos[0], m.pos[1] - 10.0)
+    w.update_vision(force=True)
+    assert b.commits(seira) is None
+
+
+def test_a_losing_fight_still_calls_it_off(gm, nav):
+    w, b, m, us = low(gm, nav, foe_y=-6.0)
+    for u in us:
+        u.hp = 0.15 * u.max_hp
+    assert b.committed("B") is None
+
+
+def start(gm, nav, away, secs=12.0):
+    """B alone at a full Manticore, Grimstag `away` m behind; did they start it?"""
+    w, b = pit(gm, nav, [s for s in SNAP if s[0] == "B"])
+    while w.manticore.get("uid") is None:
+        w.step()
+    m = w.units[w.manticore["uid"]]
+    for u in w.units.values():
+        if u.kind == "hero":
+            level(w, u, 14)
+            u.hp, u.pos = u.max_hp, (99.0, 233.0)
+    late = named(w, "Grimstag")
+    end = w.t + secs
+    while w.t < end:
+        late.pos = (99.0, 233.0 + away)                      # held there: still on his way
+        b.tick()
+        w.step()
+    return m.hp < m.max_hp, [e for e in w.log if e["e"] == "start_without"]
+
+
+def test_they_start_without_a_far_teammate(gm, nav, monkeypatch):
+    hit, ev = start(gm, nav, 120.0)
+    assert hit and ev[0]["late"] == ["Grimstag"]
+    monkeypatch.setattr(tp, "NO_WAIT", False)
+    assert not start(gm, nav, 120.0)[0]
+
+
+def test_they_wait_for_one_who_is_seconds_away(gm, nav):
+    assert start(gm, nav, 25.0)[1] == []
