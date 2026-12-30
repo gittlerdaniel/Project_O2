@@ -55,7 +55,7 @@ def ceiling_for(player):
     return None
 
 
-# Orgless team names, 25 per region (Pro Play, "Orgless team names"; Dan, Dec 14-15)
+# Orgless team names, 45 per region (Pro Play, "Orgless team names"; Dan, Dec 14-15, 27 and 30)
 OLD_MEMBERS = 2                                               # of the old six, to take a used name back
 ORGLESS_NAMES = {
     "Korea": ["Dragon Boys", "Hungry", "Chicken Fingers", "Penguins", "Mystery Meat", "Kimchi King", "baegopa",
@@ -64,14 +64,16 @@ ORGLESS_NAMES = {
               "Be Kind!", "Team Monkey Ball", "6 Dog Squad", "Dragnarok Kingzzz", "Goats of Goats",   # Dan, Dec 27
               "Scouts", "Spaghetti Ghost", "Santa Claus", "Never Fear", "TEAM BIG", "Burning Fires",
               "Team Rabies", "Mindless", "Cowboys", "Big Spoons", "Iljin", "Fat Cats", "Team LULU", "Hexblade",
-              "Team Exile"],
+              "Team Exile",
+              "Team TTS", "Team CUTE!", "Stretchers", "Big Feet", "jajangmyeon"],
     "China": ["PIGZ", "All The Best", "ABCDEFG", "XYZ team", "Rice Heaven", "Voodoo", "Priority", "Mailmen",
               "Team Washing Machine", "Peanut Butter", "Win Lose Game", "Dorla Fan Club", "Nerf Jungle Esports",
               "Rangers", "Big Fat Mama", "WATCH OUT!", "Hunting for Money", "Team Sign Us", "Team Woo!", "Century Egg",
               "MoMo", "Team McDonalds", "Wolfgang", "We <3 Mizuki", "Hyper Happy",   # Dan, Dec 27
               "Gold Rush", "XLB Alliance", "Helicopters", "The Dragon Zoo", "Echo Squad", "Team IMP", "Sunshine Team",
               "Cranky Mornings", "Rabid Dolphins", "Flying Frogs", "Alien Warriors", "RXC", "Graverobbers",
-              "Mountain Goats", "6 Dragons"],
+              "Mountain Goats", "6 Dragons",
+              "Jellyfish Salad", "We LOVE You", "6Squad", "Ice Cream Enjoyers", "Team Peacock"],
     "Europe": ["No Flex Please", "Big Towel", "Jumbo Shrimps", "Elephants", "Melee Troopers", "Team Basilisk",
                "Great Power", "Sinners", "Terrible at Dragnarok", "Team Smile", "Tyrannosaurus Rex", "Team Yummy",
                "Snake Oil Salesmen", "LANimals", "Loan Sharks", "We Are Really Good", "contractual", "Fundamentals",
@@ -79,7 +81,8 @@ ORGLESS_NAMES = {
                "Central East West", "Incognito",   # Dan, Dec 27
                "Cute Clowns", "F.A.C.T.", "Mischievous", "Crazy Hamburger", "The Collectors", "Trash Can",
                "Lock & Key", "International Thieves", "Infesting Pests", "Smoked Fish", "Dragon Academy",
-               "Skyward", "Smurfing on Pros", "Captains", "Bunny Rabbits"],
+               "Skyward", "Smurfing on Pros", "Captains", "Bunny Rabbits",
+               "Nasty", "Freak Show", "Little Lambs", "Ormund's Disciples", "Balanced Game"],
     "Americas": ["Burger Boyz", "I <3 Dragnarok", "Developers Hate Us", "Passionfruit", "Orgless Kittens",
                  "Match Made", "Circus Freaks", "Bubble Gum", "Team Dumpling", "Reign of W", "Double Trouble",
                  "Light Show", "Nightmare on Main Street", "Pick and Choose", "Keyboard Crashout", "Magicians",
@@ -87,7 +90,8 @@ ORGLESS_NAMES = {
                  "Your Least Favorite Team", "Mighty Mice", "Slap My Face",   # Dan, Dec 27
                  "Dreamer Nation", "Grandma's Little Guys", "Team Kissyface Emoji", "Los Hermanos", "Ruthless",
                  "MOBA Machines", "Z-Tier Heroes", "Low Battery", "Wheel and Deal", "Pogging Hamsters",
-                 "Steel Stomachs", "Purgatory", "Team Hotheads", "LOUDMOUFZ", "Multiply Gamers"],
+                 "Steel Stomachs", "Purgatory", "Team Hotheads", "LOUDMOUFZ", "Multiply Gamers",
+                 "Suspiciously Good", "Beach Umbrellas", "Antelopes", "Will We Troll?", "Domain Expansion"],
 }
 
 # Org name bank for new orgs and rebrands (Pro Play, "Org name bank", first draft Dec 20), used in list order
