@@ -496,11 +496,12 @@ KITS_O2 = {
         {"name": "Wingbeat", "kind": "wingbeat", "cast": T(0.25), "range": T(7), "width": T(1.1),
          "damage": T(40, 65, 65, 65), "ad": T(0.25), "sd": T(0.25), "slow": T(0.35, 0.35, 0.45, 0.45),
          "slow_time": T(1.5, 1.5, 2.5, 2.5), "distance": T(4), "dash_time": T(0.25), "cd": T(11, 11, 11, 7)},
-        # Sky Dive: 0.25 s takeoff (Dan, Dec 16), unstoppable from T1; 1.25 s untargetable flight up to 25 m; slam on
-        # the closest enemy Hero within 4 m of the landing (Dan, Dec 16) + dragonfire on every enemy within 4 m
+        # Sky Dive: 0.25 s takeoff (Dan, Dec 16), unstoppable from T1; untargetable flight up to 25 m; slam on
+        # the closest enemy Hero to the landing (Dan, Dec 16) + dragonfire on every enemy in the area. 1.3 (Dan,
+        # Dec 31): up to 3 s in the air, steering, then a 0.75 s smash on a much larger landing; was 1.25 s and 4 m)
         {"name": "Sky Dive", "kind": "sky_dive", "ult": True, "cast": T(0.25), "unstop_cast": T(0, 1, 1, 1),
-         "range": T(25), "flight": T(1.25), "damage": T(85), "ad": T(1.25, 1.25, 1.40, 1.40), "knockup": T(1),
-         "radius": T(4), "blast": T(80), "sd": T(0.95, 0.95, 1.15, 1.15), "cd": T(135, 135, 135, 90)},
+         "range": T(25), "air": T(3), "smash": T(0.75), "damage": T(85), "ad": T(1.25, 1.25, 1.40, 1.40), "knockup": T(1),
+         "radius": T(8), "blast": T(80), "sd": T(0.95, 0.95, 1.15, 1.15), "cd": T(135, 135, 135, 90)},
     ],
     "Szaro": [                                                  # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
         # Fang Bullets: basic attacks pierce a 1 m line (Dan, Dec 16) to his range; later enemies take 50% (90% at

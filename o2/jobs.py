@@ -170,8 +170,8 @@ class JobsMixin:
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
         if a["kind"] == "overcast":                 # the cloud goes where he'll be as the storm gets going (PICK)
             eta = OVERCAST_LEAD
-        if a["kind"] == "sky_dive":                 # 1.3 (Dan, Dec 31): takeoff + flight, where he'll be at the landing
-            eta = stat(a, "cast", t) + stat(a, "flight", t)
+        if a["kind"] == "sky_dive":                 # 1.3 (Dan, Dec 31): where he'll be when she smashes down
+            eta = stat(a, "smash", t) + (0.0 if u.motion else stat(a, "cast", t))
         if eta <= 0:
             return v.pos
         go = sp * eta
@@ -985,6 +985,42 @@ class JobsMixin:
                 best = (key, pt)
         return bool(best) and bool(w.order_cast(u.uid, i, point=best[1]))
 
+    def _steer_dive(self, u):
+        """In the air (1.3, Dan, Dec 31): she keeps the spot on the best target in reach - one with a teammate near first,
+        then the most enemy Heroes caught, then a Hero who is held or busy - and smashes down as soon as it catches 2+,
+        kills, or the target can't easily walk off. Otherwise she waits, up to the end of the flight. With no enemy Hero
+        left in reach she comes back down where she took off."""
+        w, m = self.w, u.motion
+        if m["locked"]:
+            return
+        i = next(k for k, a in enumerate(u.kit) if a["kind"] == "sky_dive")
+        a, t = u.kit[i], u.ab[i]["tier"]
+        r = stat(a, "radius", t)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and not w.untouchable(f)]
+        mates = [x for x in w.units.values() if x.kind == "hero" and x.alive and x.team == u.team and x is not u]
+        aims = {f.uid: self._lead_aim(u, a, t, f) for f in foes}
+        slam = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
+        fire = stat(a, "blast", t) + stat(a, "sd", t) * w.spirit(u)
+        best = None
+        for f in foes:
+            pt = aims[f.uid]
+            if _d(pt, m["home"]) > m["reach"]:
+                continue
+            n = sum(1 for g in foes if _d(aims[g.uid], pt) <= r)
+            near, st = any(_d(x.pos, f.pos) <= DIVE_FOLLOW for x in mates), self._dive_steady(f)
+            kill = slam * (1 - w.resist(f, "ad", src=u)) + fire * (1 - w.resist(f, "sd", src=u)) >= f.hp
+            key = (near or kill, n, st, kill, -round(_d(pt, m["to"]), 4), f.sym)
+            if best is None or key > best[0]:
+                best = (key, pt)
+        if best is None:
+            w.steer_dive(u, m["home"])
+            return
+        w.steer_dive(u, best[1])
+        (ok, n, st, kill), hold = best[0][:4], w.t + 1e-9 >= m["smash_at"]
+        if hold or (ok and (n >= AREA_MIN or st or kill)):
+            w.smash_dive(u)
+
     def _perra_upkeep(self, u):
         """Perra (Dan, Dec 16). Wingbeat gap-close: only in a called fight, when her target is under GAP_LOW health,
         GAP_MIN m to her reach + the 4 m recoil away and walking away from her - she aims the blast away from it so
@@ -993,6 +1029,8 @@ class JobsMixin:
         Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within DIVE_FOLLOW m of an enemy Hero), she dives
         onto the enemy Hero whose landing would catch 2+ enemy Heroes or kill it, even from a side lane."""
         w = self.w
+        if u.alive and u.motion and u.motion.get("kind") == "sky_dive":
+            return self._steer_dive(u)
         if not u.alive or getattr(u, "cast", None) or w.stunned(u) or u.motion is not None:
             return
         foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)

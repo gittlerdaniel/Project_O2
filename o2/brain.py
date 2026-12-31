@@ -794,6 +794,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         plan_now = w.t + 1e-9 >= self.next_plan
         if plan_now:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
+        for uid in self.lanes:                   # 1.3: Perra steers Sky Dive all the way to the smash, not per decision
+            m = w.units[uid].motion
+            if m and m.get("kind") == "sky_dive" and w.units[uid].alive:
+                self._steer_dive(w.units[uid])
         hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
         decide_now = w.t + 1e-9 >= self.next_decide
         if decide_now:

@@ -136,11 +136,12 @@ def test_sky_dive_slams_closest_and_burns_everyone_near(gm, nav):
     u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(None, None, None, 0))
     near = hero(w, "B", "Captain", (100.0, 219.0), dummy=True)               # 1 m from the spot
     side = hero(w, "B", "Diplomat", (103.0, 220.0), dummy=True)              # 3 m
-    out = hero(w, "B", "Peace", (100.0, 225.0), dummy=True)                  # 5 m: outside
+    out = hero(w, "B", "Peace", (100.0, 229.0), dummy=True)                  # 9 m: outside
     cast(w, u, 3, point=(100.0, 220.0))
     run(w, 0.5)
     assert w.untouchable(u)                                                  # in the air
-    run(w, 1.25)                                                             # lands at 1.7 s (hit on the next tick)
+    w.smash_dive(u)
+    run(w, 0.9)                                                              # lands 0.75 s later (hit on the next tick)
     burst = 80 + 0.95 * w.spirit(u)
     assert math.isclose(lost(near), 85 + 1.25 * u.damage + burst, rel_tol=1e-6)
     assert math.isclose(lost(side), burst, rel_tol=1e-6) and lost(out) == 0
@@ -224,12 +225,12 @@ def test_ai_sky_dive_never_alone_unless_it_kills(gm, nav):              # 1.3 (D
     assert b._dive(u, 3, fight={"call": "fight"})                         # a teammate can follow up, he stands still
 
 
-def test_ai_sky_dive_leads_to_the_landing(gm, nav):                      # 1.3 (Dan, Dec 31): takeoff + flight
+def test_ai_sky_dive_leads_to_the_landing(gm, nav):                      # 1.3 (Dan, Dec 31): takeoff + smash
     w, u, mate, v, b = _dive_setup(gm, nav)
     w._start[v.uid] = (v.pos[0] - 0.3, v.pos[1])                          # walking 3 m/s
     pt = b._lead_aim(u, u.kit[3], 0, v)
     from o2.jobs import lead_frac
-    assert math.isclose(pt[0] - v.pos[0], 4.5 * lead_frac(u), abs_tol=1e-6)
+    assert math.isclose(pt[0] - v.pos[0], 3.0 * lead_frac(u), abs_tol=1e-6)
 
 
 def test_ai_sky_dive_holds_when_hurt_or_retreating(gm, nav):
@@ -237,3 +238,45 @@ def test_ai_sky_dive_holds_when_hurt_or_retreating(gm, nav):
     assert not b._dive(u, 3, fight={"call": "retreat"})
     u.hp = 0.3 * u.max_hp
     assert not b._dive(u, 3, fight={"call": "fight"})
+
+
+def test_sky_dive_steers_until_the_smash(gm, nav):                       # 1.3 (Dan, Dec 31)
+    w = arena(gm, nav)
+    u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Captain", (112.0, 220.0), dummy=True)
+    cast(w, u, 3, point=(100.0, 220.0))
+    run(w, 1.0)
+    assert w.untouchable(u) and w.steer_dive(u, (112.0, 220.0))              # still up, still steering
+    assert w.smash_dive(u) and not w.steer_dive(u, (100.0, 220.0))           # down now: the spot is locked
+    run(w, 0.6)
+    assert w.untouchable(u) and lost(v) == 0
+    run(w, 0.3)                                                              # 0.75 s after the smash
+    assert math.dist(u.pos, (112.0, 220.0)) < 1e-6 and w._has(v, "knockup") and not w.untouchable(u)
+
+
+def test_sky_dive_stays_up_three_seconds_at_most(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(None, None, None, 0))
+    cast(w, u, 3, point=(100.0, 220.0))
+    run(w, 3.1)
+    assert not ev(w, "sky_dive_smash") and w.untouchable(u)
+    w.steer_dive(u, (100.0, 290.0))
+    assert math.dist((100.0, 200.0), u.motion["to"]) <= 25.0 + 1e-6          # 25 m from the takeoff
+    run(w, 1.1)
+    assert ev(w, "sky_dive_smash") and ev(w, "sky_dive") and not w.untouchable(u)
+
+
+def test_ai_steers_sky_dive_onto_a_walking_hero(gm, nav):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(None, None, None, 0))
+    v = hero(w, "B", "Captain", (100.0, 215.0), dummy=True)
+    b = Brain(w, {u.uid: "mid", v.uid: "mid"})
+    cast(w, u, 3, point=(100.0, 215.0))
+    for _ in range(45):
+        if u.motion:
+            b._steer_dive(u)
+        v.pos = (v.pos[0] + (0.2 if not u.motion or not u.motion["locked"] else 0.0), v.pos[1])
+        w.step()
+    assert ev(w, "sky_dive")[0]["slam"] == "Captain" or w.dodging
+    assert math.dist(u.pos, v.pos) < 8.0

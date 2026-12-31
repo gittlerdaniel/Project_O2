@@ -237,6 +237,7 @@ class O2AbilityMixin:
         self._ropes_tick()                                       # Flynn's Short Rope tethers
         self._vyx_tick()                                         # Vyx: Tailwind, Electrocution, Perfect Storm
         self._chi_tick()                                         # Perra's Chi Guardian
+        self._dive_tick()                                        # Perra's Sky Dive
         self._edge_tick()                                        # Szaro's Scout's Edge ending
         self._currents_tick()
         self._overhealth_tick()
@@ -4395,28 +4396,31 @@ class O2AbilityMixin:
         self.event("wingbeat", name=u.name, team=u.team, hit=None if v is None else v.name)
 
     def _fire_sky_dive(self, u, a, c):                                   # Sky Dive (ultimate)
-        """After the 0.25 s takeoff (unstoppable from T1) she flies to a spot within 25 m in 1.25 s, over walls,
-        untargetable; everyone sees the spot, so Heroes may step out of it while she flies. Landing: a talon slam
-        on the enemy Hero closest to the spot within 4 m (85 + 125% AD, 140% at T2; knock-up 1 s) and a dragonfire
-        burst on every enemy within 4 m (80 + 95% SD, 115% at T2). A spot in a wall moves to the nearest open one."""
+        """1.3 (Dan, Dec 31): after the 0.25 s takeoff (unstoppable from T1) she is in the air for up to 3 s, over walls
+        and untargetable, steering the landing spot (steer_dive) up to 25 m from the takeoff; everyone sees it. She
+        smashes down when she chooses, or at the end (smash_dive): the spot locks and she lands 0.75 s later, so
+        Heroes may step out from then on. Landing: a talon slam on the enemy Hero closest to the spot within 8 m
+        (85 + 125% AD, 140% at T2; knock-up 1 s) and a dragonfire burst on every enemy within 8 m (80 + 95% SD, 115%
+        at T2). A spot in a wall moves to the nearest open one."""
         tier = c["tier"]
-        R = stat(a, "range", tier)
-        pt = c.get("point") or _add(u.pos, u.facing, R)
-        if dist(u.pos, pt) > R:
-            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
-        if not (self.map.in_bounds(pt) and self.map.clear_of_walls(pt, 0.5)):
-            pt = self.open_spot_near(pt) or u.pos
-        fly = stat(a, "flight", tier)
+        R, smash = stat(a, "range", tier), stat(a, "smash", tier)
+        pt = self._dive_spot(u, u.pos, c.get("point") or _add(u.pos, u.facing, R), R)
+        fly = stat(a, "air", tier) + smash
         self.add_status(u, "untouchable", 1, fly, u, {"from": a["name"]})
         u.path, u.target = [], None
         u.motion = {"from": u.pos, "to": pt, "t0": self.t, "t1": round(self.t + fly, 6), "forced": False,
-                    "can_act": False, "airborne": True, "on_end": None, "src": u, "wall_stun": 0.0, "kind": "sky_dive"}
+                    "can_act": False, "airborne": True, "on_end": None, "src": u, "wall_stun": 0.0, "kind": "sky_dive",
+                    "home": u.pos, "reach": R, "smash": smash, "smash_at": round(self.t + fly - smash, 6),
+                    "locked": False}
+        m = u.motion
 
-        def land(u=u, a=a, tier=tier, pt=pt, fly=fly):
+        def land(u=u, a=a, tier=tier, m=m, lock=smash):
+            u.st["untouchable"] = [x for x in u.st.get("untouchable", []) if x[3].get("from") != a["name"]]
             if not u.alive:
                 return
+            pt = m["to"]
             r = stat(a, "radius", tier)
-            got = [v for v in self.enemies_near(u, pt, r, pos={}) if not self._area_dodge(u, v, pt, r, fly, a["name"])]
+            got = [v for v in self.enemies_near(u, pt, r, pos={}) if not self._area_dodge(u, v, pt, r, lock, a["name"])]
             heroes = [v for v in got if v.kind == "hero"]
             if heroes:
                 v = heroes[0]                                   # closest to the spot (enemies_near is sorted)
@@ -4428,6 +4432,37 @@ class O2AbilityMixin:
                        hit=[v.name for v in got])
         u.motion["on_end"] = land
         self.event("sky_dive_up", name=u.name, team=u.team, spot=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _dive_spot(self, u, home, pt, R):
+        """Where a Sky Dive aimed at pt comes down: at most R from the takeoff, and not inside a wall."""
+        if dist(home, pt) > R:
+            pt = _add(home, self._dir(u, (pt[0] - home[0], pt[1] - home[1])), R)
+        if not (self.map.in_bounds(pt) and self.map.clear_of_walls(pt, 0.5)):
+            pt = self.open_spot_near(pt) or home
+        return pt
+
+    def steer_dive(self, u, pt):
+        """Move the landing spot of a Sky Dive in the air (1.3, Dan, Dec 31). False once she is smashing down."""
+        m = u.motion
+        if not u.alive or not m or m.get("kind") != "sky_dive" or m["locked"]:
+            return False
+        m["from"], m["t0"], m["to"] = u.pos, self.t, self._dive_spot(u, m["home"], pt, m["reach"])
+        return True
+
+    def smash_dive(self, u):
+        """Smash down now: the spot locks and she lands in 0.75 s."""
+        m = u.motion
+        if not u.alive or not m or m.get("kind") != "sky_dive" or m["locked"]:
+            return False
+        m.update({"from": u.pos, "t0": self.t, "t1": round(self.t + m["smash"], 6), "locked": True})
+        self.event("sky_dive_smash", name=u.name, team=u.team, spot=(round(m["to"][0], 2), round(m["to"][1], 2)))
+        return True
+
+    def _dive_tick(self):
+        for u in self.units.values():
+            m = getattr(u, "motion", None)
+            if m and m.get("kind") == "sky_dive" and not m["locked"] and self.t + 1e-9 >= m["smash_at"]:
+                self.smash_dive(u)
 
     # ---- Szaro (Year 1 Summer drop, Dec 16) ----
     def _fire_fang(self, u, a, c):                                       # Fang Bullets
