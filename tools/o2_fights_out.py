@@ -332,11 +332,60 @@ def _trace_tick(w, b):
               file=sys.stderr)
 
 
+# Dec 31 (Dan, new-Hero checks): O2_WATCH=Szaro records how that Hero uses its moves: each cast with the situation
+# (health, call, nearest enemy, enemies and allies near), what its events hit, and which moves were ready at each death
+WATCH = os.environ.get("O2_WATCH", "")
+_wa = {"i": 0, "secs": 0, "next": 0.0, "uses": [], "events": [], "deaths": [], "ready": {}, "ready_fight": {}, "fight": 0}
+def _watch_state(w, b, u):
+    foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
+    near = sorted(foes, key=lambda f: (dist(f.pos, u.pos), f.sym))
+    allies = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+    return {"hp": round(u.hp / u.max_hp, 2), "call": (b.state[u.uid].get("fight") or {}).get("call"), "tgt": u.target,
+            "foe": near[0].name if near else None, "d": round(dist(near[0].pos, u.pos), 1) if near else None,
+            "foes12": sum(dist(f.pos, u.pos) <= 12 for f in foes), "allies12": sum(dist(m.pos, u.pos) <= 12 for m in allies),
+            "minions": sum(1 for m in w.units.values() if m.kind in ("trooper", "neutral") and m.alive and m.team != u.team
+                           and dist(m.pos, u.pos) <= 12), "ad": round(u.damage), "range": round(w.eff_range(u), 1),
+            "ready": [a["name"] for i, a in enumerate(u.kit) if b._ready(u, i)]}
+def _watch_tick(w, b):
+    if not WATCH:
+        return
+    u = next((x for x in w.units.values() if x.kind == "hero" and x.name == WATCH), None)
+    if u is None:
+        return
+    while _wa["i"] < len(w.log):
+        e = w.log[_wa["i"]]
+        _wa["i"] += 1
+        mine = e.get("name") == u.name and e.get("team", u.team) == u.team
+        if e.get("e") == "cast" and mine:
+            _wa["uses"].append({"t": round(e["t"], 1), "ability": e.get("ability"), **_watch_state(w, b, u)})
+        elif e.get("e") == "job" and mine:
+            _wa["events"].append([round(e["t"], 1), "job", e.get("ability"), e.get("job")])
+        elif e.get("e") == "hero_death" and e.get("uid") == u.uid:
+            _wa["deaths"].append({"t": round(e["t"], 1), "killer": e.get("killer"), **_watch_state(w, b, u)})
+        elif mine and e.get("hit", 0) != 0:
+            _wa["events"].append([round(e["t"], 1), e["e"], None, e.get("hit")])
+    if u.alive and w.t + 1e-9 >= _wa["next"]:
+        _wa["next"] = w.t + 1.0
+        _wa["secs"] += 1
+        fight = (b.state[u.uid].get("fight") or {}).get("call") == "fight"
+        _wa["fight"] += fight
+        for i, a in enumerate(u.kit):
+            if b._ready(u, i):
+                _wa["ready"][a["name"]] = _wa["ready"].get(a["name"], 0) + 1
+                _wa["ready_fight"][a["name"]] = _wa["ready_fight"].get(a["name"], 0) + int(fight)
+def _watch_out(w):
+    u = next((x for x in w.units.values() if x.kind == "hero" and x.name == WATCH), None)
+    if u is None:
+        return None
+    return {k: v for k, v in _wa.items() if k not in ("i", "next")} | {
+        "damage": {f"{ab}|{kind}": round(v) for (uid, ab, kind), v in w.dmg_stats.items() if uid == u.uid}}
+
+
 RATING_A = float(os.environ.get("O2_RATING_A", 75))   # Dec 20 test switch: team ratings (every skill = the rating
 RATING_B = float(os.environ.get("O2_RATING_B", 75))   # when no players file is given), to measure what a gap is worth
 w, b, x = phase6a.run_laning(int(sys.argv[1]), RATING_A, RATING_B, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
-                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
+                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), _watch_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS, public=PUBLIC)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
@@ -401,7 +450,7 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                   "objective_outcomes": [{"kind": o["kind"], "t": o["t"], "team": o["team"],
                                           "mins_to_end": round(w.t / 60 - o["t"], 2),
                                           "taker_won": (w.winner == o["team"]) if w.winner else None} for o in objs],
-                  "ganks": _ganks(w),
+                  "ganks": _ganks(w), "watch": _watch_out(w) if WATCH else None,
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
                                 for e in w.log if e.get("e") == "cast" and e.get("tier") is not None
