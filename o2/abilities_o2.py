@@ -239,6 +239,7 @@ class O2AbilityMixin:
         self._chi_tick()                                         # Perra's Chi Guardian
         self._edge_tick()                                        # Szaro's Scout's Edge ending
         self._currents_tick()
+        self._overhealth_tick()
         self._shells_tick()
         self._paint_walls_tick()
         self._portraits_tick()
@@ -804,7 +805,7 @@ class O2AbilityMixin:
         if m is None or not m.alive:
             return
         wrap = stat(a, "wrap", tier)
-        self.grant_barrier(m, stat(a, "overhealth", tier), self.t + wrap, u)
+        self.grant_overhealth(m, stat(a, "overhealth", tier), self.t + wrap, u)
         self.refresh_status(m, "move_pct", stat(a, "move_pct", tier), wrap, u, a["name"])
         self._o2_lists()
         self.shells.append({"owner": u.uid, "on": m.uid, "a": a, "tier": tier, "at": round(self.t + wrap, 6)})
@@ -4097,7 +4098,7 @@ class O2AbilityMixin:
     def _fire_kitsune(self, u, a, c):                                    # Kitsunebi
         tier = c["tier"]
         dur, key = stat(a, "duration", tier), a["name"]
-        self.grant_barrier(u, stat(a, "overhealth", tier) * u.max_hp, self.t + dur, u)
+        self.grant_overhealth(u, stat(a, "overhealth", tier) * u.max_hp, self.t + dur, u)
         self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, key)
         self.refresh_status(u, "kitsune", 1, dur, u, key)
         u.st["kitsune"][-1][3].update({"burn": stat(a, "burn", tier), "burn_ad": stat(a, "burn_ad", tier),

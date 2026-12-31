@@ -1088,6 +1088,7 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        self._powder_upkeep(u)
         self._qadir_upkeep(u)
         self._dorla_upkeep(u)
         self._wickward_upkeep(u)
@@ -1443,6 +1444,26 @@ class JobsMixin:
                     best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
                                     "point": (u.pos[0] + tang[0], u.pos[1] + tang[1])})
         return best[1] if best else None
+
+    def _powder_upkeep(self, u):
+        """Hester's Hardening Powder (1.3, Dan, Dec 30: it had no rule and was only ever thrown at enemies): the spot
+        that covers the most allies an enemy Hero is hitting, then the most enemy Heroes caught in the cloud."""
+        w = self.w
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "powder" or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            r, reach = stat(a, "radius", t), stat(a, "range", t)
+            heroes = [h for h in w.units.values() if h.kind == "hero" and h.alive]
+            foes = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
+            hit = [m for m in heroes if m.team == u.team and _d(m.pos, u.pos) <= reach and m.hp < SHELTER_HURT * m.max_hp
+                   and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0]
+            if not hit:
+                continue
+            m = max(hit, key=lambda m: (sum(_d(x.pos, m.pos) <= r for x in hit), sum(_d(f.pos, m.pos) <= r for f in foes),
+                                        -round(m.hp / m.max_hp, 4), m.sym))
+            if w.order_cast(u.uid, i, point=m.pos):
+                self._job_note(u, a, "Team buff")
 
     def _seira_upkeep(self, u):
         """Dimension Door (Dan, Dec 15: option C). Join a fight: an allied Hero's group has a fight call over 60 m

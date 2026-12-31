@@ -407,6 +407,26 @@ class AbilityMixin:
         if ally:
             src.stats["shield_ally"] += amount                    # per-game stats (Dan, Dec 14): shields granted
 
+    def grant_overhealth(self, v, amount, until, src=None):
+        """Overhealth (Dan, Dec 30): not a barrier, more health for a while. Max and current health both go up; at the
+        end the extra max health goes and v keeps what it has left, up to its own max."""
+        if src is not None:
+            amount *= 1 + self.heal_power(src)
+        amount *= 1 - _soft()
+        v.overhealth.append([amount, until])
+        v.max_hp += amount
+        v.hp += amount
+        if src is not None and src is not v and getattr(src, "kind", None) == "hero" and v.kind == "hero" \
+                and src.team == v.team:
+            src.stats["shield_ally"] += amount
+
+    def _overhealth_tick(self):
+        for v in self.units.values():
+            if getattr(v, "overhealth", None) and any(o[1] <= self.t + 1e-9 for o in v.overhealth):
+                v.overhealth = [o for o in v.overhealth if o[1] > self.t + 1e-9]
+                self._refresh_stats(v)
+                v.hp = min(v.hp, v.max_hp)
+
     def cc(self, tgt, kind, value, dur, src=None, extra=None):
         if tgt is not None and tgt.alive:
             if getattr(self, "_ult_ctx", False):

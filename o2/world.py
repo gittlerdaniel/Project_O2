@@ -253,6 +253,7 @@ class Unit:
         # Phase 4
         self.st = {}                  # statuses: kind -> [(value, until, source uid, extra)]
         self.barriers = []            # [amount left, until, reflect chance, caster uid or None]
+        self.overhealth = []          # [extra health, until] (1.3)
         self.bleeds = []
         self.motion = None            # dash, leap, knockback or pull in progress
         self.cast = None              # an ability being cast (cast time / wind-up)
@@ -1080,6 +1081,9 @@ class World(AbilityMixin, O2AbilityMixin, ItemMixin, VisionMixin):
             v.stacks, v.manticore_until, v.burn_until = 0, -1.0, -1.0
             v.st, v.barriers, v.bleeds, v.motion, v.cast, v.channel = {}, [], [], None, None, None
             v.dots, v.invis, v.banner_run = [], None, None
+            if v.overhealth:
+                v.overhealth = []
+                self._refresh_stats(v)
             credit = self._kill_credit(v, killer)
             v.death_run = getattr(v, "death_run", 0) + 1
             if self.t - getattr(v, "ret_at", -1e9) <= 4.0:

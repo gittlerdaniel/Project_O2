@@ -104,12 +104,26 @@ def test_maelstrom_shell_wraps_then_bursts(gm, nav):
     mate.hp = 400.0
     cast(w, m, 3, target=mate.uid)
     run(w, 0.6)
-    assert mate.barriers and math.isclose(mate.barriers[-1][0], 200.0)
+    assert mate.barriers == [] and math.isclose(mate.overhealth[0][0], 200.0)      # 1.3: real health (Dan, Dec 30)
+    assert mate.hp >= 600.0 and w.hittable(mate) is not None
     assert math.isclose(w.eff_speed(mate), mate.speed * 1.15)
     run(w, 3.5)
     assert math.isclose(lost(v), (100 + 0.45 * w.spirit(m)) * (1 - w.resist(v, "sd"))) and lost(far) == 0   # 1.0.8: 45% SD
     assert w.stunned(v) and w._st(v, "stun")[0][3].get("ult")
     assert mate.hp > 400.0 + 250 - 5                               # healed (plus regen)
+    assert mate.overhealth == []
+
+
+def test_overhealth_goes_when_it_ends_or_he_dies(gm, nav):
+    w = arena(gm, nav)
+    u = hero(w, "A", "Maelyn", (100.0, 220.0), tiers=(None, None, None, 0))
+    top = u.max_hp
+    w.grant_overhealth(u, 200.0, w.t + 1.0)
+    assert math.isclose(u.max_hp, top + 200.0) and math.isclose(u.hp, top + 200.0)
+    w._refresh_stats(u)                                            # a level or a buy in the middle keeps it
+    assert math.isclose(u.max_hp, top + 200.0)
+    run(w, 1.2)
+    assert math.isclose(u.max_hp, top) and u.hp <= top
 
 
 def test_maelstrom_shell_ai_picks_the_ally_among_enemies(gm, nav):
