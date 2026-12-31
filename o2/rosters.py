@@ -335,6 +335,14 @@ def break_up_chance(record, lost):
     return min(1.0, ORGLESS_APART[record] + ORGLESS_LOST * lost)
 
 
+def rebuild_core(hs, form, keep):
+    """Who a rebuilding team keeps: the worst of the month go, but never someone who hasn't played yet (Dan, Dec 30:
+    Lasko joined in week 27 and was cut in week 28 without a game)."""
+    new = [h for h in hs if h not in form]
+    played = sorted((h for h in hs if h in form), key=lambda h: (-form[h], h))
+    return set(new + played[:max(0, keep - len(new))])
+
+
 def orgless_monthly(lg, month, events=(), bvt=None):
     """After each month's event: break up / rebuild / stay by how the month went, then new teams, never past 6, floor 3."""
     from .league import ORGLESS_MAX, ORGLESS_MIN
@@ -354,7 +362,7 @@ def orgless_monthly(lg, month, events=(), bvt=None):
             elif rec in ORGLESS_CORE and x < apart + ORGLESS_CORE[rec]:
                 keep = r.choice((2, 3, 4))
                 hs = [h for h in t["starters"].values() if h]
-                core = set(sorted(hs, key=lambda h: (-form.get(h, 0.0), h))[:keep])   # the worst of the month go
+                core = rebuild_core(hs, form, keep)
                 gone = [h for h in hs if h not in core]
                 for pos, h in list(t["starters"].items()):
                     if h and h not in core:
@@ -773,6 +781,10 @@ def expected_ranks(lg, scores, region):
     return {n: i + 1 for i, n in enumerate(order)}
 
 
+def ordinal(n):
+    return f"{n}{'th' if 10 <= n % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(n % 10, 'th')}"
+
+
 def midseason_firing(lg, season, scores, month):
     """After Summer Masters: a bottom-two team sitting 3+ places below its expected rank fires its coach 14.7%; an
     interim coach from the pool finishes the year."""
@@ -788,5 +800,5 @@ def midseason_firing(lg, season, scores, month):
                     lg.coaches[old]["contract_years"] = 0
                 t["coach"] = None
                 lg.note(month, region, "coach-fire", old, t["name"],
-                        f"Fired mid-season: {place[t['name']]}th, roster expected {exp[t['name']]}th")
+                        f"Fired mid-season: {ordinal(place[t['name']])}, roster expected {ordinal(exp[t['name']])}")
                 hire_coach(lg, t, r, month, "Interim coach for the rest of the year", interim=True)

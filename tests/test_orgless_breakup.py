@@ -110,3 +110,12 @@ def test_nerf_jungle_come_back_once(lg):
     assert ro.bring_back(lg) is None and len([x for x in lg.orgless[REG] if x["name"] == back["name"]]) == 1
     other.teams[REG][0]["sub"] = six[0]                       # someone signed one of them: leave it alone
     assert ro.bring_back(other) is None
+
+
+def test_a_rebuild_never_cuts_someone_who_hasnt_played():
+    """Dan, Dec 30: Lasko joined Dragon Academy in week 27 and was cut in week 28 without a game."""
+    from o2.rosters import ordinal, rebuild_core
+    hs, form = ["a", "b", "c", "d", "e", "new"], {"a": 60.0, "b": 50.0, "c": 40.0, "d": 30.0, "e": 20.0}
+    assert rebuild_core(hs, form, 2) == {"new", "a"} and rebuild_core(hs, form, 4) == {"new", "a", "b", "c"}
+    assert rebuild_core(hs[:5], form, 2) == {"a", "b"}
+    assert [ordinal(n) for n in (1, 2, 3, 8, 11)] == ["1st", "2nd", "3rd", "8th", "11th"]
