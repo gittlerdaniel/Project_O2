@@ -36,10 +36,11 @@ POSITION_SKILL_ORDER = {
 # Hybrid Heroes (Dan, Dec 16): each game rolls the build, 50/50, fixed by the game's seed, the team and the Hero. The
 # lists follow the Roster's "Build and skill order" table (early buys, core, finish) for each position and build.
 STYLE_BUILDS = {
-    ("Perra", "Tank", "AD"): ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
-        "Duelist's Sash", "Titan Carapace"],
-    ("Perra", "Tank", "SD"): ["Squire's Sword", "Hip Dagger", "Titan Carapace", "Archmage's Orb", "Soul Drinker",
-        "Duelist's Sash", "Spellshredder"],
+    # 1.3 (Dan, Dec 31): as a Tank she rushes one damage item, then builds tank items the rest of the game
+    ("Perra", "Tank", "AD"): ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Resilience",
+        "Guardian Banner", "Warded Bulwark"],
+    ("Perra", "Tank", "SD"): ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Resilience",
+        "Guardian Banner", "Warded Bulwark"],
     ("Perra", "Jungle", "AD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Bloodthirst", "Trollhunter's Edge",
         "Duelist's Sash"],
     ("Perra", "Jungle", "SD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Archmage's Orb", "Soul Drinker",
@@ -54,10 +55,13 @@ HYBRIDS = sorted({k[0] for k in STYLE_BUILDS})
 
 def roll_style(name, pos, seed, team):
     """A hybrid Hero's build for one game: (style, build list, skill order names), or None for everyone else.
-    Its own random stream, so no other roll in the game changes."""
+    Its own random stream, so no other roll in the game changes. Test switch O2_STYLE=AD or SD (Dan, Dec 31): every
+    hybrid plays that build, to compare the two on the same games."""
     if name not in HYBRIDS:
         return None
     style = random.Random(f"style-{seed}-{team}-{name}").choice(("AD", "SD"))
+    if os.environ.get("O2_STYLE") in ("AD", "SD"):
+        style = os.environ["O2_STYLE"]
     return style, STYLE_BUILDS.get((name, pos, style)), STYLE_SKILL_ORDER.get((name, style))
 
 
@@ -129,6 +133,8 @@ def roll_team(seed, team, exclude=(), force=()):
     for h in force:
         ps = _positions(h)
         fpos[h] = random.Random(f"featpos-{seed}-{team}-{h}").choice(ps) if len(ps) > 1 else _first_position(h)
+        if os.environ.get("O2_FEATURE_POS") in ps:         # test switch (Dan, Dec 31): featured Heroes play here
+            fpos[h] = os.environ["O2_FEATURE_POS"]
 
     def weighted(cands, pos):
         """Dan, Dec 15: a Hero in their second Roster position counts SECOND_POSITION_WEIGHT of a full pick."""
@@ -187,5 +193,5 @@ def roll_game(seed, featured=None):
         if h in built_heroes() and frng.random() < share:
             t = frng.choice("AB")
             force[side if side in ("A", "B") else t].append(h)
-    a = roll_team(seed, "A", force=force["A"])
+    a = roll_team(seed, "A", exclude=set(force["B"]), force=force["A"])     # Dec 31: A can't roll B's featured Hero
     return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]}, force=force["B"])}

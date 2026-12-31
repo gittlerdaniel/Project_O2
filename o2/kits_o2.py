@@ -672,8 +672,8 @@ import os as _os
 BUILDS_O2 = {
     "Szaro": ["Long Sight", "Hip Dagger", "Storm Gauntlet", "Giant's Blade", "Longbow of the Marches", "Bloodthirst",
         "Trollhunter's Edge"],          # ADC (Year 1 Summer; Roster)
-    "Perra": ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
-        "Duelist's Sash", "Titan Carapace"],      # Tank, AD build (Year 1 Summer; Roster); every game rolls AD or SD: draft.py
+    "Perra": ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Resilience",
+        "Guardian Banner", "Warded Bulwark"],      # Tank, AD build (Year 1 Summer; Roster); every game rolls AD or SD: draft.py
     "Vyx": ["Crystal Essence", "Focus Charm", "Echo Stone", "Archmage's Orb", "Spellshredder", "Last Stand",
         "Soul Drinker"],          # SDC (Year 1 Summer; Roster)
     "Flynn": ["Flowing Cape", "Warhorn of Marching", "Pit Fighter's Belt", "Guardian Banner", "Shepherd's Crook"],   # Support (Year 1 Spring; Roster)

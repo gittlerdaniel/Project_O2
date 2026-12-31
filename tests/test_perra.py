@@ -48,7 +48,7 @@ def test_each_game_rolls_ad_or_sd():
     ad = next(r for r in rolls if r[0] == "AD")
     sd = next(r for r in rolls if r[0] == "SD")
     assert ad[2][0] == "Talon Strike" and sd[2][0] == "Chi Guardian"         # Roster skill orders
-    assert "Bloodthirst" in ad[1] and "Soul Drinker" in sd[1]
+    assert ad[1][2:4] == ["Pit Fighter's Belt", "Titan Carapace"] and sd[1][2:4] == ["Soul Drinker", "Titan Carapace"]
     assert roll_style("Perra", "Jungle", 3, "B")[1][2] == "Beastbane Harness"
     assert roll_style("Vyx", "SDC", 3, "A") is None                          # only hybrids roll
 

@@ -81,3 +81,18 @@ def test_duel_puts_two_heroes_against_each_other_every_game(monkeypatch):
         jg = {t: next(n for n, _, p in g[t][0] if p == "Jungle") for t in "AB"}
         assert jg == ({"A": "Lilith", "B": "Jiao"} if seed % 2 else {"A": "Jiao", "B": "Lilith"})
         assert not {n for n, _, _ in g["A"][0]} & {n for n, _, _ in g["B"][0]}
+
+
+def test_style_and_position_switches(monkeypatch):
+    """O2_STYLE and O2_FEATURE_POS (Dan, Dec 31): Perra in the asked position in every game, with the asked build."""
+    from o2.draft import roll_game, roll_style
+    monkeypatch.setenv("O2_UNLOCK", "Perra")
+    monkeypatch.setenv("O2_FEATURE_SHARE", "1")
+    for want in ("Jungle", "Tank"):
+        monkeypatch.setenv("O2_FEATURE_POS", want)
+        for seed in range(20):
+            g = roll_game(seed, featured=["Perra"])
+            assert [pos for t in "AB" for n, _, pos in g[t][0] if n == "Perra"] == [want]
+    for style in ("AD", "SD"):
+        monkeypatch.setenv("O2_STYLE", style)
+        assert all(roll_style("Perra", "Jungle", s, "A")[0] == style for s in range(20))
