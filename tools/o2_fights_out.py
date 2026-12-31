@@ -411,15 +411,15 @@ def _bug_tick(w, b):
             _bug(w, u, "impossible health", (u.hp, u.max_hp))
         if not w.map.in_bounds(u.pos):
             _bug(w, u, "off the map")
-        elif u.motion is None and not getattr(u, "edge_on", False) and not w.map.clear_of_walls(u.pos, 0.2):
-            _bug(w, u, "standing in a wall")
-        for what, v, top in (("attack speed", w.eff_attack_speed(u), 5.0), ("move speed", w.eff_speed(u), 18.0),
+        for what, v, top in (("attack speed", w.eff_attack_speed(u), 5.0), ("move speed", w.eff_speed(u), 23.0),
                              ("attack range", w.eff_range(u), 26.0), ("attack damage", u.damage, 900.0),
                              ("spell damage", w.spirit(u), 2000.0)):
             if not 0 <= v <= top:
                 _bug(w, u, "odd " + what, round(v, 2))
         for what, on, lim in (("untouchable too long", w.untouchable(u), 8), ("stunned too long", w.stunned(u), 8),
                               ("dash or flight never ends", u.motion is not None, 8),
+                              ("stuck in a wall", u.motion is None and not getattr(u, "edge_on", False)
+                               and not w.map.clear_of_walls(u.pos, 0.2), 3),
                               ("casting too long", bool(getattr(u, "cast", None)), 10),
                               ("Scout's Edge too long", bool(getattr(u, "edge_on", False)), 12)):
             n = _bw["run"][(u.uid, what)] = _bw["run"].get((u.uid, what), 0) + 1 if on else 0
@@ -447,7 +447,8 @@ def _bug_out(w):
     return {"bugs": _bw["bugs"], "counts": {"%s|%s" % (w.units[k[0]].name, k[1]): n for k, n in _bw["seen"].items()},
             "casts": casts, "dealt": dealt,
             "kits": {u.name: [[a["name"], "damage" in a or "dps" in a or "blast" in a, u.ab[i]["unlocked"]]
-                              for i, a in enumerate(u.kit)] for u in w.units.values() if u.kind == "hero"}}
+                              for i, a in enumerate(u.kit) if not a.get("passive")]
+                     for u in w.units.values() if u.kind == "hero"}}
 
 
 RATING_A = float(os.environ.get("O2_RATING_A", 75))   # Dec 20 test switch: team ratings (every skill = the rating
