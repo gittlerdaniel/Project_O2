@@ -31,7 +31,7 @@ def pit(gm, nav, snap=SNAP):
         u.position = pos
         starter = {"Support": "Beggar's Purse", "Jungle": "Hunter's Knife"}.get(pos, "Shield")
         starter = {"Ormund": "Beggar's Purse", "Thalia": "Blade"}.get(name, starter)
-        for it in (starter, "Regen Flask") + items:
+        for it in (starter, "Vital Tonic") + items:
             u.souls = 10 ** 6
             assert w.buy(u.uid, it, anywhere=True)
         level(w, u, lv)

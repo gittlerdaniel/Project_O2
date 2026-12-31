@@ -1,4 +1,4 @@
-"""Starter items, the Regen Flask, Safeguard and Prowler (Dan, Dec 14; Items doc "Starter items" and Tier 1 24-25)."""
+"""Starter items, the Vital Tonic, Safeguard and Prowler (Dan, Dec 14; Items doc "Starter items" and Tier 1 24-25)."""
 import math
 
 import pytest
@@ -53,11 +53,11 @@ def test_growing_health_is_added_to_current_health(gm, nav):
 
 def _flask_fight(gm, nav, drink):
     w = arena(gm, nav)
-    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Regen Flask",)))
+    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Vital Tonic",)))
     e = quiet(hero(w, "B", "Warden", (176.0, 228.0)))
     u.hp = 500.0
     if drink:
-        assert w.order_item(u.uid, "Regen Flask")
+        assert w.order_item(u.uid, "Vital Tonic")
     w.order_attack(e.uid, u.uid)
     run(w, 6.0)
     return w, u
@@ -68,9 +68,9 @@ def test_flask_keeps_healing_through_damage_and_refills_in_base(gm, nav):
     w, u = _flask_fight(gm, nav, True)
     assert math.isclose(u.hp - plain.hp, 75.0, abs_tol=1e-6)      # the full 75 went in while being hit
     assert u.flask_charges == 1
-    assert w.order_item(u.uid, "Regen Flask") and u.flask_charges == 0
+    assert w.order_item(u.uid, "Vital Tonic") and u.flask_charges == 0
     run(w, 5.1)
-    assert not w.order_item(u.uid, "Regen Flask")                  # empty
+    assert not w.order_item(u.uid, "Vital Tonic")                  # empty
     u.pos = u.base
     w.step()
     assert u.flask_charges == 2                                    # refilled in base
@@ -78,9 +78,9 @@ def test_flask_keeps_healing_through_damage_and_refills_in_base(gm, nav):
 
 def test_flask_heal_total_is_75(gm, nav):
     w = arena(gm, nav)
-    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Regen Flask",)))
+    u = quiet(hero(w, "A", "Sunshine", (176.0, 220.0), items=("Vital Tonic",)))
     u.hp = 300.0
-    w.order_item(u.uid, "Regen Flask")
+    w.order_item(u.uid, "Vital Tonic")
     run(w, 6.0)
     assert math.isclose(u.hp, 375.0, abs_tol=1e-6)
 
@@ -146,11 +146,11 @@ def test_shop_buys_starter_and_flask_then_sells_them_for_items(gm, nav):
     u.position = "ADC"
     b = Brain(w, {u.uid: "left"})
     b.shop(u)
-    assert u.items == ["Blade", "Regen Flask"] and math.isclose(u.souls, 0.0)
+    assert u.items == ["Blade", "Vital Tonic"] and math.isclose(u.souls, 0.0)
     u.items = u.items + ["Hip Dagger", "Hobbling Bolt", "Storm Gauntlet"]
     u.souls = 4800
     b.shop(u)                                                      # full: the flask goes first, then the Blade
-    assert "Regen Flask" not in u.items and "Longbow of the Marches" in u.items
+    assert "Vital Tonic" not in u.items and "Longbow of the Marches" in u.items
 
 
 def test_junglers_and_supports_keep_their_starter(gm, nav):

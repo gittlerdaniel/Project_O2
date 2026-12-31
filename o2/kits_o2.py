@@ -469,9 +469,9 @@ KITS_O2 = {
          "cd": T(115, 90, 90, 90)},
     ],
     "Vyx": [                                                    # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
-        {"name": "Overcast", "kind": "overcast", "range": T(14, 17, 17, 17), "cloud": T(4.5), "bolts": T(3, 3, 5, 5),
-         "bolt_radius": T(1.2), "offset": T(2.6), "first": T(0.6), "gap": T(0.25), "damage": T(75),
-         "sd": T(0.30, 0.30, 0.30, 0.45), "structure_bonus": T(0.50, 0.50, 0.50, 0.75), "cd": T(10, 8, 8, 8)},
+        {"name": "Overcast", "kind": "overcast", "range": T(14, 17, 17, 17), "cloud": T(3), "bolts": T(16, 16, 24, 24),
+         "bolt_radius": T(1.0), "first": T(0.25), "gap": T(0.0625), "damage": T(20),       # 1.3 rework (Dan, Dec 31)
+         "sd": T(0.15, 0.15, 0.15, 0.20), "structure_penalty": T(0.25), "cd": T(10, 8, 8, 8)},
         {"name": "Electrocution", "kind": "electro", "range": T(15), "width": T(1.3), "charge": T(1.5),
          "charge_slow": T(0.40, 0.40, 0.40, 0.10), "dmg_min": T(80, 95, 95, 95), "dmg_max": T(100, 130, 130, 130),
          "sd": T(0.65), "stun_min": T(0.25), "stun_max": T(1.25), "cd": T(15, 15, 11, 11)},
@@ -654,7 +654,7 @@ JOBS_O2 = {
               "Sharpslinger": ("Poke", ()), "Scramble": ("Escape", ()),
               "Here Marcy!": ("Engage", ("Self-defence",))},       # Roster job tags, both forms
     "Vyx": {"Overcast": ("Poke", ("Siege", "Area")), "Electrocution": ("Lock-down", ("Poke",)),
-            "Tailwind": ("Mobility", ("Waveclear",)), "Perfect Storm": ("Burst", ("Siege",))},   # Roster job tags
+            "Tailwind": ("Mobility", ("Waveclear", "Escape")), "Perfect Storm": ("Burst", ("Siege",))},   # Roster job tags
     "Perra": {"Talon Strike": ("Self-buff", ("Waveclear",)), "Chi Guardian": ("Burst", ("Waveclear",)),
               "Wingbeat": ("Escape", ("Peel",)), "Sky Dive": ("Engage", ("Burst", "Area"))},       # Roster job tags
     "Szaro": {"Fang Bullets": ("Waveclear", ("Self-buff",)), "Pinpoint": ("Lock-down", ("Peel",)),
@@ -663,7 +663,7 @@ JOBS_O2 = {
 
 # Item builds (Dan, Dec 15 design chat, handoff part A): every launch Hero's build from the Hero Roster's "Build and
 # skill order" table for its first position - the early buys, then the core, then the finish, bought in that order.
-# The starter and the regen flask are bought separately at the start (brain.starter_of); Junglers keep Hunter's
+# The starter and the Vital Tonic are bought separately at the start (brain.starter_of); Junglers keep Hunter's
 # Knife and Supports keep Beggar's Purse all game, so their lists hold one Tier 2 fewer. Situational swaps in the
 # Roster ("Wound Fester in place of Reaper's Scythe against healers" and the like) are not modelled.
 # Second positions: draft.POSITION_BUILDS.

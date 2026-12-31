@@ -49,6 +49,8 @@ LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the t
 LAVA_HEALED = 1.5
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
 ELECTRO_EDGE = 13.5        # PICK (Dec 16): release Electrocution when the target is past this (of 15 m)...
+OVERCAST_LEAD = 0.45       # s ahead of a walking Hero that Vyx puts the middle of her cloud (PICK, 1.3)
+TAIL_SAFE = 8.0            # Vyx doesn't dash at a wave if it would leave her this close to an enemy Hero (PICK, 1.3)
 ELECTRO_CLOSE = 4.0        # ...or an enemy Hero is this close to Vyx          # PICK (Dec 16): s since a heal that counts as "being healed"
 GAP_LOW = 0.40             # Dan, Dec 16: Wingbeat gap-close only on a target under 40% health...
 GAP_MIN = 4.0              # ...4 m to her reach + the recoil away (Dan's 4-6.6 m) and walking away
@@ -132,7 +134,7 @@ class JobsMixin:
             dmg += stat(a, "ad", t) * u.damage
         if "sd" in a:
             dmg += stat(a, "sd", t) * self.w.spirit(u)
-        return dmg
+        return dmg * 2 if a["kind"] == "overcast" else dmg     # about 2 bolts of the storm on a walking Hero
 
     def _reach(self, u, a, t, v):
         """Can this ability reach v from where u stands, and with what order arguments? Engine step 4 (Dan, Dec 18):
@@ -165,6 +167,8 @@ class JobsMixin:
             return v.pos
         d = _d(u.pos, v.pos)
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
+        if a["kind"] == "overcast":                 # the cloud goes where he'll be as the storm gets going (PICK)
+            eta = OVERCAST_LEAD
         if eta <= 0:
             return v.pos
         go = sp * eta
@@ -226,11 +230,8 @@ class JobsMixin:
             return False, {}                               # Flynn: _outrun_upkeep decides it, a heal first (1.2.1)
         if k in ("scramble", "here_marcy"):
             return False, {}                               # escape only / o2_upkeep (Dan, Dec 16)
-        if k == "overcast":                                # Vyx: the top bolt on the Hero (PICK)
-            off = stat(a, "offset", t)
-            L = d or 1.0
-            c = (v.pos[0] - (v.pos[0] - u.pos[0]) / L * off, v.pos[1] - (v.pos[1] - u.pos[1]) / L * off)
-            return _d(u.pos, c) <= stat(a, "range", t), {"point": c}
+        if k == "overcast":                                # Vyx: the cloud over the Hero, led by _lead_aim (1.3)
+            return d <= stat(a, "range", t), {"point": v.pos}
         if k == "electro":                                 # Vyx: start channelling at a Hero in line reach
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "tailwind":
@@ -562,6 +563,9 @@ class JobsMixin:
                        "scramble"):                        # Flynn's Scramble: tumble away (Dec 16)
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
+            elif k == "tailwind":                          # 1.3 (Dan, Dec 31): Vyx dashes away too
+                L = stat(a, "distance", t)
+                kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k == "current":                           # Dec 18: Maelyn lays Rushing Current the way she runs
                 L = stat(a, "range", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
@@ -824,8 +828,10 @@ class JobsMixin:
 
     def _vyx_upkeep(self, u):
         """Electrocution (Dan, Dec 16): channel to full, but release early when the target is about to leave the
-        15 m line (past ELECTRO_EDGE m) or an enemy Hero gets within ELECTRO_CLOSE m. Tailwind (Dan, Dec 16): dash
-        when the cone would catch 3+ enemy troopers (waveclear) or an enemy Hero (trade)."""
+        15 m line (past ELECTRO_EDGE m) or an enemy Hero gets within ELECTRO_CLOSE m. Tailwind (1.3, Dan, Dec 31: she
+        kept dashing into Heroes and dying): sideways out of an ability aimed at her; at 3+ enemy troopers when that
+        doesn't end near an enemy Hero; at a Hero only when clearly winning the fight or the cone kills. Overcast (1.3):
+        on the structure her team is hitting."""
         w = self.w
         ec = getattr(u, "electro", None)
         if ec:
@@ -836,10 +842,41 @@ class JobsMixin:
             if foes and (_d(foes[0].pos, u.pos) > ELECTRO_EDGE or _d(foes[0].pos, u.pos) <= ELECTRO_CLOSE):
                 w.order_cast(u.uid, ec["slot"], recast=True, point=foes[0].pos)
             return
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "overcast"), None)
+        if i is not None and u.alive and self._ready(u, i) and not getattr(u, "cast", None):
+            a, t = u.kit[i], u.ab[i]["tier"]
+            sg = self.state.get(u.uid, {}).get("siege")
+            s = w.units.get(sg["sid"]) if sg else None
+            if s is None and u.mode == "attack":
+                s = w.units.get(u.target)
+            if s is not None and s.kind == "structure" and s.alive and _d(s.pos, u.pos) <= stat(a, "range", t) and \
+                    (u.target == s.uid or any(m.target == s.uid and m.mode == "attack" and m.alive for m in w.units.values()
+                                              if m.kind == "hero" and m.team == u.team)):
+                if w.order_cast(u.uid, i, point=s.pos):
+                    self._job_note(u, a, "Siege")
         i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "tailwind"), None)
         if i is None or not u.alive or not self._ready(u, i) or getattr(u, "cast", None):
             return
         a, t = u.kit[i], u.ab[i]["tier"]
+        L = stat(a, "distance", t)
+        heroes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        for f in heroes:                                   # dodge: sideways, to the side further from their Heroes
+            c = getattr(f, "cast", None)
+            if not c or _d(f.pos, u.pos) > 20.0 or f.kit[c["slot"]]["kind"] in NO_DMG_KINDS_J or \
+                    not (c.get("point") is not None and _d(c["point"], u.pos) <= 3.0):
+                continue
+            if not 0.15 <= c["fire_at"] - w.t <= 0.6 or w.roll("tail_dodge", u.name, int(w.t // JOB_WINDOW)) >= right_chance(u):
+                continue
+            gap = _d(f.pos, u.pos) or 1.0
+            nx, ny = -(f.pos[1] - u.pos[1]) / gap, (f.pos[0] - u.pos[0]) / gap
+            sides = [(u.pos[0] + s_ * nx * L, u.pos[1] + s_ * ny * L) for s_ in (1, -1)]
+            pt = max(sides, key=lambda p: (round(min(_d(h.pos, p) for h in heroes), 3), p))
+            if w.order_cast(u.uid, i, point=pt):
+                self._job_note(u, a, "Mobility")
+                return
+        fight = self.state.get(u.uid, {}).get("fight")
+        winning = self._engage_worth_escape(u, fight)
+        cone_dmg = stat(a, "damage", t) + stat(a, "sd", t) * w.spirit(u)
         from .abilities import in_cone
         reach = stat(a, "distance", t) + stat(a, "length", t)
         cands = sorted((f for f in w.units.values() if f.alive and f.team != u.team and f.kind in ("hero", "trooper")
@@ -851,9 +888,12 @@ class JobsMixin:
             dd = ((f.pos[0] - u.pos[0]) / L, (f.pos[1] - u.pos[1]) / L)
             end = (u.pos[0] + dd[0] * stat(a, "distance", t), u.pos[1] + dd[1] * stat(a, "distance", t))
             inside = [g for g in cands if in_cone(end, dd, g.pos, stat(a, "length", t), stat(a, "angle", t) / 2)]
-            if any(g.kind == "hero" for g in inside) or sum(g.kind == "trooper" for g in inside) >= 3:
+            hit = [g for g in inside if g.kind == "hero"]
+            kill = any(cone_dmg * (1 - w.resist(g, "sd", src=u)) >= g.hp for g in hit)
+            wave = sum(g.kind == "trooper" for g in inside) >= 3 and all(_d(h.pos, end) > TAIL_SAFE for h in heroes)
+            if kill or (hit and winning) or wave:
                 if w.order_cast(u.uid, i, point=f.pos):
-                    self._job_note(u, a, "Mobility" if any(g.kind == "hero" for g in inside) else "Waveclear")
+                    self._job_note(u, a, "Finisher" if kill else "Engage" if hit and winning else "Waveclear")
                 return
 
     def _mason_upkeep(self, u):

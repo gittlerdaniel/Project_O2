@@ -120,7 +120,7 @@ def run_laning(seed=0, rating_a=75, rating_b=75, minutes=10.0, jungle=False, ski
             if low and not was_low[uid]:
                 low_samples.append((uid, w.t))
             elif was_low[uid] and not low:
-                back_up.append((uid, w.t))                        # healed back over the line (Regen Flask, Dec 14)
+                back_up.append((uid, w.t))                        # healed back over the line (Vital Tonic, Dec 14)
             was_low[uid] = low
     return w, b, {"tower_ticks": tower_ticks, "dive_ticks": dive_ticks, "low": low_samples, "back_up": back_up}
 

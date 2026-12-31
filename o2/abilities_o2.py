@@ -2508,23 +2508,26 @@ class O2AbilityMixin:
         return [s_ for s_ in self.units.values() if s_.kind == "structure" and s_.alive and s_.team != u.team
                 and dist(s_.pos, p) <= r + STRUCT_RADIUS + 1e-9]
 
+    OVERCAST_ORDER = (2, 1, 0, 4, 5, 3, 15, 10, 7, 12, 11, 13, 6, 14, 8, 9)
+
     def overcast_points(self, u, centre, tier, a):
-        """The strike circles, facing away from Vyx (Dan, Dec 16): the top bolt farthest from her, the two lower
-        corners nearer, 2.6 m from the centre; T2 adds the centre and the bottom gap (nearest her). Firing order:
-        top, left, right, centre, bottom (PICK)."""
+        """Where the bolts land, in order (1.3, Dan, Dec 31): 16 spots that overlap and fill the small cloud, the same
+        pattern every time, turned to face away from Vyx; past 16 it starts over."""
         d = self._dir(u, (centre[0] - u.pos[0], centre[1] - u.pos[1]))
-        off = stat(a, "offset", tier)
-        rot = lambda v, deg: (v[0] * math.cos(math.radians(deg)) - v[1] * math.sin(math.radians(deg)),
-                              v[0] * math.sin(math.radians(deg)) + v[1] * math.cos(math.radians(deg)))
-        pts = [_add(centre, d, off), _add(centre, rot(d, 120), off), _add(centre, rot(d, -120), off)]
-        if stat(a, "bolts", tier) >= 5:
-            pts += [centre, _add(centre, d, -off)]
-        return pts
+        R = stat(a, "cloud", tier) - 0.9 * stat(a, "bolt_radius", tier)
+        out = []
+        for n in range(int(stat(a, "bolts", tier))):
+            k = self.OVERCAST_ORDER[n % 16]
+            r, g = R * math.sqrt((k + 0.5) / 16.0), k * 2.39996
+            x, y = r * math.cos(g), r * math.sin(g)
+            out.append((centre[0] + x * d[0] - y * d[1], centre[1] + x * d[1] + y * d[0]))
+        return out
 
     def _fire_overcast(self, u, a, c):                                   # Overcast
-        """A storm cloud within 14 m (17 at T1): bolts land in fixed 1.2 m circles, the first 0.6 s after the cast
-        and then 0.25 s apart, each 60 + 30% SD (45% at T3), +50% (+75% at T3) to structures. A Hero can read the
-        pattern and step out of a circle before its bolt."""
+        """1.3 rework (Dan, Dec 31): a small storm cloud placed over the enemy within 14 m (17 at T1). 16 light bolts
+        (24 at T2, at the same pace) rain over it from 0.25 s after the cast. You aim the cloud, not a bolt: placed on
+        a Hero it hits a few times even if he walks out, more if he's held in it. No dodge roll; the way out is to
+        leave. The bolts hit structures for less."""
         tier = c["tier"]
         pt = c.get("point") or u.pos
         R = stat(a, "range", tier)
@@ -2532,18 +2535,15 @@ class O2AbilityMixin:
             pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
         r = stat(a, "bolt_radius", tier)
         for k, p in enumerate(self.overcast_points(u, pt, tier, a)):
-            when = stat(a, "first", tier) + k * stat(a, "gap", tier)
-
-            def bolt(p=p, when=when, u=u, a=a, tier=tier, r=r):
+            def bolt(p=p, u=u, a=a, tier=tier, r=r):
                 dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
-                got = [v for v in self.enemies_near(u, p, r, pos={})
-                       if not self._area_dodge(u, v, p, r, when, a["name"])]
+                got = self.enemies_near(u, p, r, pos={})
                 for v in got:
                     self.deal(u, v, dmg, "sd", a["name"])
                 for st_ in self._enemy_structures_near(u, p, r):
-                    self.deal_siege(u, st_, dmg * (1 + stat(a, "structure_bonus", tier)), "sd", a["name"])
+                    self.deal_siege(u, st_, dmg * (1 - stat(a, "structure_penalty", tier)), "sd", a["name"])
                 self.event("overcast_bolt", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
-            self.after(when, bolt)
+            self.after(stat(a, "first", tier) + k * stat(a, "gap", tier), bolt)
         self.event("overcast", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)))
 
     def _fire_electro(self, u, a, c):                                    # Electrocution: start channelling

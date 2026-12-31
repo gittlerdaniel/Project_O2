@@ -231,7 +231,7 @@ class Unit:
         self.deaths = 0
         self.respawn_at = None
         self.hit_hero_at = -1e9       # last time this Hero damaged an enemy Hero
-        self.flask_charges = 0        # Regen Flask charges (Dan, Dec 14)
+        self.flask_charges = 0        # Vital Tonic charges (Dan, Dec 14)
         self.hit_hero_victim = None
         # structures
         self.skind = None

@@ -10,9 +10,9 @@ BASE = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "o2_
 
 
 @pytest.mark.parametrize("hero,name,key,want", [
-    ("Jiao", "Still Point", "bonus", T(35, 60, 60, 60)),
+    ("Jiao", "Still Point", "bonus", T(60, 85, 85, 85)),
     ("Jiao", "Still Point", "missing", T(0.08, 0.125, 0.125, 0.125)),
-    ("Kairon", "Portrait Paint", "heal", T(60, 80, 80, 80)),
+    ("Kairon", "Portrait Paint", "heal", T(60, 100, 100, 100)),
     ("Kairon", "Portrait Paint", "heal_sd", T(0.15, 0.15, 0.15, 0.45)),
     ("Qadir", "Starlit Chalice", "heal", T(90, 115, 115, 115)),
     ("Rev", "Warden's Veil", "duration", T(5, 5, 7, 7)),
