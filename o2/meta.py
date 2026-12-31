@@ -32,6 +32,9 @@ PRO_WEIGHT, PRO_PRIOR = 0.80, 100.0  # 0.80 from 1.2 (Dan, Dec 28; was 0.50): re
 OWN_WEIGHT, OWN_PRIOR = 0.15, 20.0   # PICK: the team's own results on the Hero
 LISTEN = (0.4, 1.6)                  # PICK: from coaches who trust their own view to coaches who follow results
 PRO_CAP, PRO_STEP = 6.4, 1.0         # from 1.2 (Dan, Dec 28; was 4.0 and 0.5). PICK: the most results can move a rating in all, and in one week
+EXPECT = 0.5                         # from 1.3 (Dan, Dec 30): the test batches are the undercurrent and results nudge from
+                                     # there. A Hero is judged against a point this far from 50 to what the team thinks he
+                                     # is worth: a 55.8 Hero who wins half his games is a letdown (was: judged against 50)
 PRO_ENOUGH = 0.5                     # PICK: a Hero with under half the average Hero's games is left out
 # Patch day (Dan, Dec 28): every coach makes his own guess at how strong each new or changed Hero is. How far off he is, by
 # Drafting: a poor drafter by about 6 points, a great one by about 1; a changed Hero, whom everyone knows, by half that.
@@ -95,21 +98,22 @@ def listen(team):
     return round(random.Random("listen-" + _who(team)).uniform(*LISTEN), 3)
 
 
-def _pull(games, wins, prior):
-    """Win rate minus 50, with `prior` extra even games."""
-    return 100.0 * (wins + 0.5 * prior) / (games + prior) - 50.0
+def _pull(games, wins, prior, expect=50.0):
+    """Win rate minus what was expected, with `prior` extra games that went as expected."""
+    return (100.0 * wins + expect * prior) / (games + prior) - expect
 
 
-def pro_shift(record, own=None, listens=1.0):
+def pro_shift(record, own=None, listens=1.0, base=None):
     """{Hero: points added to one team's rating}. record: {Hero: [games, wins]} for all teams; own: the same for this
-    team. A Hero with under PRO_ENOUGH of the average Hero's games gets nothing from the first part: 0-6 says nothing when
+    team. base: {Hero: this team's read of the general meta}, what it expects of him (EXPECT). A Hero with under PRO_ENOUGH of the average Hero's games gets nothing from the first part: 0-6 says nothing when
     the others have 20 or 30 (Dan, Dec 25)."""
     out, own = {}, own or {}
+    expect = {h: 50.0 + EXPECT * ((base or {}).get(h, 50.0) - 50.0) for h in record}
     enough = PRO_ENOUGH * sum(g for g, _ in record.values()) / max(1, len(record))
     for h, (g, w) in record.items():
-        x = listens * PRO_WEIGHT * _pull(g, w, PRO_PRIOR) if g >= enough else 0.0
+        x = listens * PRO_WEIGHT * _pull(g, w, PRO_PRIOR, expect[h]) if g >= enough else 0.0
         if h in own:
-            x += OWN_WEIGHT * _pull(*own[h], OWN_PRIOR)
+            x += OWN_WEIGHT * _pull(*own[h], OWN_PRIOR, expect[h])
         out[h] = max(-PRO_CAP, min(PRO_CAP, x))
     return out
 

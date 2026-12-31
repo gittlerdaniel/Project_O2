@@ -172,7 +172,7 @@ class Year:
         for t in self.all_teams():
             r = self.read_for(t)
             r.own = meta.own_view(t, sorted(r.read), lambda h: f"{self.year}-{since.get(h, 0)}")
-            aim = meta.pro_shift(record, own.get(t["name"]), meta.listen(t))
+            aim = meta.pro_shift(record, own.get(t["name"]), meta.listen(t), r.read)
             r.pro, r.trust = meta.pro_step(getattr(r, "pro", {}), aim, fresh), meta.trust(t)
 
     def week_reads(self, played):
