@@ -811,7 +811,10 @@ class TeamPlanMixin:
                 self._cast_at(u, m, ("cone_strike", "stance", "bolt", "orb", "net", "chill_cone", "drain_cone",
                                      "spray", "aura", "spin", "self_bomb", "pulse", "slam", "self_barrier",
                                      "self_buff", "reflect_barrier", "rally", "dot", "sweep", "chain", "fireball",
-                                     "ground_zone", "empower", "scatter", "talon", "chi_guardian"))
+                                     "ground_zone", "empower", "scatter", "talon", "chi_guardian",
+                                     "cask", "whirl", "murk"))     # 1.3 (Dan, Dec 30): Yago, Torvar and Ivar cast nothing
+                if _d(u.pos, m.pos) <= self.w.eff_range(u) + 1.0:  # on camps before
+                    self._cast_at(u, m, ("chug",))
                 if u.mode != "camp":
                     self.w.order_clear_camp(u.uid, u.goal)
 
