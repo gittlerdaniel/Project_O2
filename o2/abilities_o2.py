@@ -4553,8 +4553,8 @@ class O2AbilityMixin:
         return bool(getattr(u, "edge_on", False)) and self._has(u, "edge")
 
     def _fire_edge(self, u, a, c):                                       # Scout's Edge (ultimate)
-        """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +3 m attack range, and
-        the cast resets Fang Bullets, Pinpoint and Shed Skin; from T2 +5% move speed and attack speed. If it ends
+        """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +2 m attack range (+4 at
+        T2), +10% move speed and attack speed, and the cast resets Fang Bullets, Pinpoint and Shed Skin. If it ends
         while he stands in a wall he steps to the nearest open spot (PICK, as Night Flight's landing)."""
         tier = c["tier"]
         dur = stat(a, "duration", tier)

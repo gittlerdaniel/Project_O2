@@ -14,7 +14,7 @@ def move(hero, name):
 def test_1013_move_numbers():
     assert move("Szaro", "Pinpoint")["cd"] == T(18, 18, 18, 15)
     assert move("Szaro", "Fang Bullets")["cd"] == T(14, 14, 14, 10)
-    assert move("Szaro", "Scout's Edge")["cd"] == T(80, 80, 80, 50)
+    assert move("Szaro", "Scout's Edge")["cd"] == T(85, 85, 85, 55)   # 1.3 (Dan, Dec 31)
     sh = move("Hildy", "Shatter")
     assert sh["damage"] == T(60, 60, 95, 95) and sh["cd"] == T(10, 10, 10, 8)
     rr = move("Hildy", "Runic Ritual")

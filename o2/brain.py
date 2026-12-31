@@ -844,6 +844,9 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         for uid, (d, st) in held.items():           # their own decisions stand
             w.units[uid].__dict__ = d
             self.state[uid] = st
+        for uid in self.lanes:                      # 1.3: Szaro finishes crossing the wall he started over
+            if getattr(w.units[uid], "edge_run", None) is not None:
+                self._edge_run(w.units[uid])
 
     def _last_hit(self, u):
         w, st = self.w, self.state[u.uid]

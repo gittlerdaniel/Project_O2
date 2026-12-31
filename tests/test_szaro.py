@@ -144,3 +144,44 @@ def test_ai_scouts_edge_as_a_fight_reset(gm, nav):
     b._szaro_upkeep(u)
     run(w, 0.1)
     assert ev(w, "scouts_edge") and u.ab[0]["cd_until"] <= w.t + 1e-9
+
+
+def test_scouts_edge_13_numbers(gm, nav):                                   # 1.3 (Dan, Dec 31)
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (100.0, 200.0), tiers=(None, None, None, 2))
+    sp, rate = w.eff_speed(u), w.eff_attack_speed(u)
+    cast(w, u, 3)
+    run(w, 0.1)
+    assert math.isclose(w.eff_range(u), 16.0)                                # +2 m, +2 m more from T2
+    assert w.eff_speed(u) > sp * 1.05 and w.eff_attack_speed(u) > rate * 1.05
+
+
+def _chased(gm, nav, spot, foe, hp):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", spot, tiers=(0, 0, 0, 0))
+    e = hero(w, "B", "Captain", foe, dummy=True)
+    b = Brain(w, {u.uid: "mid", e.uid: "mid"})
+    run(w, 0.1)
+    b.state[u.uid]["fight"] = {"call": "retreat"}
+    u.hp = hp * u.max_hp
+    b._szaro_upkeep(u)
+    return w, u, e, b
+
+
+def test_ai_scouts_edge_runs_over_a_wall_when_chased(gm, nav):              # 1.3 (Dan, Dec 31)
+    foe = (WALL_A[0] - 4.0, WALL_A[1])
+    w, u, e, b = _chased(gm, nav, WALL_A, foe, 0.45)
+    p = getattr(u, "edge_run", None)
+    assert p is not None and not nav.walkable_line(WALL_A, p)
+    for _ in range(25):
+        b._edge_run(u)
+        w.step()
+    assert math.dist(u.pos, p) <= 1.5 and u.edge_run is None                # across
+
+
+def test_ai_scouts_edge_is_kept_while_healthy(gm, nav):
+    w, u, e, b = _chased(gm, nav, WALL_A, (WALL_A[0] - 4.0, WALL_A[1]), 0.90)
+    u.ab[0]["cd_until"] = u.ab[1]["cd_until"] = w.t + 5.0
+    b._szaro_upkeep(u)
+    assert not getattr(u, "cast", None) and not ev(w, "scouts_edge")        # retreating but healthy: not spent on a reset

@@ -59,9 +59,10 @@ REJOIN_FOUGHT = 2.0        # PICK: an ally Hero who hit or was hit by an enemy H
 DIVE_FOLLOW = 10.0         # PICK (1.3, Dan, Dec 31): Sky Dive needs a teammate this close to the target, or a kill
 DIVE_LOW = 0.40            # PICK: under this health Perra only dives for a kill
 SHED_NEAR = 15.0           # PICK (Dec 16): Shed Skin only with an enemy Hero this close
-EDGE_LOW = 0.35            # Dan, Dec 16: Scout's Edge escape under 35% health...
+EDGE_LOW = 0.50            # Scout's Edge escape under this health (1.3, Dan, Dec 31: earlier; was 35%)...
 EDGE_NEAR = 10.0           # ...with an enemy Hero within 10 m...
-EDGE_WALL = 12.0           # ...and a wall between him and a point this far toward his base (PICK)
+EDGE_WALL = 12.0           # ...over a wall this far away, if there is one (PICK)
+EDGE_DETOUR = 1.5          # a wall worth crossing: walking around it takes this many times as long (PICK)
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
@@ -1067,8 +1068,10 @@ class JobsMixin:
     def _szaro_upkeep(self, u):
         """Szaro (Dan, Dec 16). Shed Skin: as soon as an enemy's regular move stuns, roots, tethers, leashes, taunts
         or fears him with an enemy Hero within SHED_NEAR m (PICK). Scout's Edge: (1) fight reset - an enemy Hero
-        within his reach + 3 m and at least two of his three moves on cooldown; (2) escape - under EDGE_LOW health
-        with an enemy Hero within EDGE_NEAR m and a wall between him and a point EDGE_WALL m toward his base."""
+        within his reach + 3 m and at least two of his three moves on cooldown, not while retreating; (2) escape (1.3,
+        Dan, Dec 31), checked first - under EDGE_LOW health, retreating or already alone with an enemy Hero within
+        EDGE_NEAR m: over a wall that makes the chaser go around (_edge_wall), or for its speed and a fresh Shed Skin
+        when no wall is near and Shed Skin is on cooldown."""
         w = self.w
         if not u.alive or getattr(u, "cast", None):
             return
@@ -1090,18 +1093,54 @@ class JobsMixin:
             elif a["kind"] == "edge":
                 if w.stunned(u) or u.motion is not None:
                     continue
+                call = (self.state.get(u.uid, {}).get("fight") or {}).get("call")
+                near = [f for f in foes if _d(f.pos, u.pos) <= EDGE_NEAR]
+                if u.hp < EDGE_LOW * u.max_hp and near and call != "fight":
+                    p = self._edge_wall(u, foes)
+                    if p is not None or not self._ready(u, 2):
+                        if w.order_cast(u.uid, i):
+                            self._job_note(u, a, "Escape" if p is None else "Mobility")
+                            if p is not None:
+                                u.edge_run, u.edge_run_at = p, w.t
+                            return
                 down = sum(1 for j in range(3) if u.ab[j]["unlocked"] and not self._ready(u, j))
-                if down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
+                if call != "retreat" and down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
                     if w.order_cast(u.uid, i):
                         self._job_note(u, a, "Self-buff")
                         return
-                if u.hp < EDGE_LOW * u.max_hp and any(_d(f.pos, u.pos) <= EDGE_NEAR for f in foes):
-                    dx, dy = u.base[0] - u.pos[0], u.base[1] - u.pos[1]
-                    L = (dx * dx + dy * dy) ** 0.5 or 1.0
-                    p = (u.pos[0] + dx / L * EDGE_WALL, u.pos[1] + dy / L * EDGE_WALL)
-                    if not w.nav.walkable_line(u.pos, p) and w.order_cast(u.uid, i):
-                        self._job_note(u, a, "Mobility")
-                        return
+
+    def _edge_wall(self, u, foes):
+        """Szaro's way out over a wall (1.3): a spot EDGE_WALL m away on the other side of a wall that takes a chaser
+        EDGE_DETOUR times as long to walk around, further from every enemy Hero near; toward his base first. None if none."""
+        w = self.w
+        bx, by = u.base[0] - u.pos[0], u.base[1] - u.pos[1]
+        L = (bx * bx + by * by) ** 0.5 or 1.0
+        near = [f for f in foes if _d(f.pos, u.pos) <= SHED_NEAR]
+        for deg in (0, 25, -25, 50, -50, 75, -75, 100, -100):
+            c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+            dx, dy = (bx * c - by * s) / L, (bx * s + by * c) / L
+            p = (u.pos[0] + dx * EDGE_WALL, u.pos[1] + dy * EDGE_WALL)
+            if not (w.map.in_bounds(p) and w.map.clear_of_walls(p, 0.5)) or w.nav.walkable_line(u.pos, p) \
+                    or any(_d(p, f.pos) <= _d(u.pos, f.pos) + 2.0 for f in near):
+                continue
+            path = w.nav.find_path(u.pos, p)
+            walk = sum(_d(path[k], path[k + 1]) for k in range(len(path) - 1)) if path and len(path) > 1 else 1e9
+            if walk >= EDGE_DETOUR * EDGE_WALL:
+                return p
+        return None
+
+    def _edge_run(self, u):
+        """Keep him going over that wall until he is across, whatever else he decides (every tick, from brain.tick)."""
+        p, w = getattr(u, "edge_run", None), self.w
+        if p is None:
+            return
+        on = getattr(u, "edge_on", False)
+        if not on and u.alive and w.t <= u.edge_run_at + 0.3:
+            return                                         # the cast is still on its way
+        if not u.alive or not on or _d(u.pos, p) <= 1.0:
+            u.edge_run = None
+        elif getattr(u, "cast", None) is None and u.motion is None and (u.mode != "move" or getattr(u, "goal", None) != p):
+            w.order_move(u.uid, p)
 
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's

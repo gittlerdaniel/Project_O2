@@ -20,7 +20,7 @@ def test_1015_move_numbers():
     assert move("Vyx", "Overcast")["damage"] == T(20)                    # 1.3 rework: many small bolts
     assert move("Hildy", "Mason's Mark")["range"] == T(10, 10, 13, 13)
     assert move("Szaro", "Fang Bullets")["barb"] == T(12, 15, 15, 15)
-    assert move("Szaro", "Scout's Edge")["range_flat"] == T(2)
+    assert move("Szaro", "Scout's Edge")["range_flat"] == T(2, 2, 4, 4)   # 1.3 (Dan, Dec 31): +2 m at T2
     assert MOUNT_O2["Flynn"]["foot_speed"] == 6.7
 
 
