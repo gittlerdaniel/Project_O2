@@ -246,10 +246,10 @@ KITS_O2 = {
     ],
     "Rhomir": [
         # Dec 15 (Dan): Rhomir buff - Grand Salvo 45 dmg, 15% SD (T3 +10%); Shove Off 70 (100 at T1); Change of Scenery 30% SD (T2 +15%)
-        {"name": "Grand Salvo", "kind": "salvo", "range": T(12, 12, 15, 15), "missiles": T(5, 7, 7, 7), "gap": T(0.15),
-         "cast": T(0.25), "speed": T(35), "damage": T(55), "sd": T(0.25, 0.25, 0.25, 0.35), "cd": T(12, 12, 10, 10)},
+        {"name": "Grand Salvo", "kind": "salvo", "range": T(12, 12, 12, 15), "missiles": T(5, 7, 7, 7), "gap": T(0.15),
+         "cast": T(0.25), "speed": T(35), "damage": T(55), "sd": T(0.25, 0.25, 0.25, 0.35), "cd": T(12, 12, 8, 8)},
         {"name": "Forcecage", "kind": "cage", "range": T(12, 14, 14, 14), "cast": T(0.25), "delay": T(0.5), "radius": T(6),
-         "duration": T(4, 5, 5, 5), "slow": T(0.60), "slow_time": T(2.5, 2.5, 2.5, 3.5), "cd": T(19, 19, 15, 15)},
+         "duration": T(4, 5, 5, 5), "slow": T(0.60), "slow_time": T(2.5, 2.5, 2.5, 3.5), "cd": T(18, 18, 14, 14)},
         {"name": "Shove Off", "kind": "shove", "radius": T(4, 4, 4, 5), "cast": T(0.25), "damage": T(70, 95, 95, 95),
          "sd": T(0.30), "knockback": T(4, 4, 4, 6), "knock_time": T(0.5), "as_slow": T(0.3, 0.5, 0.5, 0.5),
          "as_time": T(3), "cd": T(14, 14, 10, 10)},
