@@ -31,7 +31,7 @@ def cast(w, u, slot, **kw):
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
-            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.11, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
+            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.123, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.105, 0.115),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
             "Mara": (675, 80, 59, 3.4, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
@@ -315,7 +315,7 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 75)) < 1.0 and abs(a.hp - (300 + 30)) < 1.5  # he heals 40% (T1 since 1.2); 1.2: 75
+    assert abs(m.hp - (300 + 70)) < 1.0 and abs(a.hp - (300 + 28)) < 1.5  # he heals 40% (T1 since 1.2); 1.3: 70
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)
@@ -348,7 +348,7 @@ def test_infect_refreshes_never_stacks(gm, nav):
     v = hero(w, "B", "Mara", (105.0, 220.0), dummy=True)
     cast(w, l1, 1, target=v.uid)
     run(w, 5.5)
-    assert abs(lost(v) - (10 + 0.25 * 61) * 5 * keep(w, v, "ad")) < 1.0   # 1.0.8: 25% AD, 61 AD
+    assert abs(lost(v) - (10 + 0.20 * 61) * 4 * keep(w, v, "ad")) < 1.0   # 1.3: 20% AD, 4 s
     assert len(getattr(v, "dots", [])) == 0
 
 
