@@ -385,11 +385,76 @@ def _watch_out(w):
         "damage": {f"{ab}|{kind}": round(v) for (uid, ab, kind), v in w.dmg_stats.items() if uid == u.uid}}
 
 
+# Dec 31 (Dan): bug watch (O2_BUGWATCH=1). Once a second, every Hero: impossible health, position or stats, standing in a
+# wall, in the air / untouchable / stunned / mid-dash far too long, or standing still for a minute doing nothing.
+BUGWATCH = os.environ.get("O2_BUGWATCH", "") not in ("", "0")
+_bw = {"next": 0.0, "bugs": [], "seen": {}, "run": {}, "still": {}}
+def _bug(w, u, what, detail=""):
+    k = (u.uid, what)
+    _bw["seen"][k] = _bw["seen"].get(k, 0) + 1
+    if _bw["seen"][k] == 1:
+        _bw["bugs"].append({"t": round(w.t, 1), "hero": u.name, "team": u.team, "what": what, "detail": str(detail)[:160],
+                            "pos": [round(x, 1) for x in u.pos], "mode": u.mode})
+def _bug_tick(w, b):
+    if not BUGWATCH or w.t + 1e-9 < _bw["next"]:
+        return
+    _bw["next"] = w.t + 1.0
+    import math
+    for u in w.units.values():
+        if u.kind != "hero" or not u.alive:
+            _bw["still"].pop(u.uid, None)
+            continue
+        if not all(math.isfinite(x) for x in (u.hp, u.max_hp, *u.pos, u.damage)):
+            _bug(w, u, "not a number", (u.hp, u.max_hp, u.pos, u.damage))
+            continue
+        if u.hp <= 0 or u.hp > u.max_hp + 1.0:
+            _bug(w, u, "impossible health", (u.hp, u.max_hp))
+        if not w.map.in_bounds(u.pos):
+            _bug(w, u, "off the map")
+        elif u.motion is None and not getattr(u, "edge_on", False) and not w.map.clear_of_walls(u.pos, 0.2):
+            _bug(w, u, "standing in a wall")
+        for what, v, top in (("attack speed", w.eff_attack_speed(u), 5.0), ("move speed", w.eff_speed(u), 18.0),
+                             ("attack range", w.eff_range(u), 26.0), ("attack damage", u.damage, 900.0),
+                             ("spell damage", w.spirit(u), 2000.0)):
+            if not 0 <= v <= top:
+                _bug(w, u, "odd " + what, round(v, 2))
+        for what, on, lim in (("untouchable too long", w.untouchable(u), 8), ("stunned too long", w.stunned(u), 8),
+                              ("dash or flight never ends", u.motion is not None, 8),
+                              ("casting too long", bool(getattr(u, "cast", None)), 10),
+                              ("Scout's Edge too long", bool(getattr(u, "edge_on", False)), 12)):
+            n = _bw["run"][(u.uid, what)] = _bw["run"].get((u.uid, what), 0) + 1 if on else 0
+            if n > lim:
+                _bug(w, u, what, n)
+        p, since, dealt = _bw["still"].get(u.uid, (u.pos, w.t, None))
+        busy = w.t - max([getattr(u, "hit_hero_at", -99.0), getattr(u, "damaged_at", -99.0)] + list(u.hero_hits.values())) < 30.0
+        if dist(p, u.pos) > 1.5 or busy or dist(u.pos, u.base) <= 20.0 or u.cd > 0 or w.t < 150.0:   # junglers wait for the first camps
+            _bw["still"][u.uid] = (u.pos, w.t, None)
+        else:
+            _bw["still"][u.uid] = (p, since, None)
+            if w.t - since > 60.0:
+                _bug(w, u, "stood still for a minute")
+def _bug_out(w):
+    casts = {}
+    for e in w.log:
+        if e.get("e") == "cast" and e.get("tier") is not None:
+            k = "%s|%s|%s" % (e["team"], e["name"], e["ability"])
+            casts[k] = casts.get(k, 0) + 1
+    dealt = {}
+    for (uid, ab, kind), v in w.dmg_stats.items():
+        u = w.units.get(uid)
+        if u is not None and u.kind == "hero" and kind == "hero":
+            dealt["%s|%s|%s" % (u.team, u.name, ab)] = round(v)
+    return {"bugs": _bw["bugs"], "counts": {"%s|%s" % (w.units[k[0]].name, k[1]): n for k, n in _bw["seen"].items()},
+            "casts": casts, "dealt": dealt,
+            "kits": {u.name: [[a["name"], "damage" in a or "dps" in a or "blast" in a, u.ab[i]["unlocked"]]
+                              for i, a in enumerate(u.kit)] for u in w.units.values() if u.kind == "hero"}}
+
+
 RATING_A = float(os.environ.get("O2_RATING_A", 75))   # Dec 20 test switch: team ratings (every skill = the rating
 RATING_B = float(os.environ.get("O2_RATING_B", 75))   # when no players file is given), to measure what a gap is worth
 w, b, x = phase6a.run_laning(int(sys.argv[1]), RATING_A, RATING_B, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
-                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), _watch_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
+                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), _watch_tick(w_, b_), _bug_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS, public=PUBLIC)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
@@ -454,7 +519,7 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                   "objective_outcomes": [{"kind": o["kind"], "t": o["t"], "team": o["team"],
                                           "mins_to_end": round(w.t / 60 - o["t"], 2),
                                           "taker_won": (w.winner == o["team"]) if w.winner else None} for o in objs],
-                  "ganks": _ganks(w), "watch": _watch_out(w) if WATCH else None,
+                  "ganks": _ganks(w), "watch": _watch_out(w) if WATCH else None, "bugwatch": _bug_out(w) if BUGWATCH else None,
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
                                 for e in w.log if e.get("e") == "cast" and e.get("tier") is not None
