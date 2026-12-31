@@ -23,8 +23,8 @@ POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 1
     ("Ivar", "ADC"): ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe", "Storm Gauntlet"],
     ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner", "Warded Bulwark"],
     ("Miyabi", "Jungle"): ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],
-    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
-        "Trollhunter's Edge"],
+    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge", "Bloodthirst",
+        "Longbow of the Marches"],                    # 1.3 (Dan, Dec 30): Trollhunter's third, Longbow last
 }
 POSITION_SKILL_ORDER = {
     ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)
