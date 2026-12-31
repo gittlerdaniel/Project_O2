@@ -56,7 +56,8 @@ GAP_LOW = 0.40             # Dan, Dec 16: Wingbeat gap-close only on a target un
 GAP_MIN = 4.0              # ...4 m to her reach + the recoil away (Dan's 4-6.6 m) and walking away
 REJOIN_OUT = 12.0          # PICK (Dec 16): Sky Dive rejoin only when no enemy Hero is this close to Perra
 REJOIN_FOUGHT = 2.0        # PICK: an ally Hero who hit or was hit by an enemy Hero this recently is fighting...
-REJOIN_ALLY = 10.0         # PICK: ...within this of the enemy Hero she dives on
+DIVE_FOLLOW = 10.0         # PICK (1.3, Dan, Dec 31): Sky Dive needs a teammate this close to the target, or a kill
+DIVE_LOW = 0.40            # PICK: under this health Perra only dives for a kill
 SHED_NEAR = 15.0           # PICK (Dec 16): Shed Skin only with an enemy Hero this close
 EDGE_LOW = 0.35            # Dan, Dec 16: Scout's Edge escape under 35% health...
 EDGE_NEAR = 10.0           # ...with an enemy Hero within 10 m...
@@ -169,6 +170,8 @@ class JobsMixin:
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
         if a["kind"] == "overcast":                 # the cloud goes where he'll be as the storm gets going (PICK)
             eta = OVERCAST_LEAD
+        if a["kind"] == "sky_dive":                 # 1.3 (Dan, Dec 31): takeoff + flight, where he'll be at the landing
+            eta = stat(a, "cast", t) + stat(a, "flight", t)
         if eta <= 0:
             return v.pos
         go = sp * eta
@@ -372,7 +375,7 @@ class JobsMixin:
         Hero within 12 m) when he is under 40%, or when his group has called the retreat, on any enemy Hero in reach.
         Never on minions or monsters alone."""
         w = self.w
-        if v is None or v.kind != "hero":
+        if v is None or v.kind != "hero" or a["kind"] == "sky_dive":    # Sky Dive: _dive decides (1.3)
             return False
         hits = self._hits(u, a, t, v, foes)
         if len(hits) >= AREA_MIN or self._est_damage(u, a, t) * (1 - w.resist(v, "sd" if "sd" in a else "ad", src=u)) >= v.hp:
@@ -443,6 +446,11 @@ class JobsMixin:
                 ok, kw = self._reach(u, a, t, tgt)         # the old way: use it as soon as something is in reach
                 if ok and w.order_cast(u.uid, i, **kw):
                     self._job_note(u, a, "misused")
+                    n += 1
+                continue
+            if a["kind"] == "sky_dive":                    # 1.3 (Dan, Dec 31): its own target, aim and worth
+                if self._dive(u, i, fight=fight):
+                    self._job_note(u, a, "ultimate")
                     n += 1
                 continue
             if JOB_MODE == "light":
@@ -931,12 +939,58 @@ class JobsMixin:
                 u.mason_go = True
                 self._job_note(u, a, "Engage")
 
+    def _dive_steady(self, v):
+        """How likely Hero v is to still be there when Perra lands: 2 held in place, 1 slowed, standing still or
+        attacking a Hero in reach, 0 walking freely."""
+        w = self.w
+        if not w.can_move(v) or any(w._has(v, k) for k in LEAD_STILL):
+            return 2
+        tt = w.units.get(v.target) if getattr(v, "target", None) is not None else None
+        busy = v.mode == "attack" and tt is not None and tt.alive and tt.kind == "hero" and \
+            _d(v.pos, tt.pos) <= w._reach(v, tt) + 0.5
+        p0 = getattr(w, "_start", {}).get(v.uid)
+        still = p0 is not None and _d(p0, v.pos) < 0.05
+        return 1 if busy or still or w._has(v, "slow") else 0
+
+    def _dive(self, u, i, fight=None, mates=None, need=1):
+        """Sky Dive (1.3, Dan, Dec 31): aimed at where the target will be at the landing; never alone - a teammate within
+        DIVE_FOLLOW m of the target, or the dive itself should kill. Held Heroes first, then ones slowed, standing or
+        busy fighting; a Hero walking freely only for 2+ caught or a kill. Not while his group retreats or under
+        DIVE_LOW health, except for a kill. True if she went."""
+        w, a, t = self.w, u.kit[i], u.ab[i]["tier"]
+        R, r = stat(a, "range", t), stat(a, "radius", t)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and not w.untouchable(f)]
+        if mates is None:
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+        aims = {f.uid: self._lead_aim(u, a, t, f) for f in foes}
+        slam = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
+        fire = stat(a, "blast", t) + stat(a, "sd", t) * w.spirit(u)
+        shy = u.hp < DIVE_LOW * u.max_hp or (fight or {}).get("call") == "retreat"
+        best = None
+        for f in foes:
+            pt = aims[f.uid]
+            if _d(pt, u.pos) > R + 1e-9:
+                continue
+            near = sum(1 for m in mates if _d(m.pos, f.pos) <= DIVE_FOLLOW)
+            st = self._dive_steady(f)
+            kill = slam * (1 - w.resist(f, "ad", src=u)) + fire * (1 - w.resist(f, "sd", src=u)) >= f.hp
+            n = sum(1 for g in foes if _d(aims[g.uid], pt) <= r)
+            if kill and near and f.hp < 0.15 * f.max_hp:
+                continue                                   # the teammates there finish him before she lands
+            if not (near or kill) or (shy and not kill) or not (n >= AREA_MIN or kill or (need < 2 and st)):
+                continue
+            key = (st, n, kill, -round(f.hp / f.max_hp, 4), f.sym)
+            if best is None or key > best[0]:
+                best = (key, pt)
+        return bool(best) and bool(w.order_cast(u.uid, i, point=best[1]))
+
     def _perra_upkeep(self, u):
         """Perra (Dan, Dec 16). Wingbeat gap-close: only in a called fight, when her target is under GAP_LOW health,
         GAP_MIN m to her reach + the 4 m recoil away and walking away from her - she aims the blast away from it so
         the recoil throws her toward it; otherwise Wingbeat is kept for escaping. Sky Dive rejoin: when she isn't in
         a fight herself (no enemy Hero within REJOIN_OUT m) but her team is fighting within the dive's 25 m (an ally
-        Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within REJOIN_ALLY m of an enemy Hero), she dives
+        Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within DIVE_FOLLOW m of an enemy Hero), she dives
         onto the enemy Hero whose landing would catch 2+ enemy Heroes or kill it, even from a side lane."""
         w = self.w
         if not u.alive or getattr(u, "cast", None) or w.stunned(u) or u.motion is not None:
@@ -964,22 +1018,11 @@ class JobsMixin:
             elif a["kind"] == "sky_dive":
                 if any(_d(f.pos, u.pos) <= REJOIN_OUT for f in foes):
                     continue                               # in a fight herself: the fight use and ult_worth decide
-                R, r = stat(a, "range", t), stat(a, "radius", t)
                 fids = {f.uid for f in w.units.values() if f.kind == "hero" and f.team != u.team}
                 mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u
                          and (w.t - getattr(m, "hit_hero_at", -1e9) <= REJOIN_FOUGHT
                               or any(k in fids and w.t - tt <= REJOIN_FOUGHT for k, tt in m.hero_hits.items()))]
-                best = None
-                for f in foes:
-                    if _d(f.pos, u.pos) > R or not any(_d(m.pos, f.pos) <= REJOIN_ALLY for m in mates):
-                        continue
-                    n = sum(1 for g in foes if _d(g.pos, f.pos) <= r)
-                    kill = self._est_damage(u, a, t) * (1 - w.resist(f, "ad", src=u)) >= f.hp
-                    if n >= AREA_MIN or kill:
-                        key = (n, kill, -round(_d(f.pos, u.pos), 4), f.sym)
-                        if best is None or key > best[0]:
-                            best = (key, f)
-                if best and w.order_cast(u.uid, i, point=best[1].pos):
+                if mates and self._dive(u, i, mates=mates, need=AREA_MIN):
                     self._job_note(u, a, "Engage")
                     return
 

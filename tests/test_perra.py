@@ -202,3 +202,38 @@ def test_ai_sky_dive_rejoins_a_fight_from_afar(gm, nav):
     mate.hit_hero_at = w.t
     b._perra_upkeep(u)
     assert u.cast and u.cast["name"] == "Sky Dive"
+
+
+def _dive_setup(gm, nav, mate_pos=(100.0, 226.0)):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    u = hero(w, "A", "Perra", (100.0, 200.0), tiers=(None, None, None, 0))
+    mate = hero(w, "A", "Diplomat", mate_pos, dummy=True)
+    v = hero(w, "B", "Captain", (100.0, 218.0), dummy=True)
+    b = Brain(w, {x.uid: "mid" for x in (u, mate, v)})
+    run(w, 0.1)
+    return w, u, mate, v, b
+
+
+def test_ai_sky_dive_never_alone_unless_it_kills(gm, nav):              # 1.3 (Dan, Dec 31)
+    w, u, mate, v, b = _dive_setup(gm, nav, mate_pos=(100.0, 180.0))
+    assert not b._dive(u, 3, fight={"call": "fight"})
+    v.hp = 100.0
+    assert b._dive(u, 3, fight={"call": "fight"})
+    w, u, mate, v, b = _dive_setup(gm, nav)
+    assert b._dive(u, 3, fight={"call": "fight"})                         # a teammate can follow up, he stands still
+
+
+def test_ai_sky_dive_leads_to_the_landing(gm, nav):                      # 1.3 (Dan, Dec 31): takeoff + flight
+    w, u, mate, v, b = _dive_setup(gm, nav)
+    w._start[v.uid] = (v.pos[0] - 0.3, v.pos[1])                          # walking 3 m/s
+    pt = b._lead_aim(u, u.kit[3], 0, v)
+    from o2.jobs import lead_frac
+    assert math.isclose(pt[0] - v.pos[0], 4.5 * lead_frac(u), abs_tol=1e-6)
+
+
+def test_ai_sky_dive_holds_when_hurt_or_retreating(gm, nav):
+    w, u, mate, v, b = _dive_setup(gm, nav)
+    assert not b._dive(u, 3, fight={"call": "retreat"})
+    u.hp = 0.3 * u.max_hp
+    assert not b._dive(u, 3, fight={"call": "fight"})
