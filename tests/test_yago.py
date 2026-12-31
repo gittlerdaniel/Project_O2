@@ -180,3 +180,19 @@ def test_shared_round_ai_ends_it_only_when_low_or_alone(gm, nav):
     run(w2, 0.6)
     _brain(w2).o2_upkeep(y2)
     assert not w2.stunned(v2) and not w2.stunned(y2)
+
+
+def test_stumble_sway_reaches_a_hero_he_cannot_hit_yet(gm, nav):
+    """1.3 (Dan, Dec 31): it is an Engage first; Mara's Slip Roll stays an escape."""
+    w = arena(gm, nav)
+    y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Warden", (108.0, 220.0), dummy=True)
+    b = _brain(w)
+    assert b._reach(y, y.kit[2], 0, v)[0]
+    v.pos = (103.0, 220.0)
+    assert not b._reach(y, y.kit[2], 0, v)[0]                         # already in his reach
+    v.pos = (115.0, 220.0)
+    assert not b._reach(y, y.kit[2], 0, v)[0]                         # the dash would leave him short
+    m = hero(w, "A", "Mara", (100.0, 224.0), tiers=(None, None, 0, None))
+    v.pos = (108.0, 224.0)
+    assert not b._reach(m, m.kit[2], 0, v)[0]

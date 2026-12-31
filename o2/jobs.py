@@ -9,6 +9,7 @@ The Fighting skill sets how well a Hero follows this: each 10 s window it rolls,
 that ability right (98 -> about 95%, 45 -> about 55%; placeholder). A Hero that gets it wrong uses the ability the
 old way: the moment it is ready and something is in reach (e.g. opening a fight with Skarn Inkjet).
 """
+import math
 import os as _os
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
@@ -68,6 +69,8 @@ OUTRUN_HURT, OUTRUN_RUN = 0.35, 10.0     # Flynn runs Marcy to an ally missing t
 OUTRUN_SAVE, OUTRUN_SAVE_NEAR = 0.20, 20.0   # he keeps Outrun while an ally this near misses this share (PICK)
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
 SHELTER_HURT = 0.95        # Puck shields an ally an enemy Hero is hitting, under this health (1.3, Dan, Dec 30; was 0.60)
+PORTRAIT_HURT = 0.80       # Kairon paints an ally an enemy Hero is hitting, under this health (1.3, Dan, Dec 31)
+PHASE_GAP = 8.0            # Seira attacking with Phase Shot never lands this close to an enemy Hero (PICK, Dec 31)
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
               "chain", "hogtie")
@@ -184,6 +187,10 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+        if k == "roll" and self.job_tags(u, a)[0] == "Engage":   # Yago's Stumble Sway (1.3, Dan, Dec 31): lurch at a Hero
+            me = self.w.eff_range(u)                             # he can't hit yet and could after the dash
+            L = stat(a, "distance", t)
+            return me + 0.5 < d <= L + me and d >= L - 1.0, {"point": v.pos}
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
                                     "vessel", "swap", "tune", "nymphs", "phase_shot", "door", "carve", "flight"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
@@ -1190,6 +1197,7 @@ class JobsMixin:
                 m = min(low, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
                 if w.order_cast(u.uid, i, point=m.pos):
                     self._job_note(u, a, "Team buff")
+        self._ally_wall(u, w)                                # Kairon's Wet Paint for his team (1.3, Dan, Dec 31)
         for i, a in enumerate(u.kit or []):                 # Kairon's Portrait Paint (PICK, Dec 13)
             if a["kind"] != "portrait" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -1198,6 +1206,12 @@ class JobsMixin:
             foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
             save = [m for m in heroes if m.team == u.team and m.hp < 0.40 * m.max_hp
                     and any(_d(f.pos, m.pos) <= 8.0 for f in foes_all)]          # save: a low ally under attack
+            save = save or [m for m in heroes if m.team == u.team and m.hp < PORTRAIT_HURT * m.max_hp
+                            and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.5]  # 1.3: or one being hit now
+            busy = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u and _d(m.pos, u.pos) <= r + 4.0
+                       and w.t - max(m.hero_hits.values(), default=-1e9) <= 2.0 for m in w.units.values())
+            if busy and not save:
+                continue                                   # 1.3 (Dan): a teammate is in a fight, so it's kept for them
             seen = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
             prey = [f for f in seen if f.hp < 0.50 * f.max_hp]
             # Dan, Dec 13: or in a pick-off, the lowest-health enemy. Pick-off (Claude's reading): a seen enemy Hero
@@ -1464,6 +1478,88 @@ class JobsMixin:
                                         -round(m.hp / m.max_hp, 4), m.sym))
             if w.order_cast(u.uid, i, point=m.pos):
                 self._job_note(u, a, "Team buff")
+
+    def _ally_wall(self, u, w):
+        """Wet Paint for his own team (1.3, Dan, Dec 31): allied Heroes who walk through get resists and regen. Painted
+        across the way teammates are walking when 2+ of them, or one an enemy Hero is hitting, will cross it in the
+        next 1.5 s, with an enemy Hero within 20 m; the spot most of them cross, enemies as the tie-break (PICKs)."""
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "paint_wall"), None)
+        if i is None or not self._ready(u, i) or getattr(u, "cast", None) or not u.alive or w.stunned(u):
+            return
+        from .geometry import segs_intersect
+        from .world import DT
+        a, t = u.kit[i], u.ab[i]["tier"]
+        R, half, cast = stat(a, "range", t), stat(a, "length", t) / 2.0, stat(a, "cast", t)
+        start, runs = getattr(w, "_start", {}), []
+        for m in w.units.values():
+            if m.kind != "hero" or not m.alive or _d(m.pos, u.pos) > R + 10.0 or m.uid not in start or \
+                    (m.team != u.team and not w.sees(u.team, m)):
+                continue
+            v = ((m.pos[0] - start[m.uid][0]) / DT, (m.pos[1] - start[m.uid][1]) / DT)
+            sp = (v[0] ** 2 + v[1] ** 2) ** 0.5
+            if 1.0 <= sp <= 1.5 * w.eff_speed(m):
+                runs.append((m, v, sp))
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        best = None
+        for m, v, sp in runs:
+            if m.team != u.team or m is u or not any(_d(f.pos, m.pos) <= 20.0 for f in foes):
+                continue
+            ahead = cast + 0.4
+            pt = (m.pos[0] + v[0] * ahead, m.pos[1] + v[1] * ahead)
+            L = _d(pt, u.pos)
+            if L > R or L < 1.0:
+                continue
+            px, py = -(pt[1] - u.pos[1]) / L * half, (pt[0] - u.pos[0]) / L * half
+            p0, p1 = (pt[0] - px, pt[1] - py), (pt[0] + px, pt[1] + py)
+            cross = [x for x, xv, _ in runs if segs_intersect(
+                (x.pos[0] + xv[0] * cast, x.pos[1] + xv[1] * cast), (x.pos[0] + xv[0] * 1.5, x.pos[1] + xv[1] * 1.5), p0, p1)]
+            ours = [x for x in cross if x.team == u.team]
+            hit = [x for x in ours if w.t - max(x.hero_hits.values(), default=-1e9) <= 1.5]
+            if len(ours) >= 2 or hit:
+                key = (len(ours), len(hit), len(cross))
+                if best is None or key > best[0]:
+                    best = (key, pt)
+        if best and w.order_cast(u.uid, i, point=best[1]):
+            self._job_note(u, a, "Team buff")
+
+    def phase_attack(self, u, foes, fight):
+        """Seira's Phase Shot as an attack (1.3, Dan, Dec 31: before, she only ever ran away with it). In a fight she
+        blinks to the spot, of 16 directions, that is furthest from the enemy Heroes and from which the dart still
+        hits one (it goes to the nearest enemy, minions included). When it would kill, always; otherwise only when
+        clearly winning, like the other escapes used to engage. Never within PHASE_GAP of an enemy Hero (PICK)."""
+        w = self.w
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "phase_shot"), None)
+        if i is None or not self._ready(u, i) or getattr(u, "cast", None) or w.stunned(u) or w.grounded(u) or \
+                w._has(u, "root") or w._has(u, "tethered") or (u.motion is not None and not u.motion.get("can_act")):
+            return False
+        if w.roll("phase_attack", u.name, int(w.t // JOB_WINDOW)) >= right_chance(u):
+            return False
+        a, t = u.kit[i], u.ab[i]["tier"]
+        L, R, half = stat(a, "distance", t), stat(a, "strike", t), stat(a, "damage", t) / 2
+        foes = [f for f in foes if f.alive and w.sees(u.team, f)]
+        others = [v for v in w.units.values() if v.kind in ("trooper", "neutral") and v.alive and v.team != u.team
+                  and _d(v.pos, u.pos) <= L + R]
+        good, best = self._engage_worth_escape(u, fight), None
+        for n in range(16):
+            ang = n * math.pi / 8
+            pt = (u.pos[0] + math.cos(ang) * L, u.pos[1] + math.sin(ang) * L)
+            land, _ = w._clip(u.pos, pt)
+            reach = [v for v in foes + others if _d(v.pos, land) <= R and not w.untouchable(v) and w._los(land, v.pos)]
+            if not reach:
+                continue
+            v = min(reach, key=lambda x: (_d(x.pos, land), x.sym))
+            gap = min(_d(f.pos, land) for f in foes)
+            if v.kind != "hero" or gap < PHASE_GAP:
+                continue
+            dmg = (half + stat(a, "ad", t) * u.damage) * (1 - w.resist(v, "ad", src=u)) + \
+                (half + stat(a, "sd", t) * w.spirit(u)) * (1 - w.resist(v, "sd", src=u))
+            kill = dmg >= v.hp
+            if (kill or good) and (best is None or (kill, round(gap, 3)) > best[0]):
+                best = ((kill, round(gap, 3)), pt)
+        if best and w.order_cast(u.uid, i, point=best[1]):
+            self._job_note(u, a, "Finisher" if best[0][0] else "Poke")
+            return True
+        return False
 
     def _seira_upkeep(self, u):
         """Dimension Door (Dan, Dec 15: option C). Join a fight: an allied Hero's group has a fight call over 60 m

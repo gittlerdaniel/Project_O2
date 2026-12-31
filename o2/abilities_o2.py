@@ -925,8 +925,8 @@ class O2AbilityMixin:
         perp, half = (-d[1], d[0]), stat(a, "length", tier) / 2
         p0, p1 = _add(pt, perp, -half), _add(pt, perp, half)
         self._o2_lists()
-        side = {v.uid: self._wall_side(v.pos, p0, p1) for v in self.units.values() if v.alive and v.team != u.team
-                and v.kind in ("hero", "trooper", "neutral")}
+        side = {v.uid: self._wall_side(v.pos, p0, p1) for v in self.units.values() if v.alive
+                and v.kind in (("hero", "trooper", "neutral") if v.team != u.team else ("hero",))}
         self.paint_walls.append({"owner": u.uid, "a": a, "tier": tier, "p0": p0, "p1": p1, "side": side, "crossed": set(),
                                  "until": self.t + stat(a, "life", tier)})
         self.event("paint_wall", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
@@ -944,7 +944,8 @@ class O2AbilityMixin:
                 continue
             a, tier = z["a"], z["tier"]
             for v in self.units.values():
-                if not v.alive or v.team == u.team or v.kind not in ("hero", "trooper", "neutral"):
+                ally = v.team == u.team                         # 1.3 (Dan, Dec 31): allied Heroes, Kairon too (PICK)
+                if not v.alive or v.kind not in (("hero",) if ally else ("hero", "trooper", "neutral")):
                     continue
                 s = self._wall_side(v.pos, z["p0"], z["p1"])
                 old = z["side"].get(v.uid)
@@ -954,6 +955,13 @@ class O2AbilityMixin:
                 if point_seg_dist(v.pos, z["p0"], z["p1"]) > 1.5:      # went round the end, not through
                     continue
                 z["crossed"].add(v.uid)
+                if ally:                                        # +6% AD and SD Resist and 6 health a second for 4 s
+                    dur = stat(a, "ally_time", tier)
+                    self.refresh_status(v, "resist", stat(a, "ally_resist", tier), dur, u, a["name"])
+                    v.st["resist"][-1][3]["type"] = "both"
+                    self.refresh_status(v, "regen", stat(a, "ally_regen", tier), dur, u, a["name"])
+                    self.event("wall_crossed_ally", name=v.name, wall=a["name"])
+                    continue
                 self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
                 self.cc(v, "shred", stat(a, "shred", tier), stat(a, "shred_time", tier), u, {"type": "sd"})
                 self.event("wall_crossed", name=v.name, wall=a["name"])
@@ -2383,7 +2391,7 @@ class O2AbilityMixin:
 
     def _fire_forge_drop(self, u, a, c):                                 # Forge Drop
         """A 9 m molten crack along the ground: damage and a stun on every enemy in the line, troopers included.
-        A Hero can step out during the windup (a thrown line, like Hook Drag). T2: 1 s later it erupts again along
+        A Hero can step out during the windup (a thrown line, like Hook Drag). T1 (T2 before 1.3): 1 s later it erupts again along
         the same line for 65% to Heroes and 100% to troopers and monsters, no stun (Dan, Dec 16); a Hero can step
         out of that one too."""
         from .abilities import BODY
@@ -2690,18 +2698,21 @@ class O2AbilityMixin:
         from .kits_o2 import FOOT_KITS_O2, MOUNT_O2
         share = MOUNT_O2[u.name]["marcy"]
         full = u.max_hp
+        own = MOUNT_O2[u.name].get("own", 0)                           # 1.3 (Dan): +10 on Flynn himself, outside the split
+        marcy = (full - own) * share
         u.mount = {"on": True, "share": share, "mount_kit": u.kit, "foot_kit": FOOT_KITS_O2[u.name],
-                   "mount_ab": u.ab, "foot_ab": copy.deepcopy(u.ab), "marcy_max": full * share,
-                   "flynn_max": full * (1 - share), "flynn_hp": full * (1 - share), "speed": u.speed,
+                   "mount_ab": u.ab, "foot_ab": copy.deepcopy(u.ab), "own": own, "marcy_max": marcy,
+                   "flynn_max": full - marcy, "flynn_hp": full - marcy, "speed": u.speed,
                    "foot_speed": MOUNT_O2[u.name]["foot_speed"], "calling": None}
-        u.max_hp = u.hp = full * share
+        u.max_hp = u.hp = marcy
 
     def mount_split(self, u):
         """After a level or a buy: u.max_hp was just set to the pair's full health. Split it; the body not in front
         gains its share of any growth the same way (League style: added to current health too)."""
         m = u.mount
         full = u.max_hp
-        new_marcy, new_flynn = full * m["share"], full * (1 - m["share"])
+        new_marcy = (full - m["own"]) * m["share"]
+        new_flynn = full - new_marcy
         if m["on"]:
             m["flynn_hp"] = max(0.0, m["flynn_hp"] + new_flynn - m["flynn_max"])
             u.max_hp = new_marcy

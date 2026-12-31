@@ -27,7 +27,7 @@
   "attack_speed": 0.625,
   "attack_speed_per_level": 0.02,
   "attack_range": 3.5,
-  "ad_resist": 0.11,
+  "ad_resist": 0.123,
   "sd_resist": 0.123
  },
  "Vaelos": {
@@ -128,11 +128,11 @@
   "health_regen": 1.5,
   "move_speed": 6.7,
   "attack_damage": 56,
-  "attack_damage_per_level": 3.6,
+  "attack_damage_per_level": 3.4,
   "attack_speed": 0.658,
   "attack_speed_per_level": 0.028,
   "attack_range": 3.5,
-  "ad_resist": 0.132,
+  "ad_resist": 0.125,
   "sd_resist": 0.109
  },
  "Thalia": {
@@ -186,7 +186,7 @@
   "health": 675,
   "health_per_level": 79,
   "health_regen": 1.7,
-  "move_speed": 7.2,
+  "move_speed": 6.9,
   "attack_damage": 63,
   "attack_damage_per_level": 3.8,
   "attack_speed": 0.66,
@@ -232,7 +232,7 @@
   "health_per_level": 79,
   "health_regen": 1.5,
   "move_speed": 7.1,
-  "attack_damage": 66,
+  "attack_damage": 67,
   "attack_damage_per_level": 4.0,
   "attack_speed": 0.66,
   "attack_speed_per_level": 0.034,
@@ -428,7 +428,7 @@
   "health_regen": 0.9,
   "move_speed": 6.8,
   "attack_damage": 58.0,
-  "attack_damage_per_level": 3.0,
+  "attack_damage_per_level": 3.5,
   "attack_speed": 0.665,
   "attack_speed_per_level": 0.033,
   "attack_range": 11.5,
@@ -468,7 +468,7 @@
  "Hildy": {
   "role": "Assassin",
   "attack_type": "melee",
-  "health": 630,
+  "health": 620,
   "health_per_level": 84,
   "health_regen": 1.4,
   "move_speed": 6.9,
@@ -478,12 +478,12 @@
   "attack_speed_per_level": 0.034,
   "attack_range": 3.2,
   "ad_resist": 0.122,
-  "sd_resist": 0.126
+  "sd_resist": 0.115
  },
  "Flynn": {
   "role": "Support",
   "attack_type": "ranged",
-  "health": 850,
+  "health": 860,
   "health_per_level": 57,
   "health_regen": 1.5,
   "move_speed": 7.3,

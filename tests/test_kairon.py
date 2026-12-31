@@ -157,3 +157,63 @@ def test_portrait_paint_ai_pick_off_on_an_isolated_enemy(gm, nav):
     b.stats = collections.defaultdict(dict)
     b.o2_upkeep(k)
     assert k.cast is not None and k.cast["target"] == lone.uid
+
+
+def test_portrait_paint_ai_paints_an_ally_being_hit(gm, nav):
+    """1.3 (Dan, Dec 31): an ally under 65% that an enemy Hero is hitting now, before any enemy."""
+    from o2.brain import Brain
+    for hit, want in ((True, "Warden"), (False, "Captain")):
+        w = arena(gm, nav)
+        k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
+        m = hero(w, "A", "Warden", (104.0, 220.0))
+        f = hero(w, "B", "Captain", (113.0, 220.0))
+        m.hp, f.hp = 0.60 * m.max_hp, 0.45 * f.max_hp
+        if hit:
+            m.hero_hits[f.uid] = w.t
+        w.update_vision(force=True)
+        b = Brain.__new__(Brain)
+        b.w = w
+        b.stats = collections.defaultdict(dict)
+        b.o2_upkeep(k)
+        assert w.units[k.cast["target"]].name == want
+
+
+def test_wet_paint_helps_allies_who_walk_through(gm, nav):
+    """1.3 (Dan, Dec 31): allied Heroes who cross get +6% AD and SD Resist and 6 health a second for 4 s, once a wall."""
+    w = arena(gm, nav)
+    k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, 0, None))
+    m = hero(w, "A", "Warden", (106.0, 220.0))
+    stay = hero(w, "A", "Diplomat", (104.0, 224.0))
+    ad0, sd0, s0 = w.resist(m, "ad"), w.resist(m, "sd"), w.resist(stay, "ad")
+    w.order_cast(k.uid, 2, point=(108.0, 220.0))
+    run(w, 0.35)
+    m.pos = (109.0, 220.0)
+    run(w, 0.1)
+    assert w.resist(m, "ad") > ad0 and w.resist(m, "sd") > sd0 and w.resist(stay, "ad") == s0
+    assert w._st(m, "regen")[0][0] == 6
+    run(w, 4.1)
+    assert math.isclose(w.resist(m, "ad"), ad0) and not w._st(m, "regen")
+
+
+def test_wet_paint_ai_paints_ahead_of_a_teammate_under_fire(gm, nav):
+    from o2.brain import Brain
+    for hit in (True, False):
+        w = arena(gm, nav)
+        k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, 0, None))
+        m = hero(w, "A", "Warden", (108.0, 220.0))
+        f = hero(w, "B", "Captain", (114.0, 220.0), dummy=True)
+        w.order_move(m.uid, (100.0, 220.0))                               # running back toward Kairon
+        run(w, 0.2)
+        if hit:
+            m.hero_hits[f.uid] = w.t
+        w.update_vision(force=True)
+        b = Brain.__new__(Brain)
+        b.w = w
+        b.stats = collections.defaultdict(dict)
+        w._start = {x.uid: x.pos for x in w.units.values()}
+        w._start[m.uid] = (m.pos[0] + w.eff_speed(m) * 0.05, m.pos[1])
+        b.o2_upkeep(k)
+        assert bool(k.cast) is hit
+        if hit:
+            run(w, 1.5)
+            assert w._st(m, "regen")

@@ -64,8 +64,8 @@ def test_phase_shot_blinks_and_darts_the_nearest_enemy(gm, nav):
     assert lost(m) > 0 and lost(f) == 0                              # the nearest enemy, a minion here
     assert sum(b[0] for b in u.barriers) == pytest.approx(90 + 0.30 * w.spirit(u))   # T2 barrier
     # 2nd round Dec 16 (Dan): 40 (45 in 1.0.9) + 20% SD + 20% AD, split by source: half the base + the AD share as AD damage
-    ad = (25 + 0.60 * u.damage) * (1 - w.resist(m, "ad"))          # 1.1: 60% AD, no SD
-    sd = 25 * (1 - w.resist(m, "sd"))
+    ad = (30 + 0.60 * u.damage) * (1 - w.resist(m, "ad"))          # 1.1: 60% AD, no SD
+    sd = 30 * (1 - w.resist(m, "sd"))
     assert lost(m) == pytest.approx(ad + sd)
 
 
@@ -78,10 +78,10 @@ def test_phase_shot_split_scales_with_ad_only(gm, nav):
     w.resist = lambda v, t, *a, **k: 0.5 if (v is f and t == "ad") else real(v, t, *a, **k)   # 50% AD Resist only
     cast(w, u, 1, point=(100.0, 210.0))
     run(w, 0.4)
-    want = (25 + 0.60 * u.damage) * 0.5 + 25         # only the AD half is resisted; SD adds nothing (1.1)
+    want = (30 + 0.60 * u.damage) * 0.5 + 30         # only the AD half is resisted; SD adds nothing (1.1)
     assert lost(f) == pytest.approx(want)
-    assert lost(f) != pytest.approx((50 + 0.60 * u.damage) * 0.5)   # not all AD...
-    assert lost(f) != pytest.approx(50 + 0.60 * u.damage)           # ...and not all SD
+    assert lost(f) != pytest.approx((60 + 0.60 * u.damage) * 0.5)   # not all AD...
+    assert lost(f) != pytest.approx(60 + 0.60 * u.damage)           # ...and not all SD
 
 
 def test_pacts_power_adds_spell_damage_to_darts_and_attack_speed(gm, nav):
@@ -176,3 +176,30 @@ def test_seira_ai_doors_to_a_far_fight_and_escapes_only_at_t2(gm, nav):
     br.o2_upkeep(u)
     run(w, 0.15)
     assert u.door and u.door["to"] == u.base
+
+
+def _brain(w):
+    import collections
+    from o2.brain import Brain
+    b = Brain.__new__(Brain)
+    b.w = w
+    b.stats = collections.defaultdict(dict)
+    return b
+
+
+def test_phase_shot_ai_attacks_when_winning_or_for_a_kill(gm, nav, monkeypatch):
+    """1.3 (Dan, Dec 31): not only an escape. Winning: she darts a Hero and lands 8 m or more from it; losing: she
+    keeps it, unless the dart kills."""
+    from o2 import jobs
+    monkeypatch.setattr(jobs, "right_chance", lambda u: 1.0)
+    for ratio, hp, want in ((1.5, 1.0, True), (0.9, 1.0, False), (0.9, 0.03, True)):
+        w = arena(gm, nav)
+        u = hero(w, "A", "Seira", (100.0, 200.0), tiers=(None, 2, None, None))
+        f = hero(w, "B", "Captain", (100.0, 211.0), dummy=True)
+        f.hp = hp * f.max_hp
+        w.update_vision(force=True)
+        h0 = f.hp
+        assert _brain(w).phase_attack(u, [f], {"call": "fight", "ratio": ratio}) is want
+        run(w, 0.5)
+        assert (f.hp < h0) is want
+        assert math.dist(u.pos, f.pos) >= 8.0

@@ -870,6 +870,7 @@ class FightMixin:
                 self._cast_at(u, e, FIGHT_KINDS)
             return
         self.use_abilities(u, tgt, foes, mates, f)
+        self.phase_attack(u, foes, f)                        # Seira's Phase Shot as an attack (1.3)
 
     def _behind(self, u, fronts, tgt):
         """Behind its nearest front-liner on the side away from the target, at the edge of its own range (but at
