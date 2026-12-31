@@ -143,8 +143,8 @@ def test_portrait_paint_ai_saves_a_low_ally_first(gm, nav):
     assert w.portraits and w.portraits[0]["on"] == m.uid
 
 
-def test_portrait_paint_ai_pick_off_on_an_isolated_enemy(gm, nav):
-    """Dan, Dec 13: in a pick-off, paint the lowest-health enemy even above 50%."""
+def test_portrait_paint_ai_keeps_it_from_a_healthy_lone_enemy(gm, nav):
+    """1.3 (Dan, Dec 31): kept for teammates; an enemy only under 50% health."""
     from o2.brain import Brain
     w = arena(gm, nav)
     k = hero(w, "A", "Kairon", (100.0, 220.0), tiers=(None, None, None, 0))
@@ -155,6 +155,9 @@ def test_portrait_paint_ai_pick_off_on_an_isolated_enemy(gm, nav):
     b = Brain.__new__(Brain)
     b.w = w
     b.stats = collections.defaultdict(dict)
+    b.o2_upkeep(k)
+    assert k.cast is None
+    lone.hp = 0.40 * lone.max_hp
     b.o2_upkeep(k)
     assert k.cast is not None and k.cast["target"] == lone.uid
 

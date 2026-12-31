@@ -1214,16 +1214,12 @@ class JobsMixin:
                 continue                                   # 1.3 (Dan): a teammate is in a fight, so it's kept for them
             seen = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
             prey = [f for f in seen if f.hp < 0.50 * f.max_hp]
-            # Dan, Dec 13: or in a pick-off, the lowest-health enemy. Pick-off (Claude's reading): a seen enemy Hero
-            # with no other enemy Hero within 10 m of it and one of Kairon's allies within 12 m of it.
-            mates_all = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
-            pickoff = [f for f in seen if not any(g is not f and _d(g.pos, f.pos) <= 10.0 for g in foes_all)
-                       and any(_d(m.pos, f.pos) <= 12.0 for m in mates_all)]
+            # 1.3 (Dan, Dec 31): no more painting an isolated enemy at any health; it's for teammates first
             pick, job = None, None
             if save:
                 pick, job = min(save, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym)), "Team buff"
-            elif prey or pickoff:
-                pick, job = min(prey + pickoff, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
+            elif prey:
+                pick, job = min(prey, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, job)
 
