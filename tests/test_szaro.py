@@ -153,7 +153,14 @@ def test_scouts_edge_13_numbers(gm, nav):                                   # 1.
     cast(w, u, 3)
     run(w, 0.1)
     assert math.isclose(w.eff_range(u), 16.0)                                # +2 m, +2 m more from T2
-    assert w.eff_speed(u) > sp * 1.05 and w.eff_attack_speed(u) > rate * 1.05
+    assert math.isclose(w.eff_attack_speed(u) - rate, 0.10 * u.attack_speed, rel_tol=1e-6)     # level 1: +10%
+    w2 = arena(gm, nav)
+    u2 = hero(w2, "A", "Szaro", (100.0, 200.0), tiers=(None, None, None, 0))
+    level(w2, u2, 16)
+    rate2 = w2.eff_attack_speed(u2)
+    cast(w2, u2, 3)
+    run(w2, 0.1)
+    assert math.isclose(w2.eff_attack_speed(u2) - rate2, 0.40 * u2.attack_speed, rel_tol=1e-6)  # +2% per level
 
 
 def _chased(gm, nav, spot, foe, hp):
@@ -185,3 +192,60 @@ def test_ai_scouts_edge_is_kept_while_healthy(gm, nav):
     u.ab[0]["cd_until"] = u.ab[1]["cd_until"] = w.t + 5.0
     b._szaro_upkeep(u)
     assert not getattr(u, "cast", None) and not ev(w, "scouts_edge")        # retreating but healthy: not spent on a reset
+
+
+def test_on_a_wall_he_sees_both_sides_and_is_seen(gm, nav):                 # 1.3 (Dan, Dec 31)
+    w = arena(gm, nav)
+    u = hero(w, "A", "Szaro", (WALL_A[0] - 4.0, WALL_A[1]), tiers=(None, None, None, 0))
+    e = hero(w, "B", "Captain", (WALL_B[0] + 3.0, WALL_B[1]), dummy=True)
+    w.update_vision(force=True)
+    assert not w.sees("A", e) and not w.sees("B", u)                        # a wall between them
+    cast(w, u, 3)
+    run(w, 0.1)
+    w.update_vision(force=True)
+    assert not w.on_wall(u) and not w.sees("A", e)                          # the ultimate alone doesn't see through
+    u.pos = (_wall_x(gm), WALL_A[1])
+    w.update_vision(force=True)
+    assert w.on_wall(u) and w.sees("A", e) and w.sees("B", u)
+
+
+def _wall_x(gm):
+    return next(a[0] for a, b in gm.walls if a[0] == b[0] and WALL_A[0] < a[0] < WALL_B[0]
+                and min(a[1], b[1]) <= WALL_A[1] <= max(a[1], b[1]))
+
+
+def _hunt(gm, nav, skillv, vpos):
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    x = _wall_x(gm)
+    u = hero(w, "A", "Szaro", (x - 6.0, WALL_A[1]), tiers=(0, 0, 0, 2))
+    u.skills = dict(u.skills or {}, positioning=skillv)
+    v = hero(w, "B", "Captain", vpos, dummy=True)
+    b = Brain(w, {u.uid: "mid", v.uid: "mid"})
+    cast(w, u, 3)
+    run(w, 0.1)
+    b.state[u.uid]["fight"] = {"call": "fight", "target": v.uid, "start": v.pos, "ratio": 2.0}
+    return w, u, v, b
+
+
+def test_ai_fights_from_the_wall(gm, nav):
+    x = _wall_x(gm)
+    w, u, v, b = _hunt(gm, nav, 98, (x - 4.0, WALL_A[1] - 6.0))
+    u.wall_plan = 99.0
+    w.order_attack(u.uid, v.uid)
+    for _ in range(40):
+        b._wall_walk(u)
+        w.step()
+    assert w.on_wall(u) and lost(v) > 0                                     # up on it and still attacking
+
+
+def test_only_good_players_use_the_walls(gm, nav):
+    w, u, v, b = _hunt(gm, nav, 75, (100.0, 200.0))
+    def share(s):
+        u.skills["positioning"] = s
+        n = 0
+        for k in range(400):
+            u.edge_at = float(k)
+            n += b.uses_walls(u)
+        return n / 400
+    assert share(98) > 0.88 and 0.52 < share(75) < 0.72 and share(45) < 0.30

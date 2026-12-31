@@ -180,6 +180,9 @@ class O2AbilityMixin:
             entry["amt"] += ex["bonus"] + ex["ad"] * a.damage + ex["missing"] * (v.max_hp - v.hp)
             self.cc(v, "root", 1, ex["root"], a)
             self.event("still_point", name=a.name, target=v.name)
+        if a.kind == "hero" and getattr(a, "edge_on", False) and v.kind == "hero":     # for the test report
+            k = "wall" if self.on_wall(a) else "ground"
+            a.edge_shots = dict(getattr(a, "edge_shots", {}), **{k: getattr(a, "edge_shots", {}).get(k, 0) + 1})
         if a.kind == "hero" and a.st.get("fang"):                # Szaro's Fang Bullets: pierce and barbs (Dec 16)
             self.fang_hit(a, v, entry)
         if a.kind == "hero" and a.st.get("talon_cleave"):        # Perra's Talon Strike: cleave (Dec 16)
@@ -4552,17 +4555,25 @@ class O2AbilityMixin:
         """Scout's Edge: walls don't block Szaro while it lasts."""
         return bool(getattr(u, "edge_on", False)) and self._has(u, "edge")
 
+    ON_WALL = 1.0
+
+    def on_wall(self, u):
+        """Clinging to a wall (1.3, Dan, Dec 31: like a gecko): during Scout's Edge, within 1 m of one. There he sees
+        both sides of it, and both sides see him."""
+        return self.wall_walking(u) and any(point_seg_dist(u.pos, a, b) <= self.ON_WALL + 1e-9 for a, b in self.map.walls)
+
     def _fire_edge(self, u, a, c):                                       # Scout's Edge (ultimate)
         """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +2 m attack range (+4 at
-        T2), +10% move speed and attack speed, and the cast resets Fang Bullets, Pinpoint and Shed Skin. If it ends
+        T2), +10% move speed and attack speed (+2% per level), and the cast resets Fang Bullets, Pinpoint and Shed Skin. If it ends
         while he stands in a wall he steps to the nearest open spot (PICK, as Night Flight's landing)."""
         tier = c["tier"]
         dur = stat(a, "duration", tier)
         self.refresh_status(u, "edge", 1, dur, u, a["name"])
         self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
-        if stat(a, "move_pct", tier):
-            self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, a["name"])
-            self.refresh_status(u, "attack_speed", stat(a, "as_pct", tier), dur, u, a["name"])
+        lv = stat(a, "speed_lv", tier) * (u.level - 1)
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier) + lv, dur, u, a["name"])
+        self.refresh_status(u, "attack_speed", stat(a, "as_pct", tier) + lv, dur, u, a["name"])
+        u.edge_at = self.t
         for i in range(3):
             u.ab[i]["cd_until"] = round(min(u.ab[i]["cd_until"], self.t), 6)
         u.edge_on = True

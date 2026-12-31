@@ -367,6 +367,10 @@ def _watch_tick(w, b):
     if u.alive and w.t + 1e-9 >= _wa["next"]:
         _wa["next"] = w.t + 1.0
         _wa["secs"] += 1
+        if getattr(u, "edge_on", False):                    # Szaro's Scout's Edge: how much of it is spent on a wall
+            _wa["edge"] = _wa.get("edge", 0) + 1
+            _wa["on_wall"] = _wa.get("on_wall", 0) + int(w.on_wall(u))
+            _wa["wall_near"] = _wa.get("wall_near", 0) + int(any(dist(u.pos, p) <= 12 for p in b._wall_points()))
         fight = (b.state[u.uid].get("fight") or {}).get("call") == "fight"
         _wa["fight"] += fight
         for i, a in enumerate(u.kit):
@@ -377,7 +381,7 @@ def _watch_out(w):
     u = next((x for x in w.units.values() if x.kind == "hero" and x.name == WATCH), None)
     if u is None:
         return None
-    return {k: v for k, v in _wa.items() if k not in ("i", "next")} | {
+    return {k: v for k, v in _wa.items() if k not in ("i", "next")} | {"edge_shots": getattr(u, "edge_shots", {}),
         "damage": {f"{ab}|{kind}": round(v) for (uid, ab, kind), v in w.dmg_stats.items() if uid == u.uid}}
 
 

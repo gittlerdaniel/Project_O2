@@ -516,9 +516,9 @@ KITS_O2 = {
         {"name": "Shed Skin", "kind": "shed", "move_pct": T(0.30, 0.30, 0.30, 0.45), "move_time": T(2.5, 2.5, 2.5, 3.5),
          "barrier": T(0, 0, 95, 95), "barrier_ad": T(0, 0, 0.20, 0.20), "barrier_time": T(3), "cd": T(20, 16, 16, 16)},
         # Scout's Edge: walls don't block him; +2 m range (+4 at T2); resets his three moves; +10% move and
-        # attack speed (1.3, Dan, Dec 31; was 5% from T2)
+        # attack speed, +2% of each per Hero level (1.3, Dan, Dec 31; was 5% from T2); on a wall he sees both sides
         {"name": "Scout's Edge", "kind": "edge", "ult": True, "duration": T(8, 10, 10, 10), "range_flat": T(2, 2, 4, 4),
-         "move_pct": T(0.10), "as_pct": T(0.10), "cd": T(85, 85, 85, 55)},
+         "move_pct": T(0.10), "as_pct": T(0.10), "speed_lv": T(0.02), "cd": T(85, 85, 85, 55)},
     ],
 }
 

@@ -37,10 +37,13 @@ class VisionMixin:
         ly, hy = min(a[1], b[1]), max(a[1], b[1])
         return any(not (hx < x0 or lx > x1 or hy < y0 or ly > y1) for x0, y0, x1, y1 in self._wall_boxes)
 
-    def sight_line(self, a, b):
+    def sight_line(self, a, b, cling=()):
+        """cling: positions of Heroes clinging to a wall (Szaro, 1.3) - the wall they are on hides nothing from them,
+        nor them from anyone."""
         if not self._seg_near_walls(a, b):
             return True
-        return not any(segs_intersect(a, b, w0, w1) for w0, w1 in self.map.walls)
+        return not any(segs_intersect(a, b, w0, w1) and not any(point_seg_dist(c, w0, w1) <= self.ON_WALL + 1e-9
+                                                                for c in cling) for w0, w1 in self.map.walls)
 
     def update_vision(self, force=False):
         if not force and self.t + 1e-9 < self.next_vision:
@@ -48,6 +51,7 @@ class VisionMixin:
         self.next_vision = round(self.t + VISION_EVERY, 6)
         if getattr(self, "strips", None):
             self.strips = [sp for sp in self.strips if sp["until"] > self.t + 1e-9]
+        clingers = {u.pos for u in self.units.values() if getattr(u, "edge_on", False) and u.alive and self.on_wall(u)}
         for team in ("A", "B"):
             srcs = [(u.pos, min(SIGHT[u.kind], self.eff_range(u)) if u.kind == "hero" and self.nearsighted(u)
                      else SIGHT[u.kind]) for u in self.units.values() if u.alive and u.team == team
@@ -61,7 +65,8 @@ class VisionMixin:
                 if v.kind == "trap" and not v.revealed:
                     continue
                 for p, r in srcs:
-                    if dist(p, v.pos) <= r + 1e-9 and self.sight_line(p, v.pos):
+                    if dist(p, v.pos) <= r + 1e-9 and self.sight_line(
+                            p, v.pos, [c for c in (p, v.pos) if c in clingers] if clingers else ()):
                         seen.add(v.uid)
                         self.last_seen[team][v.uid] = (v.pos, self.t)
                         break

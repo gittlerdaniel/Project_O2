@@ -847,6 +847,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         for uid in self.lanes:                      # 1.3: Szaro finishes crossing the wall he started over
             if getattr(w.units[uid], "edge_run", None) is not None:
                 self._edge_run(w.units[uid])
+            elif getattr(w.units[uid], "edge_on", False):
+                self._wall_walk(w.units[uid])
 
     def _last_hit(self, u):
         w, st = self.w, self.state[u.uid]

@@ -62,6 +62,10 @@ SHED_NEAR = 15.0           # PICK (Dec 16): Shed Skin only with an enemy Hero th
 EDGE_LOW = 0.50            # Scout's Edge escape under this health (1.3, Dan, Dec 31: earlier; was 35%)...
 EDGE_NEAR = 10.0           # ...with an enemy Hero within 10 m...
 EDGE_WALL = 12.0           # ...over a wall this far away, if there is one (PICK)
+WALL_AT_45, WALL_AT_98 = 0.20, 0.95     # Szaro: chance he uses the walls during a Scout's Edge, by Positioning (PICK)
+WALL_STEP = 2.0            # m between the wall spots he weighs
+WALL_REACH = 16.0          # m: walls further than this from him don't count (PICK)
+WALL_HURT = 0.60           # he presses Scout's Edge to chase a fleeing target under this health (PICK)
 EDGE_DETOUR = 1.5          # a wall worth crossing: walking around it takes this many times as long (PICK)
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
@@ -1103,6 +1107,9 @@ class JobsMixin:
                             if p is not None:
                                 u.edge_run, u.edge_run_at = p, w.t
                             return
+                if self._wall_chase(u, a, t) and w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Chase")
+                    return
                 down = sum(1 for j in range(3) if u.ab[j]["unlocked"] and not self._ready(u, j))
                 if call != "retreat" and down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
                     if w.order_cast(u.uid, i):
@@ -1128,6 +1135,105 @@ class JobsMixin:
             if walk >= EDGE_DETOUR * EDGE_WALL:
                 return p
         return None
+
+    def uses_walls(self, u):
+        """Does he think of the walls this time? Rolled once per Scout's Edge on Positioning (Dan, Dec 31: only peak
+        players really use it): 20% at 45, 62% at 75, 95% at 98."""
+        if getattr(u, "wall_plan", -1.0) > self.w.t:
+            return True                                    # he pressed it for the wall
+        x = min(1.0, max(0.0, (skill(u, "positioning") - 45.0) / 53.0))
+        at = round(u.edge_at, 1) if getattr(u, "edge_on", False) else "chase%d" % (self.w.t // 10)
+        return self.w.roll("walls", u.name, at) < WALL_AT_45 + (WALL_AT_98 - WALL_AT_45) * x
+
+    def _wall_points(self):
+        pts = getattr(self, "_wall_pts", None)
+        if pts is None:
+            pts = []
+            for a, b in self.w.map.walls:
+                n = max(1, int(_d(a, b) / WALL_STEP))
+                pts += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+            self._wall_pts = pts
+        return pts
+
+    def _wall_spot(self, u, v, reach=None):
+        """The spot on a wall to hunt Hero v from (1.3): where he gets v in range soonest, going by the way v is moving
+        (so a runner is cut off, not followed), and of the spots about as quick the one furthest from the other enemies."""
+        w = self.w
+        from .world import DT
+        R = (reach or w.eff_range(u)) - 1.0
+        sp = max(0.1, w.eff_speed(u))
+        p0 = getattr(w, "_start", {}).get(v.uid, v.pos)
+        vel = ((v.pos[0] - p0[0]) / DT, (v.pos[1] - p0[1]) / DT)
+        if (vel[0] ** 2 + vel[1] ** 2) ** 0.5 > 1.5 * w.eff_speed(v):
+            vel = (0.0, 0.0)                               # it just dashed or blinked
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and f is not v]
+        best = None
+        for p in self._wall_points():
+            go = _d(p, u.pos)
+            if go > WALL_REACH:
+                continue
+            t = go / sp
+            at = (v.pos[0] + vel[0] * t, v.pos[1] + vel[1] * t)
+            if _d(p, at) > R:
+                continue
+            safe = min([_d(p, f.pos) for f in foes] + [_d(p, at), 14.0])
+            key = (round(t - 0.12 * safe, 4), p)
+            if best is None or key < best[0]:
+                best = (key, p)
+        return best[1] if best else None
+
+    def _wall_walk(self, u):
+        """Szaro on the walls in a fight (every tick of Scout's Edge, from brain.tick): between his attacks he moves to and
+        along the wall that gives him the angle, and attacks from it as soon as he can. He leaves every other decision
+        (retreat, bail, falling back to his front line) alone."""
+        w = self.w
+        f = self.state[u.uid].get("fight") or {}
+        v = w.units.get(f.get("target"))
+        mine = u.mode == "move" and getattr(u, "wall_goal", None) is not None and getattr(u, "goal", None) == u.wall_goal
+        if u.mode == "attack" and w.units.get(u.target) is not None and w.units[u.target].kind == "hero":
+            v = w.units[u.target]
+        elif not mine:
+            u.wall_goal = None
+            return
+        if f.get("call") != "fight" or v is None or not v.alive or v.kind != "hero" or not w.sees(u.team, v) \
+                or not w.can_move(u) or u.motion is not None or getattr(u, "cast", None) or not self.uses_walls(u):
+            if mine and v is not None and v.alive:
+                w.order_attack(u.uid, v.uid)
+            u.wall_goal = None
+            return
+        near = _d(v.pos, u.pos) <= w.eff_range(u)
+        if near and u.cd <= 0.15:                          # an attack is ready: take it
+            if u.mode != "attack" or u.target != v.uid:
+                w.order_attack(u.uid, v.uid)
+            return
+        p = self._wall_spot(u, v)
+        if p is None or _d(p, u.pos) <= 0.6:
+            if mine:
+                w.order_attack(u.uid, v.uid)
+            u.wall_goal = None
+            return
+        g = getattr(u, "wall_goal", None)
+        if not mine or g is None or _d(g, p) > 1.5:
+            u.wall_goal = (float(p[0]), float(p[1]))
+            w.order_move(u.uid, u.wall_goal)
+
+    def _wall_chase(self, u, a, t):
+        """Press Scout's Edge to run someone down (1.3): his fight target is hurt, out of his reach and moving away, and a
+        wall nearby would bring it back into range."""
+        w = self.w
+        f = self.state[u.uid].get("fight") or {}
+        v = w.units.get(f.get("target"))
+        if f.get("call") != "fight" or v is None or not v.alive or not w.sees(u.team, v) or v.hp > WALL_HURT * v.max_hp \
+                or u.hp < EDGE_LOW * u.max_hp:
+            return False
+        d, p0 = _d(v.pos, u.pos), getattr(w, "_start", {}).get(v.uid, v.pos)
+        if not (w.eff_range(u) < d <= w.eff_range(u) + WALL_REACH) or _d(v.pos, u.pos) <= _d(p0, u.pos) + 0.05:
+            return False
+        if not self.uses_walls(u) or self._wall_spot(u, v, w.eff_range(u) + stat(a, "range_flat", t)) is None:
+            return False
+        u.wall_plan = round(w.t + stat(a, "duration", t) + 0.5, 6)
+        return True
 
     def _edge_run(self, u):
         """Keep him going over that wall until he is across, whatever else he decides (every tick, from brain.tick)."""
