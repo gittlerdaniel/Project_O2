@@ -36,11 +36,7 @@ POSITION_SKILL_ORDER = {
 # Hybrid Heroes (Dan, Dec 16): each game rolls the build, 50/50, fixed by the game's seed, the team and the Hero. The
 # lists follow the Roster's "Build and skill order" table (early buys, core, finish) for each position and build.
 STYLE_BUILDS = {
-    # 1.3 (Dan, Dec 31): as a Tank she rushes one damage item, then builds tank items the rest of the game
-    ("Perra", "Tank", "AD"): ["Squire's Sword", "Hearty Charm", "Pit Fighter's Belt", "Titan Carapace", "Resilience",
-        "Guardian Banner", "Warded Bulwark"],
-    ("Perra", "Tank", "SD"): ["Crystal Essence", "Iron Will", "Soul Drinker", "Titan Carapace", "Resilience",
-        "Guardian Banner", "Warded Bulwark"],
+    # Jungle only since Dec 31 (Dan): 3-17 as a Tank in the 40-game test, even with tank items after one damage item
     ("Perra", "Jungle", "AD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Bloodthirst", "Trollhunter's Edge",
         "Duelist's Sash"],
     ("Perra", "Jungle", "SD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Archmage's Orb", "Soul Drinker",

@@ -39,16 +39,23 @@ def test_perra_is_locked_until_released():
     assert "Perra" not in built_heroes()
 
 
+def test_perra_is_jungle_only(monkeypatch):                              # Dan, Dec 31
+    from o2.draft import pools
+    monkeypatch.setenv("O2_UNLOCK", "Perra")
+    p = pools()
+    assert "Perra" in p["Jungle"] and "Perra" not in p["Tank"]
+
+
 def test_each_game_rolls_ad_or_sd():
     from o2.draft import roll_style
-    rolls = [roll_style("Perra", "Tank", s, "A") for s in range(200)]
-    assert rolls[7] == roll_style("Perra", "Tank", 7, "A")                 # fixed by the seed
+    rolls = [roll_style("Perra", "Jungle", s, "A") for s in range(200)]
+    assert rolls[7] == roll_style("Perra", "Jungle", 7, "A")                 # fixed by the seed
     styles = [r[0] for r in rolls]
     assert 80 <= styles.count("AD") <= 120                                   # about 50/50
     ad = next(r for r in rolls if r[0] == "AD")
     sd = next(r for r in rolls if r[0] == "SD")
     assert ad[2][0] == "Talon Strike" and sd[2][0] == "Chi Guardian"         # Roster skill orders
-    assert ad[1][2:4] == ["Pit Fighter's Belt", "Titan Carapace"] and sd[1][2:4] == ["Soul Drinker", "Titan Carapace"]
+    assert "Bloodthirst" in ad[1] and "Soul Drinker" in sd[1]
     assert roll_style("Perra", "Jungle", 3, "B")[1][2] == "Beastbane Harness"
     assert roll_style("Vyx", "SDC", 3, "A") is None                          # only hybrids roll
 
