@@ -67,6 +67,7 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
 OUTRUN_HURT, OUTRUN_RUN = 0.35, 10.0     # Flynn runs Marcy to an ally missing this share of health, this near (PICK)
 OUTRUN_SAVE, OUTRUN_SAVE_NEAR = 0.20, 20.0   # he keeps Outrun while an ally this near misses this share (PICK)
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
+SHELTER_HURT = 0.95        # Puck shields an ally an enemy Hero is hitting, under this health (1.3, Dan, Dec 30; was 0.60)
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
               "chain", "hogtie")
@@ -1122,7 +1123,7 @@ class JobsMixin:
             mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team]
             if a["kind"] == "shelter":                       # dash to an ally Hero under attack and shield you both
                 hurt = [m for m in mates if m is not u and _d(m.pos, u.pos) <= stat(a, "range", t)
-                        and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0 and m.hp < 0.60 * m.max_hp
+                        and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0 and m.hp < SHELTER_HURT * m.max_hp
                         and not w.grounded(u)]
                 if hurt:
                     m = min(hurt, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
