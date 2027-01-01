@@ -2807,7 +2807,7 @@ class O2AbilityMixin:
 
     def _fire_lasso(self, u, a, c):                                      # Lasso (mounted)
         """A lasso along a line: the first enemy hit (troopers block it) takes damage (+50% under half health from
-        T2), is stunned, then jerked toward Flynn. PICKs: it lands at the end of the 0.35 s windup (a Hero can step
+        T2), is stunned, then jerked toward Flynn. PICKs: it lands at the end of the 0.2 s windup (a Hero can step
         out, like Hook Drag); the jerk is a 0.2 s pull when the stun ends."""
         tier = c["tier"]
         d = self._aim_dir(u, c)
