@@ -472,7 +472,7 @@ KITS_O2 = {
     "Vyx": [                                                    # Year 1 Summer drop (Dan, Dec 14-16; Hero Roster)
         {"name": "Overcast", "kind": "overcast", "range": T(14, 17, 17, 17), "cloud": T(3), "bolts": T(16, 16, 24, 24),
          "bolt_radius": T(1.0), "first": T(0.25), "gap": T(0.0625), "damage": T(15),       # 1.3 rework (Dan, Dec 31)
-         "sd": T(0.15, 0.15, 0.15, 0.20), "structure_penalty": T(0.70), "cd": T(18, 16, 16, 16)},
+         "sd": T(0.10, 0.10, 0.10, 0.15), "structure_penalty": T(0.70), "cd": T(19, 17, 17, 17)},
         {"name": "Electrocution", "kind": "electro", "range": T(15), "width": T(1.3), "charge": T(1.5),
          "charge_slow": T(0.40, 0.40, 0.40, 0.10), "dmg_min": T(80, 95, 95, 95), "dmg_max": T(100, 130, 130, 130),
          "sd": T(0.65), "stun_min": T(0.25), "stun_max": T(1.25), "cd": T(15, 15, 11, 11)},
