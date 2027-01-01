@@ -169,3 +169,25 @@ def test_lasso_is_not_thrown_at_a_hero_walking_out_of_range(gm, nav):
     assert JobsMixin._gap_soon(me, u, v, 0.35) < 10.0
     w._start[2] = (9.1, 0.0)                                # 7 m/s straight away from him
     assert JobsMixin._gap_soon(me, u, v, 0.35) > 12.0
+
+
+def trooper(w, team, pos, role="close"):
+    from o2.world import TROOPER
+    st = TROOPER[role]
+    t = w._new("trooper", team, "%s-test-%d" % (team, len(w.units)), pos, 0.0, lane="mid", role=role,
+               sym=("tt", len(w.units)))
+    t.hp = t.max_hp = float(st["hp"])
+    t.damage, t.attack_speed, t.range = st["damage"], st["attack_speed"], st["range"]
+    return t
+
+
+def test_lasso_passes_through_minions(gm, nav):
+    """1.3 (Dan, Jan 1): only Heroes stop it."""
+    w = arena(gm, nav)
+    u = hero(w, "A", "Flynn", (100.0, 200.0), tiers=(0, None, None, None))
+    t = trooper(w, "B", (100.0, 204.0))
+    f = hero(w, "B", "Captain", (100.0, 208.0), dummy=True)
+    hp = t.hp
+    cast(w, u, 0, point=f.pos)
+    run(w, 0.3)
+    assert w.stunned(f) and t.hp == hp
