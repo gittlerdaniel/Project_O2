@@ -95,7 +95,7 @@ def test_outrun_heals_the_first_hurt_ally_marcy_touches():
     assert u.outrun and m.hp < 217 and full.hp == full.max_hp
     m.pos = (101.5, 220.0)
     run(w, 0.3)
-    assert u.outrun is None and abs(m.hp - (215 + 0.10 * (m.max_hp - 215))) < 2.5
+    assert u.outrun is None and abs(m.hp - (215 + 0.08 * m.max_hp)) < 2.5
     assert not w.order_cast(u.uid, 2, recast=True)                       # used up
 
 

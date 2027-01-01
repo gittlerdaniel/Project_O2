@@ -2871,8 +2871,8 @@ class O2AbilityMixin:
         self.event("outrun", name=u.name, team=u.team)
 
     def _outrun_tick(self):
-        """1.2.1 (Dan, Dec 28): for 5 s after Outrun, the first ally Hero Marcy touches is healed for 10% of its missing
-        health. PICKs: touching = within OUTRUN_TOUCH; an ally at full health doesn't use it up; it is lost if Marcy
+        """1.2.1 (Dan, Dec 28): for 5 s after Outrun, the first ally Hero Marcy touches is healed: 8% of its max health
+        (1.3, Dan, Jan 1; was 10% of its missing health). PICKs: touching = within OUTRUN_TOUCH; an ally at full health doesn't use it up; it is lost if Marcy
         breaks or Flynn dies."""
         for u in [x for x in self.units.values() if getattr(x, "outrun", None)]:
             o = u.outrun
@@ -2883,7 +2883,7 @@ class O2AbilityMixin:
                     and v.hp < v.max_hp - 1.0 and dist(u.pos, v.pos) <= OUTRUN_TOUCH]
             if near:
                 v = min(near, key=lambda x: (round(dist(u.pos, x.pos), 3), x.sym))
-                self.heal(v, stat(o["a"], "heal_missing", o["tier"]) * (v.max_hp - v.hp), u)
+                self.heal(v, stat(o["a"], "heal_max", o["tier"]) * v.max_hp, u)
                 self.event("outrun_heal", name=u.name, team=u.team, on=v.name)
                 u.outrun = None
 
