@@ -238,7 +238,7 @@ KITS_O2 = {
          "dash_time": T(0.15), "damage": T(40, 40, 40, 60), "sd": T(0.40, 0.40, 0.40, 0.60), "same": T(0.25),
          "cd": T(15, 15, 10, 10)},                                                # dash_time: PICK
         {"name": "Soul Sentinels", "kind": "sentinels", "count": T(2, 2, 2, 3), "duration": T(6, 6, 9, 9),
-         "damage": T(8, 8, 8, 17), "sd": T(0.35), "cd": T(16, 12, 12, 12),
+         "damage": T(12, 12, 12, 27), "sd": T(0.35), "cd": T(16, 12, 12, 12),
          "monster_bonus": T(1.4)},   # 1.0.11 (Dan, Dec 19): sentinels strike camps on her attacks, 240% to monsters (+140%)
         {"name": "Hexfall", "kind": "hexfall", "ult": True, "charge": T(3), "charge_move": T(0.30),
          "range_min": T(8), "range_max": T(14), "width_min": T(2.5, 2.5, 2.5, 4.0), "width_max": T(5, 5, 5, 6.5),

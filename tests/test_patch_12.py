@@ -60,7 +60,7 @@ def test_12_base_stats(hero, key, want):
     ("Flynn", "Corral Herd", "cd", T(115, 90, 90, 90)), ("Flynn", "Corral Herd", "width", T(4.5)),
     ("Crucible", "Forge Drop", "damage", T(125)), ("Crucible", "Forge Drop", "stun", T(1.25, 1.25, 1.25, 1.75)),
     ("Crucible", "Molten Pour", "duration", T(8, 8, 10, 10)),
-    ("Syrelle", "Soul Sentinels", "damage", T(8, 8, 8, 17)), ("Syrelle", "Hexfall", "charge_move", T(0.30)),
+    ("Syrelle", "Soul Sentinels", "damage", T(12, 12, 12, 27)), ("Syrelle", "Hexfall", "charge_move", T(0.30)),
     ("Syrelle", "Hexfall", "width_min", T(2.5, 2.5, 2.5, 4.0)), ("Syrelle", "Hexfall", "width_max", T(5, 5, 5, 6.5)),
     ("Bluffstone", "Faultline", "first", T(50, 50, 50, 85)), ("Bluffstone", "Faultline", "second", T(80, 80, 80, 130)),
     ("Bluffstone", "Quicksand Pit", "slow", T(0.40, 0.40, 0.40, 0.50)),
