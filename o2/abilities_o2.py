@@ -2364,7 +2364,7 @@ class O2AbilityMixin:
         return next((i for i, a in enumerate(u.kit) if a["kind"] == "stoking"), None)
 
     def _stoke_tick(self):
-        """Stoking Blaze: 1 stack a second in combat, up to the cap; 3 s after combat ends (8 s after the last hit,
+        """Stoking Blaze: 2 stacks a second in combat (1.3; was 1), up to the cap; 3 s after combat ends (8 s after the last hit,
         Dan, Dec 16) stacks fall off 2 a second. Stacks are whole: the count is the accumulated time rounded down."""
         for u in self.units.values():
             if u.kind != "hero":

@@ -427,7 +427,7 @@ KITS_O2 = {
          "ad": T(0.50), "ad_max": T(0.90), "knockup": T(1.0), "knockup_max": T(1.75), "cd": T(130, 130, 100, 100)},
     ],
     "Crucible": [                                               # Year 1 Spring drop (Dan, Dec 14-16; Hero Roster)
-        {"name": "Stoking Blaze", "kind": "stoking", "passive": True, "combat": T(5), "gain": T(1),
+        {"name": "Stoking Blaze", "kind": "stoking", "passive": True, "combat": T(5), "gain": T(2),
          "cap": T(10, 12, 12, 12), "per_resist": T(0.01, 0.01, 0.012, 0.012), "per_ad": T(2, 2, 2, 4),
          "grace": T(3), "decay": T(2), "cd": T(0)},
         {"name": "Forge Drop", "kind": "forge_drop", "cast": T(0.4), "range": T(9), "width": T(1.5),

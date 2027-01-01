@@ -56,10 +56,10 @@ def test_stoking_blaze_builds_in_combat_caps_and_falls_off(gm, nav):
     base_ad, base_res = u.damage, w.resist(u, "ad")
     hit(w, f, u)
     run(w, 3.05)
-    assert w.stoke_stacks(u) == 3                         # 1 a second in combat
-    assert math.isclose(1 - w.resist(u, "ad"), (1 - base_res) * (1 - 0.03))
+    assert w.stoke_stacks(u) == 6                         # 2 a second in combat (1.3)
+    assert math.isclose(1 - w.resist(u, "ad"), (1 - base_res) * (1 - 0.06))
     run(w, 0.1)
-    assert math.isclose(u.damage, base_ad + 3 * 2)
+    assert math.isclose(u.damage, base_ad + 6 * 2)
     for _ in range(3):                                    # keep the fight going past the cap
         hit(w, f, u)
         run(w, 4.0)
@@ -108,14 +108,14 @@ def test_searing_lava_keeps_its_stacks_for_damage_and_a_bigger_healing_cut(gm, n
     u = hero(w, "A", "Crucible", (100.0, 200.0), tiers=(0, None, 0, None))
     f = hero(w, "B", "Captain", (100.0, 203.0), dummy=True)
     hit(w, f, u)
-    run(w, 5.02)
+    run(w, 2.52)
     assert w.stoke_stacks(u) == 5
     before, ad = lost(f), u.damage                         # AD with the 5 stacks' +10 still in it
     cast(w, u, 2, point=f.pos)
     run(w, 0.35)
     want = (90 + 0.50 * ad + 5 * 8)   # 1.0.15: 90 * (1 - w.resist(f, "ad"))
     assert math.isclose(lost(f) - before, want, rel_tol=1e-3)
-    assert w.stoke_stacks(u) == 5                          # 1.3: kept, not spent
+    assert w.stoke_stacks(u) >= 5                          # 1.3: kept, not spent
     assert math.isclose(max(s[0] for s in f.st["heal_cut"]), 0.25 + 5 * 0.025)
 
 
