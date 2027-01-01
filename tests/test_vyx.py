@@ -51,7 +51,7 @@ def test_overcast_rains_small_bolts_over_a_small_cloud(gm, nav):
     out = hero(w, "B", "Diplomat", (100.0, 214.0), dummy=True)
     cast(w, u, 0, point=(100.0, 210.0))
     run(w, 1.6)
-    n = lost(mid) / (20 + 0.15 * w.spirit(u))
+    n = lost(mid) / (15 + 0.15 * w.spirit(u))
     assert math.isclose(n, round(n), abs_tol=1e-6) and 3 <= round(n) <= 5       # held in it: about 4 bolts
     assert lost(out) == 0.0 and len(ev(w, "overcast_bolt")) == 16
 
