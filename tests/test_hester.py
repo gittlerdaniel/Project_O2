@@ -90,3 +90,20 @@ def test_quarry_haze_nearsights_everyone_inside_and_burns_enemies(gm, nav):
     assert lost(m) == 0
     run(w, 5.0)
     assert not w.nearsighted(v)                                     # 5 s
+
+
+def test_hardening_powder_goes_on_a_teammate_under_attack(gm, nav):
+    """1.3 (Dan, Dec 30): it had no rule of its own and was only thrown at enemies."""
+    from o2.brain import Brain
+    w = arena(gm, nav)
+    h = hero(w, "A", "Hester", (100.0, 220.0), tiers=(None, None, 0, None))
+    mate = hero(w, "A", "Uma", (106.0, 220.0))
+    foe = hero(w, "B", "Uma", (109.0, 220.0), dummy=True)
+    b = Brain(w, {u.uid: "mid" for u in (h, mate, foe)})
+    w.update_vision(force=True)
+    b._powder_upkeep(h)
+    assert h.cast is None                                          # nobody is being hit
+    mate.hp, mate.hero_hits[foe.uid] = 0.8 * mate.max_hp, w.t
+    b._powder_upkeep(h)
+    run(w, 0.4)
+    assert mate.barriers

@@ -70,7 +70,7 @@ def test_hoofquake_shields_damages_and_grounds(gm, nav):
     cast(w, u, 1)
     run(w, 0.5)
     assert math.isclose(sum(b[0] for b in u.barriers), 100 + 0.15 * u.damage)                         # 1.0.6: 15% AD
-    assert math.isclose(lost(f), (70 + 0.40 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # 1.0.7 (Dan, Dec 17): 70
+    assert math.isclose(lost(f), (70 + 0.45 * u.damage) * (1 - w.resist(f, "ad")), rel_tol=1e-6)   # 1.0.7 (Dan, Dec 17): 70
     assert w._has(f, "ground") and lost(far) == 0.0       # 6 m radius at base
 
 
@@ -126,7 +126,7 @@ def test_stampede_runs_hits_harder_the_farther_she_ran_and_cant_be_stopped(gm, n
     e = ev(w, "stampede_hit")
     assert e and e[0]["why"] == "hero" and f.name in e[0]["hit"]
     k = min(1.0, e[0]["run"] / 42.7)
-    want = (100 + 150 * k) + (0.50 + 0.40 * k) * u.damage
+    want = (125 + 125 * k) + (0.50 + 0.40 * k) * u.damage
     assert 20.0 < e[0]["run"] < 25.0 and math.isclose(e[0]["mult"], k, abs_tol=3e-3)
     assert math.isclose(lost(f), want * (1 - w.resist(f, "ad")), rel_tol=1e-3)
     assert any(x["e"] == "knockup" and x["name"] == f.name for x in w.log)

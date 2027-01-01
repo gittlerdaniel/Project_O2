@@ -71,7 +71,7 @@ def test_the_set_is_25_and_27_at_the_right_costs():
     assert sum(1 for i in ITEMS.values() if i["tier"] == 2 and i["cost"] == 4800) == 27   # + Scorching Staff, Focused Fury (1.2)
     assert sorted(n for n, i in ITEMS.items() if i["tier"] == 0 and i["cost"] == 500) == \
         ["Beggar's Purse", "Blade", "Hunter's Knife", "Ring", "Shield"]          # starters (Dan, Dec 14)
-    assert ITEMS["Regen Flask"]["cost"] == 100
+    assert ITEMS["Vital Tonic"]["cost"] == 100
 
 
 def test_buying_rules(gm, nav):

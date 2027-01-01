@@ -82,6 +82,7 @@ class ItemMixin:
         u.damage = (u.base_damage + self.ad_flat(u)) * (1 + self.ad_pct(u))
         if getattr(u, "mount", None):                            # Flynn: the pair's health splits 70/30 (Dec 15)
             self.mount_split(u)
+        u.max_hp += sum(o[0] for o in getattr(u, "overhealth", ()))      # 1.3 (Dan, Dec 30): real extra health
         if "attack_speed_per_level" in d:                       # O2 Heroes: attack speed grows by a % per level
             u.attack_speed = d.get("attack_speed", 1.0) * (1 + d["attack_speed_per_level"] * (lv - 1))
 

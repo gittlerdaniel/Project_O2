@@ -9,6 +9,7 @@ The Fighting skill sets how well a Hero follows this: each 10 s window it rolls,
 that ability right (98 -> about 95%, 45 -> about 55%; placeholder). A Hero that gets it wrong uses the ability the
 old way: the moment it is ready and something is in reach (e.g. opening a fight with Skarn Inkjet).
 """
+import math
 import os as _os
 from .abilities import stat, skill, MOVEMENT_KINDS
 from .kits import JOBS
@@ -46,18 +47,27 @@ BLINK_FOLLOW = 15.0        # PICK (Dec 28): m from the landing spot a teammate m
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
+LAVA_STACKS = 0.5          # PICK (Dec 31, 1.3): share of the stack cap to build before Searing Lava is used freely
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
 ELECTRO_EDGE = 13.5        # PICK (Dec 16): release Electrocution when the target is past this (of 15 m)...
+OVERCAST_LEAD = 0.45       # s ahead of a walking Hero that Vyx puts the middle of her cloud (PICK, 1.3)
+TAIL_SAFE = 8.0            # Vyx doesn't dash at a wave if it would leave her this close to an enemy Hero (PICK, 1.3)
 ELECTRO_CLOSE = 4.0        # ...or an enemy Hero is this close to Vyx          # PICK (Dec 16): s since a heal that counts as "being healed"
 GAP_LOW = 0.40             # Dan, Dec 16: Wingbeat gap-close only on a target under 40% health...
 GAP_MIN = 4.0              # ...4 m to her reach + the recoil away (Dan's 4-6.6 m) and walking away
 REJOIN_OUT = 12.0          # PICK (Dec 16): Sky Dive rejoin only when no enemy Hero is this close to Perra
 REJOIN_FOUGHT = 2.0        # PICK: an ally Hero who hit or was hit by an enemy Hero this recently is fighting...
-REJOIN_ALLY = 10.0         # PICK: ...within this of the enemy Hero she dives on
+DIVE_FOLLOW = 10.0         # PICK (1.3, Dan, Dec 31): Sky Dive needs a teammate this close to the target, or a kill
+DIVE_LOW = 0.40            # PICK: under this health Perra only dives for a kill
 SHED_NEAR = 15.0           # PICK (Dec 16): Shed Skin only with an enemy Hero this close
-EDGE_LOW = 0.35            # Dan, Dec 16: Scout's Edge escape under 35% health...
+EDGE_LOW = 0.50            # Scout's Edge escape under this health (1.3, Dan, Dec 31: earlier; was 35%)...
 EDGE_NEAR = 10.0           # ...with an enemy Hero within 10 m...
-EDGE_WALL = 12.0           # ...and a wall between him and a point this far toward his base (PICK)
+EDGE_WALL = 12.0           # ...over a wall this far away, if there is one (PICK)
+WALL_AT_45, WALL_AT_98 = 0.20, 0.95     # Szaro: chance he uses the walls during a Scout's Edge, by Positioning (PICK)
+WALL_STEP = 2.0            # m between the wall spots he weighs
+WALL_REACH = 16.0          # m: walls further than this from him don't count (PICK)
+WALL_HURT = 0.60           # he presses Scout's Edge to chase a fleeing target under this health (PICK)
+EDGE_DETOUR = 1.5          # a wall worth crossing: walking around it takes this many times as long (PICK)
 VESSEL_DODGE_OUT = 0.5      # s after the dodged ability goes off before Bluffstone comes out (PICK, Dec 13)
 NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
                   "vessel", "gloaming", "trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal",
@@ -67,6 +77,9 @@ NO_DMG_KINDS_J = ("self_barrier", "self_buff", "reflect_barrier", "stance", "ral
 OUTRUN_HURT, OUTRUN_RUN = 0.35, 10.0     # Flynn runs Marcy to an ally missing this share of health, this near (PICK)
 OUTRUN_SAVE, OUTRUN_SAVE_NEAR = 0.20, 20.0   # he keeps Outrun while an ally this near misses this share (PICK)
 SKILLSHOTS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike", "hook", "fireball", "sweep")   # can be dodged
+SHELTER_HURT = 0.95        # Puck shields an ally an enemy Hero is hitting, under this health (1.3, Dan, Dec 30; was 0.60)
+PORTRAIT_HURT = 0.80       # Kairon paints an ally an enemy Hero is hitting, under this health (1.3, Dan, Dec 31)
+PHASE_GAP = 8.0            # Seira attacking with Phase Shot never lands this close to an enemy Hero (PICK, Dec 31)
 COMBO_WAIT = 1.5           # s a skillshot waits for a teammate's lock-down to land on its target (6c-3 (a))
 LOCK_KINDS = ("leap_slam", "tether", "bolt", "stance", "kick", "slam", "self_bomb", "launch", "hook", "empower",
               "chain", "hogtie")
@@ -128,7 +141,7 @@ class JobsMixin:
             dmg += stat(a, "ad", t) * u.damage
         if "sd" in a:
             dmg += stat(a, "sd", t) * self.w.spirit(u)
-        return dmg
+        return dmg * 2 if a["kind"] == "overcast" else dmg     # about 2 bolts of the storm on a walking Hero
 
     def _reach(self, u, a, t, v):
         """Can this ability reach v from where u stands, and with what order arguments? Engine step 4 (Dan, Dec 18):
@@ -139,6 +152,18 @@ class JobsMixin:
 
             kw = dict(kw, point=self._lead_aim(u, a, t, v))
         return ok, kw
+
+    def _gap_soon(self, u, v, secs):
+        """How far v will be from u in `secs` if it keeps going the way it just moved (u stands still to throw)."""
+        from .world import DT
+        p0 = getattr(self.w, "_start", {}).get(v.uid)
+        if p0 is None or v.motion is not None or not self.w.can_move(v):
+            return _d(u.pos, v.pos)
+        dx, dy = v.pos[0] - p0[0], v.pos[1] - p0[1]
+        if (dx * dx + dy * dy) ** 0.5 > 1.5 * self.w.eff_speed(v) * DT:
+            return _d(u.pos, v.pos)                        # a blink or a respawn, not a walk
+        n = secs / DT
+        return _d(u.pos, (v.pos[0] + dx * n, v.pos[1] + dy * n))
 
     def _lead_aim(self, u, a, t, v):
         """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
@@ -161,6 +186,10 @@ class JobsMixin:
             return v.pos
         d = _d(u.pos, v.pos)
         eta = (stat(a, "cast", t) if "cast" in a else 0.0) + (d / stat(a, "speed", t) if "speed" in a else 0.0)
+        if a["kind"] == "overcast":                 # the cloud goes where he'll be as the storm gets going (PICK)
+            eta = OVERCAST_LEAD
+        if a["kind"] == "sky_dive":                 # 1.3 (Dan, Dec 31): where he'll be when she smashes down
+            eta = stat(a, "smash", t) + (0.0 if u.motion else stat(a, "cast", t))
         if eta <= 0:
             return v.pos
         go = sp * eta
@@ -183,6 +212,10 @@ class JobsMixin:
         """Can this ability reach v from where u stands, and with what order arguments?"""
         k, d = a["kind"], _d(u.pos, v.pos)
         from .abilities_o2 import TARGET_KINDS, ALLY_KINDS
+        if k == "roll" and self.job_tags(u, a)[0] == "Engage":   # Yago's Stumble Sway (1.3, Dan, Dec 31): lurch at a Hero
+            me = self.w.eff_range(u)                             # he can't hit yet and could after the dash
+            L = stat(a, "distance", t)
+            return me + 0.5 < d <= L + me and d >= L - 1.0, {"point": v.pos}
         if k in ALLY_KINDS or k in ("roll", "vanish", "trailblazer", "portrait", "wish", "shelter", "kinship", "respite",
                                     "vessel", "swap", "tune", "nymphs", "phase_shot", "door", "carve", "flight"):
             return False, {}                               # allies: o2_upkeep; dashes: escapes only; scouting: scout()
@@ -212,17 +245,17 @@ class JobsMixin:
             return False, {}                               # o2_upkeep decides it (Dan, Dec 16: big moments)
         if k == "mason":
             return False, {}                               # Hildy: o2_upkeep (Dan, Dec 16: engage and escape)
-        if k in ("lasso", "corral"):                       # Flynn: aimed straight at the Hero
+        if k == "lasso":                                   # 1.3 (Dan, Jan 1): not at a Hero who'll walk out of range first
+            return d <= stat(a, "range", t) and self._gap_soon(u, v, stat(a, "cast", t)) <= stat(a, "range", t) - 0.2, \
+                {"point": v.pos}
+        if k == "corral":                                  # Flynn: aimed straight at the Hero
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "outrun":
             return False, {}                               # Flynn: _outrun_upkeep decides it, a heal first (1.2.1)
         if k in ("scramble", "here_marcy"):
             return False, {}                               # escape only / o2_upkeep (Dan, Dec 16)
-        if k == "overcast":                                # Vyx: the top bolt on the Hero (PICK)
-            off = stat(a, "offset", t)
-            L = d or 1.0
-            c = (v.pos[0] - (v.pos[0] - u.pos[0]) / L * off, v.pos[1] - (v.pos[1] - u.pos[1]) / L * off)
-            return _d(u.pos, c) <= stat(a, "range", t), {"point": c}
+        if k == "overcast":                                # Vyx: the cloud over the Hero, led by _lead_aim (1.3)
+            return d <= stat(a, "range", t), {"point": v.pos}
         if k == "electro":                                 # Vyx: start channelling at a Hero in line reach
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "tailwind":
@@ -363,7 +396,7 @@ class JobsMixin:
         Hero within 12 m) when he is under 40%, or when his group has called the retreat, on any enemy Hero in reach.
         Never on minions or monsters alone."""
         w = self.w
-        if v is None or v.kind != "hero":
+        if v is None or v.kind != "hero" or a["kind"] == "sky_dive":    # Sky Dive: _dive decides (1.3)
             return False
         hits = self._hits(u, a, t, v, foes)
         if len(hits) >= AREA_MIN or self._est_damage(u, a, t) * (1 - w.resist(v, "sd" if "sd" in a else "ad", src=u)) >= v.hp:
@@ -434,6 +467,11 @@ class JobsMixin:
                 ok, kw = self._reach(u, a, t, tgt)         # the old way: use it as soon as something is in reach
                 if ok and w.order_cast(u.uid, i, **kw):
                     self._job_note(u, a, "misused")
+                    n += 1
+                continue
+            if a["kind"] == "sky_dive":                    # 1.3 (Dan, Dec 31): its own target, aim and worth
+                if self._dive(u, i, fight=fight):
+                    self._job_note(u, a, "ultimate")
                     n += 1
                 continue
             if JOB_MODE == "light":
@@ -552,6 +590,9 @@ class JobsMixin:
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * (L - 1.0) / d, u.pos[1] + (away[1] - u.pos[1]) * (L - 1.0) / d)}
             elif k in ("leap_slam", "launch", "roll", "vanish", "shelter", "soulrend", "flicker", "phase_shot",
                        "scramble"):                        # Flynn's Scramble: tumble away (Dec 16)
+                L = stat(a, "distance", t)
+                kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
+            elif k == "tailwind":                          # 1.3 (Dan, Dec 31): Vyx dashes away too
                 L = stat(a, "distance", t)
                 kw = {"point": (u.pos[0] + (away[0] - u.pos[0]) * L / d, u.pos[1] + (away[1] - u.pos[1]) * L / d)}
             elif k == "current":                           # Dec 18: Maelyn lays Rushing Current the way she runs
@@ -788,10 +829,10 @@ class JobsMixin:
             w.order_cast(u.uid, i)
 
     def _searing_lava_upkeep(self, u):
-        """Searing Lava spends every Stoking Blaze stack (and the resists and AD they give), so it waits for a big
-        moment (Dan, Dec 16): an enemy Hero in the cone's reach and one of: Crucible is at full stacks; that Hero
-        is under LAVA_LOW of its health; it was healed in the last LAVA_HEALED s; or the fight is ending (his group
-        called the retreat, or he is under LAVA_LOW himself)."""
+        """Searing Lava keeps the Stoking Blaze stacks (1.3, Dan, Dec 31), so it is used freely: an enemy Hero in
+        the cone's reach and one of: Crucible has LAVA_STACKS of the cap (PICK, so the first one of a fight isn't
+        empty); that Hero is under LAVA_LOW of its health; it was healed in the last LAVA_HEALED s; or the fight is
+        ending (the group called the retreat, or Crucible is under LAVA_LOW)."""
         w = self.w
         i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "searing_lava"), None)
         if i is None or not u.alive or getattr(u, "cast", None) or not self._ready(u, i):
@@ -803,7 +844,7 @@ class JobsMixin:
         if not foes:
             return
         s = next((k for k, x in enumerate(u.kit) if x["kind"] == "stoking"), None)
-        full = s is not None and w.stoke_stacks(u) >= int(stat(u.kit[s], "cap", u.ab[s]["tier"]))
+        full = s is not None and w.stoke_stacks(u) >= LAVA_STACKS * stat(u.kit[s], "cap", u.ab[s]["tier"])
         call = (self.state.get(u.uid, {}).get("fight") or {}).get("call")
         ending = call == "retreat" or u.hp < LAVA_LOW * u.max_hp
         pick = None
@@ -816,8 +857,10 @@ class JobsMixin:
 
     def _vyx_upkeep(self, u):
         """Electrocution (Dan, Dec 16): channel to full, but release early when the target is about to leave the
-        15 m line (past ELECTRO_EDGE m) or an enemy Hero gets within ELECTRO_CLOSE m. Tailwind (Dan, Dec 16): dash
-        when the cone would catch 3+ enemy troopers (waveclear) or an enemy Hero (trade)."""
+        15 m line (past ELECTRO_EDGE m) or an enemy Hero gets within ELECTRO_CLOSE m. Tailwind (1.3, Dan, Dec 31: she
+        kept dashing into Heroes and dying): sideways out of an ability aimed at her; at 3+ enemy troopers when that
+        doesn't end near an enemy Hero; at a Hero only when clearly winning the fight or the cone kills. Overcast (1.3):
+        on the structure her team is hitting."""
         w = self.w
         ec = getattr(u, "electro", None)
         if ec:
@@ -828,10 +871,41 @@ class JobsMixin:
             if foes and (_d(foes[0].pos, u.pos) > ELECTRO_EDGE or _d(foes[0].pos, u.pos) <= ELECTRO_CLOSE):
                 w.order_cast(u.uid, ec["slot"], recast=True, point=foes[0].pos)
             return
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "overcast"), None)
+        if i is not None and u.alive and self._ready(u, i) and not getattr(u, "cast", None):
+            a, t = u.kit[i], u.ab[i]["tier"]
+            sg = self.state.get(u.uid, {}).get("siege")
+            s = w.units.get(sg["sid"]) if sg else None
+            if s is None and u.mode == "attack":
+                s = w.units.get(u.target)
+            if s is not None and s.kind == "structure" and s.alive and _d(s.pos, u.pos) <= stat(a, "range", t) and \
+                    (u.target == s.uid or any(m.target == s.uid and m.mode == "attack" and m.alive for m in w.units.values()
+                                              if m.kind == "hero" and m.team == u.team)):
+                if w.order_cast(u.uid, i, point=s.pos):
+                    self._job_note(u, a, "Siege")
         i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "tailwind"), None)
         if i is None or not u.alive or not self._ready(u, i) or getattr(u, "cast", None):
             return
         a, t = u.kit[i], u.ab[i]["tier"]
+        L = stat(a, "distance", t)
+        heroes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        for f in heroes:                                   # dodge: sideways, to the side further from their Heroes
+            c = getattr(f, "cast", None)
+            if not c or _d(f.pos, u.pos) > 20.0 or f.kit[c["slot"]]["kind"] in NO_DMG_KINDS_J or \
+                    not (c.get("point") is not None and _d(c["point"], u.pos) <= 3.0):
+                continue
+            if not 0.15 <= c["fire_at"] - w.t <= 0.6 or w.roll("tail_dodge", u.name, int(w.t // JOB_WINDOW)) >= right_chance(u):
+                continue
+            gap = _d(f.pos, u.pos) or 1.0
+            nx, ny = -(f.pos[1] - u.pos[1]) / gap, (f.pos[0] - u.pos[0]) / gap
+            sides = [(u.pos[0] + s_ * nx * L, u.pos[1] + s_ * ny * L) for s_ in (1, -1)]
+            pt = max(sides, key=lambda p: (round(min(_d(h.pos, p) for h in heroes), 3), p))
+            if w.order_cast(u.uid, i, point=pt):
+                self._job_note(u, a, "Mobility")
+                return
+        fight = self.state.get(u.uid, {}).get("fight")
+        winning = self._engage_worth_escape(u, fight)
+        cone_dmg = stat(a, "damage", t) + stat(a, "sd", t) * w.spirit(u)
         from .abilities import in_cone
         reach = stat(a, "distance", t) + stat(a, "length", t)
         cands = sorted((f for f in w.units.values() if f.alive and f.team != u.team and f.kind in ("hero", "trooper")
@@ -843,9 +917,12 @@ class JobsMixin:
             dd = ((f.pos[0] - u.pos[0]) / L, (f.pos[1] - u.pos[1]) / L)
             end = (u.pos[0] + dd[0] * stat(a, "distance", t), u.pos[1] + dd[1] * stat(a, "distance", t))
             inside = [g for g in cands if in_cone(end, dd, g.pos, stat(a, "length", t), stat(a, "angle", t) / 2)]
-            if any(g.kind == "hero" for g in inside) or sum(g.kind == "trooper" for g in inside) >= 3:
+            hit = [g for g in inside if g.kind == "hero"]
+            kill = any(cone_dmg * (1 - w.resist(g, "sd", src=u)) >= g.hp for g in hit)
+            wave = sum(g.kind == "trooper" for g in inside) >= 3 and all(_d(h.pos, end) > TAIL_SAFE for h in heroes)
+            if kill or (hit and winning) or wave:
                 if w.order_cast(u.uid, i, point=f.pos):
-                    self._job_note(u, a, "Mobility" if any(g.kind == "hero" for g in inside) else "Waveclear")
+                    self._job_note(u, a, "Finisher" if kill else "Engage" if hit and winning else "Waveclear")
                 return
 
     def _mason_upkeep(self, u):
@@ -883,14 +960,108 @@ class JobsMixin:
                 u.mason_go = True
                 self._job_note(u, a, "Engage")
 
+    def _vault_for_gank(self, u, a, t):
+        """Jiao keeps Crane Vault for a gank trip (1.3): this is her last camp before one is due, and the trip would be
+        due before the vault is back."""
+        from .teamplan import TRIP_FIRST, TRIP_UNTIL
+        st, now = self.state[u.uid], self.w.t
+        if "trip_camps" not in st or not TRIP_FIRST - 5.0 <= now < TRIP_UNTIL:
+            return False
+        return st.get("camps_done", 0) + 1 >= st["trip_camps"] and \
+            now + stat(a, "cd", t) - st.get("last_trip", -1e9) >= st["trip_gap"]
+
+    def _dive_steady(self, v):
+        """How likely Hero v is to still be there when Perra lands: 2 held in place, 1 slowed, standing still or
+        attacking a Hero in reach, 0 walking freely."""
+        w = self.w
+        if not w.can_move(v) or any(w._has(v, k) for k in LEAD_STILL):
+            return 2
+        tt = w.units.get(v.target) if getattr(v, "target", None) is not None else None
+        busy = v.mode == "attack" and tt is not None and tt.alive and tt.kind == "hero" and \
+            _d(v.pos, tt.pos) <= w._reach(v, tt) + 0.5
+        p0 = getattr(w, "_start", {}).get(v.uid)
+        still = p0 is not None and _d(p0, v.pos) < 0.05
+        return 1 if busy or still or w._has(v, "slow") else 0
+
+    def _dive(self, u, i, fight=None, mates=None, need=1):
+        """Sky Dive (1.3, Dan, Dec 31): aimed at where the target will be at the landing; never alone - a teammate within
+        DIVE_FOLLOW m of the target, or the dive itself should kill. Held Heroes first, then ones slowed, standing or
+        busy fighting; a Hero walking freely only for 2+ caught or a kill. Not while his group retreats or under
+        DIVE_LOW health, except for a kill. True if she went."""
+        w, a, t = self.w, u.kit[i], u.ab[i]["tier"]
+        R, r = stat(a, "range", t), stat(a, "radius", t)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and not w.untouchable(f)]
+        if mates is None:
+            mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
+        aims = {f.uid: self._lead_aim(u, a, t, f) for f in foes}
+        slam = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
+        fire = stat(a, "blast", t) + stat(a, "sd", t) * w.spirit(u)
+        shy = u.hp < DIVE_LOW * u.max_hp or (fight or {}).get("call") == "retreat"
+        best = None
+        for f in foes:
+            pt = aims[f.uid]
+            if _d(pt, u.pos) > R + 1e-9:
+                continue
+            near = sum(1 for m in mates if _d(m.pos, f.pos) <= DIVE_FOLLOW)
+            st = self._dive_steady(f)
+            kill = slam * (1 - w.resist(f, "ad", src=u)) + fire * (1 - w.resist(f, "sd", src=u)) >= f.hp
+            n = sum(1 for g in foes if _d(aims[g.uid], pt) <= r)
+            if kill and near and f.hp < 0.15 * f.max_hp:
+                continue                                   # the teammates there finish him before she lands
+            if not (near or kill) or (shy and not kill) or not (n >= AREA_MIN or kill or (need < 2 and st)):
+                continue
+            key = (st, n, kill, -round(f.hp / f.max_hp, 4), f.sym)
+            if best is None or key > best[0]:
+                best = (key, pt)
+        return bool(best) and bool(w.order_cast(u.uid, i, point=best[1]))
+
+    def _steer_dive(self, u):
+        """In the air (1.3, Dan, Dec 31): she keeps the spot on the best target in reach - one with a teammate near first,
+        then the most enemy Heroes caught, then a Hero who is held or busy - and smashes down as soon as it catches 2+,
+        kills, or the target can't easily walk off. Otherwise she waits, up to the end of the flight. With no enemy Hero
+        left in reach she comes back down where she took off."""
+        w, m = self.w, u.motion
+        if m["locked"]:
+            return
+        i = next(k for k, a in enumerate(u.kit) if a["kind"] == "sky_dive")
+        a, t = u.kit[i], u.ab[i]["tier"]
+        r = stat(a, "radius", t)
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and not w.untouchable(f)]
+        mates = [x for x in w.units.values() if x.kind == "hero" and x.alive and x.team == u.team and x is not u]
+        aims = {f.uid: self._lead_aim(u, a, t, f) for f in foes}
+        slam = stat(a, "damage", t) + stat(a, "ad", t) * u.damage
+        fire = stat(a, "blast", t) + stat(a, "sd", t) * w.spirit(u)
+        best = None
+        for f in foes:
+            pt = aims[f.uid]
+            if _d(pt, m["home"]) > m["reach"]:
+                continue
+            n = sum(1 for g in foes if _d(aims[g.uid], pt) <= r)
+            near, st = any(_d(x.pos, f.pos) <= DIVE_FOLLOW for x in mates), self._dive_steady(f)
+            kill = slam * (1 - w.resist(f, "ad", src=u)) + fire * (1 - w.resist(f, "sd", src=u)) >= f.hp
+            key = (near or kill, n, st, kill, -round(_d(pt, m["to"]), 4), f.sym)
+            if best is None or key > best[0]:
+                best = (key, pt)
+        if best is None:
+            w.steer_dive(u, m["home"])
+            return
+        w.steer_dive(u, best[1])
+        (ok, n, st, kill), hold = best[0][:4], w.t + 1e-9 >= m["smash_at"]
+        if hold or (ok and (n >= AREA_MIN or st or kill)):
+            w.smash_dive(u)
+
     def _perra_upkeep(self, u):
         """Perra (Dan, Dec 16). Wingbeat gap-close: only in a called fight, when her target is under GAP_LOW health,
         GAP_MIN m to her reach + the 4 m recoil away and walking away from her - she aims the blast away from it so
         the recoil throws her toward it; otherwise Wingbeat is kept for escaping. Sky Dive rejoin: when she isn't in
         a fight herself (no enemy Hero within REJOIN_OUT m) but her team is fighting within the dive's 25 m (an ally
-        Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within REJOIN_ALLY m of an enemy Hero), she dives
+        Hero who hit or was hit by an enemy Hero in the last REJOIN_FOUGHT s, within DIVE_FOLLOW m of an enemy Hero), she dives
         onto the enemy Hero whose landing would catch 2+ enemy Heroes or kill it, even from a side lane."""
         w = self.w
+        if u.alive and u.motion and u.motion.get("kind") == "sky_dive":
+            return self._steer_dive(u)
         if not u.alive or getattr(u, "cast", None) or w.stunned(u) or u.motion is not None:
             return
         foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
@@ -916,30 +1087,21 @@ class JobsMixin:
             elif a["kind"] == "sky_dive":
                 if any(_d(f.pos, u.pos) <= REJOIN_OUT for f in foes):
                     continue                               # in a fight herself: the fight use and ult_worth decide
-                R, r = stat(a, "range", t), stat(a, "radius", t)
                 fids = {f.uid for f in w.units.values() if f.kind == "hero" and f.team != u.team}
                 mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u
                          and (w.t - getattr(m, "hit_hero_at", -1e9) <= REJOIN_FOUGHT
                               or any(k in fids and w.t - tt <= REJOIN_FOUGHT for k, tt in m.hero_hits.items()))]
-                best = None
-                for f in foes:
-                    if _d(f.pos, u.pos) > R or not any(_d(m.pos, f.pos) <= REJOIN_ALLY for m in mates):
-                        continue
-                    n = sum(1 for g in foes if _d(g.pos, f.pos) <= r)
-                    kill = self._est_damage(u, a, t) * (1 - w.resist(f, "ad", src=u)) >= f.hp
-                    if n >= AREA_MIN or kill:
-                        key = (n, kill, -round(_d(f.pos, u.pos), 4), f.sym)
-                        if best is None or key > best[0]:
-                            best = (key, f)
-                if best and w.order_cast(u.uid, i, point=best[1].pos):
+                if mates and self._dive(u, i, mates=mates, need=AREA_MIN):
                     self._job_note(u, a, "Engage")
                     return
 
     def _szaro_upkeep(self, u):
         """Szaro (Dan, Dec 16). Shed Skin: as soon as an enemy's regular move stuns, roots, tethers, leashes, taunts
         or fears him with an enemy Hero within SHED_NEAR m (PICK). Scout's Edge: (1) fight reset - an enemy Hero
-        within his reach + 3 m and at least two of his three moves on cooldown; (2) escape - under EDGE_LOW health
-        with an enemy Hero within EDGE_NEAR m and a wall between him and a point EDGE_WALL m toward his base."""
+        within his reach + 3 m and at least two of his three moves on cooldown, not while retreating; (2) escape (1.3,
+        Dan, Dec 31), checked first - under EDGE_LOW health, retreating or already alone with an enemy Hero within
+        EDGE_NEAR m: over a wall that makes the chaser go around (_edge_wall), or for its speed and a fresh Shed Skin
+        when no wall is near and Shed Skin is on cooldown."""
         w = self.w
         if not u.alive or getattr(u, "cast", None):
             return
@@ -961,18 +1123,156 @@ class JobsMixin:
             elif a["kind"] == "edge":
                 if w.stunned(u) or u.motion is not None:
                     continue
+                call = (self.state.get(u.uid, {}).get("fight") or {}).get("call")
+                near = [f for f in foes if _d(f.pos, u.pos) <= EDGE_NEAR]
+                if u.hp < EDGE_LOW * u.max_hp and near and call != "fight":
+                    p = self._edge_wall(u, foes)
+                    if p is not None or not self._ready(u, 2):
+                        if w.order_cast(u.uid, i):
+                            self._job_note(u, a, "Escape" if p is None else "Mobility")
+                            if p is not None:
+                                u.edge_run, u.edge_run_at = p, w.t
+                            return
+                if self._wall_chase(u, a, t) and w.order_cast(u.uid, i):
+                    self._job_note(u, a, "Chase")
+                    return
                 down = sum(1 for j in range(3) if u.ab[j]["unlocked"] and not self._ready(u, j))
-                if down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
+                if call != "retreat" and down >= 2 and any(_d(f.pos, u.pos) <= w.eff_range(u) + 3.0 for f in foes):
                     if w.order_cast(u.uid, i):
                         self._job_note(u, a, "Self-buff")
                         return
-                if u.hp < EDGE_LOW * u.max_hp and any(_d(f.pos, u.pos) <= EDGE_NEAR for f in foes):
-                    dx, dy = u.base[0] - u.pos[0], u.base[1] - u.pos[1]
-                    L = (dx * dx + dy * dy) ** 0.5 or 1.0
-                    p = (u.pos[0] + dx / L * EDGE_WALL, u.pos[1] + dy / L * EDGE_WALL)
-                    if not w.nav.walkable_line(u.pos, p) and w.order_cast(u.uid, i):
-                        self._job_note(u, a, "Mobility")
-                        return
+
+    def _edge_wall(self, u, foes):
+        """Szaro's way out over a wall (1.3): a spot EDGE_WALL m away on the other side of a wall that takes a chaser
+        EDGE_DETOUR times as long to walk around, further from every enemy Hero near; toward his base first. None if none."""
+        w = self.w
+        bx, by = u.base[0] - u.pos[0], u.base[1] - u.pos[1]
+        L = (bx * bx + by * by) ** 0.5 or 1.0
+        near = [f for f in foes if _d(f.pos, u.pos) <= SHED_NEAR]
+        for deg in (0, 25, -25, 50, -50, 75, -75, 100, -100):
+            c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+            dx, dy = (bx * c - by * s) / L, (bx * s + by * c) / L
+            p = (u.pos[0] + dx * EDGE_WALL, u.pos[1] + dy * EDGE_WALL)
+            if not (w.map.in_bounds(p) and w.map.clear_of_walls(p, 0.5)) or w.nav.walkable_line(u.pos, p) \
+                    or any(_d(p, f.pos) <= _d(u.pos, f.pos) + 2.0 for f in near):
+                continue
+            path = w.nav.find_path(u.pos, p)
+            walk = sum(_d(path[k], path[k + 1]) for k in range(len(path) - 1)) if path and len(path) > 1 else 1e9
+            if walk >= EDGE_DETOUR * EDGE_WALL:
+                return p
+        return None
+
+    def uses_walls(self, u):
+        """Does he think of the walls this time? Rolled once per Scout's Edge on Positioning (Dan, Dec 31: only peak
+        players really use it): 20% at 45, 62% at 75, 95% at 98."""
+        if getattr(u, "wall_plan", -1.0) > self.w.t:
+            return True                                    # he pressed it for the wall
+        x = min(1.0, max(0.0, (skill(u, "positioning") - 45.0) / 53.0))
+        at = round(u.edge_at, 1) if getattr(u, "edge_on", False) else "chase%d" % (self.w.t // 10)
+        return self.w.roll("walls", u.name, at) < WALL_AT_45 + (WALL_AT_98 - WALL_AT_45) * x
+
+    def _wall_points(self):
+        pts = getattr(self, "_wall_pts", None)
+        if pts is None:
+            pts = []
+            for a, b in self.w.map.walls:
+                n = max(1, int(_d(a, b) / WALL_STEP))
+                pts += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
+            self._wall_pts = pts
+        return pts
+
+    def _wall_spot(self, u, v, reach=None):
+        """The spot on a wall to hunt Hero v from (1.3): where he gets v in range soonest, going by the way v is moving
+        (so a runner is cut off, not followed), and of the spots about as quick the one furthest from the other enemies."""
+        w = self.w
+        from .world import DT
+        R = (reach or w.eff_range(u)) - 1.0
+        sp = max(0.1, w.eff_speed(u))
+        p0 = getattr(w, "_start", {}).get(v.uid, v.pos)
+        vel = ((v.pos[0] - p0[0]) / DT, (v.pos[1] - p0[1]) / DT)
+        if (vel[0] ** 2 + vel[1] ** 2) ** 0.5 > 1.5 * w.eff_speed(v):
+            vel = (0.0, 0.0)                               # it just dashed or blinked
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)
+                and f is not v]
+        best = None
+        for p in self._wall_points():
+            go = _d(p, u.pos)
+            if go > WALL_REACH:
+                continue
+            t = go / sp
+            at = (v.pos[0] + vel[0] * t, v.pos[1] + vel[1] * t)
+            if _d(p, at) > R:
+                continue
+            safe = min([_d(p, f.pos) for f in foes] + [_d(p, at), 14.0])
+            key = (round(t - 0.12 * safe, 4), p)
+            if best is None or key < best[0]:
+                best = (key, p)
+        return best[1] if best else None
+
+    def _wall_walk(self, u):
+        """Szaro on the walls in a fight (every tick of Scout's Edge, from brain.tick): between his attacks he moves to and
+        along the wall that gives him the angle, and attacks from it as soon as he can. He leaves every other decision
+        (retreat, bail, falling back to his front line) alone."""
+        w = self.w
+        f = self.state[u.uid].get("fight") or {}
+        v = w.units.get(f.get("target"))
+        mine = u.mode == "move" and getattr(u, "wall_goal", None) is not None and getattr(u, "goal", None) == u.wall_goal
+        if u.mode == "attack" and w.units.get(u.target) is not None and w.units[u.target].kind == "hero":
+            v = w.units[u.target]
+        elif not mine:
+            u.wall_goal = None
+            return
+        if f.get("call") != "fight" or v is None or not v.alive or v.kind != "hero" or not w.sees(u.team, v) \
+                or not w.can_move(u) or u.motion is not None or getattr(u, "cast", None) or not self.uses_walls(u):
+            if mine and v is not None and v.alive:
+                w.order_attack(u.uid, v.uid)
+            u.wall_goal = None
+            return
+        near = _d(v.pos, u.pos) <= w.eff_range(u)
+        if near and u.cd <= 0.15:                          # an attack is ready: take it
+            if u.mode != "attack" or u.target != v.uid:
+                w.order_attack(u.uid, v.uid)
+            return
+        p = self._wall_spot(u, v)
+        if p is None or _d(p, u.pos) <= 0.6:
+            if mine:
+                w.order_attack(u.uid, v.uid)
+            u.wall_goal = None
+            return
+        g = getattr(u, "wall_goal", None)
+        if not mine or g is None or _d(g, p) > 1.5:
+            u.wall_goal = (float(p[0]), float(p[1]))
+            w.order_move(u.uid, u.wall_goal)
+
+    def _wall_chase(self, u, a, t):
+        """Press Scout's Edge to run someone down (1.3): his fight target is hurt, out of his reach and moving away, and a
+        wall nearby would bring it back into range."""
+        w = self.w
+        f = self.state[u.uid].get("fight") or {}
+        v = w.units.get(f.get("target"))
+        if f.get("call") != "fight" or v is None or not v.alive or not w.sees(u.team, v) or v.hp > WALL_HURT * v.max_hp \
+                or u.hp < EDGE_LOW * u.max_hp:
+            return False
+        d, p0 = _d(v.pos, u.pos), getattr(w, "_start", {}).get(v.uid, v.pos)
+        if not (w.eff_range(u) < d <= w.eff_range(u) + WALL_REACH) or _d(v.pos, u.pos) <= _d(p0, u.pos) + 0.05:
+            return False
+        if not self.uses_walls(u) or self._wall_spot(u, v, w.eff_range(u) + stat(a, "range_flat", t)) is None:
+            return False
+        u.wall_plan = round(w.t + stat(a, "duration", t) + 0.5, 6)
+        return True
+
+    def _edge_run(self, u):
+        """Keep him going over that wall until he is across, whatever else he decides (every tick, from brain.tick)."""
+        p, w = getattr(u, "edge_run", None), self.w
+        if p is None:
+            return
+        on = getattr(u, "edge_on", False)
+        if not on and u.alive and w.t <= u.edge_run_at + 0.3:
+            return                                         # the cast is still on its way
+        if not u.alive or not on or _d(u.pos, p) <= 1.0:
+            u.edge_run = None
+        elif getattr(u, "cast", None) is None and u.motion is None and (u.mode != "move" or getattr(u, "goal", None) != p):
+            w.order_move(u.uid, p)
 
     def o2_upkeep(self, u):
         """Rally's recast (slam when 2+ enemies are inside the banner radius, or before it runs out), and Allegro's
@@ -1027,6 +1327,16 @@ class JobsMixin:
             for i, a in enumerate(u.kit or []):
                 if a["kind"] == "deflect" and self._ready(u, i):
                     w.order_cast(u.uid, i)
+                elif a["kind"] == "still_point" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.25 * w.units[u.target].max_hp:
+                    w.order_cast(u.uid, i)                 # Jiao's Still Point on a camp (1.3, Dec 31: she never used it)
+                elif a["kind"] == "vault" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and not self._vault_for_gank(u, a, u.ab[i]["tier"]):
+                    m, r = w.units[u.target], stat(a, "radius", u.ab[i]["tier"])
+                    near = [x for x in w._group(m.group) if _d(x.pos, m.pos) <= r]
+                    hit = stat(a, "land", u.ab[i]["tier"]) + stat(a, "land_ad", u.ab[i]["tier"]) * u.damage
+                    if _d(m.pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]) and sum(x.hp for x in near) >= hit:
+                        w.order_cast(u.uid, i, point=m.pos)    # Jiao's Crane Vault on a camp (1.3, Dan, Dec 31)
                 elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)
@@ -1087,6 +1397,7 @@ class JobsMixin:
                     pick = max(hitting, key=lambda m: (round(m.damage * w.eff_attack_speed(m), 3), m.sym))
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, "Team buff")
+        self._powder_upkeep(u)
         self._qadir_upkeep(u)
         self._dorla_upkeep(u)
         self._wickward_upkeep(u)
@@ -1122,7 +1433,7 @@ class JobsMixin:
             mates = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team]
             if a["kind"] == "shelter":                       # dash to an ally Hero under attack and shield you both
                 hurt = [m for m in mates if m is not u and _d(m.pos, u.pos) <= stat(a, "range", t)
-                        and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0 and m.hp < 0.60 * m.max_hp
+                        and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0 and m.hp < SHELTER_HURT * m.max_hp
                         and not w.grounded(u)]
                 if hurt:
                     m = min(hurt, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
@@ -1188,6 +1499,7 @@ class JobsMixin:
                 m = min(low, key=lambda x: (round(x.hp / x.max_hp, 4), x.sym))
                 if w.order_cast(u.uid, i, point=m.pos):
                     self._job_note(u, a, "Team buff")
+        self._ally_wall(u, w)                                # Kairon's Wet Paint for his team (1.3, Dan, Dec 31)
         for i, a in enumerate(u.kit or []):                 # Kairon's Portrait Paint (PICK, Dec 13)
             if a["kind"] != "portrait" or not self._ready(u, i) or getattr(u, "cast", None):
                 continue
@@ -1196,18 +1508,20 @@ class JobsMixin:
             foes_all = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team]
             save = [m for m in heroes if m.team == u.team and m.hp < 0.40 * m.max_hp
                     and any(_d(f.pos, m.pos) <= 8.0 for f in foes_all)]          # save: a low ally under attack
+            save = save or [m for m in heroes if m.team == u.team and m.hp < PORTRAIT_HURT * m.max_hp
+                            and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.5]  # 1.3: or one being hit now
+            busy = any(m.kind == "hero" and m.alive and m.team == u.team and m is not u and _d(m.pos, u.pos) <= r + 4.0
+                       and w.t - max(m.hero_hits.values(), default=-1e9) <= 2.0 for m in w.units.values())
+            if busy and not save:
+                continue                                   # 1.3 (Dan): a teammate is in a fight, so it's kept for them
             seen = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
             prey = [f for f in seen if f.hp < 0.50 * f.max_hp]
-            # Dan, Dec 13: or in a pick-off, the lowest-health enemy. Pick-off (Claude's reading): a seen enemy Hero
-            # with no other enemy Hero within 10 m of it and one of Kairon's allies within 12 m of it.
-            mates_all = [m for m in w.units.values() if m.kind == "hero" and m.alive and m.team == u.team and m is not u]
-            pickoff = [f for f in seen if not any(g is not f and _d(g.pos, f.pos) <= 10.0 for g in foes_all)
-                       and any(_d(m.pos, f.pos) <= 12.0 for m in mates_all)]
+            # 1.3 (Dan, Dec 31): no more painting an isolated enemy at any health; it's for teammates first
             pick, job = None, None
             if save:
                 pick, job = min(save, key=lambda m: (round(m.hp / m.max_hp, 4), m.sym)), "Team buff"
-            elif prey or pickoff:
-                pick, job = min(prey + pickoff, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
+            elif prey:
+                pick, job = min(prey, key=lambda f: (round(f.hp / f.max_hp, 4), f.sym)), "Lock-down"
             if pick is not None and w.order_cast(u.uid, i, target=pick.uid):
                 self._job_note(u, a, job)
 
@@ -1442,6 +1756,108 @@ class JobsMixin:
                     best = (shots, {"aim": (u.pos[0] + d[0] * R, u.pos[1] + d[1] * R),
                                     "point": (u.pos[0] + tang[0], u.pos[1] + tang[1])})
         return best[1] if best else None
+
+    def _powder_upkeep(self, u):
+        """Hester's Hardening Powder (1.3, Dan, Dec 30: it had no rule and was only ever thrown at enemies): the spot
+        that covers the most allies an enemy Hero is hitting, then the most enemy Heroes caught in the cloud."""
+        w = self.w
+        for i, a in enumerate(u.kit or []):
+            if a["kind"] != "powder" or not self._ready(u, i) or getattr(u, "cast", None):
+                continue
+            t = u.ab[i]["tier"]
+            r, reach = stat(a, "radius", t), stat(a, "range", t)
+            heroes = [h for h in w.units.values() if h.kind == "hero" and h.alive]
+            foes = [f for f in heroes if f.team != u.team and w.sees(u.team, f)]
+            hit = [m for m in heroes if m.team == u.team and _d(m.pos, u.pos) <= reach and m.hp < SHELTER_HURT * m.max_hp
+                   and w.t - max(m.hero_hits.values(), default=-1e9) <= 1.0]
+            if not hit:
+                continue
+            m = max(hit, key=lambda m: (sum(_d(x.pos, m.pos) <= r for x in hit), sum(_d(f.pos, m.pos) <= r for f in foes),
+                                        -round(m.hp / m.max_hp, 4), m.sym))
+            if w.order_cast(u.uid, i, point=m.pos):
+                self._job_note(u, a, "Team buff")
+
+    def _ally_wall(self, u, w):
+        """Wet Paint for his own team (1.3, Dan, Dec 31): allied Heroes who walk through get resists and regen. Painted
+        across the way teammates are walking when 2+ of them, or one an enemy Hero is hitting, will cross it in the
+        next 1.5 s, with an enemy Hero within 20 m; the spot most of them cross, enemies as the tie-break (PICKs)."""
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "paint_wall"), None)
+        if i is None or not self._ready(u, i) or getattr(u, "cast", None) or not u.alive or w.stunned(u):
+            return
+        from .geometry import segs_intersect
+        from .world import DT
+        a, t = u.kit[i], u.ab[i]["tier"]
+        R, half, cast = stat(a, "range", t), stat(a, "length", t) / 2.0, stat(a, "cast", t)
+        start, runs = getattr(w, "_start", {}), []
+        for m in w.units.values():
+            if m.kind != "hero" or not m.alive or _d(m.pos, u.pos) > R + 10.0 or m.uid not in start or \
+                    (m.team != u.team and not w.sees(u.team, m)):
+                continue
+            v = ((m.pos[0] - start[m.uid][0]) / DT, (m.pos[1] - start[m.uid][1]) / DT)
+            sp = (v[0] ** 2 + v[1] ** 2) ** 0.5
+            if 1.0 <= sp <= 1.5 * w.eff_speed(m):
+                runs.append((m, v, sp))
+        foes = [f for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f)]
+        best = None
+        for m, v, sp in runs:
+            if m.team != u.team or m is u or not any(_d(f.pos, m.pos) <= 20.0 for f in foes):
+                continue
+            ahead = cast + 0.4
+            pt = (m.pos[0] + v[0] * ahead, m.pos[1] + v[1] * ahead)
+            L = _d(pt, u.pos)
+            if L > R or L < 1.0:
+                continue
+            px, py = -(pt[1] - u.pos[1]) / L * half, (pt[0] - u.pos[0]) / L * half
+            p0, p1 = (pt[0] - px, pt[1] - py), (pt[0] + px, pt[1] + py)
+            cross = [x for x, xv, _ in runs if segs_intersect(
+                (x.pos[0] + xv[0] * cast, x.pos[1] + xv[1] * cast), (x.pos[0] + xv[0] * 1.5, x.pos[1] + xv[1] * 1.5), p0, p1)]
+            ours = [x for x in cross if x.team == u.team]
+            hit = [x for x in ours if w.t - max(x.hero_hits.values(), default=-1e9) <= 1.5]
+            if len(ours) >= 2 or hit:
+                key = (len(ours), len(hit), len(cross))
+                if best is None or key > best[0]:
+                    best = (key, pt)
+        if best and w.order_cast(u.uid, i, point=best[1]):
+            self._job_note(u, a, "Team buff")
+
+    def phase_attack(self, u, foes, fight):
+        """Seira's Phase Shot as an attack (1.3, Dan, Dec 31: before, she only ever ran away with it). In a fight she
+        blinks to the spot, of 16 directions, that is furthest from the enemy Heroes and from which the dart still
+        hits one (it goes to the nearest enemy, minions included). When it would kill, always; otherwise only when
+        clearly winning, like the other escapes used to engage. Never within PHASE_GAP of an enemy Hero (PICK)."""
+        w = self.w
+        i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "phase_shot"), None)
+        if i is None or not self._ready(u, i) or getattr(u, "cast", None) or w.stunned(u) or w.grounded(u) or \
+                w._has(u, "root") or w._has(u, "tethered") or (u.motion is not None and not u.motion.get("can_act")):
+            return False
+        if w.roll("phase_attack", u.name, int(w.t // JOB_WINDOW)) >= right_chance(u):
+            return False
+        a, t = u.kit[i], u.ab[i]["tier"]
+        L, R, half = stat(a, "distance", t), stat(a, "strike", t), stat(a, "damage", t) / 2
+        foes = [f for f in foes if f.alive and w.sees(u.team, f)]
+        others = [v for v in w.units.values() if v.kind in ("trooper", "neutral") and v.alive and v.team != u.team
+                  and _d(v.pos, u.pos) <= L + R]
+        good, best = self._engage_worth_escape(u, fight), None
+        for n in range(16):
+            ang = n * math.pi / 8
+            pt = (u.pos[0] + math.cos(ang) * L, u.pos[1] + math.sin(ang) * L)
+            land, _ = w._clip(u.pos, pt)
+            reach = [v for v in foes + others if _d(v.pos, land) <= R and not w.untouchable(v) and w._los(land, v.pos)]
+            if not reach:
+                continue
+            v = min(reach, key=lambda x: (_d(x.pos, land), x.sym))
+            gap = min(_d(f.pos, land) for f in foes)
+            if v.kind != "hero" or gap < PHASE_GAP:
+                continue
+            dmg = (half + stat(a, "ad", t) * u.damage) * (1 - w.resist(v, "ad", src=u)) + \
+                (half + stat(a, "sd", t) * w.spirit(u)) * (1 - w.resist(v, "sd", src=u))
+            kill = dmg >= v.hp
+            if (kill or good) and (best is None or (kill, round(gap, 3)) > best[0]):
+                best = ((kill, round(gap, 3)), pt)
+        if best and w.order_cast(u.uid, i, point=best[1]):
+            self._job_note(u, a, "Finisher" if best[0][0] else "Poke")
+            return True
+        return False
 
     def _seira_upkeep(self, u):
         """Dimension Door (Dan, Dec 15: option C). Join a fight: an allied Hero's group has a fight call over 60 m

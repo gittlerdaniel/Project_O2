@@ -1,5 +1,5 @@
 """Vyx (Year 1 Summer drop, Dec 16): stats and every move against the Hero Roster, with Dan's Dec 16 calls:
-Overcast's triangle faces away from her; Electrocution channels to full but the AI releases early when the target
+Overcast is a small storm of light bolts (1.3); Electrocution channels to full but the AI releases early when the target
 is leaving or an enemy gets close; Tailwind's dash is used to clear waves and to trade. Overcast and Perfect Storm
 can hit structures. Locked until patch 1.3."""
 import math
@@ -39,27 +39,67 @@ def test_vyx_is_locked_until_released():
     assert "Vyx" not in built_heroes()
 
 
-def test_overcast_triangle_faces_away_from_her(gm, nav):
+def test_overcast_rains_small_bolts_over_a_small_cloud(gm, nav):
+    """1.3 rework (Dan, Dec 31): 16 light bolts in a second (24 in 1.5 s at T2) fill a 6 m wide cloud."""
     w = arena(gm, nav)
     u = hero(w, "A", "Vyx", (100.0, 200.0), tiers=(0, None, None, None))
     a = u.kit[0]
     pts = w.overcast_points(u, (100.0, 210.0), 0, a)
-    assert len(pts) == 3
-    assert math.dist(pts[0], (100.0, 212.6)) < 1e-6           # the top bolt: farthest from her
-    assert all(p[1] < 210.0 for p in pts[1:])                  # the lower corners: nearer her
-    assert len(w.overcast_points(u, (100.0, 210.0), 2, a)) == 5
-
-
-def test_overcast_bolts_hit_the_circles_not_the_gaps(gm, nav):
-    w = arena(gm, nav)
-    u = hero(w, "A", "Vyx", (100.0, 200.0), tiers=(0, None, None, None))
-    top = hero(w, "B", "Captain", (100.0, 212.6), dummy=True)
-    mid = hero(w, "B", "Diplomat", (100.0, 210.0), dummy=True)   # the centre: no bolt at base
+    assert len(pts) == 16 and len(w.overcast_points(u, (100.0, 210.0), 2, a)) == 24
+    assert all(math.dist(p, (100.0, 210.0)) <= 2.2 for p in pts)
+    mid = hero(w, "B", "Captain", (100.0, 210.0), dummy=True)
+    out = hero(w, "B", "Diplomat", (100.0, 214.0), dummy=True)
     cast(w, u, 0, point=(100.0, 210.0))
-    run(w, 1.4)
-    assert math.isclose(lost(top), 75 + 0.30 * w.spirit(u), rel_tol=1e-6)   # 1.0.15: 75
-    assert lost(mid) == 0.0
-    assert len(ev(w, "overcast_bolt")) == 3
+    run(w, 1.6)
+    n = lost(mid) / (15 + 0.15 * w.spirit(u))
+    assert math.isclose(n, round(n), abs_tol=1e-6) and 3 <= round(n) <= 5       # held in it: about 4 bolts
+    assert lost(out) == 0.0 and len(ev(w, "overcast_bolt")) == 16
+
+
+def test_overcast_cannot_be_walked_out_of_from_the_middle(gm, nav):
+    for deg in range(0, 360, 30):
+        w = arena(gm, nav)
+        w.dodging = True                                       # and there's no dodge roll on it
+        u = hero(w, "A", "Vyx", (100.0, 200.0), tiers=(0, None, None, None))
+        f = hero(w, "B", "Captain", (100.0, 210.0))
+        cast(w, u, 0, point=(100.0, 210.0))
+        run(w, 0.3)                                            # a third of a second to react
+        w.order_move(f.uid, (100.0 + 9 * math.cos(math.radians(deg)), 210.0 + 9 * math.sin(math.radians(deg))))
+        run(w, 1.3)
+        assert lost(f) > 0, deg
+
+
+def _brain(w):
+    import collections
+    from o2.brain import Brain
+    b = Brain.__new__(Brain)
+    b.w = w
+    b.stats = collections.defaultdict(dict)
+    b.state = collections.defaultdict(dict)
+    return b
+
+
+def test_vyx_ai_dash_and_siege(gm, nav, monkeypatch):
+    """1.3 (Dan, Dec 31): no dashing into a healthy Hero unless clearly winning; Overcast on the tower they hit."""
+    from o2 import jobs
+    monkeypatch.setattr(jobs, "right_chance", lambda u: 1.0)
+    for ratio, want in ((0.9, False), (1.5, True)):
+        w = arena(gm, nav)
+        u = hero(w, "A", "Vyx", (100.0, 200.0), tiers=(None, None, 0, None))
+        hero(w, "B", "Captain", (100.0, 205.0), dummy=True)
+        w.update_vision(force=True)
+        b = _brain(w)
+        b.state[u.uid] = {"fight": {"call": "fight", "ratio": ratio}}
+        b._vyx_upkeep(u)
+        run(w, 0.1)
+        assert (u.motion is not None) is want
+    w = World(gm, nav, waves=False, structures=True, jungle=False)
+    tower = next(s for s in w.units.values() if s.name == "B-pillar-left")
+    u = hero(w, "A", "Vyx", (tower.pos[0], tower.pos[1] - 12.0), tiers=(0, None, None, None))
+    w.order_attack(u.uid, tower.uid)
+    _brain(w)._vyx_upkeep(u)
+    run(w, 1.6)
+    assert tower.hp < tower.max_hp and ev(w, "overcast")
 
 
 def test_overcast_and_perfect_storm_hit_structures(gm, nav):
@@ -67,7 +107,7 @@ def test_overcast_and_perfect_storm_hit_structures(gm, nav):
     w.dodging = False
     tower = next(s for s in w.units.values() if s.name == "B-pillar-left")
     u = hero(w, "A", "Vyx", (tower.pos[0], tower.pos[1] - 12.0), tiers=(0, None, None, 0))
-    cast(w, u, 0, point=(tower.pos[0], tower.pos[1] - 2.6))   # the top bolt on the pillar
+    cast(w, u, 0, point=tower.pos)
     run(w, 1.4)
     first = tower.max_hp - tower.hp
     assert first > 0

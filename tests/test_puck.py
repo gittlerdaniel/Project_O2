@@ -38,7 +38,7 @@ def test_ripple_slam_damages_and_knocks_up_around_him(gm, nav):
     far = hero(w, "B", "Diplomat", (106.0, 220.0), dummy=True)
     cast(w, p, 0)
     run(w, 0.1)
-    assert math.isclose(lost(v), (80 + 0.5 * p.damage)   # 1.0.E: 80
+    assert math.isclose(lost(v), (85 + 0.5 * p.damage)   # 1.3: 85
                         * (1 - w.resist(v, "ad"))) and lost(far) == 0
     assert w.stunned(v)                                                # knocked up
 
@@ -54,7 +54,7 @@ def test_shelter_step_short_dash_or_long_dash_to_an_ally_with_barriers(gm, nav):
     m = hero(w2, "A", "Mara", (109.0, 220.0))
     cast(w2, p2, 1, target=m.uid)
     run(w2, 0.4)
-    shield = 70 + 0.3 * w2.spirit(p2)   # 1.0.8 (Dan, Dec 18): 70
+    shield = 80 + 0.3 * w2.spirit(p2)   # 1.0.8 (Dan, Dec 18): 70
     assert math.isclose(p2.pos[0], 108.0, abs_tol=0.05)
     assert math.isclose(m.barriers[-1][0], shield) and math.isclose(p2.barriers[-1][0], shield)
     w3 = arena(gm, nav)

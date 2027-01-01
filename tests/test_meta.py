@@ -150,3 +150,12 @@ def test_patch_day_guesses_are_better_from_better_drafters():
     assert abs(mean(misses(64, False)) - avg / 2) < 0.1                       # a changed Hero: half of it
     signs = [meta.patch_guess(f"T{i}", 64, "Hildy", 54.0, "1-1.2", True) > 54.0 for i in range(400)]
     assert 150 < sum(signs) < 250                                             # too high as often as too low
+
+
+def test_results_are_judged_against_what_the_team_expects():
+    """Dan, Dec 30 (1.3): the test batch is the undercurrent; results nudge from there."""
+    rec = {"Nia": [194, 97], "Ivar": [97, 59], "Uma": [194, 97]}
+    base = {"Nia": 55.8, "Ivar": 47.0, "Uma": 50.0}
+    old, new = meta.pro_shift(rec), meta.pro_shift(rec, base=base)
+    assert old["Nia"] == 0.0 and -2.5 < new["Nia"] < -1.0          # rated high, wins half: a letdown
+    assert new["Ivar"] > old["Ivar"] > 0 and new["Uma"] == 0.0

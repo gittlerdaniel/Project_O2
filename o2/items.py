@@ -153,13 +153,13 @@ PEN_CAP = 0.25                                            # penetration from dif
 TENACITY_KINDS = ("stun", "root", "disarm", "silence")   # Items doc ruling (Dec 13): not slows, knock-ups, tethers or shreds
 
 # Starter items (Dan, Dec 14; Items doc "Starter items"). Every Hero starts with 600 souls and buys one starter (500)
-# and the Regen Flask (100) before leaving base. Hunter's Knife and Beggar's Purse moved here from Tier 1: they start
+# and the Vital Tonic (100) before leaving base. Hunter's Knife and Beggar's Purse moved here from Tier 1: they start
 # at 20% of their full numbers and grow evenly to full at 20:00 ("grows"); junglers and supports keep them all game.
 # Blade, Ring and Shield are flat; laners sell them (and the flask) when their slots are full and they want an item.
 # New keys:
 #   grows        every number on the item is scaled by grow_frac(t) (20% at 0:00 -> 100% at 20:00)
 #   npc_damage / npc_heal  +% damage to troopers and monsters / heal this share of that damage (Hunter's Knife)
-#   flask        Regen Flask: an active that heals flask_heal over flask_time (keeps healing through damage);
+#   flask        Vital Tonic: an active that heals flask_heal over flask_time (keeps healing through damage);
 #                flask_charges charges, refilled in base
 #   guard        Safeguard: when the holder's nearest allied Hero within guard_radius drops below guard_below, that
 #                ally gets a barrier of guard + guard_pct x the holder's max health for guard_time (guard_cd cooldown)
@@ -173,7 +173,7 @@ STARTERS = {
                        "camp_souls": 0.25},              # 1.1 (Dan, Dec 27): +25% souls from camps, flat all game
     "Beggar's Purse": {"tier": 0, "grows": True, "soul_rate": 3.0, "health": 200, "move": 0.3},
 }
-FLASK = "Regen Flask"
+FLASK = "Vital Tonic"
 ITEMS.pop("Hunter's Knife", None)
 ITEMS.pop("Beggar's Purse", None)
 ITEMS.update(STARTERS)

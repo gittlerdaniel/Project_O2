@@ -10,9 +10,9 @@ BASE = json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "o2_
 
 
 @pytest.mark.parametrize("hero,name,key,want", [
-    ("Jiao", "Still Point", "bonus", T(35, 60, 60, 60)),
+    ("Jiao", "Still Point", "bonus", T(60, 85, 85, 85)),
     ("Jiao", "Still Point", "missing", T(0.08, 0.125, 0.125, 0.125)),
-    ("Kairon", "Portrait Paint", "heal", T(60, 80, 80, 80)),
+    ("Kairon", "Portrait Paint", "heal", T(60, 100, 100, 100)),
     ("Kairon", "Portrait Paint", "heal_sd", T(0.15, 0.15, 0.15, 0.45)),
     ("Qadir", "Starlit Chalice", "heal", T(90, 115, 115, 115)),
     ("Rev", "Warden's Veil", "duration", T(5, 5, 7, 7)),
@@ -60,7 +60,7 @@ def test_12_base_stats(hero, key, want):
     ("Flynn", "Corral Herd", "cd", T(115, 90, 90, 90)), ("Flynn", "Corral Herd", "width", T(4.5)),
     ("Crucible", "Forge Drop", "damage", T(125)), ("Crucible", "Forge Drop", "stun", T(1.25, 1.25, 1.25, 1.75)),
     ("Crucible", "Molten Pour", "duration", T(8, 8, 10, 10)),
-    ("Syrelle", "Soul Sentinels", "damage", T(8, 8, 8, 17)), ("Syrelle", "Hexfall", "charge_move", T(0.30)),
+    ("Syrelle", "Soul Sentinels", "damage", T(12, 12, 12, 27)), ("Syrelle", "Hexfall", "charge_move", T(0.30)),
     ("Syrelle", "Hexfall", "width_min", T(2.5, 2.5, 2.5, 4.0)), ("Syrelle", "Hexfall", "width_max", T(5, 5, 5, 6.5)),
     ("Bluffstone", "Faultline", "first", T(50, 50, 50, 85)), ("Bluffstone", "Faultline", "second", T(80, 80, 80, 130)),
     ("Bluffstone", "Quicksand Pit", "slow", T(0.40, 0.40, 0.40, 0.50)),
@@ -95,7 +95,7 @@ def test_outrun_heals_the_first_hurt_ally_marcy_touches():
     assert u.outrun and m.hp < 217 and full.hp == full.max_hp
     m.pos = (101.5, 220.0)
     run(w, 0.3)
-    assert u.outrun is None and abs(m.hp - (215 + 0.10 * (m.max_hp - 215))) < 2.5
+    assert u.outrun is None and abs(m.hp - (215 + 0.10 * m.max_hp)) < 2.5
     assert not w.order_cast(u.uid, 2, recast=True)                       # used up
 
 

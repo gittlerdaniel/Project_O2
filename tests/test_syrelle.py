@@ -87,7 +87,7 @@ def test_soul_sentinels_strike_with_her_abilities_not_her_attacks(gm, nav):
     cast(w, s, 0, point=v.pos)
     run(w, 0.5)
     curse = (60 + 0.35 * w.spirit(s)) * keep(w, v)
-    sentinel = (8 + 0.1 * w.spirit(s)) * keep(w, v)
+    sentinel = (12 + 0.35 * w.spirit(s)) * keep(w, v)
     assert math.isclose(stats("Binding Curse"), curse) and math.isclose(stats("Soul Sentinels"), 2 * sentinel)
 
 
@@ -109,7 +109,7 @@ def test_soul_sentinels_strike_camps_on_her_attacks_with_the_monster_bonus(gm, n
     run(w, 1.6)
     stats = lambda name: w.dmg_stats.get((s.uid, name, "neutral"), 0.0)
     assert stats("basic attack") > 0 and stats("Soul Sentinels") > 0     # her attacks call them on a camp
-    pair = 2 * (8 + 0.1 * w.spirit(s)) * 2.4 * keep(w, v)                 # 2 sentinels per attack, 240% to monsters
+    pair = 2 * (12 + 0.35 * w.spirit(s)) * 2.4 * keep(w, v)                 # 2 sentinels per attack, 240% to monsters
     n = stats("Soul Sentinels") / pair
     assert round(n) >= 1 and math.isclose(n, round(n), rel_tol=1e-6)      # a whole number of 240% strike pairs
 
@@ -146,3 +146,9 @@ def test_hexfall_releases_itself_at_full_charge(gm, nav):
     cast(w, s, 3, point=(112.0, 220.0))
     run(w, 3.4)
     assert s.hexfall is None and math.isclose(lost(v), (250 + 0.9 * w.spirit(s)) * keep(w, v), rel_tol=1e-6)
+
+
+def test_she_learns_soul_sentinels_first():
+    """Dan, Jan 1: Soul Sentinels is the move that clears camps, so it comes first."""
+    from o2.kits import SKILL_ORDER
+    assert SKILL_ORDER["Syrelle"] == [2, 1, 0]

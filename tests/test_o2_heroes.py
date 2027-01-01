@@ -31,9 +31,9 @@ def cast(w, u, slot, **kw):
 def test_base_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
-            "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.11, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
+            "Rev": (705, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.123, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.105, 0.115),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
-            "Mara": (675, 80, 59, 3.4, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
+            "Mara": (675, 80, 60, 3.6, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.115, 0.11)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
@@ -256,7 +256,7 @@ def test_quarry_bonus_only_on_her_hits(gm, nav):
     cast(w, m, 1, target=v.uid)
     w.order_attack(m.uid, v.uid)
     run(w, 1.0)                                                            # one hit lands at t = 0
-    assert abs(lost(v) - (59 + 55) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
+    assert abs(lost(v) - (60 + 55) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
 
 
 def test_slip_roll_and_hailfire(gm, nav):
@@ -310,12 +310,12 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     run(w, 0.4)
     w.order_attack(m.uid, v.uid)
     run(w, 0.3)
-    assert abs(lost(v) - (59 * keep(w, v, "ad") + 15 * keep(w, v, "sd"))) < 0.5   # +15 SD per hit
+    assert abs(lost(v) - (60 * keep(w, v, "ad") + 15 * keep(w, v, "sd"))) < 0.5   # +15 SD per hit
     assert not w.order_cast(a.uid, 2, target=a.uid)                        # never on himself
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
     run(w, 0.4)
-    assert abs(m.hp - (300 + 75)) < 1.0 and abs(a.hp - (300 + 30)) < 1.5  # he heals 40% (T1 since 1.2); 1.2: 75
+    assert abs(m.hp - (300 + 70)) < 1.0 and abs(a.hp - (300 + 28)) < 1.5  # he heals 40% (T1 since 1.2); 1.3: 70
     m.hp = 300
     cast(w, a, 3)
     run(w, 0.7)
@@ -348,7 +348,7 @@ def test_infect_refreshes_never_stacks(gm, nav):
     v = hero(w, "B", "Mara", (105.0, 220.0), dummy=True)
     cast(w, l1, 1, target=v.uid)
     run(w, 5.5)
-    assert abs(lost(v) - (10 + 0.25 * 61) * 5 * keep(w, v, "ad")) < 1.0   # 1.0.8: 25% AD, 61 AD
+    assert abs(lost(v) - (10 + 0.20 * 61) * 4 * keep(w, v, "ad")) < 1.0   # 1.3: 20% AD, 4 s
     assert len(getattr(v, "dots", [])) == 0
 
 
@@ -401,3 +401,5 @@ def test_quarry_full_tier_slows_on_the_mark(gm, nav):
         assert bool(v.st.get("slow")) is slowed
         run(w, 1.2)
         assert not v.st.get("slow")                                        # only 1 s
+
+

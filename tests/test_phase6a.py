@@ -143,7 +143,7 @@ def test_mirrored_laning_game_basics():
     assert sum(u.last_hits for u in by.values()) > 100
     assert any(e["e"] == "buy" for e in w.log) and any(e["e"] == "recall_done" for e in w.log)
     # every dip under the low line (20% in laning, 30% after; Dan, Dec 11) ends within 20 s in a recall, a death, or
-    # healing back over the line (the Regen Flask, Dan, Dec 14)
+    # healing back over the line (the Vital Tonic, Dan, Dec 14)
     for uid, t in extra["low"]:
         if t > w.t - 20.0:
             continue                        # a dip in the game's last 20 s has no 20 s left to end in (Dec 15)

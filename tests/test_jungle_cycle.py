@@ -43,3 +43,18 @@ def test_trips_and_fight_roams_run_through_the_mid_game():
     import o2.teamplan as tp
     assert tp.TRIP_UNTIL == 25 * 60.0
     assert fi.JG_MID_ROAM
+
+
+def test_every_jungler_has_a_move_for_camps():
+    """Dan, Dec 30 (1.3): Yago, Torvar and Ivar only basic-attacked camps."""
+    import inspect
+    import json
+    from o2 import jobs, kits_o2, teamplan
+    src = inspect.getsource(teamplan.TeamPlan._camp_casts) if hasattr(teamplan, "TeamPlan") else open(teamplan.__file__).read()
+    src += open(jobs.__file__).read().split('if u.mode == "camp"', 1)[1][:2600]
+    heroes = json.load(open("data/dragnarok_heroes.json"))["heroes"]
+    kits = next(v for v in vars(kits_o2).values() if isinstance(v, dict) and isinstance(v.get("Yago"), list)
+                and isinstance(v["Yago"][0], dict))
+    for h, x in heroes.items():
+        if "Jungle" in x["positions"]:
+            assert any(f'"{a["kind"]}"' in src for a in kits[h]), h

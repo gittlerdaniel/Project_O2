@@ -91,7 +91,7 @@ POKE_BACK_HP = 1.01            # it backs off for a ready enemy poke only under 
 POKE_KINDS = ("bolt", "orb", "net", "chill_cone", "drain_cone", "spray", "cone_strike",
               "fireball", "chain", "heckle", "sweep", "dot", "appraise", "salvo",
               "cask", "pierce_line", "band", "ink_blot", "paint_wall", "barbed_bolt", "curse", "ball", "stars", "rot", "proof", "kindle",
-              "skip_stone", "ricochet", "minds_eye", "scatter")   # + O2 Heroes (Poke-tagged, Dec 13)
+              "skip_stone", "ricochet", "minds_eye", "scatter", "overcast")   # + O2 Heroes (Poke-tagged, Dec 13)
 SELF_KINDS = ("self_barrier", "self_buff", "reflect_barrier", "stance", "rally", "empower", "ward", "chug", "gallop",
               "vessel", "gloaming", "still_point", "deflect", "scales", "overcharge", "echo", "pact")
 NO_DMG_KINDS = SELF_KINDS + ("trap", "ascend", "hailfire", "fan", "roll", "vanish", "inspire", "ally_heal", "mark",
@@ -537,6 +537,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 continue                                          # Perra: escapes, peel and o2_upkeep decide these
             elif a["kind"] in ("lasso", "corral"):                # Flynn (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
+                if a["kind"] == "lasso":                          # 1.3: not at a Hero who'll walk out of range first
+                    ok = ok and self._gap_soon(u, v, stat(a, "cast", t)) <= stat(a, "range", t) - 0.2
             elif a["kind"] == "outrun":
                 continue                                          # _outrun_upkeep decides it (1.2.1)
             elif a["kind"] == "warding":
@@ -553,6 +555,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 continue                                          # o2_upkeep decides these
             elif a["kind"] == "breach":
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos, "direction": self.breach_direction(u, v)}
+            elif a["kind"] == "overcast":                         # Vyx: led onto a walking Hero (1.3)
+                ok, kw = self._reach(u, a, t, v)
             elif "range" in a:
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
             if ok and self.w.order_cast(u.uid, i, **kw):
@@ -685,7 +689,7 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 return
 
     def _drink(self, u):
-        """Dan, Dec 14: the Regen Flask (75 health over 5 s, keeps healing through damage). PICK: drink under
+        """Dan, Dec 14: the Vital Tonic (75 health over 5 s, keeps healing through damage). PICK: drink under
         DRINK_AT of max health, away from base, not while recalling, one charge at a time."""
         w = self.w
         if not u.alive or FLASK not in u.items or u.flask_charges <= 0 or u.mode == "recall":
@@ -792,6 +796,10 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         plan_now = w.t + 1e-9 >= self.next_plan
         if plan_now:
             self.next_plan = round(w.t + PLAN_EVERY, 6)
+        for uid in self.lanes:                   # 1.3: Perra steers Sky Dive all the way to the smash, not per decision
+            m = w.units[uid].motion
+            if m and m.get("kind") == "sky_dive" and w.units[uid].alive:
+                self._steer_dive(w.units[uid])
         hot = self.track()                       # 6c-1: react the moment something happens (Dan, Dec 9)
         decide_now = w.t + 1e-9 >= self.next_decide
         if decide_now:
@@ -838,6 +846,11 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
         for uid, (d, st) in held.items():           # their own decisions stand
             w.units[uid].__dict__ = d
             self.state[uid] = st
+        for uid in self.lanes:                      # 1.3: Szaro finishes crossing the wall he started over
+            if getattr(w.units[uid], "edge_run", None) is not None:
+                self._edge_run(w.units[uid])
+            elif getattr(w.units[uid], "edge_on", False):
+                self._wall_walk(w.units[uid])
 
     def _last_hit(self, u):
         w, st = self.w, self.state[u.uid]

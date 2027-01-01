@@ -61,15 +61,14 @@ def test_yago_jungle_build():
 
 def test_featured_two_position_hero_takes_either_position(monkeypatch):
     """Dec 19 (Dan, Year 1 release check): a featured Hero with two positions is forced into either one at random,
-    so both are tested (Perra was always forced in as a Tank)."""
-    monkeypatch.setenv("O2_UNLOCK", "Perra")
+    so both are tested (Perra was always forced in as a Tank; Jungle only since Dec 31)."""
     monkeypatch.setenv("O2_FEATURE_SHARE", "1")
     seen = []
     for seed in range(1703, 1763):
-        g = roll_game(seed, featured=["Perra"])
-        seen += [pos for t in "AB" for n, _, pos in g[t][0] if n == "Perra"]
+        g = roll_game(seed, featured=["Maelyn"])
+        seen += [pos for t in "AB" for n, _, pos in g[t][0] if n == "Maelyn"]
     assert len(seen) == 60                                           # in every game, once
-    assert seen.count("Tank") >= 15 and seen.count("Jungle") >= 15   # both positions, not always the first
+    assert seen.count("Tank") >= 15 and seen.count("Support") >= 15   # both positions, not always the first
 
 
 def test_duel_puts_two_heroes_against_each_other_every_game(monkeypatch):
@@ -81,3 +80,17 @@ def test_duel_puts_two_heroes_against_each_other_every_game(monkeypatch):
         jg = {t: next(n for n, _, p in g[t][0] if p == "Jungle") for t in "AB"}
         assert jg == ({"A": "Lilith", "B": "Jiao"} if seed % 2 else {"A": "Jiao", "B": "Lilith"})
         assert not {n for n, _, _ in g["A"][0]} & {n for n, _, _ in g["B"][0]}
+
+
+def test_style_and_position_switches(monkeypatch):
+    """O2_STYLE and O2_FEATURE_POS (Dan, Dec 31): a featured Hero in the asked position in every game, with the asked build."""
+    from o2.draft import roll_game, roll_style
+    monkeypatch.setenv("O2_FEATURE_SHARE", "1")
+    for want in ("Tank", "Support"):
+        monkeypatch.setenv("O2_FEATURE_POS", want)
+        for seed in range(20):
+            g = roll_game(seed, featured=["Maelyn"])
+            assert [pos for t in "AB" for n, _, pos in g[t][0] if n == "Maelyn"] == [want]
+    for style in ("AD", "SD"):
+        monkeypatch.setenv("O2_STYLE", style)
+        assert all(roll_style("Perra", "Jungle", s, "A")[0] == style for s in range(20))

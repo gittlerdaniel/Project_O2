@@ -180,6 +180,9 @@ class O2AbilityMixin:
             entry["amt"] += ex["bonus"] + ex["ad"] * a.damage + ex["missing"] * (v.max_hp - v.hp)
             self.cc(v, "root", 1, ex["root"], a)
             self.event("still_point", name=a.name, target=v.name)
+        if a.kind == "hero" and getattr(a, "edge_on", False) and v.kind == "hero":     # for the test report
+            k = "wall" if self.on_wall(a) else "ground"
+            a.edge_shots = dict(getattr(a, "edge_shots", {}), **{k: getattr(a, "edge_shots", {}).get(k, 0) + 1})
         if a.kind == "hero" and a.st.get("fang"):                # Szaro's Fang Bullets: pierce and barbs (Dec 16)
             self.fang_hit(a, v, entry)
         if a.kind == "hero" and a.st.get("talon_cleave"):        # Perra's Talon Strike: cleave (Dec 16)
@@ -237,8 +240,10 @@ class O2AbilityMixin:
         self._ropes_tick()                                       # Flynn's Short Rope tethers
         self._vyx_tick()                                         # Vyx: Tailwind, Electrocution, Perfect Storm
         self._chi_tick()                                         # Perra's Chi Guardian
+        self._dive_tick()                                        # Perra's Sky Dive
         self._edge_tick()                                        # Szaro's Scout's Edge ending
         self._currents_tick()
+        self._overhealth_tick()
         self._shells_tick()
         self._paint_walls_tick()
         self._portraits_tick()
@@ -804,7 +809,7 @@ class O2AbilityMixin:
         if m is None or not m.alive:
             return
         wrap = stat(a, "wrap", tier)
-        self.grant_barrier(m, stat(a, "overhealth", tier), self.t + wrap, u)
+        self.grant_overhealth(m, stat(a, "overhealth", tier), self.t + wrap, u)
         self.refresh_status(m, "move_pct", stat(a, "move_pct", tier), wrap, u, a["name"])
         self._o2_lists()
         self.shells.append({"owner": u.uid, "on": m.uid, "a": a, "tier": tier, "at": round(self.t + wrap, 6)})
@@ -924,8 +929,8 @@ class O2AbilityMixin:
         perp, half = (-d[1], d[0]), stat(a, "length", tier) / 2
         p0, p1 = _add(pt, perp, -half), _add(pt, perp, half)
         self._o2_lists()
-        side = {v.uid: self._wall_side(v.pos, p0, p1) for v in self.units.values() if v.alive and v.team != u.team
-                and v.kind in ("hero", "trooper", "neutral")}
+        side = {v.uid: self._wall_side(v.pos, p0, p1) for v in self.units.values() if v.alive
+                and v.kind in (("hero", "trooper", "neutral") if v.team != u.team else ("hero",))}
         self.paint_walls.append({"owner": u.uid, "a": a, "tier": tier, "p0": p0, "p1": p1, "side": side, "crossed": set(),
                                  "until": self.t + stat(a, "life", tier)})
         self.event("paint_wall", name=u.name, pos=(round(pt[0], 2), round(pt[1], 2)))
@@ -943,7 +948,8 @@ class O2AbilityMixin:
                 continue
             a, tier = z["a"], z["tier"]
             for v in self.units.values():
-                if not v.alive or v.team == u.team or v.kind not in ("hero", "trooper", "neutral"):
+                ally = v.team == u.team                         # 1.3 (Dan, Dec 31): allied Heroes, Kairon too (PICK)
+                if not v.alive or v.kind not in (("hero",) if ally else ("hero", "trooper", "neutral")):
                     continue
                 s = self._wall_side(v.pos, z["p0"], z["p1"])
                 old = z["side"].get(v.uid)
@@ -953,6 +959,13 @@ class O2AbilityMixin:
                 if point_seg_dist(v.pos, z["p0"], z["p1"]) > 1.5:      # went round the end, not through
                     continue
                 z["crossed"].add(v.uid)
+                if ally:                                        # +6% AD and SD Resist and 6 health a second for 4 s
+                    dur = stat(a, "ally_time", tier)
+                    self.refresh_status(v, "resist", stat(a, "ally_resist", tier), dur, u, a["name"])
+                    v.st["resist"][-1][3]["type"] = "both"
+                    self.refresh_status(v, "regen", stat(a, "ally_regen", tier), dur, u, a["name"])
+                    self.event("wall_crossed_ally", name=v.name, wall=a["name"])
+                    continue
                 self.deal(u, v, stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u), "sd", a["name"])
                 self.cc(v, "shred", stat(a, "shred", tier), stat(a, "shred_time", tier), u, {"type": "sd"})
                 self.event("wall_crossed", name=v.name, wall=a["name"])
@@ -1395,6 +1408,8 @@ class O2AbilityMixin:
             got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
             for v in got:
                 self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+                if v.kind in ("trooper", "neutral"):              # 1.3 (Dan, Dec 31): her wave and camp clear
+                    self.deal(u, v, stat(a, "land", tier) + stat(a, "land_ad", tier) * u.damage, "ad", a["name"])
             if any(v.kind == "hero" for v in got):                # the recast opens only if a Hero was caught
                 u.vault = {"until": round(self.t + stat(a, "window", tier), 6), "slot": slot, "a": a, "tier": tier}
             self.event("vault", name=u.name, hit=[v.name for v in got])
@@ -2349,7 +2364,7 @@ class O2AbilityMixin:
         return next((i for i, a in enumerate(u.kit) if a["kind"] == "stoking"), None)
 
     def _stoke_tick(self):
-        """Stoking Blaze: 1 stack a second in combat, up to the cap; 3 s after combat ends (8 s after the last hit,
+        """Stoking Blaze: 2 stacks a second in combat (1.3; was 1), up to the cap; 3 s after combat ends (8 s after the last hit,
         Dan, Dec 16) stacks fall off 2 a second. Stacks are whole: the count is the accumulated time rounded down."""
         for u in self.units.values():
             if u.kind != "hero":
@@ -2382,7 +2397,7 @@ class O2AbilityMixin:
 
     def _fire_forge_drop(self, u, a, c):                                 # Forge Drop
         """A 9 m molten crack along the ground: damage and a stun on every enemy in the line, troopers included.
-        A Hero can step out during the windup (a thrown line, like Hook Drag). T2: 1 s later it erupts again along
+        A Hero can step out during the windup (a thrown line, like Hook Drag). T1 (T2 before 1.3): 1 s later it erupts again along
         the same line for 65% to Heroes and 100% to troopers and monsters, no stun (Dan, Dec 16); a Hero can step
         out of that one too."""
         from .abilities import BODY
@@ -2423,13 +2438,11 @@ class O2AbilityMixin:
 
     def _fire_searing_lava(self, u, a, c):                               # Searing Lava
         """A 60 degree cone (Dan, Dec 16) in front: damage and a healing cut, both bigger for each Stoking Blaze
-        stack, which it spends (all of them). Healing cuts don't stack: the biggest applies (Wound Fester, Rot
-        Bloom). Heroes can step out during the 0.3 s windup like other cones."""
+        stack. It keeps the stacks (1.3, Dan, Dec 31; it used to spend them all). Healing cuts don't stack: the
+        biggest applies (Wound Fester, Rot Bloom). Heroes can step out during the 0.3 s windup like other cones."""
         tier = c["tier"]
         d = self._aim_dir(u, c)
         n = self.stoke_stacks(u)
-        if getattr(u, "stoke", None):
-            u.stoke["acc"] = 0.0                                       # spends all current stacks
         dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage + n * stat(a, "per_dmg", tier)
         cut = stat(a, "heal_cut", tier) + n * stat(a, "per_cut", tier)
         hit = []
@@ -2499,23 +2512,26 @@ class O2AbilityMixin:
         return [s_ for s_ in self.units.values() if s_.kind == "structure" and s_.alive and s_.team != u.team
                 and dist(s_.pos, p) <= r + STRUCT_RADIUS + 1e-9]
 
+    OVERCAST_ORDER = (2, 1, 0, 4, 5, 3, 15, 10, 7, 12, 11, 13, 6, 14, 8, 9)
+
     def overcast_points(self, u, centre, tier, a):
-        """The strike circles, facing away from Vyx (Dan, Dec 16): the top bolt farthest from her, the two lower
-        corners nearer, 2.6 m from the centre; T2 adds the centre and the bottom gap (nearest her). Firing order:
-        top, left, right, centre, bottom (PICK)."""
+        """Where the bolts land, in order (1.3, Dan, Dec 31): 16 spots that overlap and fill the small cloud, the same
+        pattern every time, turned to face away from Vyx; past 16 it starts over."""
         d = self._dir(u, (centre[0] - u.pos[0], centre[1] - u.pos[1]))
-        off = stat(a, "offset", tier)
-        rot = lambda v, deg: (v[0] * math.cos(math.radians(deg)) - v[1] * math.sin(math.radians(deg)),
-                              v[0] * math.sin(math.radians(deg)) + v[1] * math.cos(math.radians(deg)))
-        pts = [_add(centre, d, off), _add(centre, rot(d, 120), off), _add(centre, rot(d, -120), off)]
-        if stat(a, "bolts", tier) >= 5:
-            pts += [centre, _add(centre, d, -off)]
-        return pts
+        R = stat(a, "cloud", tier) - 0.9 * stat(a, "bolt_radius", tier)
+        out = []
+        for n in range(int(stat(a, "bolts", tier))):
+            k = self.OVERCAST_ORDER[n % 16]
+            r, g = R * math.sqrt((k + 0.5) / 16.0), k * 2.39996
+            x, y = r * math.cos(g), r * math.sin(g)
+            out.append((centre[0] + x * d[0] - y * d[1], centre[1] + x * d[1] + y * d[0]))
+        return out
 
     def _fire_overcast(self, u, a, c):                                   # Overcast
-        """A storm cloud within 14 m (17 at T1): bolts land in fixed 1.2 m circles, the first 0.6 s after the cast
-        and then 0.25 s apart, each 60 + 30% SD (45% at T3), +50% (+75% at T3) to structures. A Hero can read the
-        pattern and step out of a circle before its bolt."""
+        """1.3 rework (Dan, Dec 31): a small storm cloud placed over the enemy within 14 m (17 at T1). 16 light bolts
+        (24 at T2, at the same pace) rain over it from 0.25 s after the cast. You aim the cloud, not a bolt: placed on
+        a Hero it hits a few times even if he walks out, more if he's held in it. No dodge roll; the way out is to
+        leave. The bolts hit structures for less."""
         tier = c["tier"]
         pt = c.get("point") or u.pos
         R = stat(a, "range", tier)
@@ -2523,18 +2539,15 @@ class O2AbilityMixin:
             pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
         r = stat(a, "bolt_radius", tier)
         for k, p in enumerate(self.overcast_points(u, pt, tier, a)):
-            when = stat(a, "first", tier) + k * stat(a, "gap", tier)
-
-            def bolt(p=p, when=when, u=u, a=a, tier=tier, r=r):
+            def bolt(p=p, u=u, a=a, tier=tier, r=r):
                 dmg = stat(a, "damage", tier) + stat(a, "sd", tier) * self.spirit(u)
-                got = [v for v in self.enemies_near(u, p, r, pos={})
-                       if not self._area_dodge(u, v, p, r, when, a["name"])]
+                got = self.enemies_near(u, p, r, pos={})
                 for v in got:
                     self.deal(u, v, dmg, "sd", a["name"])
                 for st_ in self._enemy_structures_near(u, p, r):
-                    self.deal_siege(u, st_, dmg * (1 + stat(a, "structure_bonus", tier)), "sd", a["name"])
+                    self.deal_siege(u, st_, dmg * (1 - stat(a, "structure_penalty", tier)), "sd", a["name"])
                 self.event("overcast_bolt", name=u.name, team=u.team, hit=[v.name for v in got if v.kind == "hero"])
-            self.after(when, bolt)
+            self.after(stat(a, "first", tier) + k * stat(a, "gap", tier), bolt)
         self.event("overcast", name=u.name, team=u.team, pos=(round(pt[0], 2), round(pt[1], 2)))
 
     def _fire_electro(self, u, a, c):                                    # Electrocution: start channelling
@@ -2689,18 +2702,21 @@ class O2AbilityMixin:
         from .kits_o2 import FOOT_KITS_O2, MOUNT_O2
         share = MOUNT_O2[u.name]["marcy"]
         full = u.max_hp
+        own = MOUNT_O2[u.name].get("own", 0)                           # 1.3 (Dan): +10 on Flynn himself, outside the split
+        marcy = (full - own) * share
         u.mount = {"on": True, "share": share, "mount_kit": u.kit, "foot_kit": FOOT_KITS_O2[u.name],
-                   "mount_ab": u.ab, "foot_ab": copy.deepcopy(u.ab), "marcy_max": full * share,
-                   "flynn_max": full * (1 - share), "flynn_hp": full * (1 - share), "speed": u.speed,
+                   "mount_ab": u.ab, "foot_ab": copy.deepcopy(u.ab), "own": own, "marcy_max": marcy,
+                   "flynn_max": full - marcy, "flynn_hp": full - marcy, "speed": u.speed,
                    "foot_speed": MOUNT_O2[u.name]["foot_speed"], "calling": None}
-        u.max_hp = u.hp = full * share
+        u.max_hp = u.hp = marcy
 
     def mount_split(self, u):
         """After a level or a buy: u.max_hp was just set to the pair's full health. Split it; the body not in front
         gains its share of any growth the same way (League style: added to current health too)."""
         m = u.mount
         full = u.max_hp
-        new_marcy, new_flynn = full * m["share"], full * (1 - m["share"])
+        new_marcy = (full - m["own"]) * m["share"]
+        new_flynn = full - new_marcy
         if m["on"]:
             m["flynn_hp"] = max(0.0, m["flynn_hp"] + new_flynn - m["flynn_max"])
             u.max_hp = new_marcy
@@ -2769,11 +2785,14 @@ class O2AbilityMixin:
             ab = u.ab[3]
             ab["cd_until"] = round(max(self.t, ab["cd_until"] - cut), 6)
 
-    def _first_in_line(self, u, d, L, half, window, ability, pos=None):
-        """The first enemy (Hero, trooper or monster) along a line; Heroes may step out during `window`."""
+    def _first_in_line(self, u, d, L, half, window, ability, pos=None, heroes=False):
+        """The first enemy (Hero, trooper or monster) along a line; Heroes may step out during `window`.
+        heroes: it passes through everything else (Flynn's Lasso)."""
         from .abilities import BODY
         best = None
         for v in self.enemies_near(u, u.pos, L + half, pos=pos):
+            if heroes and v.kind != "hero":
+                continue
             p = (pos or self._start).get(v.uid, v.pos)
             w = (p[0] - u.pos[0], p[1] - u.pos[1])
             along = w[0] * d[0] + w[1] * d[1]
@@ -2790,13 +2809,14 @@ class O2AbilityMixin:
         return v
 
     def _fire_lasso(self, u, a, c):                                      # Lasso (mounted)
-        """A lasso along a line: the first enemy hit (troopers block it) takes damage (+50% under half health from
-        T2), is stunned, then jerked toward Flynn. PICKs: it lands at the end of the 0.35 s windup (a Hero can step
+        """A lasso along a line: the first enemy Hero hit (1.3, Dan, Jan 1: it passes through minions and
+        monsters) takes damage (+50% under half health from
+        T2), is stunned, then jerked toward Flynn. PICKs: it lands at the end of the 0.2 s windup (a Hero can step
         out, like Hook Drag); the jerk is a 0.2 s pull when the stun ends."""
         tier = c["tier"]
         d = self._aim_dir(u, c)
         v = self._first_in_line(u, d, stat(a, "range", tier), stat(a, "width", tier) / 2, stat(a, "cast", tier),
-                                a["name"])
+                                a["name"], heroes=True)
         if v is None:
             self.event("lasso", name=u.name, team=u.team, hit=None)
             return
@@ -2855,8 +2875,8 @@ class O2AbilityMixin:
         self.event("outrun", name=u.name, team=u.team)
 
     def _outrun_tick(self):
-        """1.2.1 (Dan, Dec 28): for 5 s after Outrun, the first ally Hero Marcy touches is healed for 10% of its missing
-        health. PICKs: touching = within OUTRUN_TOUCH; an ally at full health doesn't use it up; it is lost if Marcy
+        """1.2.1 (Dan, Dec 28): for 5 s after Outrun, the first ally Hero Marcy touches is healed: 10% of its max health
+        (1.3, Dan, Jan 1; was 10% of its missing health). PICKs: touching = within OUTRUN_TOUCH; an ally at full health doesn't use it up; it is lost if Marcy
         breaks or Flynn dies."""
         for u in [x for x in self.units.values() if getattr(x, "outrun", None)]:
             o = u.outrun
@@ -2867,7 +2887,7 @@ class O2AbilityMixin:
                     and v.hp < v.max_hp - 1.0 and dist(u.pos, v.pos) <= OUTRUN_TOUCH]
             if near:
                 v = min(near, key=lambda x: (round(dist(u.pos, x.pos), 3), x.sym))
-                self.heal(v, stat(o["a"], "heal_missing", o["tier"]) * (v.max_hp - v.hp), u)
+                self.heal(v, stat(o["a"], "heal_max", o["tier"]) * v.max_hp, u)
                 self.event("outrun_heal", name=u.name, team=u.team, on=v.name)
                 u.outrun = None
 
@@ -4097,7 +4117,7 @@ class O2AbilityMixin:
     def _fire_kitsune(self, u, a, c):                                    # Kitsunebi
         tier = c["tier"]
         dur, key = stat(a, "duration", tier), a["name"]
-        self.grant_barrier(u, stat(a, "overhealth", tier) * u.max_hp, self.t + dur, u)
+        self.grant_overhealth(u, stat(a, "overhealth", tier) * u.max_hp, self.t + dur, u)
         self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, key)
         self.refresh_status(u, "kitsune", 1, dur, u, key)
         u.st["kitsune"][-1][3].update({"burn": stat(a, "burn", tier), "burn_ad": stat(a, "burn_ad", tier),
@@ -4383,28 +4403,31 @@ class O2AbilityMixin:
         self.event("wingbeat", name=u.name, team=u.team, hit=None if v is None else v.name)
 
     def _fire_sky_dive(self, u, a, c):                                   # Sky Dive (ultimate)
-        """After the 0.25 s takeoff (unstoppable from T1) she flies to a spot within 25 m in 1.25 s, over walls,
-        untargetable; everyone sees the spot, so Heroes may step out of it while she flies. Landing: a talon slam
-        on the enemy Hero closest to the spot within 4 m (85 + 125% AD, 140% at T2; knock-up 1 s) and a dragonfire
-        burst on every enemy within 4 m (80 + 95% SD, 115% at T2). A spot in a wall moves to the nearest open one."""
+        """1.3 (Dan, Dec 31): after the 0.25 s takeoff (unstoppable from T1) she is in the air for up to 3 s, over walls
+        and untargetable, steering the landing spot (steer_dive) up to 25 m from the takeoff; everyone sees it. She
+        smashes down when she chooses, or at the end (smash_dive): the spot locks and she lands 0.75 s later, so
+        Heroes may step out from then on. Landing: a talon slam on the enemy Hero closest to the spot within 8 m
+        (85 + 125% AD, 140% at T2; knock-up 1 s) and a dragonfire burst on every enemy within 8 m (80 + 95% SD, 115%
+        at T2). A spot in a wall moves to the nearest open one."""
         tier = c["tier"]
-        R = stat(a, "range", tier)
-        pt = c.get("point") or _add(u.pos, u.facing, R)
-        if dist(u.pos, pt) > R:
-            pt = _add(u.pos, self._dir(u, (pt[0] - u.pos[0], pt[1] - u.pos[1])), R)
-        if not (self.map.in_bounds(pt) and self.map.clear_of_walls(pt, 0.5)):
-            pt = self.open_spot_near(pt) or u.pos
-        fly = stat(a, "flight", tier)
+        R, smash = stat(a, "range", tier), stat(a, "smash", tier)
+        pt = self._dive_spot(u, u.pos, c.get("point") or _add(u.pos, u.facing, R), R)
+        fly = stat(a, "air", tier) + smash
         self.add_status(u, "untouchable", 1, fly, u, {"from": a["name"]})
         u.path, u.target = [], None
         u.motion = {"from": u.pos, "to": pt, "t0": self.t, "t1": round(self.t + fly, 6), "forced": False,
-                    "can_act": False, "airborne": True, "on_end": None, "src": u, "wall_stun": 0.0, "kind": "sky_dive"}
+                    "can_act": False, "airborne": True, "on_end": None, "src": u, "wall_stun": 0.0, "kind": "sky_dive",
+                    "home": u.pos, "reach": R, "smash": smash, "smash_at": round(self.t + fly - smash, 6),
+                    "locked": False}
+        m = u.motion
 
-        def land(u=u, a=a, tier=tier, pt=pt, fly=fly):
+        def land(u=u, a=a, tier=tier, m=m, lock=smash):
+            u.st["untouchable"] = [x for x in u.st.get("untouchable", []) if x[3].get("from") != a["name"]]
             if not u.alive:
                 return
+            pt = m["to"]
             r = stat(a, "radius", tier)
-            got = [v for v in self.enemies_near(u, pt, r, pos={}) if not self._area_dodge(u, v, pt, r, fly, a["name"])]
+            got = [v for v in self.enemies_near(u, pt, r, pos={}) if not self._area_dodge(u, v, pt, r, lock, a["name"])]
             heroes = [v for v in got if v.kind == "hero"]
             if heroes:
                 v = heroes[0]                                   # closest to the spot (enemies_near is sorted)
@@ -4416,6 +4439,37 @@ class O2AbilityMixin:
                        hit=[v.name for v in got])
         u.motion["on_end"] = land
         self.event("sky_dive_up", name=u.name, team=u.team, spot=(round(pt[0], 2), round(pt[1], 2)))
+
+    def _dive_spot(self, u, home, pt, R):
+        """Where a Sky Dive aimed at pt comes down: at most R from the takeoff, and not inside a wall."""
+        if dist(home, pt) > R:
+            pt = _add(home, self._dir(u, (pt[0] - home[0], pt[1] - home[1])), R)
+        if not (self.map.in_bounds(pt) and self.map.clear_of_walls(pt, 0.5)):
+            pt = self.open_spot_near(pt) or home
+        return pt
+
+    def steer_dive(self, u, pt):
+        """Move the landing spot of a Sky Dive in the air (1.3, Dan, Dec 31). False once she is smashing down."""
+        m = u.motion
+        if not u.alive or not m or m.get("kind") != "sky_dive" or m["locked"]:
+            return False
+        m["from"], m["t0"], m["to"] = u.pos, self.t, self._dive_spot(u, m["home"], pt, m["reach"])
+        return True
+
+    def smash_dive(self, u):
+        """Smash down now: the spot locks and she lands in 0.75 s."""
+        m = u.motion
+        if not u.alive or not m or m.get("kind") != "sky_dive" or m["locked"]:
+            return False
+        m.update({"from": u.pos, "t0": self.t, "t1": round(self.t + m["smash"], 6), "locked": True})
+        self.event("sky_dive_smash", name=u.name, team=u.team, spot=(round(m["to"][0], 2), round(m["to"][1], 2)))
+        return True
+
+    def _dive_tick(self):
+        for u in self.units.values():
+            m = getattr(u, "motion", None)
+            if m and m.get("kind") == "sky_dive" and not m["locked"] and self.t + 1e-9 >= m["smash_at"]:
+                self.smash_dive(u)
 
     # ---- Szaro (Year 1 Summer drop, Dec 16) ----
     def _fire_fang(self, u, a, c):                                       # Fang Bullets
@@ -4505,17 +4559,25 @@ class O2AbilityMixin:
         """Scout's Edge: walls don't block Szaro while it lasts."""
         return bool(getattr(u, "edge_on", False)) and self._has(u, "edge")
 
+    ON_WALL = 1.0
+
+    def on_wall(self, u):
+        """Clinging to a wall (1.3, Dan, Dec 31: like a gecko): during Scout's Edge, within 1 m of one. There he sees
+        both sides of it, and both sides see him."""
+        return self.wall_walking(u) and any(point_seg_dist(u.pos, a, b) <= self.ON_WALL + 1e-9 for a, b in self.map.walls)
+
     def _fire_edge(self, u, a, c):                                       # Scout's Edge (ultimate)
-        """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +3 m attack range, and
-        the cast resets Fang Bullets, Pinpoint and Shed Skin; from T2 +5% move speed and attack speed. If it ends
+        """For 8 s (10 at T1) walls don't block him (he walks over them in straight lines), +2 m attack range (+4 at
+        T2), +10% move speed and attack speed (+2% per level), and the cast resets Fang Bullets, Pinpoint and Shed Skin. If it ends
         while he stands in a wall he steps to the nearest open spot (PICK, as Night Flight's landing)."""
         tier = c["tier"]
         dur = stat(a, "duration", tier)
         self.refresh_status(u, "edge", 1, dur, u, a["name"])
         self.refresh_status(u, "range_flat", stat(a, "range_flat", tier), dur, u, a["name"])
-        if stat(a, "move_pct", tier):
-            self.refresh_status(u, "move_pct", stat(a, "move_pct", tier), dur, u, a["name"])
-            self.refresh_status(u, "attack_speed", stat(a, "as_pct", tier), dur, u, a["name"])
+        lv = stat(a, "speed_lv", tier) * (u.level - 1)
+        self.refresh_status(u, "move_pct", stat(a, "move_pct", tier) + lv, dur, u, a["name"])
+        self.refresh_status(u, "attack_speed", stat(a, "as_pct", tier) + lv, dur, u, a["name"])
+        u.edge_at = self.t
         for i in range(3):
             u.ab[i]["cd_until"] = round(min(u.ab[i]["cd_until"], self.t), 6)
         u.edge_on = True

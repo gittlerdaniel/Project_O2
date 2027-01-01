@@ -29,10 +29,10 @@ def cast(w, u, slot, **kw):
 def test_yago_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None,) * 4)
-    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 65, 0.675, 3.5)  # 1.0.6 (Dan, Dec 17): 3.5 m
+    assert (y.max_hp, y.damage, y.attack_speed, y.range) == (765, 64, 0.66, 3.5)  # 1.0.6 (Dan, Dec 17): 3.5 m
     assert math.isclose(w.resist(y, "ad"), 0.138) and math.isclose(w.resist(y, "sd"), 0.121)
     level(w, y, 16)
-    assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 65 + 15 * 4.3)   # 1.0.8 (Dan, Dec 18): +4.3
+    assert math.isclose(y.max_hp, 765 + 15 * 76) and math.isclose(y.base_damage, 64 + 15 * 4.3)   # 1.0.8 (Dan, Dec 18): +4.3
 
 
 def test_liquid_courage_damage_reduction_and_empowered_attacks_for_5s(gm, nav):
@@ -180,3 +180,19 @@ def test_shared_round_ai_ends_it_only_when_low_or_alone(gm, nav):
     run(w2, 0.6)
     _brain(w2).o2_upkeep(y2)
     assert not w2.stunned(v2) and not w2.stunned(y2)
+
+
+def test_stumble_sway_reaches_a_hero_he_cannot_hit_yet(gm, nav):
+    """1.3 (Dan, Dec 31): it is an Engage first; Mara's Slip Roll stays an escape."""
+    w = arena(gm, nav)
+    y = hero(w, "A", "Yago", (100.0, 220.0), tiers=(None, None, 0, None))
+    v = hero(w, "B", "Warden", (108.0, 220.0), dummy=True)
+    b = _brain(w)
+    assert b._reach(y, y.kit[2], 0, v)[0]
+    v.pos = (103.0, 220.0)
+    assert not b._reach(y, y.kit[2], 0, v)[0]                         # already in his reach
+    v.pos = (115.0, 220.0)
+    assert not b._reach(y, y.kit[2], 0, v)[0]                         # the dash would leave him short
+    m = hero(w, "A", "Mara", (100.0, 224.0), tiers=(None, None, 0, None))
+    v.pos = (108.0, 224.0)
+    assert not b._reach(m, m.kit[2], 0, v)[0]

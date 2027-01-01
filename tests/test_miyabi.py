@@ -95,7 +95,9 @@ def test_kitsunebi_overhealth_speed_and_stacking_burn(gm, nav):
     v = hero(w, "B", "Captain", (103.0, 220.0), dummy=True)
     cast(w, m, 3)
     run(w, 0.1)
-    assert math.isclose(sum(b[0] for b in m.barriers), 0.15 * m.max_hp) and math.isclose(w.eff_speed(m), m.speed * 1.2)
+    base = m.max_hp / 1.15                                  # 1.3 (Dan, Dec 30): overhealth is real health, not a barrier
+    assert m.barriers == [] and math.isclose(m.overhealth[0][0], 0.15 * base) and math.isclose(m.hp, m.max_hp)
+    assert math.isclose(w.eff_speed(m), m.speed * 1.2)
     for _ in range(3):
         w.o2_basic_hit(m, v, {"amt": m.damage})
     burn = [d for d in v.dots if d["name"] == "Kitsunebi"][0]

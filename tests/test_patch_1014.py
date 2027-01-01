@@ -12,7 +12,7 @@ def move(hero, name):
 
 
 def test_1014_move_numbers():
-    assert move("Crucible", "Searing Lava")["cd"] == T(10, 10, 10, 6)
+    assert move("Crucible", "Searing Lava")["cd"] == T(12, 12, 12, 8)
     assert move("Crucible", "Molten Pour")["damage"] == T(170, 225, 225, 225)
     ts = move("Perra", "Talon Strike")
     assert ts["cd"] == T(16, 12, 12, 12) and ts["lifesteal"] == T(0.60)

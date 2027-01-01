@@ -30,7 +30,7 @@ def keep(w, v):
 def test_jiao_stats_match_roster(gm, nav):
     w = arena(gm, nav)
     j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None,) * 4)
-    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (705, 66, 0.66, 2.6)   # 1.0.8 (Dan, Dec 18): 705
+    assert (j.max_hp, j.damage, j.attack_speed, j.range) == (705, 67, 0.66, 2.6)   # 1.0.8 (Dan, Dec 18): 705
     level(w, j, 16)
     assert math.isclose(j.max_hp, 705 + 15 * 79)
 
@@ -46,7 +46,7 @@ def test_still_point_reach_missing_health_and_root(gm, nav):
     assert math.isclose(w.eff_range(j), 4.5)
     w.order_attack(j.uid, v.uid)
     run(w, 0.1)
-    expect = j.damage + 35 + 0.4 * j.damage + 0.08 * (v.max_hp - h0)   # 1.2 (Dan, Dec 28): 35
+    expect = j.damage + 60 + 0.4 * j.damage + 0.08 * (v.max_hp - h0)   # 1.2 (Dan, Dec 28): 35
     assert math.isclose(h0 - v.hp, expect * keep(w, v)) and w._has(v, "root")
     assert math.isclose(w.eff_range(j), 2.6)                          # spent
 
@@ -113,3 +113,16 @@ def test_jiao_ai_dashes_in_when_the_vault_catches_a_hero(gm, nav):
     b.stats = collections.defaultdict(dict)
     b.o2_upkeep(j)
     assert j.motion is not None and j.vault is None
+
+
+def test_crane_vault_landing_hurts_only_minions_and_monsters(gm, nav):     # 1.3 (Dan, Dec 31)
+    from tests.test_phase4 import trooper
+    w = arena(gm, nav)
+    j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Captain", (107.0, 221.0), dummy=True)
+    a, b = trooper(w, "B", (105.0, 221.0)), trooper(w, "B", (106.0, 226.0))   # the second is 6 m away
+    a.hp = a.max_hp = 5000.0
+    cast(w, j, 1, point=(106.0, 220.0))
+    run(w, 0.7)
+    assert lost(v) == 0 and lost(b) == 0
+    assert lost(a) >= (75 + 0.35 * j.damage) * (1 - w.resist(a, "ad")) - 1e-6

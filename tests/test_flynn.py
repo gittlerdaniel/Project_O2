@@ -35,11 +35,11 @@ def test_flynn_health_splits_70_30(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Flynn", (100.0, 220.0), tiers=(None,) * 4)
     assert math.isclose(u.max_hp, 595) and math.isclose(u.hp, 595)
-    assert math.isclose(u.mount["flynn_max"], 255) and math.isclose(u.mount["flynn_hp"], 255)
+    assert math.isclose(u.mount["flynn_max"], 265) and math.isclose(u.mount["flynn_hp"], 265)   # 1.3: +10
     assert (u.damage, u.attack_speed, u.range, u.speed) == (50, 0.681, 11.5, 7.3)   # 1.0.15: 7.3 mounted
     level(w, u, 16)
-    assert math.isclose(u.max_hp, 0.7 * 1705) and math.isclose(u.mount["flynn_max"], 0.3 * 1705)
-    assert math.isclose(u.mount["flynn_hp"], 0.3 * 1705)       # growth lands on the stored pool too
+    assert math.isclose(u.max_hp, 0.7 * 1705) and math.isclose(u.mount["flynn_max"], 0.3 * 1705 + 10)
+    assert math.isclose(u.mount["flynn_hp"], 0.3 * 1705 + 10)       # growth lands on the stored pool too
 
 
 def test_flynn_is_locked_until_released():
@@ -54,7 +54,7 @@ def test_marcy_breaking_dismounts_with_no_overflow(gm, nav):
     f = hero(w, "B", "Captain", (104.0, 220.0), dummy=True)
     hit(w, f, u, 900.0)                                       # far more than Marcy's 595
     assert u.alive and not u.mount["on"]
-    assert math.isclose(u.hp, 255) and math.isclose(u.max_hp, 255)
+    assert math.isclose(u.hp, 265) and math.isclose(u.max_hp, 265)
     assert [a["name"] for a in u.kit] == ["Short Rope", "Sharpslinger", "Scramble", "Here Marcy!"]
     assert u.speed == 6.7 and ev(w, "dismount")             # 1.0.15: 6.7 on foot
     hit(w, f, u, 300.0)
@@ -93,7 +93,7 @@ def test_lasso_stuns_then_jerks_the_first_enemy(gm, nav):
     run(w, 0.4)
     assert math.isclose(lost(f), 80 + 0.55 * u.damage, rel_tol=1e-6) and lost(behind) == 0.0
     assert w.stunned(f)
-    run(w, 0.8)
+    run(w, 1.3)                                               # 1.3: a 1 s stun
     assert f.pos[1] < 206.0                                    # jerked about 3 m toward him
 
 
@@ -156,4 +156,38 @@ def test_respawns_mounted_with_full_pools(gm, nav):
     hit(w, f, u, 900.0)
     assert not u.alive
     run(w, u.respawn_at - w.t + 0.2)
-    assert u.alive and u.mount["on"] and math.isclose(u.hp, 595) and math.isclose(u.mount["flynn_hp"], 255)
+    assert u.alive and u.mount["on"] and math.isclose(u.hp, 595) and math.isclose(u.mount["flynn_hp"], 265)
+
+
+def test_lasso_is_not_thrown_at_a_hero_walking_out_of_range(gm, nav):
+    """1.3 (Dan, Jan 1): at the edge of his reach he throws at a Hero standing still, not one walking away."""
+    from types import SimpleNamespace as NS
+    from o2.jobs import JobsMixin
+    v = NS(uid=2, pos=(9.8, 0.0), motion=None)
+    w = NS(_start={2: (9.8, 0.0)}, can_move=lambda x: True, eff_speed=lambda x: 7.0)
+    me, u = NS(w=w), NS(pos=(0.0, 0.0))
+    assert JobsMixin._gap_soon(me, u, v, 0.35) < 10.0
+    w._start[2] = (9.1, 0.0)                                # 7 m/s straight away from him
+    assert JobsMixin._gap_soon(me, u, v, 0.35) > 12.0
+
+
+def trooper(w, team, pos, role="close"):
+    from o2.world import TROOPER
+    st = TROOPER[role]
+    t = w._new("trooper", team, "%s-test-%d" % (team, len(w.units)), pos, 0.0, lane="mid", role=role,
+               sym=("tt", len(w.units)))
+    t.hp = t.max_hp = float(st["hp"])
+    t.damage, t.attack_speed, t.range = st["damage"], st["attack_speed"], st["range"]
+    return t
+
+
+def test_lasso_passes_through_minions(gm, nav):
+    """1.3 (Dan, Jan 1): only Heroes stop it."""
+    w = arena(gm, nav)
+    u = hero(w, "A", "Flynn", (100.0, 200.0), tiers=(0, None, None, None))
+    t = trooper(w, "B", (100.0, 204.0))
+    f = hero(w, "B", "Captain", (100.0, 208.0), dummy=True)
+    hp = t.hp
+    cast(w, u, 0, point=f.pos)
+    run(w, 0.3)
+    assert w.stunned(f) and t.hp == hp

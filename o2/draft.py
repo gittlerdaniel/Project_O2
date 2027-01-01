@@ -23,8 +23,8 @@ POSITION_BUILDS = {                       # Hero Roster, second positions (Dec 1
     ("Ivar", "ADC"): ["Long Sight", "Backstabber's Blade", "Giant's Blade", "Longbow of the Marches", "Reaper's Scythe", "Storm Gauntlet"],
     ("Maelyn", "Support"): ["Hearty Charm", "Focus Charm", "Echo Stone", "Shepherd's Crook", "Guardian Banner", "Warded Bulwark"],
     ("Miyabi", "Jungle"): ["Beastbane Harness", "Trollhunter's Edge", "Duelist's Sash", "Bloodthirst"],
-    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Longbow of the Marches", "Bloodthirst",
-        "Trollhunter's Edge"],
+    ("Seira", "ADC"): ["Hip Dagger", "Long Sight", "Giant's Blade", "Storm Gauntlet", "Trollhunter's Edge", "Bloodthirst",
+        "Longbow of the Marches"],                    # 1.3 (Dan, Dec 30): Trollhunter's third, Longbow last
 }
 POSITION_SKILL_ORDER = {
     ("Elowen", "SDC"): ["Skipping Stone", "Backing Choir", "Traveling Tune"],   # Roster (Dec 15)
@@ -36,10 +36,7 @@ POSITION_SKILL_ORDER = {
 # Hybrid Heroes (Dan, Dec 16): each game rolls the build, 50/50, fixed by the game's seed, the team and the Hero. The
 # lists follow the Roster's "Build and skill order" table (early buys, core, finish) for each position and build.
 STYLE_BUILDS = {
-    ("Perra", "Tank", "AD"): ["Squire's Sword", "Hip Dagger", "Pit Fighter's Belt", "Bloodthirst", "Trollhunter's Edge",
-        "Duelist's Sash", "Titan Carapace"],
-    ("Perra", "Tank", "SD"): ["Squire's Sword", "Hip Dagger", "Titan Carapace", "Archmage's Orb", "Soul Drinker",
-        "Duelist's Sash", "Spellshredder"],
+    # Jungle only since Dec 31 (Dan): 3-17 as a Tank in the 40-game test, even with tank items after one damage item
     ("Perra", "Jungle", "AD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Bloodthirst", "Trollhunter's Edge",
         "Duelist's Sash"],
     ("Perra", "Jungle", "SD"): ["Squire's Sword", "Hip Dagger", "Beastbane Harness", "Archmage's Orb", "Soul Drinker",
@@ -54,10 +51,13 @@ HYBRIDS = sorted({k[0] for k in STYLE_BUILDS})
 
 def roll_style(name, pos, seed, team):
     """A hybrid Hero's build for one game: (style, build list, skill order names), or None for everyone else.
-    Its own random stream, so no other roll in the game changes."""
+    Its own random stream, so no other roll in the game changes. Test switch O2_STYLE=AD or SD (Dan, Dec 31): every
+    hybrid plays that build, to compare the two on the same games."""
     if name not in HYBRIDS:
         return None
     style = random.Random(f"style-{seed}-{team}-{name}").choice(("AD", "SD"))
+    if os.environ.get("O2_STYLE") in ("AD", "SD"):
+        style = os.environ["O2_STYLE"]
     return style, STYLE_BUILDS.get((name, pos, style)), STYLE_SKILL_ORDER.get((name, style))
 
 
@@ -129,6 +129,8 @@ def roll_team(seed, team, exclude=(), force=()):
     for h in force:
         ps = _positions(h)
         fpos[h] = random.Random(f"featpos-{seed}-{team}-{h}").choice(ps) if len(ps) > 1 else _first_position(h)
+        if os.environ.get("O2_FEATURE_POS") in ps:         # test switch (Dan, Dec 31): featured Heroes play here
+            fpos[h] = os.environ["O2_FEATURE_POS"]
 
     def weighted(cands, pos):
         """Dan, Dec 15: a Hero in their second Roster position counts SECOND_POSITION_WEIGHT of a full pick."""
@@ -187,5 +189,5 @@ def roll_game(seed, featured=None):
         if h in built_heroes() and frng.random() < share:
             t = frng.choice("AB")
             force[side if side in ("A", "B") else t].append(h)
-    a = roll_team(seed, "A", force=force["A"])
+    a = roll_team(seed, "A", exclude=set(force["B"]), force=force["A"])     # Dec 31: A can't roll B's featured Hero
     return {"A": a, "B": roll_team(seed, "B", exclude={n for n, _, _ in a[0]}, force=force["B"])}
