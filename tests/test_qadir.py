@@ -36,7 +36,7 @@ def test_shooting_stars_arrow_hit_then_stars_scatter_in_the_open(gm, nav):
     v = hero(w, "B", "Captain", (108.0, 220.0), dummy=True)
     cast(w, q, 0, point=(108.0, 220.0))
     run(w, 1.5)
-    one = (20 + 0.25 * w.spirit(q)) * (1 - w.resist(v, "sd"))
+    one = (25 + 0.30 * w.spirit(q)) * (1 - w.resist(v, "sd"))
     assert math.isclose(lost(v), 3 * one)                             # Dec 15: the arrow plus at most 2 of its stars
     assert [e for e in w.log if e["e"] == "stars"]
 
