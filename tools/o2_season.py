@@ -126,8 +126,10 @@ JUMPED = "2026-12-25 kill fix"
 
 
 def prior_table(y):
-    table = json.load(open(os.path.join(ROOT, "data", "strength.json")))
-    return {h: v["prior"] for h, v in table.items() if isinstance(v, dict) and "prior" in v and h in y.truth}
+    """The ratings before the Dec 23-25 engine fixes, kept in data/strength_sources.json (for undoing week 5's jump)."""
+    src = json.load(open(os.path.join(ROOT, "data", "strength_sources.json")))["patches"]
+    old = next(p["prior"] for p in src if p["tag"] == "sides")
+    return {h: t for h, t in old.items() if h in y.truth}
 
 
 def refresh_draft_data(y):

@@ -40,8 +40,8 @@ READ_AT = ((40, 0.164), (64, 0.237), (95, 0.319))   # Dan, Dec 15: weekly catch-
 MOVE_A_WEEK = 0.6          # Dan, Dec 25 ("a huge red flag"): with no patch to a Hero, a team's rating of him moves at most
                            # this many win-% points a week, so the meta drifts and never flips overnight (PICK: the number)
 BVT_READ_BONUS = 0.068    # Dan, Dec 15: + to a week's catch-up per week the team has played the Hero in BvT-TV
-PRIOR_GAMES = 300.0       # Dan, Dec 25: a poor run must not make a viable Hero unpickable, so batch win rates are pulled
-                          # toward 50% as if they had this many 50% games (was 23.6; PICK: the number)
+PRIOR_GAMES = 100.0       # Dan, Jan 1: only the last test batch counts, so a Hero with few games in it is pulled toward 50%
+                          # as if he had this many 50% games: 66% on 71 games reads 56.7 (was 300; PICK: the number)
 
 
 def _interp(points, x):
@@ -68,10 +68,8 @@ def fits(hero, pos):
 
 # ---------------- true strength and the meta read ----------------
 def strength_from(record):
-    """{Hero: {"games", "wins"}} from balance batches -> {Hero: win %}. New games move a Hero from his "prior" (his rating
-    before them; 50 when he has none) as if that rating were worth PRIOR_GAMES games."""
-    return {h: (100.0 * r["wins"] + r.get("prior", 50.0) * PRIOR_GAMES) / (r["games"] + PRIOR_GAMES)
-            for h, r in record.items()}
+    """{Hero: {"games", "wins"}} from the last balance batch -> {Hero: win %}, pulled toward 50 by PRIOR_GAMES games."""
+    return {h: (100.0 * r["wins"] + 50.0 * PRIOR_GAMES) / (r["games"] + PRIOR_GAMES) for h, r in record.items()}
 
 
 START_ERROR_AT = ((40, 4.7), (64, 3.1), (95, 1.6))   # PICK (Dan, Dec 16: "a sense of what's strong, not 100%"):

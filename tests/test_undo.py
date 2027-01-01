@@ -9,7 +9,7 @@ import pytest
 import o2.drafter as D
 import tools.o2_season as S
 from o2.league import setup_year0
-from o2.year import DROPS, Year, draft_reset, load_truth
+from o2.year import Year, draft_reset, load_truth
 from tests.fake_engine import fake_factory
 
 # parts the undo resets on purpose or that are worked out again before each week
@@ -35,8 +35,9 @@ def same(a, b, at="", ok=1e-9):
 
 
 def prior():
-    d = json.load(open(os.path.join(S.ROOT, "data", "strength.json")))
-    return {h: v["prior"] for h, v in d.items() if isinstance(v, dict) and "prior" in v and h not in DROPS[5] + DROPS[8]}
+    """The launch Heroes' ratings before the Dec 23-25 engine fixes (kept in the sources' history)."""
+    src = json.load(open(os.path.join(S.ROOT, "data", "strength_sources.json")))["patches"]
+    return dict(next(p["prior"] for p in src if p["tag"] == "sides"))
 
 
 @pytest.fixture
