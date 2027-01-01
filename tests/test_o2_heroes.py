@@ -33,7 +33,7 @@ def test_base_stats_match_roster(gm, nav):
     want = {"Grimstag": (730, 88, 63, 4.8, 0.625, 0.011, 3.5, 0.124, 0.12),        # 1.0.6 (Dan, Dec 17): +4.8 per level
             "Rev": (690, 90, 50, 2.8, 0.625, 0.02, 3.5, 0.123, 0.123),   # 1.0.8: +2% AS growth; 1.1 (Dan, Dec 27): resists
             "Vaelos": (615, 83, 50, 3.3, 0.625, 0.023, 11.0, 0.105, 0.115),    # 1.0.7 (Dan, Dec 17): 50 AD, 9% SD Resist
-            "Mara": (675, 80, 59, 3.4, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
+            "Mara": (675, 80, 60, 3.6, 0.67, 0.034, 12.0, 0.103, 0.124),   # 1.2: 0.67
             "Allegro": (640, 65, 48, 3.6, 0.625, 0.034, 10.5, 0.103, 0.115),
             "Lilith": (690, 75, 61, 3.5, 0.67, 0.031, 2.6, 0.115, 0.11)}   # 1.0.8: 690 (+75), 61 AD   # 1.0.E: 12.4% AD Resist
     for i, (n, (hp, hpl, ad, adl, as_, asl, rng, adr, sdr)) in enumerate(want.items()):
@@ -256,7 +256,7 @@ def test_quarry_bonus_only_on_her_hits(gm, nav):
     cast(w, m, 1, target=v.uid)
     w.order_attack(m.uid, v.uid)
     run(w, 1.0)                                                            # one hit lands at t = 0
-    assert abs(lost(v) - (59 + 55) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
+    assert abs(lost(v) - (60 + 55) * keep(w, v, "ad")) < 0.5   # 1.0.7: 35% AD
 
 
 def test_slip_roll_and_hailfire(gm, nav):
@@ -310,7 +310,7 @@ def test_fanfare_lullaby_and_fan_favorite(gm, nav):
     run(w, 0.4)
     w.order_attack(m.uid, v.uid)
     run(w, 0.3)
-    assert abs(lost(v) - (59 * keep(w, v, "ad") + 15 * keep(w, v, "sd"))) < 0.5   # +15 SD per hit
+    assert abs(lost(v) - (60 * keep(w, v, "ad") + 15 * keep(w, v, "sd"))) < 0.5   # +15 SD per hit
     assert not w.order_cast(a.uid, 2, target=a.uid)                        # never on himself
     m.hp, a.hp = 300, 300
     cast(w, a, 2, target=m.uid)
