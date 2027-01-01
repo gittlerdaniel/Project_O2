@@ -445,6 +445,45 @@ def _bug_tick(w, b):
             _bw["still"][u.uid] = (p, since, None)
             if w.t - since > 60.0:
                 _bug(w, u, "stood still for a minute")
+# Dec 31 (Dan, for 1.4's AI work): why moves go unused. Once a second, for every Hero in a called fight or a retreat and
+# each basic ability it has: cd (on cooldown), busy (casting, stunned or silenced), near (ready and an enemy Hero within
+# the move's own reach), far (ready, nobody in reach). Also the moves that were ready, with an enemy in reach, at death.
+REACH_KEYS = ("range", "reach", "radius", "distance", "length", "leap")
+_mu = {"next": 0.0, "secs": {}, "deaths": {}, "died": {}, "last": {}}
+def _move_reach(w, u, i):
+    a, t = u.kit[i], u.ab[i]["tier"]
+    got = [v[t] if isinstance(v, (tuple, list)) else v for v in (a[k] for k in REACH_KEYS if k in a)]
+    return max([float(x) for x in got if isinstance(x, (int, float))] or [w.eff_range(u)])
+def _moves_tick(w, b):
+    if not BUGWATCH or w.t + 1e-9 < _mu["next"]:
+        return
+    _mu["next"] = w.t + 1.0
+    for u in w.units.values():
+        if u.kind != "hero":
+            continue
+        if not u.alive:
+            last = _mu["last"].pop(u.uid, None)
+            if last:                                         # the second before this death
+                _mu["died"][u.name] = _mu["died"].get(u.name, 0) + 1
+                for m in last:
+                    k = u.name + "|" + m
+                    _mu["deaths"][k] = _mu["deaths"].get(k, 0) + 1
+            continue
+        call = (b.state[u.uid].get("fight") or {}).get("call")
+        foe = min((dist(f.pos, u.pos) for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                   and w.sees(u.team, f)), default=99.0)
+        busy = bool(getattr(u, "cast", None)) or w.stunned(u) or w._has(u, "silence")
+        ready = [""]                                         # never empty, so a death with nothing ready still counts
+        for i, a in enumerate(u.kit or []):
+            if a.get("passive") or not u.ab[i]["unlocked"]:
+                continue
+            on, near = b._ready(u, i), foe <= _move_reach(w, u, i)
+            if on and near:
+                ready.append(a["name"])
+            if call in ("fight", "retreat") and not a.get("ult"):
+                k = "%s|%s|%s|%s" % (u.name, a["name"], call, "cd" if not on else "busy" if busy else "near" if near else "far")
+                _mu["secs"][k] = _mu["secs"].get(k, 0) + 1
+        _mu["last"][u.uid] = ready
 def _bug_out(w):
     casts = {}
     for e in w.log:
@@ -467,7 +506,7 @@ RATING_A = float(os.environ.get("O2_RATING_A", 75))   # Dec 20 test switch: team
 RATING_B = float(os.environ.get("O2_RATING_B", 75))   # when no players file is given), to measure what a gap is worth
 w, b, x = phase6a.run_laning(int(sys.argv[1]), RATING_A, RATING_B, minutes=float(os.environ.get("O2_MINUTES", 50)), jungle=True, roster=LINEUP,
                              swap_b=bool(os.environ.get("O2_SWAP_B")),
-                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), _watch_tick(w_, b_), _bug_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
+                             on_tick=(lambda w_, b_: (_split_tick(w_, b_), _trace_tick(w_, b_), _watch_tick(w_, b_), _bug_tick(w_, b_), _moves_tick(w_, b_), rec.on_tick(w_, b_) if rec else None)),
                              players=PLAYERS, public=PUBLIC)
 if rec:
     rec.write(w, int(sys.argv[1]), REPLAY)
@@ -533,6 +572,7 @@ print(json.dumps({"structures": STRUCTS, "sieges": SIEGES, "siege_ends": SIEGE_E
                                           "mins_to_end": round(w.t / 60 - o["t"], 2),
                                           "taker_won": (w.winner == o["team"]) if w.winner else None} for o in objs],
                   "ganks": _ganks(w), "watch": _watch_out(w) if WATCH else None, "bugwatch": _bug_out(w) if BUGWATCH else None,
+                  "moves": {k: _mu[k] for k in ("secs", "deaths", "died")} if BUGWATCH else None,
                   "flamewakes": [{"team": e["team"], "t": e["t"]} for e in w.log if e.get("e") == "flamewake"],
                   "ult_casts": [{"team": e["team"], "name": e["name"], "ability": e["ability"], "t": e["t"]}
                                 for e in w.log if e.get("e") == "cast" and e.get("tier") is not None
