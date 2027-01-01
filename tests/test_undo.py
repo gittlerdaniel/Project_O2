@@ -36,7 +36,7 @@ def same(a, b, at="", ok=1e-9):
 
 def prior():
     d = json.load(open(os.path.join(S.ROOT, "data", "strength.json")))
-    return {h: v["prior"] for h, v in d.items() if isinstance(v, dict) and "prior" in v and h not in DROPS[5]}
+    return {h: v["prior"] for h, v in d.items() if isinstance(v, dict) and "prior" in v and h not in DROPS[5] + DROPS[8]}
 
 
 @pytest.fixture

@@ -564,7 +564,7 @@ SKILL_ORDER_O2 = {
     "Puck": [0, 1, 2],       # Ripple Slam, Shelter Step, Kinship (Roster)
     "Torvar": [1, 0, 2],     # Whirling Axe, Headlong, Longhaul (Roster)
     "Jiao": [0, 1, 2],       # Still Point, Crane Vault, Deflection (Roster)
-    "Syrelle": [1, 0, 2],    # Soulrend, Binding Curse, Soul Sentinels (Roster)
+    "Syrelle": [2, 1, 0],    # Soul Sentinels, Soulrend, Binding Curse (Dan, Jan 1: she clears camps with them)
     "Rhomir": [0, 1, 2],     # Grand Salvo, Forcecage, Shove Off (Roster)
     "Nadaar": [0, 2, 1],     # Iron Scales, Quelling Roar, Warding Bond (Roster)
     "Ormund": [1, 2, 0],     # Thunderclap, Ball Lightning, Overcharge (Roster)

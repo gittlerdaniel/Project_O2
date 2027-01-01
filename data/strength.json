@@ -1,266 +1,290 @@
 {
  "Allegro": {
-  "games": 638,
-  "wins": 350,
-  "since": "1.2",
-  "prior": 54.51,
-  "strength": 54.75,
-  "raw": 54.9
+  "games": 1037,
+  "wins": 540,
+  "since": "1.3",
+  "prior": 54.75,
+  "strength": 52.67,
+  "raw": 52.1
  },
  "Bluffstone": {
-  "games": 257,
-  "wins": 124,
+  "games": 1013,
+  "wins": 477,
   "since": "1.2 (second round)",
   "prior": 43.38,
-  "strength": 45.63,
-  "raw": 48.2
+  "strength": 46.24,
+  "raw": 47.1
  },
  "Crucible": {
-  "games": 306,
-  "wins": 140,
-  "since": "1.2 (second round)",
-  "prior": 45.29,
-  "strength": 45.52,
-  "raw": 45.8
+  "games": 706,
+  "wins": 350,
+  "since": "1.3 (Crucible and Jiao again)",
+  "prior": 42.4,
+  "strength": 47.44,
+  "raw": 49.6
  },
  "Dorla": {
-  "games": 974,
-  "wins": 521,
+  "games": 2063,
+  "wins": 1072,
   "since": "Dec 23-25 (kill and push fixes)",
   "prior": 53.03,
-  "strength": 53.38,
-  "raw": 53.5
+  "strength": 52.1,
+  "raw": 52.0
  },
  "Elowen": {
-  "games": 192,
-  "wins": 101,
-  "since": "1.2 (Mara and Elowen)",
-  "prior": 57.56,
-  "strength": 55.63,
-  "raw": 52.6
- },
- "Flynn": {
-  "games": 290,
-  "wins": 126,
-  "since": "1.2 (second round)",
-  "prior": 42.96,
-  "strength": 43.2,
-  "raw": 43.4
- },
- "Ghasha": {
-  "games": 398,
-  "wins": 209,
-  "since": "Dec 23-25 (kill and push fixes)",
-  "prior": 46.45,
-  "strength": 49.91,
-  "raw": 52.5
- },
- "Grimstag": {
-  "games": 674,
-  "wins": 357,
-  "since": "1.2",
-  "prior": 52.41,
-  "strength": 52.8,
-  "raw": 53.0
- },
- "Hester": {
-  "games": 984,
-  "wins": 500,
-  "since": "Dec 23-25 (kill and push fixes)",
-  "prior": 48.77,
-  "strength": 50.34,
-  "raw": 50.8
- },
- "Hildy": {
-  "games": 485,
-  "wins": 262,
-  "since": "1.2",
-  "strength": 52.48,
-  "raw": 54.0
- },
- "Ivar": {
-  "games": 866,
-  "wins": 406,
-  "since": "Dec 23-25 (kill and push fixes)",
-  "prior": 47.43,
-  "strength": 47.02,
-  "raw": 46.9
- },
- "Jiao": {
-  "games": 295,
-  "wins": 131,
-  "since": "1.2",
-  "prior": 45.45,
-  "strength": 44.93,
-  "raw": 44.4
- },
- "Kairon": {
-  "games": 702,
-  "wins": 319,
-  "since": "1.2",
-  "prior": 43.77,
-  "strength": 44.94,
-  "raw": 45.4
- },
- "Lilith": {
-  "games": 314,
-  "wins": 181,
-  "since": "1.2",
-  "prior": 53.85,
-  "strength": 55.79,
-  "raw": 57.6
- },
- "Maelyn": {
-  "games": 980,
-  "wins": 501,
-  "since": "1.2",
-  "prior": 50.66,
-  "strength": 51.01,
-  "raw": 51.1
- },
- "Mara": {
-  "games": 156,
-  "wins": 62,
-  "since": "1.2 (Mara and Elowen)",
-  "prior": 47.68,
-  "strength": 44.96,
-  "raw": 39.7
- },
- "Miyabi": {
-  "games": 407,
-  "wins": 195,
-  "since": "Dec 23-25 (kill and push fixes)",
-  "prior": 52.61,
-  "strength": 49.91,
-  "raw": 47.9
- },
- "Nadaar": {
-  "games": 1002,
-  "wins": 503,
-  "since": "1.1",
-  "prior": 45.89,
-  "strength": 49.21,
-  "raw": 50.2
- },
- "Nia": {
-  "games": 375,
-  "wins": 203,
-  "since": "Dec 23-25 (kill and push fixes)",
-  "prior": 57.77,
-  "strength": 55.75,
-  "raw": 54.1
- },
- "Ormund": {
-  "games": 690,
-  "wins": 382,
-  "since": "1.2",
-  "prior": 51.56,
-  "strength": 54.21,
-  "raw": 55.4
- },
- "Puck": {
-  "games": 650,
-  "wins": 313,
-  "since": "1.2",
-  "prior": 50.66,
-  "strength": 48.95,
-  "raw": 48.2
- },
- "Qadir": {
-  "games": 547,
-  "wins": 277,
-  "since": "1.2",
-  "prior": 50.39,
-  "strength": 50.55,
-  "raw": 50.6
- },
- "Rev": {
-  "games": 698,
-  "wins": 326,
-  "since": "1.2",
-  "prior": 47.64,
-  "strength": 46.99,
-  "raw": 46.7
- },
- "Rhomir": {
-  "games": 572,
-  "wins": 282,
-  "since": "1.2",
-  "prior": 48.15,
-  "strength": 48.9,
-  "raw": 49.3
- },
- "Seira": {
-  "games": 1075,
-  "wins": 546,
-  "since": "1.1",
-  "prior": 51.62,
-  "strength": 50.97,
-  "raw": 50.8
- },
- "Syrelle": {
-  "games": 193,
-  "wins": 87,
-  "since": "1.2 (second round)",
-  "prior": 46.63,
-  "strength": 46.02,
-  "raw": 45.1
- },
- "Thalia": {
-  "games": 676,
-  "wins": 331,
-  "since": "1.2",
-  "prior": 51.97,
-  "strength": 49.89,
-  "raw": 49.0
- },
- "Torvar": {
-  "games": 429,
-  "wins": 231,
-  "since": "1.1",
-  "prior": 46.65,
-  "strength": 50.88,
+  "games": 1352,
+  "wins": 728,
+  "since": "1.3",
+  "prior": 55.63,
+  "strength": 54.17,
   "raw": 53.8
  },
- "Uma": {
-  "games": 728,
-  "wins": 367,
-  "since": "1.2",
-  "prior": 45.94,
-  "strength": 49.11,
-  "raw": 50.4
+ "Flynn": {
+  "games": 379,
+  "wins": 188,
+  "since": "1.3 (last numbers)",
+  "prior": 42.17,
+  "strength": 46.32,
+  "raw": 49.6
  },
- "Vaelos": {
-  "games": 260,
-  "wins": 133,
-  "since": "1.2 (second round)",
-  "prior": 47.59,
-  "strength": 49.24,
+ "Ghasha": {
+  "games": 782,
+  "wins": 414,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 46.45,
+  "strength": 51.14,
+  "raw": 52.9
+ },
+ "Grimstag": {
+  "games": 1750,
+  "wins": 888,
+  "since": "1.2",
+  "prior": 52.41,
+  "strength": 50.99,
+  "raw": 50.7
+ },
+ "Hester": {
+  "games": 1068,
+  "wins": 560,
+  "since": "1.3",
+  "prior": 50.34,
+  "strength": 51.98,
+  "raw": 52.4
+ },
+ "Hildy": {
+  "games": 450,
+  "wins": 212,
+  "since": "1.3",
+  "prior": 52.48,
+  "strength": 49.26,
+  "raw": 47.1
+ },
+ "Ivar": {
+  "games": 777,
+  "wins": 335,
+  "since": "1.3",
+  "prior": 47.02,
+  "strength": 44.2,
+  "raw": 43.1
+ },
+ "Jiao": {
+  "games": 393,
+  "wins": 214,
+  "since": "1.3 (Crucible and Jiao again)",
+  "prior": 42.66,
+  "strength": 49.35,
+  "raw": 54.5
+ },
+ "Kairon": {
+  "games": 991,
+  "wins": 456,
+  "since": "1.3",
+  "prior": 44.94,
+  "strength": 45.76,
+  "raw": 46.0
+ },
+ "Lilith": {
+  "games": 387,
+  "wins": 198,
+  "since": "1.3",
+  "prior": 55.79,
+  "strength": 53.18,
   "raw": 51.2
  },
+ "Maelyn": {
+  "games": 1504,
+  "wins": 741,
+  "since": "1.3",
+  "prior": 51.01,
+  "strength": 49.56,
+  "raw": 49.3
+ },
+ "Mara": {
+  "games": 364,
+  "wins": 184,
+  "since": "1.3 (last numbers)",
+  "prior": 46.19,
+  "strength": 48.58,
+  "raw": 50.5
+ },
+ "Miyabi": {
+  "games": 785,
+  "wins": 369,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 52.61,
+  "strength": 48.56,
+  "raw": 47.0
+ },
+ "Nadaar": {
+  "games": 2156,
+  "wins": 1078,
+  "since": "1.1",
+  "prior": 45.89,
+  "strength": 49.5,
+  "raw": 50.0
+ },
+ "Nia": {
+  "games": 816,
+  "wins": 420,
+  "since": "Dec 23-25 (kill and push fixes)",
+  "prior": 57.77,
+  "strength": 53.16,
+  "raw": 51.5
+ },
+ "Ormund": {
+  "games": 1839,
+  "wins": 995,
+  "since": "1.2",
+  "prior": 51.56,
+  "strength": 53.75,
+  "raw": 54.1
+ },
+ "Perra": {
+  "games": 231,
+  "wins": 115,
+  "since": "1.3 (Crucible and Jiao again)",
+  "prior": 51.36,
+  "strength": 50.67,
+  "raw": 49.8
+ },
+ "Puck": {
+  "games": 1023,
+  "wins": 522,
+  "since": "1.3",
+  "prior": 48.95,
+  "strength": 50.56,
+  "raw": 51.0
+ },
+ "Qadir": {
+  "games": 0,
+  "wins": 0,
+  "since": "1.3 (Qadir and Syrelle, not batch tested)",
+  "prior": 51.0,
+  "strength": 51.0,
+  "raw": null
+ },
+ "Rev": {
+  "games": 1106,
+  "wins": 510,
+  "since": "1.3",
+  "prior": 46.99,
+  "strength": 46.3,
+  "raw": 46.1
+ },
+ "Rhomir": {
+  "games": 733,
+  "wins": 360,
+  "since": "1.3",
+  "prior": 48.9,
+  "strength": 49.05,
+  "raw": 49.1
+ },
+ "Seira": {
+  "games": 1086,
+  "wins": 567,
+  "since": "1.3",
+  "prior": 50.97,
+  "strength": 51.94,
+  "raw": 52.2
+ },
+ "Syrelle": {
+  "games": 0,
+  "wins": 0,
+  "since": "1.3 (Qadir and Syrelle, not batch tested)",
+  "prior": 45.5,
+  "strength": 45.5,
+  "raw": null
+ },
+ "Szaro": {
+  "games": 858,
+  "wins": 452,
+  "since": "1.3",
+  "strength": 51.99,
+  "raw": 52.7
+ },
+ "Thalia": {
+  "games": 1487,
+  "wins": 727,
+  "since": "1.2",
+  "prior": 51.97,
+  "strength": 49.41,
+  "raw": 48.9
+ },
+ "Torvar": {
+  "games": 401,
+  "wins": 221,
+  "since": "1.3",
+  "prior": 50.88,
+  "strength": 53.3,
+  "raw": 55.1
+ },
+ "Uma": {
+  "games": 1104,
+  "wins": 605,
+  "since": "1.3",
+  "prior": 49.11,
+  "strength": 53.58,
+  "raw": 54.8
+ },
+ "Vaelos": {
+  "games": 999,
+  "wins": 475,
+  "since": "1.2 (second round)",
+  "prior": 47.59,
+  "strength": 47.56,
+  "raw": 47.5
+ },
+ "Vyx": {
+  "games": 274,
+  "wins": 131,
+  "since": "1.3 (last numbers)",
+  "prior": 56.3,
+  "strength": 52.25,
+  "raw": 47.8
+ },
  "Wickward": {
-  "games": 603,
-  "wins": 339,
+  "games": 1408,
+  "wins": 767,
   "since": "1.2",
   "prior": 56.27,
-  "strength": 56.24,
-  "raw": 56.2
+  "strength": 54.79,
+  "raw": 54.5
  },
  "Yago": {
-  "games": 290,
-  "wins": 142,
-  "since": "1.2",
-  "prior": 51.05,
-  "strength": 50.03,
-  "raw": 49.0
+  "games": 255,
+  "wins": 150,
+  "since": "1.3 (last numbers)",
+  "prior": 54.4,
+  "strength": 56.43,
+  "raw": 58.8
  },
  "Zhari": {
-  "games": 921,
-  "wins": 527,
+  "games": 1771,
+  "wins": 979,
   "since": "Dec 23-25 (kill and push fixes)",
   "prior": 47.6,
-  "strength": 54.86,
-  "raw": 57.2
+  "strength": 54.17,
+  "raw": 55.3
  },
  "_reset": "2026-12-27 old games out"
 }

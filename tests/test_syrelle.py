@@ -146,3 +146,9 @@ def test_hexfall_releases_itself_at_full_charge(gm, nav):
     cast(w, s, 3, point=(112.0, 220.0))
     run(w, 3.4)
     assert s.hexfall is None and math.isclose(lost(v), (250 + 0.9 * w.spirit(s)) * keep(w, v), rel_tol=1e-6)
+
+
+def test_she_learns_soul_sentinels_first():
+    """Dan, Jan 1: Soul Sentinels is the move that clears camps, so it comes first."""
+    from o2.kits import SKILL_ORDER
+    assert SKILL_ORDER["Syrelle"] == [2, 1, 0]
