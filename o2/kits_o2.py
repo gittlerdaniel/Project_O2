@@ -464,7 +464,7 @@ KITS_O2 = {
          "damage": T(50, 70, 70, 70), "ad": T(0.40), "slow": T(0.50, 0.50, 0.65, 0.65),
          "slow_time": T(1.5, 1.5, 1.5, 2.0), "root": T(1), "cd": T(10, 10, 8, 8)},
         {"name": "Outrun", "kind": "outrun", "move_pct": T(0.45, 0.45, 0.45, 0.60), "time": T(1.5, 1.5, 1.5, 2.0),
-         "cd_cut": T(0, 1, 1, 1), "heal_time": T(5), "heal_max": T(0.08), "self_missing": T(0.05), "cd": T(16, 16, 10, 10)},
+         "cd_cut": T(0, 1, 1, 1), "heal_time": T(5), "heal_max": T(0.10), "self_missing": T(0.05), "cd": T(16, 16, 10, 10)},
         {"name": "Corral Herd", "kind": "corral", "ult": True, "range": T(14, 14, 16, 16), "speed": T(18),
          "width": T(4.5), "damage": T(170, 170, 215, 215), "ad": T(0.65, 0.65, 0.65, 0.85), "fear": T(1.25),
          "cd": T(115, 90, 90, 90)},
