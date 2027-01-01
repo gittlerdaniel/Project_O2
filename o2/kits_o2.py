@@ -288,7 +288,7 @@ KITS_O2 = {
         # 35 dps (45 at T1), 30% SD per second; empowered breath 14 m
         {"name": "Shooting Stars", "kind": "stars", "range": T(10, 10, 12, 12), "cast": T(0.25), "speed": T(30),
          "stars": T(4, 4, 4, 5), "star_travel": T(5), "bounces": T(2), "star_speed": T(20), "damage": T(25, 25, 35, 35),
-         "sd": T(0.30), "cd": T(14, 11, 11, 11)},
+         "sd": T(0.25), "cd": T(14, 11, 11, 11)},
         {"name": "Starlit Chalice", "kind": "chalice", "passive_regen": T(0.004, 0.004, 0.004, 0.012), "passive_below": T(0.5),
          "heal": T(90, 115, 115, 115), "sd": T(0.30, 0.40, 0.40, 0.40), "cd": T(22, 22, 14, 14)},
         {"name": "Starfire Breath", "kind": "breath", "duration": T(3), "length": T(10), "angle": T(60),
