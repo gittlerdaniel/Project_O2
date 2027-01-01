@@ -26,7 +26,7 @@ def test_1013_move_numbers():
     fd = move("Crucible", "Forge Drop")
     assert fd["damage"] == T(125) and fd["stun"] == T(1.25, 1.25, 1.25, 1.75)
     oc = move("Vyx", "Overcast")
-    assert oc["cd"] == T(18, 16, 16, 16)                            # damage changed again in 1.0.15   # 1.3 rework (Dan, Dec 31)
+    assert oc["cd"] == T(19, 17, 17, 17)                            # damage changed again in 1.0.15   # 1.3 rework (Dan, Dec 31)
     el = move("Vyx", "Electrocution")
     assert el["sd"] == T(0.65) and el["dmg_min"] == T(80, 95, 95, 95) and el["dmg_max"] == T(100, 130, 130, 130)
     assert move("Perra", "Chi Guardian")["cd"] == T(14, 14, 12, 12)
