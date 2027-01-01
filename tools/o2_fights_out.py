@@ -376,6 +376,15 @@ def _watch_tick(w, b):
             _wa.setdefault("stacks", {})[k] = _wa.setdefault("stacks", {}).get(k, 0) + 1
         fight = (b.state[u.uid].get("fight") or {}).get("call") == "fight"
         _wa["fight"] += fight
+        li = next((i for i, a in enumerate(u.kit) if a["kind"] == "searing_lava"), None)
+        if fight and li is not None and u.ab[li]["unlocked"]:      # Crucible: why Searing Lava isn't used, each fight second
+            fd = min((dist(f.pos, u.pos) for f in w.units.values() if f.kind == "hero" and f.alive and f.team != u.team
+                      and w.sees(u.team, f)), default=99.0)
+            r = u.kit[li]["range"][u.ab[li]["tier"]]
+            why = ("cooldown" if not b._ready(u, li) else "casting" if getattr(u, "cast", None) else
+                   ("in reach, stacks %d" % w.stoke_stacks(u)) if fd <= r else "foe within 8 m" if fd <= 8 else
+                   "foe within 15 m" if fd <= 15 else "no foe within 15 m")
+            _wa.setdefault("lava_why", {})[why] = _wa.setdefault("lava_why", {}).get(why, 0) + 1
         for i, a in enumerate(u.kit):
             if b._ready(u, i):
                 _wa["ready"][a["name"]] = _wa["ready"].get(a["name"], 0) + 1
