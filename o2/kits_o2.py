@@ -648,7 +648,7 @@ JOBS_O2 = {
               "Ricochet": ("Waveclear", ("Poke",)), "Cannonade": ("Area", ("Lock-down",))},       # Roster job tags
     "Uma": {"Thick Hide": ("Self-defence", ()), "Hoofquake": ("Peel", ("Self-defence", "Area")),
             "Bull Rush": ("Engage", ("Lock-down",)), "Stampede": ("Engage", ("Area", "Lock-down"))},   # Roster job tags
-    "Crucible": {"Stoking Blaze": ("Self-buff", ()), "Forge Drop": ("Lock-down", ("Area", "Waveclear")),
+    "Crucible": {"Stoking Blaze": ("Self-buff", ()), "Forge Drop": ("Lock-down", ("Area", "Waveclear", "Peel")),
                  "Searing Lava": ("Anti-heal", ("Burst",)), "Molten Pour": ("Zone", ("Area",))},     # Roster job tags
     "Hildy": {"Shatter": ("Shred", ("Poke",)), "Runic Ritual": ("Waveclear", ("Area",)),
               "Mason's Mark": ("Mobility", ("Engage", "Escape")), "Spirit Break": ("Shred", ("Lock-down",))},  # Roster

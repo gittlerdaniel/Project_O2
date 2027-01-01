@@ -144,3 +144,9 @@ def test_molten_pour_impact_then_ground_that_grounds_slows_and_burns(gm, nav):
     assert math.isclose(lost(f) - before, burn, rel_tol=0.05)
     run(w, 7.5)                                            # 1.2.1: 8 s of ground at base
     assert not w.pours
+
+
+def test_forge_drop_is_a_peel_move_so_it_is_used_on_the_way_out():
+    from o2.kits_o2 import JOBS_O2
+    prim, secs = JOBS_O2["Crucible"]["Forge Drop"]
+    assert prim == "Lock-down" and "Peel" in secs          # 1.3: ready in 231 of 296 deaths before this
