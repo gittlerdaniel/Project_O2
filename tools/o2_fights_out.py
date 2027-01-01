@@ -345,7 +345,7 @@ def _watch_state(w, b, u):
             "foes12": sum(dist(f.pos, u.pos) <= 12 for f in foes), "allies12": sum(dist(m.pos, u.pos) <= 12 for m in allies),
             "minions": sum(1 for m in w.units.values() if m.kind in ("trooper", "neutral") and m.alive and m.team != u.team
                            and dist(m.pos, u.pos) <= 12), "ad": round(u.damage), "range": round(w.eff_range(u), 1),
-            "ready": [a["name"] for i, a in enumerate(u.kit) if b._ready(u, i)]}
+            "stacks": w.stoke_stacks(u), "ready": [a["name"] for i, a in enumerate(u.kit) if b._ready(u, i)]}
 def _watch_tick(w, b):
     if not WATCH:
         return
@@ -371,6 +371,9 @@ def _watch_tick(w, b):
             _wa["edge"] = _wa.get("edge", 0) + 1
             _wa["on_wall"] = _wa.get("on_wall", 0) + int(w.on_wall(u))
             _wa["wall_near"] = _wa.get("wall_near", 0) + int(any(dist(u.pos, p) <= 12 for p in b._wall_points()))
+        if getattr(u, "stoke", None) and w.t - getattr(u, "hero_contact", -1e9) <= 5.0:      # Crucible: stacks in combat
+            k = str(w.stoke_stacks(u))
+            _wa.setdefault("stacks", {})[k] = _wa.setdefault("stacks", {}).get(k, 0) + 1
         fight = (b.state[u.uid].get("fight") or {}).get("call") == "fight"
         _wa["fight"] += fight
         for i, a in enumerate(u.kit):

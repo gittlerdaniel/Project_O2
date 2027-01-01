@@ -103,7 +103,7 @@ def test_forge_drop_t2_erupts_again_for_65_percent_no_stun(gm, nav):
     assert ev(w, "forge_drop_2")
 
 
-def test_searing_lava_spends_stacks_for_damage_and_a_bigger_healing_cut(gm, nav):
+def test_searing_lava_keeps_its_stacks_for_damage_and_a_bigger_healing_cut(gm, nav):
     w = arena(gm, nav)
     u = hero(w, "A", "Crucible", (100.0, 200.0), tiers=(0, None, 0, None))
     f = hero(w, "B", "Captain", (100.0, 203.0), dummy=True)
@@ -115,7 +115,7 @@ def test_searing_lava_spends_stacks_for_damage_and_a_bigger_healing_cut(gm, nav)
     run(w, 0.35)
     want = (90 + 0.50 * ad + 5 * 8)   # 1.0.15: 90 * (1 - w.resist(f, "ad"))
     assert math.isclose(lost(f) - before, want, rel_tol=1e-3)
-    assert w.stoke_stacks(u) == 0
+    assert w.stoke_stacks(u) == 5                          # 1.3: kept, not spent
     assert math.isclose(max(s[0] for s in f.st["heal_cut"]), 0.25 + 5 * 0.025)
 
 

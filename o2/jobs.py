@@ -47,6 +47,7 @@ BLINK_FOLLOW = 15.0        # PICK (Dec 28): m from the landing spot a teammate m
 EXIT_DEFENCE = __import__("os").environ.get("O2_EXIT_DEFENCE", "1") != "0"   # Dan, Dec 16: exit_defence (off: 0)
 LAVA_LOW = 0.35            # PICK (Dec 16): Searing Lava's "low" line, for the target and for Crucible himself
 LAVA_HEALED = 1.5
+LAVA_STACKS = 0.5          # PICK (Dec 31, 1.3): share of the stack cap to build before Searing Lava is used freely
 MASON_LOW = 0.30           # Dan, Dec 16: Mason's Mark escape line
 ELECTRO_EDGE = 13.5        # PICK (Dec 16): release Electrocution when the target is past this (of 15 m)...
 OVERCAST_LEAD = 0.45       # s ahead of a walking Hero that Vyx puts the middle of her cloud (PICK, 1.3)
@@ -813,10 +814,10 @@ class JobsMixin:
             w.order_cast(u.uid, i)
 
     def _searing_lava_upkeep(self, u):
-        """Searing Lava spends every Stoking Blaze stack (and the resists and AD they give), so it waits for a big
-        moment (Dan, Dec 16): an enemy Hero in the cone's reach and one of: Crucible is at full stacks; that Hero
-        is under LAVA_LOW of its health; it was healed in the last LAVA_HEALED s; or the fight is ending (his group
-        called the retreat, or he is under LAVA_LOW himself)."""
+        """Searing Lava keeps the Stoking Blaze stacks (1.3, Dan, Dec 31), so it is used freely: an enemy Hero in
+        the cone's reach and one of: Crucible has LAVA_STACKS of the cap (PICK, so the first one of a fight isn't
+        empty); that Hero is under LAVA_LOW of its health; it was healed in the last LAVA_HEALED s; or the fight is
+        ending (the group called the retreat, or Crucible is under LAVA_LOW)."""
         w = self.w
         i = next((k for k, a in enumerate(u.kit or []) if a["kind"] == "searing_lava"), None)
         if i is None or not u.alive or getattr(u, "cast", None) or not self._ready(u, i):
@@ -828,7 +829,7 @@ class JobsMixin:
         if not foes:
             return
         s = next((k for k, x in enumerate(u.kit) if x["kind"] == "stoking"), None)
-        full = s is not None and w.stoke_stacks(u) >= int(stat(u.kit[s], "cap", u.ab[s]["tier"]))
+        full = s is not None and w.stoke_stacks(u) >= LAVA_STACKS * stat(u.kit[s], "cap", u.ab[s]["tier"])
         call = (self.state.get(u.uid, {}).get("fight") or {}).get("call")
         ending = call == "retreat" or u.hp < LAVA_LOW * u.max_hp
         pick = None

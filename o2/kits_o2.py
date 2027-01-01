@@ -435,7 +435,7 @@ KITS_O2 = {
          "second": T(0, 1, 1, 1), "second_delay": T(1), "second_hero": T(0.65), "cd": T(13, 13, 11, 11)},
         {"name": "Searing Lava", "kind": "searing_lava", "cast": T(0.3), "range": T(4, 6, 6, 6), "angle": T(60),
          "damage": T(90), "ad": T(0.50), "heal_cut": T(0.25), "cut_time": T(3),
-         "per_dmg": T(8, 8, 10, 10), "per_cut": T(0.025, 0.025, 0.03, 0.03), "cd": T(10, 10, 10, 6)},
+         "per_dmg": T(8, 8, 10, 10), "per_cut": T(0.025, 0.025, 0.03, 0.03), "cd": T(12, 12, 12, 8)},
         {"name": "Molten Pour", "kind": "molten_pour", "ult": True, "cast": T(0.6), "range": T(8), "angle": T(60),
          "damage": T(170, 225, 225, 225), "ad": T(0.75, 0.75, 0.75, 0.90), "duration": T(8, 8, 10, 10),
          "slow": T(0.35, 0.50, 0.50, 0.50), "burn": T(35), "burn_ad": T(0.20, 0.20, 0.20, 0.30),

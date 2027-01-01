@@ -2438,13 +2438,11 @@ class O2AbilityMixin:
 
     def _fire_searing_lava(self, u, a, c):                               # Searing Lava
         """A 60 degree cone (Dan, Dec 16) in front: damage and a healing cut, both bigger for each Stoking Blaze
-        stack, which it spends (all of them). Healing cuts don't stack: the biggest applies (Wound Fester, Rot
-        Bloom). Heroes can step out during the 0.3 s windup like other cones."""
+        stack. It keeps the stacks (1.3, Dan, Dec 31; it used to spend them all). Healing cuts don't stack: the
+        biggest applies (Wound Fester, Rot Bloom). Heroes can step out during the 0.3 s windup like other cones."""
         tier = c["tier"]
         d = self._aim_dir(u, c)
         n = self.stoke_stacks(u)
-        if getattr(u, "stoke", None):
-            u.stoke["acc"] = 0.0                                       # spends all current stacks
         dmg = stat(a, "damage", tier) + stat(a, "ad", tier) * u.damage + n * stat(a, "per_dmg", tier)
         cut = stat(a, "heal_cut", tier) + n * stat(a, "per_cut", tier)
         hit = []
