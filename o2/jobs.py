@@ -944,6 +944,16 @@ class JobsMixin:
                 u.mason_go = True
                 self._job_note(u, a, "Engage")
 
+    def _vault_for_gank(self, u, a, t):
+        """Jiao keeps Crane Vault for a gank trip (1.3): this is her last camp before one is due, and the trip would be
+        due before the vault is back."""
+        from .teamplan import TRIP_FIRST, TRIP_UNTIL
+        st, now = self.state[u.uid], self.w.t
+        if "trip_camps" not in st or not TRIP_FIRST - 5.0 <= now < TRIP_UNTIL:
+            return False
+        return st.get("camps_done", 0) + 1 >= st["trip_camps"] and \
+            now + stat(a, "cd", t) - st.get("last_trip", -1e9) >= st["trip_gap"]
+
     def _dive_steady(self, v):
         """How likely Hero v is to still be there when Perra lands: 2 held in place, 1 slowed, standing still or
         attacking a Hero in reach, 0 walking freely."""
@@ -1304,6 +1314,13 @@ class JobsMixin:
                 elif a["kind"] == "still_point" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.25 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Jiao's Still Point on a camp (1.3, Dec 31: she never used it)
+                elif a["kind"] == "vault" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and not self._vault_for_gank(u, a, u.ab[i]["tier"]):
+                    m, r = w.units[u.target], stat(a, "radius", u.ab[i]["tier"])
+                    near = [x for x in w._group(m.group) if _d(x.pos, m.pos) <= r]
+                    hit = stat(a, "land", u.ab[i]["tier"]) + stat(a, "land_ad", u.ab[i]["tier"]) * u.damage
+                    if _d(m.pos, u.pos) <= stat(a, "range", u.ab[i]["tier"]) and sum(x.hp for x in near) >= hit:
+                        w.order_cast(u.uid, i, point=m.pos)    # Jiao's Crane Vault on a camp (1.3, Dan, Dec 31)
                 elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)

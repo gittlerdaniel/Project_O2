@@ -113,3 +113,16 @@ def test_jiao_ai_dashes_in_when_the_vault_catches_a_hero(gm, nav):
     b.stats = collections.defaultdict(dict)
     b.o2_upkeep(j)
     assert j.motion is not None and j.vault is None
+
+
+def test_crane_vault_landing_hurts_only_minions_and_monsters(gm, nav):     # 1.3 (Dan, Dec 31)
+    from tests.test_phase4 import trooper
+    w = arena(gm, nav)
+    j = hero(w, "A", "Jiao", (100.0, 220.0), tiers=(None, 0, None, None))
+    v = hero(w, "B", "Captain", (107.0, 221.0), dummy=True)
+    a, b = trooper(w, "B", (105.0, 221.0)), trooper(w, "B", (106.0, 226.0))   # the second is 6 m away
+    a.hp = a.max_hp = 5000.0
+    cast(w, j, 1, point=(106.0, 220.0))
+    run(w, 0.7)
+    assert lost(v) == 0 and lost(b) == 0
+    assert lost(a) >= (110 + 0.65 * j.damage) * (1 - w.resist(a, "ad")) - 1e-6

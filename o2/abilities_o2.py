@@ -1408,6 +1408,8 @@ class O2AbilityMixin:
             got = self.enemies_near(u, u.pos, stat(a, "radius", tier), pos={})
             for v in got:
                 self.cc(v, "slow", stat(a, "slow", tier), stat(a, "slow_time", tier), u)
+                if v.kind in ("trooper", "neutral"):              # 1.3 (Dan, Dec 31): her wave and camp clear
+                    self.deal(u, v, stat(a, "land", tier) + stat(a, "land_ad", tier) * u.damage, "ad", a["name"])
             if any(v.kind == "hero" for v in got):                # the recast opens only if a Hero was caught
                 u.vault = {"until": round(self.t + stat(a, "window", tier), 6), "slot": slot, "a": a, "tier": tier}
             self.event("vault", name=u.name, hit=[v.name for v in got])
