@@ -18,7 +18,7 @@
  "Rev": {
   "role": "Bruiser",
   "attack_type": "melee",
-  "health": 690,
+  "health": 705,
   "health_per_level": 90,
   "health_regen": 1.6,
   "move_speed": 6.9,
