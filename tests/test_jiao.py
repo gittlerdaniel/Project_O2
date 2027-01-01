@@ -125,4 +125,4 @@ def test_crane_vault_landing_hurts_only_minions_and_monsters(gm, nav):     # 1.3
     cast(w, j, 1, point=(106.0, 220.0))
     run(w, 0.7)
     assert lost(v) == 0 and lost(b) == 0
-    assert lost(a) >= (110 + 0.65 * j.damage) * (1 - w.resist(a, "ad")) - 1e-6
+    assert lost(a) >= (75 + 0.35 * j.damage) * (1 - w.resist(a, "ad")) - 1e-6

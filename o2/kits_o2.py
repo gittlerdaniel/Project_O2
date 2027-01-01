@@ -223,7 +223,7 @@ KITS_O2 = {
         {"name": "Crane Vault", "kind": "vault", "range": T(7), "vault_time": T(0.5), "radius": T(4, 4, 4, 5),
          "slow": T(0.55), "slow_time": T(1.5, 1.5, 1.5, 2), "window": T(3), "dash_range": T(6), "dash_time": T(0.2),
          "damage": T(110, 110, 165, 165), "ad": T(0.65), "cd": T(16, 11, 11, 11),
-         "land": T(110), "land_ad": T(0.65)},   # 1.3 (Dan, Dec 31): the landing hurts minions and monsters only
+         "land": T(75), "land_ad": T(0.35)},   # 1.3 (Dan, Dec 31): the landing hurts minions and monsters only
         {"name": "Deflection", "kind": "deflect", "duration": T(1.5, 1.5, 2.5, 2.5), "cd": T(18, 18, 18, 13),
          "attack_speed": T(0.25, 0.40, 0.40, 0.40), "as_time": T(3, 4, 4, 4)},
         {"name": "Typhoon", "kind": "typhoon", "ult": True, "duration": T(3, 4, 4, 4), "radius": T(4), "cd": T(105),
