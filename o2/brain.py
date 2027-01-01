@@ -537,6 +537,8 @@ class Brain(TeamPlanMixin, FightMixin, JobsMixin, SiegeMixin):
                 continue                                          # Perra: escapes, peel and o2_upkeep decide these
             elif a["kind"] in ("lasso", "corral"):                # Flynn (Dec 16)
                 ok, kw = d <= stat(a, "range", t), {"point": v.pos}
+                if a["kind"] == "lasso":                          # 1.3: not at a Hero who'll walk out of range first
+                    ok = ok and self._gap_soon(u, v, stat(a, "cast", t)) <= stat(a, "range", t) - 0.2
             elif a["kind"] == "outrun":
                 continue                                          # _outrun_upkeep decides it (1.2.1)
             elif a["kind"] == "warding":

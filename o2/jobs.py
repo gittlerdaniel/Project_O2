@@ -153,6 +153,18 @@ class JobsMixin:
             kw = dict(kw, point=self._lead_aim(u, a, t, v))
         return ok, kw
 
+    def _gap_soon(self, u, v, secs):
+        """How far v will be from u in `secs` if it keeps going the way it just moved (u stands still to throw)."""
+        from .world import DT
+        p0 = getattr(self.w, "_start", {}).get(v.uid)
+        if p0 is None or v.motion is not None or not self.w.can_move(v):
+            return _d(u.pos, v.pos)
+        dx, dy = v.pos[0] - p0[0], v.pos[1] - p0[1]
+        if (dx * dx + dy * dy) ** 0.5 > 1.5 * self.w.eff_speed(v) * DT:
+            return _d(u.pos, v.pos)                        # a blink or a respawn, not a walk
+        n = secs / DT
+        return _d(u.pos, (v.pos[0] + dx * n, v.pos[1] + dy * n))
+
     def _lead_aim(self, u, a, t, v):
         """Step 4: where Hero v will be when the ability lands - after its cast time, plus the projectile's travel
         time when it has a speed - going on the way v actually moved over the last tick (what a player sees; Dec 18
@@ -233,7 +245,10 @@ class JobsMixin:
             return False, {}                               # o2_upkeep decides it (Dan, Dec 16: big moments)
         if k == "mason":
             return False, {}                               # Hildy: o2_upkeep (Dan, Dec 16: engage and escape)
-        if k in ("lasso", "corral"):                       # Flynn: aimed straight at the Hero
+        if k == "lasso":                                   # 1.3 (Dan, Jan 1): not at a Hero who'll walk out of range first
+            return d <= stat(a, "range", t) and self._gap_soon(u, v, stat(a, "cast", t)) <= stat(a, "range", t) - 0.2, \
+                {"point": v.pos}
+        if k == "corral":                                  # Flynn: aimed straight at the Hero
             return d <= stat(a, "range", t), {"point": v.pos}
         if k == "outrun":
             return False, {}                               # Flynn: _outrun_upkeep decides it, a heal first (1.2.1)

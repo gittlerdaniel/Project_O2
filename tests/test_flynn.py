@@ -157,3 +157,15 @@ def test_respawns_mounted_with_full_pools(gm, nav):
     assert not u.alive
     run(w, u.respawn_at - w.t + 0.2)
     assert u.alive and u.mount["on"] and math.isclose(u.hp, 595) and math.isclose(u.mount["flynn_hp"], 265)
+
+
+def test_lasso_is_not_thrown_at_a_hero_walking_out_of_range(gm, nav):
+    """1.3 (Dan, Jan 1): at the edge of his reach he throws at a Hero standing still, not one walking away."""
+    from types import SimpleNamespace as NS
+    from o2.jobs import JobsMixin
+    v = NS(uid=2, pos=(9.8, 0.0), motion=None)
+    w = NS(_start={2: (9.8, 0.0)}, can_move=lambda x: True, eff_speed=lambda x: 7.0)
+    me, u = NS(w=w), NS(pos=(0.0, 0.0))
+    assert JobsMixin._gap_soon(me, u, v, 0.35) < 10.0
+    w._start[2] = (9.1, 0.0)                                # 7 m/s straight away from him
+    assert JobsMixin._gap_soon(me, u, v, 0.35) > 12.0

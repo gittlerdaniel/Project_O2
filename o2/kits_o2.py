@@ -457,7 +457,7 @@ KITS_O2 = {
          "splash_time": T(5), "cd": T(115, 115, 75, 75)},
     ],
     "Flynn": [                                                  # Year 1 Spring drop (Dan, Dec 14-16): MOUNTED moves
-        {"name": "Lasso", "kind": "lasso", "cast": T(0.35), "range": T(10, 12, 12, 12), "width": T(1.1),
+        {"name": "Lasso", "kind": "lasso", "cast": T(0.35), "range": T(10, 12, 12, 12), "width": T(2.0),
          "damage": T(80, 80, 100, 100), "ad": T(0.55), "low_bonus": T(0, 0, 0.5, 0.5), "stun": T(1.0, 1.0, 1.0, 1.5),
          "jerk": T(3, 3, 3, 5), "jerk_time": T(0.2), "cd": T(15, 11, 11, 11)},
         {"name": "Trap Net", "kind": "trap_net", "range": T(10), "land": T(0.4), "radius": T(5, 5, 5, 7),
