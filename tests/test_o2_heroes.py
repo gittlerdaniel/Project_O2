@@ -401,3 +401,5 @@ def test_quarry_full_tier_slows_on_the_mark(gm, nav):
         assert bool(v.st.get("slow")) is slowed
         run(w, 1.2)
         assert not v.st.get("slow")                                        # only 1 s
+
+

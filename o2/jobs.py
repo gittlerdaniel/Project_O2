@@ -1301,6 +1301,9 @@ class JobsMixin:
             for i, a in enumerate(u.kit or []):
                 if a["kind"] == "deflect" and self._ready(u, i):
                     w.order_cast(u.uid, i)
+                elif a["kind"] == "still_point" and self._ready(u, i) and u.target in w.units and \
+                        w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.25 * w.units[u.target].max_hp:
+                    w.order_cast(u.uid, i)                 # Jiao's Still Point on a camp (1.3, Dec 31: she never used it)
                 elif a["kind"] == "echo" and self._ready(u, i) and u.target in w.units and \
                         w.units[u.target].kind == "neutral" and w.units[u.target].hp > 0.5 * w.units[u.target].max_hp:
                     w.order_cast(u.uid, i)                 # Miyabi's Echo Strike on a camp (Roster's jungle note, PICK)
