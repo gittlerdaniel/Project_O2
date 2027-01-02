@@ -105,3 +105,23 @@ def test_being_shot_at_does_not_skip_the_wait(gm, nav):
     s.target = hs[0].uid
     b.siege_act(hs[0])
     assert hs[0].mode != "attack"
+
+
+def test_a_hurt_hero_goes_home_to_heal_instead_of_standing_by_the_siege(gm, nav, monkeypatch):
+    """Dan, Jan 2 (1.4): batch game 12841, Elowen stood outside a Battery for 1.5 minutes at a third of her health."""
+    w, b, s, hs = base(gm, nav)
+    u = next(h for h in hs if h.name == "Elowen")
+    u.hp, u.damaged_at = 0.35 * u.max_hp, -99.0
+    assert b.siege_act(u) and u.mode == "recall" and b.state[u.uid]["siege"] is None
+    w, b, s, hs = base(gm, nav)                           # an enemy Hero beside it: it steps back as before
+    u = next(h for h in hs if h.name == "Elowen")
+    u.hp, u.damaged_at = 0.35 * u.max_hp, -99.0
+    f = w.add_hero("B", "Uma", slot=0)
+    f.pos = (u.pos[0] + 6, u.pos[1])
+    w.update_vision(force=True)
+    assert b.siege_act(u) and u.mode != "recall" and b.state[u.uid]["siege"]
+    monkeypatch.setattr(sg, "REST_HEAL", False)            # the old way
+    w, b, s, hs = base(gm, nav)
+    u = next(h for h in hs if h.name == "Elowen")
+    u.hp, u.damaged_at = 0.35 * u.max_hp, -99.0
+    assert b.siege_act(u) and u.mode != "recall"

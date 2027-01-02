@@ -3309,6 +3309,8 @@ class O2AbilityMixin:
             step = self.eff_speed(u) * (1 + bonus) * DT_O2
             nxt, wall = self._clip(u.pos, _add(u.pos, s["dir"], step))
             u.facing = s["dir"]
+            if not self.map.in_bounds(nxt):                 # the map's edge stops her like a wall (Dan, Jan 2, 1.4)
+                nxt, wall = (min(max(nxt[0], 0.0), self.map.W), min(max(nxt[1], 0.0), self.map.H)), True
             if wall:
                 s["run"] += dist(u.pos, nxt)
                 u.pos = nxt

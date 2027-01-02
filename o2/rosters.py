@@ -92,12 +92,14 @@ def candidates(lg, region, pos, holdouts=()):
             and not p.get("hiatus_months_left")]
 
 
-def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, december=False, not_him=None):
+def sign(lg, team, pos, r, month, reason, holdouts=(), better_than=None, december=False, not_him=None,
+         never=()):
     """Pick a player for team at pos through the shortlist; returns the handle or None. better_than: only players
     rated above this (struggling-team swaps)."""
     region = team["region"]
     pool = [p for p in candidates(lg, region, pos, holdouts)
-            if (better_than is None or p["overall"] > better_than) and p["handle"] != not_him]
+            if (better_than is None or p["overall"] > better_than) and p["handle"] != not_him and
+            p["handle"] not in never]
     if not pool:
         return None
     pool.sort(key=lambda p: (-p["overall"], p["handle"]))
@@ -197,7 +199,12 @@ def fill_missing(lg, month, r):
                     continue
                 if roster_size(lg, t) >= MAX_ROSTER and sub:
                     release(lg, t, sub, month, "Released to make room for a stand-in")
-                h = sign(lg, t, pos, r, month, f"Stand-in at {pos}")
+                # never the player who just left this team (Dan, Jan 2: Sparkle was signed as his own stand-in), unless
+                # there is nobody else
+                left = {e["who"] for e in lg.log if e["kind"] == "release" and e["team"] == t["name"] and
+                        e["month"] == month and e["year"] == lg.year}
+                why = f"Stand-in at {pos}"
+                h = sign(lg, t, pos, r, month, why, never=left) or sign(lg, t, pos, r, month, why)
                 if h:
                     t.setdefault("standins", {})[pos] = h
 

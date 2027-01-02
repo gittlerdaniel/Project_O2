@@ -143,3 +143,17 @@ def test_stampede_turns_at_most_47_3_degrees_a_second(gm, nav):
     d1 = u.stampede["dir"]
     turned = math.degrees(math.acos(max(-1.0, min(1.0, d0[0] * d1[0] + d0[1] * d1[1]))))
     assert 40.0 < turned <= 47.3 * 1.0 + 0.5
+
+
+def test_stampede_stops_at_the_edge_of_the_map(gm, nav):
+    """Dan, Jan 2 (1.4): she ran off the map in 14 of 1,600 test games."""
+    w = arena(gm, nav)
+    u = hero(w, "A", "Uma", (176.0, 12.0), tiers=(None, None, None, 0))
+    f = hero(w, "B", "Captain", (176.0, 2.0), dummy=True)
+    cast(w, u, 3, point=f.pos, target=f.uid)
+    f.pos = (176.0, 200.0)                                 # he is gone: she keeps running down the map at first
+    f.alive, f.respawn_at = False, 9999.0
+    for _ in range(70):
+        run(w, 0.1)
+        assert w.map.in_bounds(u.pos)
+    assert any(e["why"] == "wall" for e in ev(w, "stampede_hit"))

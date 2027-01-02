@@ -69,6 +69,12 @@ def stash_jobs(y, tag):
         y.records[i]["job_file"] = name
 
 
+def drafted(g):
+    """{handle: the position he was drafted at} for one game record."""
+    who = {(r["team"], r["name"]): r["handle"] for r in g["rows"]}
+    return {who[k]: pos for sd, h, pos in g["draft"]["picks"] if (k := ("A" if sd == "B" else "B", h)) in who}
+
+
 def week_report(y, start):
     """Everything the week's narration needs (Pro Play "Narration"): per game the picks and bans by team, players and
     their K/D/A, kills, objectives, length, the Standout (best game score on the winning team) and the engine's own
@@ -87,7 +93,8 @@ def week_report(y, start):
         handle = {(r["team"], r["name"]): r["handle"] for r in g["rows"]}
         raw = {(r["team"], r["name"]): r for r in g["rows"]}
         sc = []
-        for row in game_stats(g, slots(tb, side_name)):
+        # positions as they were drafted: a player may have changed teams since (Dan, Jan 2: a Flex scored as a Tank)
+        for row in game_stats(g, {**slots(tb, side_name), **drafted(g)}):
             sc.append(dict(row, score=lg.scores.score(row["position"], row["hero"], row["stats"])))
         best = max((r for r in sc if r["win"]), key=lambda r: r["score"], default=None)
         c = g["ctx"]
@@ -267,7 +274,7 @@ def rescore(y, games):
         if g["blue"] != w["blue"] or g["red"] != w["red"] or g["end"] != w["minutes"]:
             raise ValueError(f"game {w['game']} in the week file isn't this year's game")
         rows = [dict(r, score=y.league.scores.score(r["position"], r["hero"], r["stats"]))
-                for r in game_stats(g, slots(tb, {"A": g["blue"], "B": g["red"]}))]
+                for r in game_stats(g, {**slots(tb, {"A": g["blue"], "B": g["red"]}), **drafted(g)})]
         new = {r["handle"]: r for r in rows}
         for p in w["players"]:
             p["score"] = new[p["handle"]]["score"]

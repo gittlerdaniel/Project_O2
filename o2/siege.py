@@ -99,6 +99,11 @@ RAID_NEAR, RAID_HURT, RAID_FAR = 6.0, 0.50, 40.0   # raiders count within range 
 # O2_STAND_IN (Dan, Dec 29, bug fix; 0 = before): see _stand_in
 STAND_IN = _os.environ.get("O2_STAND_IN", "1") not in ("", "0")
 STAND_IN_WAIT = 20.0
+# O2_REST_HEAL (Dan, Jan 2, 1.4 bug fix; 0 = before): a Hero under REST_HP stepped back from a siege and then stood there
+# until it ended (batch game 12841: Elowen 1.5 min at a third of her health). With no enemy Hero in sight within
+# REST_CLEAR m it goes home to heal instead
+REST_HEAL = _os.environ.get("O2_REST_HEAL", "1") not in ("", "0")
+REST_CLEAR = 30.0
 AHEAD_NO_WAVE = False     # an ahead team sieges without its wave: tested Dec 10, cost fights; off
 
 
@@ -472,6 +477,13 @@ class SiegeMixin:
         if sg.get("need") and not sg.get("in") and not self._gathered(u, s):
             return False                                   # Dec 23: the group never gathered: the push is off
         tgt = w.units.get(s.target) if s.target is not None else None
+        if REST_HEAL and u.hp < REST_HP * u.max_hp and self._can_recall(u) and not any(
+                f.kind == "hero" and f.alive and f.team != u.team and w.sees(u.team, f) and _d(f.pos, u.pos) <= REST_CLEAR
+                for f in w.units.values()) and w.order_recall(u.uid):
+            w.event("siege_end", name=u.name, team=u.team, target=sg["name"], why="went to heal",
+                    struct_hp=round(s.hp / s.max_hp, 2))
+            st["siege"] = None
+            return True
         if u.hp < REST_HP * u.max_hp or (tgt is u and u.hp < TANK_ABOVE * u.max_hp):
             self._goto(u, self._stage_point(u.team, s))      # (c) step out, let another take the shots
             return True
